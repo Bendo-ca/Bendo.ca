@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Bendo.ca — Technical Architecture & Operations Guide</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-color: #0f172a;
+      --card-bg: #1e293b;
+      --border-color: #334155;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --accent-blue: #38bdf8;
+      --accent-indigo: #818cf8;
+      --accent-green: #34d399;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: var(--bg-color);
+      color: var(--text-main);
+      line-height: 1.6;
+      padding: 40px 20px;
+    }
+
+    .container {
+      max-width: 960px;
+      margin: 0 auto;
+      background: var(--card-bg);
+      border: 1px solid var(--border-color);
+      border-radius: 16px;
+      padding: 48px;
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+    }
+
+    .header-actions {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 32px;
+      padding-bottom: 20px;
+      border-bottom: 1px solid var(--border-color);
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 4px 12px;
+      border-radius: 9999px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      background: rgba(56, 189, 248, 0.1);
+      color: var(--accent-blue);
+      border: 1px solid rgba(56, 189, 248, 0.2);
+    }
+
+    .btn-group {
+      display: flex;
+      gap: 12px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 18px;
+      border-radius: 8px;
+      font-size: 0.875rem;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+      transition: all 0.2s ease;
+    }
+
+    .btn-primary {
+      background: var(--accent-blue);
+      color: #0f172a;
+      border: none;
+    }
+
+    .btn-primary:hover {
+      background: #7dd3fc;
+      transform: translateY(-1px);
+    }
+
+    .btn-secondary {
+      background: #334155;
+      color: #f8fafc;
+      border: 1px solid var(--border-color);
+    }
+
+    .btn-secondary:hover {
+      background: #475569;
+    }
+
+    h1 {
+      font-size: 2.25rem;
+      font-weight: 800;
+      color: #ffffff;
+      margin-bottom: 12px;
+      letter-spacing: -0.025em;
+    }
+
+    .subtitle {
+      color: var(--text-muted);
+      font-size: 1.05rem;
+      margin-bottom: 36px;
+    }
+
+    h2 {
+      font-size: 1.35rem;
+      font-weight: 700;
+      color: var(--accent-blue);
+      margin: 36px 0 16px 0;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    h3 {
+      font-size: 1.1rem;
+      font-weight: 600;
+      color: var(--text-main);
+      margin: 24px 0 12px 0;
+    }
+
+    p {
+      color: #cbd5e1;
+      font-size: 0.95rem;
+      margin-bottom: 16px;
+    }
+
+    ul {
+      list-style-type: none;
+      margin-bottom: 24px;
+    }
+
+    li {
+      position: relative;
+      padding-left: 24px;
+      margin-bottom: 10px;
+      color: #cbd5e1;
+      font-size: 0.95rem;
+    }
+
+    li::before {
+      content: "•";
+      position: absolute;
+      left: 8px;
+      color: var(--accent-blue);
+      font-weight: bold;
+    }
+
+    strong {
+      color: #ffffff;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 20px 0 32px 0;
+      font-size: 0.875rem;
+      border-radius: 8px;
+      overflow: hidden;
+      border: 1px solid var(--border-color);
+    }
+
+    th {
+      background-color: #0f172a;
+      color: var(--accent-blue);
+      text-align: left;
+      padding: 12px 16px;
+      font-weight: 600;
+      text-transform: uppercase;
+      font-size: 0.75rem;
+      letter-spacing: 0.05em;
+    }
+
+    td {
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border-color);
+      color: #e2e8f0;
+    }
+
+    tr:last-child td { border-bottom: none; }
+    tr:nth-child(even) { background-color: rgba(255, 255, 255, 0.02); }
+
+    code {
+      font-family: 'JetBrains Mono', monospace;
+      background: #090d16;
+      padding: 2px 6px;
+      border-radius: 4px;
+      color: var(--accent-green);
+      font-size: 0.85rem;
+    }
+
+    @media print {
+      body { background: #ffffff; color: #000000; padding: 0; }
+      .container { border: none; box-shadow: none; padding: 0; background: #ffffff; color: #000000; }
+      .header-actions { display: none; }
+      h1, h2, h3, strong { color: #000000; }
+      p, li, td { color: #333333; }
+      th { background-color: #f1f5f9; color: #0f172a; }
+      tr:nth-child(even) { background-color: #f8fafc; }
+      code { background: #f1f5f9; color: #0f172a; border: 1px solid #cbd5e1; }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="container">
+    <div class="header-actions">
+      <span class="badge">PropertyPro v3.0.0 Documentation</span>
+      <div class="btn-group">
+        <a href="/architecture-guide.pdf" download="Bendo_ca_Complete_Architecture_Guide.pdf" class="btn btn-primary">
+          📥 Download PDF Direct
+        </a>
+        <button onclick="window.print()" class="btn btn-secondary">
+          🖨️ Print / Save PDF
+        </button>
+      </div>
+    </div>
+
+    <h1>Bendo.ca — Technical Architecture Guide</h1>
+    <p class="subtitle">Comprehensive documentation detailing system architecture, tech stack, database schemas, local setup, security protocols, and operational workflows.</p>
+
+    <h2>1. Executive Summary & Core Platform Purpose</h2>
+    <p><strong>Bendo.ca</strong> is an enterprise-grade Property Management SaaS designed to streamline operations for Landlords, Property Managers, Tenants, and Maintenance Teams. The system automates property listings, lease agreements, tenant onboarding, financial accounting, recurring invoicing, maintenance ticketing, and multi-channel communications.</p>
+
+    <h2>2. Complete Technology Stack</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>Layer</th>
+          <th>Technology</th>
+          <th>Description & Usage</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Framework</strong></td>
+          <td>Next.js 16 (App Router)</td>
+          <td>React 19, Turbopack, Server Actions & API Routes</td>
+        </tr>
+        <tr>
+          <td><strong>Language</strong></td>
+          <td>TypeScript 5.9</td>
+          <td>Strict typing, Zod schema validation</td>
+        </tr>
+        <tr>
+          <td><strong>Database</strong></td>
+          <td>MySQL / MariaDB (XAMPP)</td>
+          <td>Prisma 7.9 ORM, database: <code>bendo_db</code> on port <code>3307</code></td>
+        </tr>
+        <tr>
+          <td><strong>Authentication</strong></td>
+          <td>Better Auth (<code>better-auth</code>)</td>
+          <td>Multi-role RBAC, session tokens, security policy</td>
+        </tr>
+        <tr>
+          <td><strong>Styling & UI</strong></td>
+          <td>Tailwind CSS v4 + Radix UI</td>
+          <td>Responsive design, dark mode, Lucide icons</td>
+        </tr>
+        <tr>
+          <td><strong>Payments</strong></td>
+          <td>Stripe, PayPal, Razorpay</td>
+          <td>Automated rent collection & webhook handling</td>
+        </tr>
+        <tr>
+          <td><strong>File Storage</strong></td>
+          <td>Cloudflare R2 / Local Disk</td>
+          <td>S3-compatible bucket or local <code>./uploads</code></td>
+        </tr>
+        <tr>
+          <td><strong>Scheduler</strong></td>
+          <td>FullCalendar + Cron</td>
+          <td>Lease renewals, inspections & recurring billing</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h2>3. System Architecture & Core Modules</h2>
+    <ul>
+      <li><strong>Properties & Units:</strong> Supports multi-unit buildings and standalone properties, tracking square footage, bedrooms, rent rates, security deposit rules, and occupancy status.</li>
+      <li><strong>Lease Management:</strong> Drafts, activates, and tracks active/expired leases with attached documents, payment terms, and automated renewal triggers.</li>
+      <li><strong>Accounting & Invoicing:</strong> Automated invoice creation, late fee calculations, grace period enforcement, rent proration, and multi-gateway payment processing.</li>
+      <li><strong>Maintenance Ticketing:</strong> Work order dispatching with priority levels (Low, Medium, High, Urgent), assignee tracking, and status transitions.</li>
+      <li><strong>Calendar & Scheduling:</strong> FullCalendar integration for maintenance appointments, property viewings, and inspection logs.</li>
+      <li><strong>Communications:</strong> In-app tenant/landlord messaging, role-targeted broadcast announcements, email templates via Nodemailer, and browser push notifications (VAPID).</li>
+    </ul>
+
+    <h2>4. Database Schema & Data Models (Prisma 7)</h2>
+    <p>The database schema encompasses 15 core entities optimized for MySQL performance:</p>
+    <table>
+      <thead>
+        <tr>
+          <th>Model Name</th>
+          <th>Table Name</th>
+          <th>Key Responsibilities</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td><strong>User</strong></td><td><code>users</code></td><td>Accounts, authentication details, assigned roles & contact info</td></tr>
+        <tr><td><strong>Session</strong></td><td><code>sessions</code></td><td>Better Auth active user sessions, tokens, and IP tracking</td></tr>
+        <tr><td><strong>Account</strong></td><td><code>accounts</code></td><td>OAuth providers and password credentials</td></tr>
+        <tr><td><strong>Property</strong></td><td><code>properties</code></td><td>Real estate asset metadata, address, owner association</td></tr>
+        <tr><td><strong>Unit</strong></td><td><code>units</code></td><td>Individual rentable spaces, rent pricing, bedroom/bathroom stats</td></tr>
+        <tr><td><strong>Tenant</strong></td><td><code>tenants</code></td><td>Tenant profiles, assigned units, emergency contacts, notes</td></tr>
+        <tr><td><strong>Lease</strong></td><td><code>leases</code></td><td>Binding agreements, lease periods, deposit details, terms</td></tr>
+        <tr><td><strong>Invoice</strong></td><td><code>invoices</code></td><td>Rent bills, due dates, payment status, associated lease</td></tr>
+        <tr><td><strong>Payment</strong></td><td><code>payments</code></td><td>Completed transactions, Stripe payment intent IDs, methods</td></tr>
+        <tr><td><strong>MaintenanceRequest</strong></td><td><code>maintenance_requests</code></td><td>Work orders, descriptions, priority, assignee links</td></tr>
+        <tr><td><strong>Document</strong></td><td><code>documents</code></td><td>Uploaded lease PDFs, property media, file URLs</td></tr>
+        <tr><td><strong>AuditLog</strong></td><td><code>audit_logs</code></td><td>Security audit trail tracking user actions and IP addresses</td></tr>
+      </tbody>
+    </table>
+
+    <h2>5. Role-Based Access Control (RBAC) Matrix</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>Role</th>
+          <th>Dashboard Access</th>
+          <th>Key Permissions & Scope</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td><strong>ADMIN</strong></td><td>Full Platform</td><td>System configuration, global audit logs, first-time admin setup</td></tr>
+        <tr><td><strong>LANDLORD</strong></td><td>Owner Dashboard</td><td>Full control of owned properties, leases, financial reports, tenants</td></tr>
+        <tr><td><strong>PROPERTY_MANAGER</strong></td><td>Manager Portal</td><td>Day-to-day operations: maintenance, inspections, tenant support</td></tr>
+        <tr><td><strong>TENANT</strong></td><td>Tenant Portal</td><td>View active lease, pay invoices, submit work orders, view notices</td></tr>
+        <tr><td><strong>MAINTENANCE</strong></td><td>Worker Portal</td><td>View assigned work orders, update ticket status, upload resolution proof</td></tr>
+        <tr><td><strong>USER</strong></td><td>Public / General</td><td>Unassigned default role for newly registered user accounts</td></tr>
+      </tbody>
+    </table>
+
+    <h2>6. Local Development & Environment Setup Guide</h2>
+    <ul>
+      <li><strong>Local Repository Path:</strong> <code>C:\xampp\htdocs\Bendo.ca</code></li>
+      <li><strong>Active MySQL Connection:</strong> <code>mysql://root:NewStrongPass123!@127.0.0.1:3307/bendo_db</code></li>
+      <li><strong>Prisma 7 Config File:</strong> <code>prisma.config.mjs</code> (handles CLI migrations & schema pushing)</li>
+      <li><strong>Environment File:</strong> <code>.env.local</code> (stores APP_URL, DATABASE_URL, secrets)</li>
+    </ul>
+
+    <h3>Essential Development Commands:</h3>
+    <ul>
+      <li><code>npm run dev</code> — Launches Next.js development server with Turbopack on <code>http://localhost:3000</code>.</li>
+      <li><code>npx prisma db push</code> — Pushes Prisma schema changes directly to XAMPP MariaDB <code>bendo_db</code>.</li>
+      <li><code>npx prisma generate</code> — Generates updated Prisma Client TypeScript types.</li>
+      <li><code>npm run seed:demo</code> — Populates local database with demo properties, tenants, and admin accounts.</li>
+    </ul>
+
+    <h2>7. Critical Security & Engineering Rules</h2>
+    <ul>
+      <li><strong>Data Encryption:</strong> Sensitive fields (e.g. SSNs, payment credentials) require <code>DATA_ENCRYPTION_KEY</code> in <code>.env.local</code>.</li>
+      <li><strong>Query Scoping:</strong> All property, tenant, and financial queries MUST be strictly scoped by <code>ownerId</code> or <code>tenantId</code> to prevent cross-tenant data exposure.</li>
+      <li><strong>Financial Transactions:</strong> Use <code>prisma.$transaction</code> for operations involving invoices, payment receipts, or security deposit refunds.</li>
+    </ul>
+  </div>
+
+</body>
+</html>
