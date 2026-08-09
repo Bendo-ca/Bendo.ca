@@ -1,23 +1,6 @@
-import { PrismaClient } from "@prisma/client";
+/**
+ * PropertyPro - Database Connection Export
+ * Re-exports the connectDB function from mongodb.ts for consistency
+ */
 
-declare global {
-  // eslint-disable-next-line no-var
-  var _prisma: PrismaClient | undefined;
-}
-
-export const prisma =
-  global._prisma ??
-  new PrismaClient({
-    log: process.env.NODE_ENV === "development" ? ["query", "error", "warn"] : ["error"],
-  });
-
-if (process.env.NODE_ENV !== "production") {
-  global._prisma = prisma;
-}
-
-export async function connectDB() {
-  // Graceful connect DB function for routes expecting connectDB()
-  return prisma;
-}
-
-export default prisma;
+export { default as connectDB } from "./mongodb";
