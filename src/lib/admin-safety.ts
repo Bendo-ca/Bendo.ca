@@ -10,10 +10,19 @@
  *   - a holder of an active custom role that grants `role_management`.
  */
 
-import mongoose from "mongoose";
-import { User, Role } from "@/models";
 import { UserRole } from "@/types";
 import { getSystemRoleAliases } from "@/lib/permissions-manager";
+import { getMySqlPool } from "@/lib/mysql";
+import { Role } from "@/models";
+import type { RowDataPacket } from "mysql2/promise";
+
+interface CountRow extends RowDataPacket {
+  count: number;
+}
+
+interface IdRow extends RowDataPacket {
+  id: string;
+}
 
 const RECOVERY_PERMISSION = "role_management";
 
@@ -55,26 +64,34 @@ export async function getAdminRoleNames(): Promise<string[]> {
   return [...names];
 }
 
-function toObjectIds(ids: string[]): mongoose.Types.ObjectId[] {
-  return ids
-    .filter((id) => mongoose.isValidObjectId(id))
-    .map((id) => new mongoose.Types.ObjectId(id));
-}
-
 /**
  * Count of currently active administrators, optionally excluding a set of user
  * ids (the accounts about to be removed from the admin pool).
  */
 export async function countActiveAdmins(excludeIds: string[] = []): Promise<number> {
   const adminRoleNames = await getAdminRoleNames();
-  const exclude = toObjectIds(excludeIds);
+  const placeholders = adminRoleNames.map(() => "?").join(", ");
+  const excludePlaceholders = excludeIds.map(() => "?").join(", ");
+  const params: Array<string> = [...adminRoleNames];
 
-  return User.countDocuments({
-    role: { $in: adminRoleNames },
-    isActive: true,
-    deletedAt: null,
-    ...(exclude.length ? { _id: { $nin: exclude } } : {}),
-  });
+  let sql = `
+    SELECT COUNT(*) AS count
+    FROM users
+    WHERE LOWER(role) IN (${placeholders})
+      AND isActive = 1
+      AND deletedAt IS NULL
+  `;
+
+  if (excludeIds.length > 0) {
+    sql += ` AND id NOT IN (${excludePlaceholders})`;
+    params.push(...excludeIds);
+  }
+
+  const [rows] = await getMySqlPool().execute<CountRow[]>(
+    sql,
+    params,
+  );
+  return Number(rows[0]?.count ?? 0);
 }
 
 /**
@@ -83,13 +100,18 @@ export async function countActiveAdmins(excludeIds: string[] = []): Promise<numb
  */
 export async function anyAdminExists(): Promise<boolean> {
   const adminRoleNames = await getAdminRoleNames();
-  const existing = await User.findOne({
-    role: { $in: adminRoleNames },
-    deletedAt: null,
-  })
-    .select("_id")
-    .lean();
-  return Boolean(existing);
+  const placeholders = adminRoleNames.map(() => "?").join(", ");
+  const [rows] = await getMySqlPool().execute<IdRow[]>(
+    `
+      SELECT id
+      FROM users
+      WHERE LOWER(role) IN (${placeholders})
+        AND deletedAt IS NULL
+      LIMIT 1
+    `,
+    adminRoleNames,
+  );
+  return rows.length > 0;
 }
 
 /**
@@ -101,33 +123,46 @@ export async function anyAdminExists(): Promise<boolean> {
 export async function wouldRemoveLastAdmin(
   affectedUserIds: string[]
 ): Promise<boolean> {
-  const ids = toObjectIds(affectedUserIds);
-  if (ids.length === 0) {
+  if (affectedUserIds.length === 0) {
     return false;
   }
 
   const adminRoleNames = await getAdminRoleNames();
+  const rolePlaceholders = adminRoleNames.map(() => "?").join(", ");
+  const idPlaceholders = affectedUserIds.map(() => "?").join(", ");
 
-  const affectedAdminCount = await User.countDocuments({
-    _id: { $in: ids },
-    role: { $in: adminRoleNames },
-    isActive: true,
-    deletedAt: null,
-  });
+  const [affectedRows] = await getMySqlPool().execute<CountRow[]>(
+    `
+      SELECT COUNT(*) AS count
+      FROM users
+      WHERE id IN (${idPlaceholders})
+        AND LOWER(role) IN (${rolePlaceholders})
+        AND isActive = 1
+        AND deletedAt IS NULL
+    `,
+    [...affectedUserIds, ...adminRoleNames],
+  );
+
+  const affectedAdminCount = Number(affectedRows[0]?.count ?? 0);
 
   // None of the affected users are administrators -> operation is always safe.
   if (affectedAdminCount === 0) {
     return false;
   }
 
-  const remainingAdmins = await User.countDocuments({
-    _id: { $nin: ids },
-    role: { $in: adminRoleNames },
-    isActive: true,
-    deletedAt: null,
-  });
+  const [remainingRows] = await getMySqlPool().execute<CountRow[]>(
+    `
+      SELECT COUNT(*) AS count
+      FROM users
+      WHERE id NOT IN (${idPlaceholders})
+        AND LOWER(role) IN (${rolePlaceholders})
+        AND isActive = 1
+        AND deletedAt IS NULL
+    `,
+    [...affectedUserIds, ...adminRoleNames],
+  );
 
-  return remainingAdmins === 0;
+  return Number(remainingRows[0]?.count ?? 0) === 0;
 }
 
 /**
@@ -140,19 +175,22 @@ export async function wouldRemoveLastAdmin(
 export async function deactivatingRoleRemovesLastAdmin(
   roleName: string
 ): Promise<boolean> {
-  const holders = await User.find({
-    role: String(roleName).toLowerCase(),
-    isActive: true,
-    deletedAt: null,
-  })
-    .select("_id")
-    .lean();
+  const [holders] = await getMySqlPool().execute<IdRow[]>(
+    `
+      SELECT id
+      FROM users
+      WHERE LOWER(role) = ?
+        AND isActive = 1
+        AND deletedAt IS NULL
+    `,
+    [String(roleName).toLowerCase()],
+  );
 
   if (holders.length === 0) {
     return false;
   }
 
-  return wouldRemoveLastAdmin(holders.map((h) => String(h._id)));
+  return wouldRemoveLastAdmin(holders.map((holder) => holder.id));
 }
 
 export const LAST_ADMIN_ERROR =

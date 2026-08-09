@@ -6,14 +6,12 @@
 export const dynamic = "force-dynamic";
 
 import { NextRequest } from "next/server";
-import { User } from "@/models";
 import {
   withPermissionAndDB,
   createSuccessResponse,
   createErrorResponse,
   handleApiError,
   parseRequestBody,
-  isValidObjectId,
 } from "@/lib/api-utils";
 import { z } from "zod";
 import {
@@ -23,6 +21,7 @@ import {
   setUserPassword,
   verifyUserPassword,
 } from "@/lib/auth-credentials";
+import { getAuthUserByEmail, getAuthUserById } from "@/lib/auth-sql";
 
 const changePasswordSchema = z
   .object({
@@ -71,12 +70,9 @@ export const POST = withPermissionAndDB("profile_management")(
       const userId = String(sessionUser?.id || "");
       const userEmail = String(sessionUser?.email || "").trim().toLowerCase();
 
-      let user = null;
-      if (userId && isValidObjectId(userId)) {
-        user = await User.findById(userId).select("+password");
-      }
+      let user = userId ? await getAuthUserById(userId) : null;
       if (!user && userEmail) {
-        user = await User.findOne({ email: userEmail }).select("+password");
+        user = await getAuthUserByEmail(userEmail);
       }
 
       if (!user) {
@@ -84,21 +80,21 @@ export const POST = withPermissionAndDB("profile_management")(
       }
 
       // OAuth-only accounts have no password set yet.
-      if (!(await hasPasswordCredential(user._id))) {
+      if (!(await hasPasswordCredential(user.id))) {
         return createErrorResponse(
           "Your account has no password set. Use the password reset flow to create one.",
           400
         );
       }
 
-      const isvalid = await verifyUserPassword(user._id, currentPassword);
+      const isvalid = await verifyUserPassword(user.id, currentPassword);
       if (!isvalid) {
         return createErrorResponse("Current password is incorrect", 400);
       }
 
       // Also revokes every existing session — a password change is the
       // standard response to a compromise and must not leave the intruder in.
-      await setUserPassword(user._id, newPassword);
+      await setUserPassword(user.id, newPassword);
 
       return createSuccessResponse(
         { message: "Password changed successfully" },

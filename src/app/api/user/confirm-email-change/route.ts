@@ -7,8 +7,6 @@
 export const dynamic = "force-dynamic";
 
 import { NextRequest } from "next/server";
-import connectDB from "@/lib/mongodb";
-import { User } from "@/models";
 import {
   createSuccessResponse,
   createErrorResponse,
@@ -20,6 +18,7 @@ import {
   markTokenAsUsed,
 } from "@/lib/invitation-utils";
 import { z } from "zod";
+import { getAuthUserByEmail, getAuthUserById, upsertAuthUser } from "@/lib/auth-sql";
 
 const confirmSchema = z.object({
   token: z.string().min(1, "Token is required"),
@@ -60,8 +59,6 @@ export async function GET(request: NextRequest) {
 // ============================================================================
 export async function POST(request: NextRequest) {
   try {
-    await connectDB();
-
     const { success, data: body, error } = await parseRequestBody(request);
     if (!success) {
       return createErrorResponse(error!, 400);
@@ -84,26 +81,26 @@ export async function POST(request: NextRequest) {
 
     const { userId, newEmail } = result.invitation;
 
-    const user = await User.findById(userId);
+    const user = await getAuthUserById(String(userId));
     if (!user) {
       return createErrorResponse("User not found", 404);
     }
-    if (!user.isActive) {
+    if (!Boolean(user.isActive ?? true)) {
       return createErrorResponse("Account is deactivated", 403);
     }
 
     // Re-check uniqueness in case the address was taken after the request.
-    const existing = await User.findOne({
-      email: newEmail!.toLowerCase(),
-      _id: { $ne: user._id },
-    }).select("_id");
+    const existing = await getAuthUserByEmail(newEmail!.toLowerCase());
     if (existing) {
       return createErrorResponse("Email already in use", 409);
     }
 
-    user.email = newEmail!.toLowerCase();
-    user.emailVerified = new Date();
-    await user.save();
+    await upsertAuthUser({
+      ...user,
+      email: newEmail!.toLowerCase(),
+      emailVerifiedFlag: true,
+      updatedAt: new Date(),
+    });
 
     await markTokenAsUsed(token);
 
