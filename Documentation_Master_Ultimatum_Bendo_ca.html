@@ -1,0 +1,415 @@
+﻿<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<title>Spécification Master Ultimatum & Architecture - Bendo.ca</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+  body { font-family: 'Inter', system-ui, -apple-system, sans-serif; line-height: 1.5; color: #0f172a; padding: 30px; background: #f1f5f9; }
+  .container { max-width: 1100px; margin: 0 auto; background: #ffffff; padding: 45px; border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,0.08); }
+  
+  .header { background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 50%, #2563eb 100%); color: white; padding: 35px; border-radius: 10px; margin-bottom: 35px; }
+  .header h1 { margin: 0; font-size: 26px; font-weight: 800; }
+  .header p { margin: 8px 0 0 0; color: #93c5fd; font-size: 13.5px; }
+  
+  h2 { color: #1e3a8a; font-size: 19px; font-weight: 700; border-bottom: 2.5px solid #2563eb; padding-bottom: 6px; margin-top: 35px; text-transform: uppercase; }
+  h3 { color: #0d9488; font-size: 15px; font-weight: 700; margin-top: 20px; }
+  
+  .section-desc { font-size: 13.5px; color: #475569; margin-bottom: 15px; }
+
+  table { width: 100%; border-collapse: collapse; margin: 15px 0; font-size: 12.5px; }
+  th, td { border: 1px solid #cbd5e1; padding: 9px 12px; text-align: left; }
+  th { background-color: #1e3a8a; color: white; font-weight: 600; font-size: 12px; text-transform: uppercase; letter-spacing: 0.5px; }
+  tr:nth-child(even) { background-color: #f8fafc; }
+  
+  .badge { display: inline-block; padding: 3px 7px; border-radius: 4px; font-size: 11px; font-weight: 700; text-transform: uppercase; }
+  .badge-p1 { background: #fee2e2; color: #991b1b; }
+  .badge-p2 { background: #fef3c7; color: #92400e; }
+  .badge-p3 { background: #e0e7ff; color: #3730a3; }
+  
+  .badge-status-done { background: #d1fae5; color: #065f46; }
+  .badge-status-prog { background: #dbeafe; color: #1e40af; }
+
+  .code-block { background: #0f172a; color: #38bdf8; padding: 15px; border-radius: 8px; overflow-x: auto; font-size: 12px; font-family: 'Consolas', monospace; margin: 12px 0; border: 1px solid #334155; }
+  
+  .uml-box { background: #f8fafc; border: 1.5px solid #94a3b8; border-radius: 8px; padding: 16px; margin: 15px 0; font-family: 'Consolas', monospace; font-size: 11.5px; color: #0f172a; }
+  .uml-header { font-weight: 700; color: #1e3a8a; font-size: 13px; border-bottom: 1px dashed #cbd5e1; padding-bottom: 6px; margin-bottom: 8px; }
+
+  @media print {
+    body { padding: 0; background: none; }
+    .container { max-width: 100%; box-shadow: none; padding: 15px; }
+    .page-break { page-break-before: always; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <div class="header">
+    <h1>SPÉCIFICATION ARCHITECTURALE & PRODUIT ULTIMATUM DE A À Z</h1>
+    <p><strong>Projet :</strong> Bendo.ca / PropertyPro (Plateforme SaaS Immobilière)<br>
+    <strong>Branche :</strong> master / sif | <strong>Stack :</strong> MySQL, Prisma ORM v7, Better Auth, Next.js 16 App Router<br>
+    <strong>Documentation Exhaustive pour l'Équipe Dev & Lead Architect</strong> — 2026</p>
+  </div>
+
+  <h2>1. Matrice des Fonctionnalités & Scores d'Importance</h2>
+  <p class="section-desc">Ce tableau classe l'ensemble des fonctionnalités du système par score d'importance stratégique, valeur business, effort de développement et statut de livraison.</p>
+
+  <table>
+    <thead>
+      <tr>
+        <th>ID</th>
+        <th>Fonctionnalité</th>
+        <th>Priorité</th>
+        <th>Score (1-10)</th>
+        <th>Valeur Business</th>
+        <th>Effort Dev</th>
+        <th>Statut</th>
+        <th>Description Technique</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>F-01</td>
+        <td>Authentification RBAC & Sessions</td>
+        <td><span class="badge badge-p1">P1 - Crise</span></td>
+        <td><strong>10 / 10</strong></td>
+        <td>Haute</td>
+        <td>Moyen</td>
+        <td><span class="badge badge-status-done">Complété</span></td>
+        <td>Better Auth avec adaptateur Prisma MySQL. 5 rôles (Admin, Landlord, Manager, Tenant, Maintenance). Cookies HTTP-Only.</td>
+      </tr>
+      <tr>
+        <td>F-02</td>
+        <td>Schéma & Migration MySQL (Prisma)</td>
+        <td><span class="badge badge-p1">P1 - Crise</span></td>
+        <td><strong>10 / 10</strong></td>
+        <td>Haute</td>
+        <td>Moyen</td>
+        <td><span class="badge badge-status-done">Complété</span></td>
+        <td>Structure relationnelle de 14 tables. Migration automatique via <code>npx prisma db push</code> sous XAMPP et Cloud.</td>
+      </tr>
+      <tr>
+        <td>F-03</td>
+        <td>Gestion des Immeubles & Unités</td>
+        <td><span class="badge badge-p1">P1 - Crise</span></td>
+        <td><strong>9.5 / 10</strong></td>
+        <td>Haute</td>
+        <td>Moyen</td>
+        <td><span class="badge badge-status-done">Complété</span></td>
+        <td>CRUD complet des propriétés et logements, calcul dynamique du taux d'occupation et gestion du statut.</td>
+      </tr>
+      <tr>
+        <td>F-04</td>
+        <td>Gestion du Cycle de Vie des Baux</td>
+        <td><span class="badge badge-p1">P1 - Crise</span></td>
+        <td><strong>9.5 / 10</strong></td>
+        <td>Haute</td>
+        <td>Élevé</td>
+        <td><span class="badge badge-status-done">Complété</span></td>
+        <td>Création, signature, renouvellement et résiliation des contrats baux avec historisation des montants de loyer.</td>
+      </tr>
+      <tr>
+        <td>F-05</td>
+        <td>Facturation Automatisée & Retards</td>
+        <td><span class="badge badge-p1">P1 - Crise</span></td>
+        <td><strong>9.0 / 10</strong></td>
+        <td>Haute</td>
+        <td>Élevé</td>
+        <td><span class="badge badge-status-done">Complété</span></td>
+        <td>Moteur de facturation cron mensuel avec détection des retards et application automatique des pénalités de retard.</td>
+      </tr>
+      <tr>
+        <td>F-06</td>
+        <td>Paiements Multi-Passerelles</td>
+        <td><span class="badge badge-p2">P2 - Majeur</span></td>
+        <td><strong>8.5 / 10</strong></td>
+        <td>Haute</td>
+        <td>Élevé</td>
+        <td><span class="badge badge-status-done">Complété</span></td>
+        <td>Paiement en ligne via Stripe PaymentIntents, PayPal, Paystack et Razorpay. Gestion des Webhooks d'état.</td>
+      </tr>
+      <tr>
+        <td>F-07</td>
+        <td>Ticketing & Maintenance</td>
+        <td><span class="badge badge-p2">P2 - Majeur</span></td>
+        <td><strong>8.0 / 10</strong></td>
+        <td>Moyenne</td>
+        <td>Moyen</td>
+        <td><span class="badge badge-status-done">Complété</span></td>
+        <td>Émission de tickets d'intervention par les locataires, classification des urgences et assignation aux techniciens.</td>
+      </tr>
+      <tr>
+        <td>F-08</td>
+        <td>Génération de Reçus PDF & Quittances</td>
+        <td><span class="badge badge-p2">P2 - Majeur</span></td>
+        <td><strong>7.5 / 10</strong></td>
+        <td>Moyenne</td>
+        <td>Faible</td>
+        <td><span class="badge badge-status-done">Complété</span></td>
+        <td>Génération à la volée des reçus de paiement et quittances au format PDF téléchargement immédiat.</td>
+      </tr>
+      <tr>
+        <td>F-09</td>
+        <td>Journal d'Audit de Sécurité (AuditLog)</td>
+        <td><span class="badge badge-p3">P3 - Qualité</span></td>
+        <td><strong>7.0 / 10</strong></td>
+        <td>Moyenne</td>
+        <td>Faible</td>
+        <td><span class="badge badge-status-done">Complété</span></td>
+        <td>Traçabilité complète des actions d'administration, adresse IP, utilisateur et horodatage milliseconde.</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="page-break"></div>
+
+  <h2>2. Architecture des Données : Développement (XAMPP) vs Production (Cloud / Master)</h2>
+  <p class="section-desc">Ce schéma explique exactement comment les données et les migrations sont isolées et synchronisées entre la branche master et vos environnements locaux.</p>
+
+  <table>
+    <thead>
+      <tr>
+        <th>Dimension</th>
+        <th>Environnement DEV (Local XAMPP)</th>
+        <th>Environnement PROD (Cloud / Master)</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><strong>Hôte de la Base</strong></td>
+        <td>Localhost (XAMPP MySQL / MariaDB - Port 3306)</td>
+        <td>Base Managed Cloud (AWS RDS MySQL / PlanetScale / DigitalOcean)</td>
+      </tr>
+      <tr>
+        <td><strong>Nom de la BD</strong></td>
+        <td><code>bendo_db</code> (locale à votre ordinateur)</td>
+        <td><code>bendo_prod_db</code> (base centrale partagée)</td>
+      </tr>
+      <tr>
+        <td><strong>Isolation des Données</strong></td>
+        <td>Chaque développeur possède ses propres données de test locales. Vos essais ne polluent pas le travail de votre collègue.</td>
+        <td>Toutes les données de production réelles des utilisateurs et clients sont centralisées et sécurisées.</td>
+      </tr>
+      <tr>
+        <td><strong>Source de Vérité du Schéma</strong></td>
+        <td colspan="2" style="text-align:center; font-weight:700; color:#1e3a8a;">Le fichier <code>prisma/schema.prisma</code> (Partagé via Git sur la branche <code>master</code>)</td>
+      </tr>
+      <tr>
+        <td><strong>Commande de Synchro Schéma</strong></td>
+        <td><code>npx prisma db push</code></td>
+        <td><code>npx prisma migrate deploy</code> (Pipeline CI/CD GitHub Actions)</td>
+      </tr>
+      <tr>
+        <td><strong>Données Démo (Seeding)</strong></td>
+        <td><code>npm run seed:demo-data</code> (Remplissage automatique d'utilisateurs et baux de test)</td>
+        <td>Désactivé en Production pour des raisons de sécurité.</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="code-block">
+# Flux de synchronisation du schéma entre DEV et PROD :
+# 1. Vous modifiez ou ajoutez un modèle dans prisma/schema.prisma
+# 2. Vous appliquez sur votre XAMPP local : npx prisma db push
+# 3. Vous poussez sur master : git push origin master
+# 4. Votre collègue fait : git pull origin master && npx prisma db push (Son XAMPP local se met à jour !)
+# 5. La Prod applique la migration lors du build CI/CD cloud.
+  </div>
+
+  <div class="page-break"></div>
+
+  <h2>3. Le Grand Diagramme de Classes UML complet (14 Classes)</h2>
+  <p class="section-desc">Représentation intégrale des classes métier, attributs, méthodes et associations du projet Bendo.ca.</p>
+
+  <div class="uml-box">
+    <div class="uml-header">Class User (Gestionnaire des Acteurs du Système)</div>
+    - id: String [PK, UUID]<br>
+    - email: String [Unique, NotNull]<br>
+    - name, firstName, lastName: String?<br>
+    - role: Enum (ADMIN | LANDLORD | PROPERTY_MANAGER | TENANT | MAINTENANCE)<br>
+    - status: String ("ACTIVE" | "DEACTIVATED")<br>
+    - isActive: Boolean [Default: true]<br>
+    - isLocked: Boolean [Default: false]<br>
+    - lockedUntil: DateTime?<br>
+    - failedLoginAttempts: Int [Default: 0]<br>
+    - phone, company, address, city, website: String?<br>
+    - createdAt, updatedAt: DateTime<br>
+    + authenticate(password: String): Boolean<br>
+    + lockAccount(): Void<br>
+    + resetFailedAttempts(): Void
+  </div>
+
+  <div class="uml-box">
+    <div class="uml-header">Class Property & Class Unit (Immeubles & Logements)</div>
+    Property:<br>
+    - id: String [PK], name: String, type: String, address: String, city: String<br>
+    - ownerId: String [FK -> User.id], status: Enum (AVAILABLE | OCCUPIED | MAINTENANCE)<br>
+    - detailsJson: String? [LongText]<br>
+    + calculateOccupancyRate(): Float<br>
+    <br>
+    Unit:<br>
+    - id: String [PK], propertyId: String [FK -> Property.id], unitNumber: String<br>
+    - bedrooms: Int, bathrooms: Float, squareFootage: Int?<br>
+    - rentAmount: Decimal(10,2), securityDeposit: Decimal(10,2)<br>
+    - status: Enum (AVAILABLE | OCCUPIED | MAINTENANCE)<br>
+    + isAvailable(): Boolean
+  </div>
+
+  <div class="uml-box">
+    <div class="uml-header">Class Lease, Class Invoice & Class Payment (Contrats & Finance)</div>
+    Lease:<br>
+    - id: String [PK], propertyId: String [FK], unitId: String [FK], tenantId: String [FK -> Tenant.id]<br>
+    - startDate: DateTime, endDate: DateTime, rentAmount: Decimal, securityDeposit: Decimal<br>
+    - status: Enum (DRAFT | PENDING | ACTIVE | EXPIRED | TERMINATED)<br>
+    + generateMonthlyInvoice(): Invoice<br>
+    <br>
+    Invoice:<br>
+    - id: String [PK], leaseId: String? [FK], tenantId: String [FK], amount: Decimal<br>
+    - dueDate: DateTime, paidDate: DateTime?, status: Enum (DRAFT | PENDING | PAID | OVERDUE)<br>
+    + applyLateFee(fee: Decimal): Void<br>
+    + markAsPaid(): Void<br>
+    <br>
+    Payment:<br>
+    - id: String [PK], invoiceId: String? [FK], tenantId: String [FK], amount: Decimal<br>
+    - paymentMethod: String ("CREDIT_CARD" | "PAYPAL"), stripePaymentIntentId: String?<br>
+    + confirmTransaction(): Void
+  </div>
+
+  <div class="uml-box">
+    <div class="uml-header">Class MaintenanceRequest & Class AuditLog (Exploitation & Traçabilité)</div>
+    MaintenanceRequest:<br>
+    - id: String [PK], propertyId: String [FK], unitId: String? [FK], tenantId: String [FK -> User.id]<br>
+    - assignedTo: String? [FK -> User.id], title: String, description: String<br>
+    - priority: Enum (LOW | MEDIUM | HIGH | URGENT), status: Enum (OPEN | IN_PROGRESS | RESOLVED)<br>
+    + assignTechnician(techId: String): Void<br>
+    + resolveTicket(): Void<br>
+    <br>
+    AuditLog:<br>
+    - id: String [PK], userId: String? [FK], action: String, resource: String, detailsJson: String?<br>
+    - ipAddress: String?, createdAt: DateTime
+  </div>
+
+  <div class="page-break"></div>
+
+  <h2>4. Dictionnaire Technique Détaillé des Tables SQL (MySQL)</h2>
+  <p class="section-desc">Chaque table de votre base MySQL XAMPP est représentée ci-dessous avec ses contraintes exactes.</p>
+
+  <h3>Table SQL : <code>users</code></h3>
+  <table>
+    <thead>
+      <tr><th>Champ</th><th>Type SQL</th><th>Clé</th><th>Nullable</th><th>Valeur par Défaut</th><th>Description</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><code>id</code></td><td>VARCHAR(255)</td><td>PK</td><td>NON</td><td>UUID v4</td><td>Identifiant unique universel de l'utilisateur</td></tr>
+      <tr><td><code>email</code></td><td>VARCHAR(255)</td><td>UNIQUE</td><td>NON</td><td>Aucune</td><td>Adresse courriel principale de connexion</td></tr>
+      <tr><td><code>name</code></td><td>VARCHAR(255)</td><td>-</td><td>OUI</td><td>NULL</td><td>Nom complet d'affichage</td></tr>
+      <tr><td><code>role</code></td><td>ENUM</td><td>-</td><td>NON</td><td>'TENANT'</td><td>Rôle d'accès (ADMIN, LANDLORD, MANAGER, TENANT, MAINTENANCE)</td></tr>
+      <tr><td><code>status</code></td><td>VARCHAR(50)</td><td>-</td><td>NON</td><td>'ACTIVE'</td><td>État du compte ('ACTIVE', 'DEACTIVATED')</td></tr>
+      <tr><td><code>isActive</code></td><td>TINYINT(1)</td><td>-</td><td>NON</td><td>1</td><td>Flag d'activation rapide pour suspension</td></tr>
+      <tr><td><code>isLocked</code></td><td>TINYINT(1)</td><td>-</td><td>NON</td><td>0</td><td>Verrouillage de sécurité suite aux tentatives manquées</td></tr>
+      <tr><td><code>failedLoginAttempts</code></td><td>INT</td><td>-</td><td>NON</td><td>0</td><td>Compteur de tentatives de connexion échouées</td></tr>
+    </tbody>
+  </table>
+
+  <h3>Table SQL : <code>properties</code></h3>
+  <table>
+    <thead>
+      <tr><th>Champ</th><th>Type SQL</th><th>Clé</th><th>Nullable</th><th>Valeur par Défaut</th><th>Description</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><code>id</code></td><td>VARCHAR(255)</td><td>PK</td><td>NON</td><td>UUID v4</td><td>Identifiant unique de la propriété</td></tr>
+      <tr><td><code>name</code></td><td>VARCHAR(255)</td><td>-</td><td>NON</td><td>Aucune</td><td>Nom de l'immeuble ou de la résidence</td></tr>
+      <tr><td><code>type</code></td><td>VARCHAR(100)</td><td>-</td><td>NON</td><td>'APARTMENT'</td><td>Type de bien (Appartement, Condominium, Maison)</td></tr>
+      <tr><td><code>ownerId</code></td><td>VARCHAR(255)</td><td>FK</td><td>NON</td><td>Aucune</td><td>Référence vers le propriétaire (<code>users.id</code>)</td></tr>
+      <tr><td><code>status</code></td><td>ENUM</td><td>-</td><td>NON</td><td>'AVAILABLE'</td><td>Statut global (AVAILABLE, OCCUPIED, MAINTENANCE)</td></tr>
+      <tr><td><code>detailsJson</code></td><td>LONGTEXT</td><td>-</td><td>OUI</td><td>NULL</td><td>Données d'équipements et métadonnées JSON</td></tr>
+    </tbody>
+  </table>
+
+  <h3>Table SQL : <code>leases</code></h3>
+  <table>
+    <thead>
+      <tr><th>Champ</th><th>Type SQL</th><th>Clé</th><th>Nullable</th><th>Valeur par Défaut</th><th>Description</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><code>id</code></td><td>VARCHAR(255)</td><td>PK</td><td>NON</td><td>UUID v4</td><td>Identifiant unique du bail</td></tr>
+      <tr><td><code>propertyId</code></td><td>VARCHAR(255)</td><td>FK</td><td>NON</td><td>Aucune</td><td>Référence vers l'immeuble (<code>properties.id</code>)</td></tr>
+      <tr><td><code>unitId</code></td><td>VARCHAR(255)</td><td>FK</td><td>NON</td><td>Aucune</td><td>Référence vers le logement (<code>units.id</code>)</td></tr>
+      <tr><td><code>tenantId</code></td><td>VARCHAR(255)</td><td>FK</td><td>NON</td><td>Aucune</td><td>Référence vers le locataire (<code>tenants.id</code>)</td></tr>
+      <tr><td><code>rentAmount</code></td><td>DECIMAL(10,2)</td><td>-</td><td>NON</td><td>Aucune</td><td>Montant mensuel du loyer</td></tr>
+      <tr><td><code>status</code></td><td>ENUM</td><td>-</td><td>NON</td><td>'PENDING'</td><td>Statut (DRAFT, PENDING, ACTIVE, EXPIRED, TERMINATED)</td></tr>
+    </tbody>
+  </table>
+
+  <div class="page-break"></div>
+
+  <h2>5. Documentation Technique des Modules du Code</h2>
+  <p class="section-desc">Revue détaillée de l'organisation et du fonctionnement des fichiers clés sous <code>src/</code>.</p>
+
+  <div class="code-block">
+// 1. GESTION DU SINGLETON PRISMA (src/lib/db.ts)
+// Garantit la réutilisation du pool de connexions MySQL sans épuiser XAMPP
+
+import { PrismaClient } from "@prisma/client";
+
+declare global {
+  var _prisma: PrismaClient | undefined;
+}
+
+export const prisma =
+  global._prisma ??
+  new PrismaClient({
+    log: process.env.NODE_ENV === "development" ? ["query", "error", "warn"] : ["error"],
+  });
+
+if (process.env.NODE_ENV !== "production") {
+  global._prisma = prisma;
+}
+
+export async function connectDB() {
+  return prisma;
+}
+
+export default prisma;
+  </div>
+
+  <div class="code-block">
+// 2. MIDDLEWARE D'AUTHENTIFICATION ET ADAPTATEUR PRISMA (src/lib/better-auth.ts)
+// Remplace l'adaptateur MongoDB par l'adaptateur MySQL Prisma
+
+import { betterAuth } from "better-auth";
+import { prismaAdapter } from "better-auth/adapters/prisma";
+import { prisma } from "./db";
+
+export const auth = betterAuth({
+  appName: "PropertyPro",
+  secret: process.env.BETTER_AUTH_SECRET,
+  baseURL: process.env.BETTER_AUTH_URL || "http://localhost:3000",
+
+  database: prismaAdapter(prisma, {
+    provider: "mysql",
+  }),
+
+  emailAndPassword: {
+    enabled: true,
+    disableSignUp: true, // Inscription contrôlée via les candidatures locataires
+  },
+});
+  </div>
+
+  <h2>6. Conclusion & Checklist d'Équipe</h2>
+  <div class="box">
+    <h3>Checklist de démarrage pour chaque Développeur :</h3>
+    <ol>
+      <li>Lancer le service <strong>MySQL dans XAMPP Control Panel</strong>.</li>
+      <li>Vérifier que le fichier <code>.env.local</code> pointe vers <code>DATABASE_URL="mysql://root:@localhost:3306/bendo_db"</code>.</li>
+      <li>Exécuter <code>npx prisma db push</code> pour appliquer la dernière version du schéma sur votre MySQL local.</li>
+      <li>Coder sur votre propre branche (ex: <code>git checkout sif</code>).</li>
+      <li>Avant de pousser : valider avec <code>npx tsc --noEmit</code>.</li>
+    </ol>
+  </div>
+
+</div>
+</body>
+</html>

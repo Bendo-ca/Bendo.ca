@@ -1,0 +1,280 @@
+﻿<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<title>Documentation Master Architecture & Produit - Bendo.ca</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+  body { font-family: 'Inter', system-ui, -apple-system, sans-serif; line-height: 1.6; color: #1e293b; padding: 40px; background: #f8fafc; }
+  .container { max-width: 1000px; margin: 0 auto; background: #ffffff; padding: 50px; border-radius: 16px; box-shadow: 0 10px 25px -5px rgba(0,0,0,0.05); }
+  
+  .header-banner { background: linear-gradient(135deg, #1e3a8a 0%, #3b82f6 100%); color: white; padding: 40px; border-radius: 12px; margin-bottom: 40px; }
+  .header-banner h1 { margin: 0; font-size: 28px; font-weight: 800; letter-spacing: -0.5px; }
+  .header-banner p { margin: 10px 0 0 0; opacity: 0.9; font-size: 14px; }
+  
+  h2 { color: #1e3a8a; font-size: 20px; font-weight: 700; border-bottom: 2px solid #e2e8f0; padding-bottom: 8px; margin-top: 40px; }
+  h3 { color: #0d9488; font-size: 16px; font-weight: 600; margin-top: 25px; }
+  
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin: 20px 0; }
+  .card { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 20px; }
+  .card-title { font-weight: 700; color: #1e3a8a; margin-bottom: 10px; font-size: 15px; }
+  
+  .swot-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin: 20px 0; }
+  .swot-box { padding: 18px; border-radius: 8px; font-size: 13.5px; }
+  .swot-s { background: #ecfdf5; border-left: 4px solid #10b981; color: #065f46; }
+  .swot-w { background: #fef2f2; border-left: 4px solid #ef4444; color: #991b1b; }
+  .swot-o { background: #eff6ff; border-left: 4px solid #3b82f6; color: #1e40af; }
+  .swot-t { background: #fff7ed; border-left: 4px solid #f97316; color: #9a3412; }
+
+  table { width: 100%; border-collapse: collapse; margin: 20px 0; font-size: 13.5px; }
+  th, td { border: 1px solid #e2e8f0; padding: 12px 16px; text-align: left; }
+  th { background-color: #1e3a8a; color: white; font-weight: 600; }
+  tr:nth-child(even) { background-color: #f8fafc; }
+
+  pre { background: #0f172a; color: #38bdf8; padding: 18px; border-radius: 8px; overflow-x: auto; font-size: 12.5px; line-height: 1.5; font-family: 'Consolas', monospace; }
+  
+  .badge { display: inline-block; padding: 4px 8px; border-radius: 4px; font-size: 11px; font-weight: 600; text-transform: uppercase; }
+  .badge-blue { background: #dbeafe; color: #1e40af; }
+  .badge-green { background: #d1fae5; color: #065f46; }
+  
+  @media print {
+    body { padding: 0; background: none; }
+    .container { max-width: 100%; box-shadow: none; padding: 20px; }
+    .page-break { page-break-before: always; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <div class="header-banner">
+    <h1>DOCUMENT DE VISION, ARCHITECTURE & STRATÉGIE TECHNIQUE</h1>
+    <p><strong>Projet :</strong> Bendo.ca / PropertyPro (Plateforme SaaS Immobilier)<br>
+    <strong>Version :</strong> 3.0.0 (MySQL / Prisma ORM / Next.js 16)<br>
+    <strong>Document de Référence pour l'Équipe Dev & Stakeholders</strong> — Août 2026</p>
+  </div>
+
+  <h2>1. Analyse des Besoins Clients & Vision Produit</h2>
+  <p>Bendo.ca est conçu pour répondre précisément aux douleurs (pain points) des trois grands acteurs du marché immobilier :</p>
+  
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-title">🏢 Côté Propriétaires & Gestionnaires</div>
+      <ul>
+        <li><strong>Automatisation des quittances & factures :</strong> Élimination du traitement manuel.</li>
+        <li><strong>Suivi des impayés & pénalités :</strong> Détection automatique des retards et relances.</li>
+        <li><strong>Gestion des taux d'occupation :</strong> Visibilité en temps réel sur les unités vacantes/louées.</li>
+        <li><strong>Conformité légale & rapports :</strong> Export facile des données comptables et historiques.</li>
+      </ul>
+    </div>
+    
+    <div class="card">
+      <div class="card-title">🏠 Côté Locataires</div>
+      <ul>
+        <li><strong>Paiement en 1 clic :</strong> Carte de crédit, Stripe, PayPal, virement bancaire.</li>
+        <li><strong>Portail 24/7 :</strong> Accès instantané au bail, factures et historiques de paiement.</li>
+        <li><strong>Ticketing de maintenance :</strong> Signalement d'incidents avec photos et suivi du statut.</li>
+        <li><strong>Notifications :</strong> Rappels automatiques avant la date d'échéance du loyer.</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">🔧 Côté Techniciens de Maintenance</div>
+    <ul>
+      <li><strong>Feed d'interventions priorisé :</strong> Priorités d'urgence (URGENT, HIGH, MEDIUM, LOW).</li>
+      <li><strong>Suivi sur le terrain :</strong> Passage du ticket d'OPEN -> IN_PROGRESS -> RESOLVED avec notes.</li>
+    </ul>
+  </div>
+
+  <h2>2. Analyse FFOM / SWOT du Projet</h2>
+  <div class="swot-grid">
+    <div class="swot-box swot-s">
+      <strong>FORCES (Strengths)</strong><br>
+      • Stack Next.js 16 + React 19 ultra moderne et rapide.<br>
+      • Architecture relationnelle MySQL avec typage strict Prisma ORM.<br>
+      • Authentification sécurisée Better Auth avec RBAC.
+    </div>
+    <div class="swot-box swot-w">
+      <strong>FAIBLESSES (Weaknesses)</strong><br>
+      • Dépendance initiale au stockage local avant migration S3.<br>
+      • Nécessité de gérer les migrations de schéma Prisma en équipe.
+    </div>
+    <div class="swot-box swot-o">
+      <strong>OPPORTUNITÉS (Opportunities)</strong><br>
+      • Intégration d'IA pour l'analyse prédictive des loyers impayés.<br>
+      • Application mobile native PWA pour locataires et techniciens.
+    </div>
+    <div class="swot-box swot-t">
+      <strong>MENACES (Threats)</strong><br>
+      • Évolutions réglementaires sur le droit du bail.<br>
+      • Exigences de sécurité élevées sur les données bancaires (Stripe PCI-DSS).
+    </div>
+  </div>
+
+  <div class="page-break"></div>
+
+  <h2>3. Choix d'Architecture : Monolithe Modulaire vs Microservices</h2>
+  
+  <div class="box">
+    <h3>Pourquoi le Monolithe Modulaire (Modular Monolith) pour Bendo.ca ?</h3>
+    <p>Nous avons fait le choix stratégique d'un <strong>Monolithe Modulaire sous Next.js 16 (App Router)</strong> pour les raisons suivantes :</p>
+    <ul>
+      <li><strong>Déploiement Simplifié :</strong> Une seule codebase unifiée contenant le Frontend, l'API et l'ORM.</li>
+      <li><strong>Performance Maximale :</strong> Zéro latence réseau inter-services (appels directs Server Components -> Prisma DB).</li>
+      <li><strong>Frais d'infrastructure réduits :</strong> Un seul serveur Node.js / Vercel + une instance MySQL Managed.</li>
+    </ul>
+  </div>
+
+  <table>
+    <tr><th>Critère</th><th>Monolithe Modulaire (Choix Actuel)</th><th>Microservices (Évolution Future)</th></tr>
+    <tr><td>Complexité de déploiement</td><td><span class="badge badge-green">Faible (Simple git push)</span></td><td>Élevée (Docker / Kubernetes / Service Mesh)</td></tr>
+    <tr><td>Vitesse de développement</td><td><span class="badge badge-green">Très Rapide</span></td><td>Lente (Overhead d'API inter-services)</td></tr>
+    <tr><td>Transition future</td><td colspan="2">L'architecture en modules isolés (<code>src/lib/services/</code>) permet d'extraire des microservices indépendants à l'avenir si le volume d'utilisateurs l'exige.</td></tr>
+  </table>
+
+  <h2>4. Performance, UX/UI & Optimisations Visuals</h2>
+  <ul>
+    <li><strong>React Server Components (RSC) :</strong> Les données sont pré-rendues sur le serveur pour charger les pages du tableau de bord instantanément sans spinner de chargement.</li>
+    <li><strong>Glassmorphic UI & Styling moderne :</strong> Utilisation de Tailwind CSS v4, cartes en verre dépoli, micro-animations fluides, support du mode sombre et clair.</li>
+    <li><strong>Optimisation Core Web Vitals :</strong> Score INP (Interaction to Next Paint) optimal grâce au découplage des composants interactifs Radix UI.</li>
+    <li><strong>Connection Pooling MySQL :</strong> Utilisation du moteur d'exécution Prisma pour réutiliser le pool de connexions SQL sans saturer MySQL sous XAMPP/Cloud.</li>
+  </ul>
+
+  <div class="page-break"></div>
+
+  <h2>5. Diagramme de Classes UML & Modèle de Données</h2>
+  <p>Le schéma complet MySQL est géré par Prisma dans <code>prisma/schema.prisma</code> :</p>
+
+  <pre>+-----------------------------------------------------------------------------------+
+|                                 USER (Utilisateur)                                |
++-----------------------------------------------------------------------------------+
+| - id: String (UUID, PK)                                                           |
+| - email: String (Unique)                                                          |
+| - name: String?                                                                   |
+| - role: Enum (ADMIN | LANDLORD | PROPERTY_MANAGER | TENANT | MAINTENANCE)        |
+| - status: String ("ACTIVE" | "DEACTIVATED")                                      |
++-----------------------------------------------------------------------------------+
+                                   | 1:N
+                                   v
++-----------------------------------------------------------------------------------+
+|                                PROPERTY (Immeuble)                                |
++-----------------------------------------------------------------------------------+
+| - id: String (UUID, PK)                                                           |
+| - name: String, type: String, address: String, city: String                       |
+| - ownerId: String (FK -> User.id)                                                 |
+| - status: Enum (AVAILABLE | OCCUPIED | MAINTENANCE)                               |
++-----------------------------------------------------------------------------------+
+                                   | 1:N
+                                   v
++-----------------------------------------------------------------------------------+
+|                                  UNIT (Logement)                                  |
++-----------------------------------------------------------------------------------+
+| - id: String (UUID, PK), propertyId: String (FK)                                  |
+| - unitNumber: String, bedrooms: Int, bathrooms: Float                             |
+| - rentAmount: Decimal, securityDeposit: Decimal                                   |
++-----------------------------------------------------------------------------------+
+                                   | 1:N
+                                   v
++-----------------------------------------------------------------------------------+
+|                                   LEASE (Bail)                                    |
++-----------------------------------------------------------------------------------+
+| - id: String (UUID, PK), unitId: String (FK), tenantId: String (FK)               |
+| - startDate: DateTime, endDate: DateTime, rentAmount: Decimal                     |
+| - status: Enum (DRAFT | PENDING | ACTIVE | EXPIRED | TERMINATED)                  |
++-----------------------------------------------------------------------------------+
+                                   | 1:N
+                                   v
++-----------------------------------------------------------------------------------+
+|                                INVOICE (Facture)                                  |
++-----------------------------------------------------------------------------------+
+| - id: String (UUID, PK), leaseId: String (FK), tenantId: String (FK)              |
+| - amount: Decimal, dueDate: DateTime, paidDate: DateTime?                         |
+| - status: Enum (DRAFT | PENDING | PAID | OVERDUE | CANCELLED)                     |
++-----------------------------------------------------------------------------------+
+                                   | 1:N
+                                   v
++-----------------------------------------------------------------------------------+
+|                                PAYMENT (Paiement)                                 |
++-----------------------------------------------------------------------------------+
+| - id: String (UUID, PK), invoiceId: String (FK), amount: Decimal                  |
+| - paymentMethod: String ("CREDIT_CARD" | "PAYPAL"), stripePaymentIntentId: String?|
++-----------------------------------------------------------------------------------+</pre>
+
+  <h2>6. Diagrammes de Séquence des Processus Critiques</h2>
+
+  <h3>6.1 Authentification & Création de Session (Better Auth)</h3>
+  <pre>Client (Browser)             Next.js API Handler           Better Auth / Prisma          MySQL DB
+--------------------------------------------------------------------------------------------------------
+ 1. Submit Credentials --->  POST /api/auth/sign-in   --->
+                             2. Verify Password       --->  prisma.account.find()   ---> SELECT Account
+                             3. Create Session        --->  prisma.session.create() ---> INSERT Session
+ &lt;--- Set HTTP Cookie &lt;---   4. Return Session Token  &lt;---</pre>
+
+  <h3>6.2 Processus de Facturation Automatique & Cron Jobs</h3>
+  <pre>Cron Scheduler               API Cron Route                Invoice Service               MySQL DB
+--------------------------------------------------------------------------------------------------------
+ 1. Trigger Daily (00:00) -> GET /api/cron/invoice-status
+                             2. Fetch Active Leases   --->  prisma.lease.findMany() ---> SELECT Leases
+                             3. Calculate Late Fees   --->  Apply LateFeeAlgorithm
+                             4. Generate Invoice      --->  prisma.invoice.create()  ---> INSERT Invoice
+                             5. Send Email Reminder   --->  Nodemailer Service</pre>
+
+  <h3>6.3 Traitement des Paiement en Ligne Stripe & Webhooks</h3>
+  <pre>Locataire (UI)        Next.js Route        Stripe API           Webhook Handler       MySQL DB
+--------------------------------------------------------------------------------------------------------
+ 1. Pay Invoice  ---> POST /checkout  ---> Create PaymentIntent ->
+ 2. Enter Card   ---> Submit Payment  ---> Process Payment     ->
+                                           3. Send Webhook      ---> POST /api/webhooks/stripe
+                                                                     4. Update Invoice  -> UPDATE Invoice
+                                                                     5. Create Payment  -> INSERT Payment</pre>
+
+  <div class="page-break"></div>
+
+  <h2>7. Déploiement & Pipeline CI/CD</h2>
+  
+  <div class="card">
+    <div class="card-title">🖥️ Environnement de Développement Local (XAMPP)</div>
+    <ul>
+      <li><strong>Serveur Web :</strong> Next.js App Server (http://localhost:3000)</li>
+      <li><strong>Base de données :</strong> MySQL / MariaDB via XAMPP Control Panel (Port 3306, <code>bendo_db</code>)</li>
+      <li><strong>Mise à jour du schéma :</strong> <code>npx prisma db push</code></li>
+    </ul>
+  </div>
+
+  <div class="card" style="margin-top: 15px;">
+    <div class="card-title">☁️ Environnement de Production Cloud</div>
+    <ul>
+      <li><strong>Hosting Frontend & API :</strong> Vercel / AWS EC2 / Docker Container</li>
+      <li><strong>Base Managed :</strong> AWS RDS MySQL / PlanetScale / DigitalOcean MySQL</li>
+      <li><strong>Pipeline CI/CD (GitHub Actions) :</strong>
+        <ol>
+          <li>Type Check TypeScript (<code>npx tsc --noEmit</code>)</li>
+          <li>Tests unitaires & algorithmes métier (<code>npm run test:domain-algorithms</code>)</li>
+          <li>Migration automatisée de schéma Prisma (<code>npx prisma db push</code> / <code>migrate deploy</code>)</li>
+          <li>Déploiement automatique vers Production</li>
+        </ol>
+      </li>
+    </ul>
+  </div>
+
+  <h2>8. Guide des Commandes Git d'Équipe</h2>
+  <pre># 1. Travailler sur votre branche personnelle
+git checkout sif
+git add .
+git commit -m "Description concise"
+git push origin sif
+
+# 2. Récupérer les mises à jour de master et de la BD
+git pull origin master
+npx prisma db push
+
+# 3. Fusionner vers master (quand la tâche est finie)
+git checkout master
+git merge sif
+git push origin master
+git checkout sif</pre>
+
+</div>
+</body>
+</html>

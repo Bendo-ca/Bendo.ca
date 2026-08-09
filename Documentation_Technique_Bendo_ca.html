@@ -1,0 +1,151 @@
+﻿<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<title>Documentation Technique - Bendo.ca</title>
+<style>
+  body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; line-height: 1.6; color: #1f2937; padding: 40px; background: #f9fafb; }
+  .container { max-width: 900px; margin: 0 auto; background: #ffffff; padding: 40px; border-radius: 10px; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1); }
+  h1 { color: #1e3a8a; border-bottom: 3px solid #2563eb; padding-bottom: 10px; }
+  h2 { color: #1d4ed8; margin-top: 30px; border-bottom: 2px solid #e5e7eb; padding-bottom: 5px; }
+  h3 { color: #0d9488; }
+  .box { background: #f8fafc; border-left: 4px solid #2563eb; padding: 15px 20px; margin: 15px 0; border-radius: 4px; }
+  pre { background: #1e293b; color: #f8fafc; padding: 15px; border-radius: 6px; overflow-x: auto; font-size: 13px; }
+  table { width: 100%; border-collapse: collapse; margin: 20px 0; }
+  th, td { border: 1px solid #e5e7eb; padding: 10px 14px; text-align: left; }
+  th { background-color: #1e3a8a; color: white; }
+  tr:nth-child(even) { background-color: #f9fafb; }
+  @media print {
+    body { padding: 0; background: none; }
+    .container { max-width: 100%; box-shadow: none; padding: 20px; }
+    .page-break { page-break-before: always; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>🚀 Bendo.ca (PropertyPro) — Documentation Technique & Vision</h1>
+  <p><strong>Version :</strong> 3.0.0 (MySQL / Prisma ORM / Next.js 16)<br>
+  <strong>Auteurs :</strong> Équipe d'Ingénierie Bendo.ca<br>
+  <strong>Date :</strong> Août 2026</p>
+
+  <h2>1. Vision du Produit & Proposition de Valeur</h2>
+  <div class="box">
+    <p><strong>Bendo.ca (PropertyPro)</strong> est une plateforme SaaS complète de gestion immobilière permettant la gestion unifiée des immeubles, des baux, des factures, des paiements et de la maintenance.</p>
+    <ul>
+      <li><strong>Gestion multi-acteurs :</strong> Rôles (ADMIN, LANDLORD, PROPERTY_MANAGER, TENANT, MAINTENANCE).</li>
+      <li><strong>Automation financière :</strong> Factures automatiques, frais de retard, comptabilité des dépôts de garantie.</li>
+      <li><strong>Multi-passerelles de paiement :</strong> Stripe, PayPal, Paystack, Razorpay.</li>
+    </ul>
+  </div>
+
+  <h2>2. Stack Technique & Architecture Globale</h2>
+  <table>
+    <tr><th>Couche</th><th>Technologies Utilisées</th></tr>
+    <tr><td>Frontend & UI</td><td>Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS v4, Radix UI, FullCalendar</td></tr>
+    <tr><td>Backend & API</td><td>Next.js Route Handlers, Server Actions, Node.js</td></tr>
+    <tr><td>Authentification</td><td>Better Auth avec adaptateur Prisma (Cookies HTTP-Only, Bcrypt)</td></tr>
+    <tr><td>Base de données</td><td>MySQL / MariaDB via Prisma ORM v7 (XAMPP local)</td></tr>
+    <tr><td>Services Externe</td><td>Stripe, PayPal, Paystack, Razorpay, AWS S3, Nodemailer, Google Maps</td></tr>
+  </table>
+
+  <div class="page-break"></div>
+
+  <h2>3. Diagramme de Classes UML & Schéma MySQL</h2>
+  <div class="box">
+    <h3>Classe User (Utilisateur)</h3>
+    <pre>+ id: String (UUID)
++ email: String (Unique)
++ name: String
++ role: Role (ADMIN | LANDLORD | PROPERTY_MANAGER | TENANT | MAINTENANCE)
++ status: String (ACTIVE | DEACTIVATED)
++ phone: String
++ createdAt / updatedAt: DateTime</pre>
+  </div>
+
+  <div class="box">
+    <h3>Classes Property & Unit</h3>
+    <pre>Property: id, name, type, address, city, ownerId, status, detailsJson
+Unit: id, propertyId, unitNumber, bedrooms, bathrooms, rentAmount, securityDeposit, status
+Relation: Property (1) &lt;---&gt; (N) Unit</pre>
+  </div>
+
+  <div class="box">
+    <h3>Classes Lease, Invoice & Payment</h3>
+    <pre>Lease: id, propertyId, unitId, tenantId, startDate, endDate, rentAmount, status
+Invoice: id, leaseId, tenantId, amount, dueDate, paidDate, status
+Payment: id, invoiceId, tenantId, amount, paymentMethod, stripePaymentIntentId, status
+Relation: Lease (1) &lt;---&gt; (N) Invoice (1) &lt;---&gt; (N) Payment</pre>
+  </div>
+
+  <h2>4. Diagrammes de Séquence des Processus Critiques</h2>
+
+  <h3>4.1 Séquence : Authentification & Session (Better Auth)</h3>
+  <pre>Client (Browser)             Next.js API Handler           Better Auth / Prisma          MySQL DB
+--------------------------------------------------------------------------------------------------------
+ 1. Submit Credentials --->  POST /api/auth/sign-in   --->
+                             2. Verify Password       --->  prisma.account.find()   ---> SELECT Account
+                             3. Create Session        --->  prisma.session.create() ---> INSERT Session
+ &lt;--- Set HTTP Cookie &lt;---   4. Return Session Token  &lt;---</pre>
+
+  <h3>4.2 Séquence : Facturation Automatique & Cron</h3>
+  <pre>Cron Scheduler               API Cron Route                Invoice Service               MySQL DB
+--------------------------------------------------------------------------------------------------------
+ 1. Trigger Daily (00:00) -> GET /api/cron/invoice-status
+                             2. Fetch Active Leases   --->  prisma.lease.findMany() ---> SELECT Leases
+                             3. Calculate Late Fees   --->  Apply LateFeeAlgorithm
+                             4. Generate Monthly Invoice -> prisma.invoice.create()  ---> INSERT Invoice
+                             5. Send Email Reminder   --->  Nodemailer SMTP Service</pre>
+
+  <h3>4.3 Séquence : Paiement en Ligne via Stripe</h3>
+  <pre>Locataire (UI)        Next.js Route        Stripe API           Webhook Handler       MySQL DB
+--------------------------------------------------------------------------------------------------------
+ 1. Pay Invoice  ---> POST /checkout  ---> Create PaymentIntent ->
+ 2. Enter Card   ---> Submit Payment  ---> Process Payment     ->
+                                           3. Send Webhook      ---> POST /api/webhooks/stripe
+                                                                     4. Update Invoice  -> UPDATE Invoice
+                                                                     5. Create Payment  -> INSERT Payment</pre>
+
+  <h3>4.4 Séquence : Ticketing de Maintenance</h3>
+  <pre>Locataire             API Handler                  Service Dispatcher            Technicien
+--------------------------------------------------------------------------------------------------------
+ 1. Create Ticket ->  POST /api/maintenance    ---> Create Ticket (OPEN)     --->
+                      2. Assign Technician     ---> Update Ticket (IN_PROGRESS) -> Notify Tech (Email/Push)
+                      3. Mark Resolved         ---> Update Ticket (RESOLVED) ---> Notify Tenant</pre>
+
+  <div class="page-break"></div>
+
+  <h2>5. Architecture de Déploiement & Pipeline CI/CD</h2>
+  <div class="box">
+    <h3>Environnement Local (XAMPP)</h3>
+    <p>• Serveur Web : Next.js App Server (http://localhost:3000)<br>
+    • Base de données : MySQL / MariaDB via XAMPP Control Panel (Port 3306, bendo_db)<br>
+    • Sync Schéma : <code>npx prisma db push</code></p>
+  </div>
+
+  <div class="box">
+    <h3>Environnement Production Cloud</h3>
+    <p>• Hosting : Vercel / AWS EC2 / Conteneur Docker<br>
+    • Managed Database : AWS RDS MySQL / PlanetScale / DigitalOcean MySQL<br>
+    • CI/CD Pipeline : GitHub Actions (Type Check tsc, Tests unitaires, Prisma Migration, Déploiement)</p>
+  </div>
+
+  <h2>6. Guide des Commandes Git d'Équipe</h2>
+  <pre># 1. Pousser votre travail personnel
+git checkout sif
+git add .
+git commit -m "Description de ce que vous avez fait"
+git push origin sif
+
+# 2. Récupérer les nouveautés de master sur votre branche sif
+git pull origin master
+npx prisma db push
+
+# 3. Publier votre travail fini vers master
+git checkout master
+git merge sif
+git push origin master
+git checkout sif</pre>
+</div>
+</body>
+</html>
