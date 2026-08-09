@@ -13,7 +13,11 @@ import { extractIpAddress, parseUserAgent } from "./session-tracker";
 import { auditService } from "./audit-service";
 import { PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH } from "./password-policy";
 import { isLockActive } from "./lockout-policy";
-import { getAuthUserById, incrementFailedLoginAttempt, touchAuthUserLogin } from "./auth-sql";
+import {
+  getAuthUserById,
+  incrementFailedLoginAttempt,
+  touchAuthUserLogin,
+} from "./auth-sql";
 import { getMySqlPool } from "./mysql";
 
 /**
@@ -27,6 +31,7 @@ import { getMySqlPool } from "./mysql";
 const BCRYPT_ROUNDS = 12;
 const SESSION_EXPIRES_IN_SECONDS = 60 * 60 * 24 * 30;
 const SESSION_UPDATE_AGE_SECONDS = 60 * 60 * 24;
+
 const APP_BASE_URL =
   process.env.BETTER_AUTH_URL ??
   process.env.NEXTAUTH_URL ??
@@ -91,7 +96,12 @@ export const auth = betterAuth({
       emailVerified: "emailVerifiedFlag",
     },
     additionalFields: {
-      role: { type: "string", required: false, defaultValue: UserRole.TENANT, input: false },
+      role: {
+        type: "string",
+        required: false,
+        defaultValue: UserRole.TENANT,
+        input: false,
+      },
       isActive: { type: "boolean", required: false, defaultValue: true, input: false },
       isLocked: { type: "boolean", required: false, defaultValue: false, input: false },
       tenantStatus: { type: "string", required: false, input: false },
@@ -157,7 +167,12 @@ export const auth = betterAuth({
           if (user.isActive === false)
             throw new APIError("FORBIDDEN", { message: "Account is deactivated" });
 
-          if (isLockActive(Boolean(user.isLocked), user.lockedUntil ? new Date(user.lockedUntil) : null)) {
+          if (
+            isLockActive(
+              Boolean(user.isLocked),
+              user.lockedUntil ? new Date(user.lockedUntil) : null,
+            )
+          ) {
             throw new APIError("FORBIDDEN", {
               message: user.lockedUntil
                 ? "Account is temporarily locked after too many failed sign-in attempts"

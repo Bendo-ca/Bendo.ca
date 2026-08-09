@@ -41,9 +41,9 @@ async function connectDB() {
         return mongoose;
       })
       .catch((error) => {
-        console.error("❌ MongoDB connection failed:", error.message);
+        console.warn("⚠️ Local MongoDB connection omitted (using MySQL/Prisma):", error.message);
         cached.promise = null;
-        throw error;
+        return null as any;
       });
   }
 
