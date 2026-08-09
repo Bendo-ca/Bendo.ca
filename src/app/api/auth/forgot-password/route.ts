@@ -6,8 +6,6 @@
 export const dynamic = "force-dynamic";
 
 import { NextRequest } from "next/server";
-import connectDB from "@/lib/mongodb";
-import { User } from "@/models";
 import {
   createSuccessResponse,
   createErrorResponse,
@@ -24,6 +22,7 @@ import {
   rateLimitConfigs,
   withRateLimit,
 } from "@/lib/rate-limit";
+import { getAuthUserByEmail } from "@/lib/auth-sql";
 
 // Forgot password validation schema
 const forgotPasswordSchema = z.object({
@@ -42,8 +41,6 @@ const forgotPasswordSchema = z.object({
 // /api/auth/[...all] endpoints, not this app-owned route.
 async function handleForgotPassword(request: NextRequest) {
   try {
-    await connectDB();
-
     // Parse request body
     const { success, data: body, error } = await parseRequestBody(request);
     if (!success) {
@@ -60,20 +57,20 @@ async function handleForgotPassword(request: NextRequest) {
     const { email } = validation.data;
 
     // Find user by email
-    const user = await User.findOne({ email });
+    const user = await getAuthUserByEmail(email);
 
     // Always return success to prevent email enumeration attacks
     // But only send email if user exists
-    if (user && user.isActive) {
+    if (user && Boolean(user.isActive ?? true)) {
       // Create password reset token
       const tokenResult = await createPasswordResetToken(
-        user._id.toString(),
+        user.id,
         user.email
       );
 
       if (tokenResult.success && tokenResult.token) {
         // Send password reset email
-        const userName = `${user.firstName} ${user.lastName}`;
+        const userName = `${user.firstName ?? ""} ${user.lastName ?? ""}`.trim();
         await sendPasswordResetEmail(tokenResult.token, userName);
       }
     }

@@ -4,7 +4,6 @@
  */
 
 import { NextRequest } from "next/server";
-import mongoose from "mongoose";
 import { UserRole } from "@/types";
 import {
   AuthenticatedAccessUser,
@@ -14,18 +13,12 @@ import {
   withPermissionAndDB,
   isValidObjectId,
 } from "@/lib/api-utils";
-import UserSession from "@/models/UserSession";
 import { resolveAccessProfile } from "@/lib/server-permissions";
 import { auditService } from "@/lib/audit-service";
 import { AuditCategory, AuditAction, AuditSeverity } from "@/models/AuditLog";
-
-type PopulatedSessionUser = {
-  _id: mongoose.Types.ObjectId;
-  firstName?: string;
-  lastName?: string;
-  email?: string;
-  role?: string;
-};
+import { getSessionById } from "@/lib/session-sql";
+import { getAuthUserById } from "@/lib/auth-sql";
+import { getMySqlPool } from "@/lib/mysql";
 
 // ============================================================================
 // GET /api/sessions/[id] - Get session details
@@ -44,25 +37,19 @@ export const GET = withPermissionAndDB("user_view")(
         return createErrorResponse("Invalid session ID", 400);
       }
 
-      const session = await UserSession.findById(id)
-        .populate("userId", "firstName lastName email role")
-        .lean();
-
+      const session = await getSessionById(id);
       if (!session) {
         return createErrorResponse("Session not found", 404);
       }
 
-      const sessionUser = session.userId as unknown as PopulatedSessionUser;
-      const isOwnSession = sessionUser?._id?.toString() === user.id;
+      const isOwnSession = session.userId === user.id;
       if (!user.isAdmin && !user.isManager && !isOwnSession) {
         return createErrorResponse("Insufficient permissions", 403);
       }
 
-      // The list route hides admin sessions from managers; this detail route
-      // must hold the same line, or a manager who learned a session id could
-      // read an administrator's IP, device and email anyway.
       if (user.isManager && !user.isAdmin && !isOwnSession) {
-        const targetAccess = await resolveAccessProfile(sessionUser?.role);
+        const targetUser = await getAuthUserById(session.userId);
+        const targetAccess = await resolveAccessProfile(targetUser?.role);
         if (targetAccess.isAdmin) {
           return createErrorResponse("Insufficient permissions", 403);
         }
@@ -70,23 +57,21 @@ export const GET = withPermissionAndDB("user_view")(
 
       return createSuccessResponse({
         session: {
-          id: session._id.toString(),
-          userId: sessionUser?._id?.toString() ?? "",
+          id: session.id,
+          userId: session.userId,
           userName:
-            [sessionUser?.firstName, sessionUser?.lastName]
+            [session.userFirstName, session.userLastName]
               .filter(Boolean)
-              .join(" ") || sessionUser?.email ||
-            "Unknown user",
-          userEmail: sessionUser?.email ?? "",
-          userRole: sessionUser?.role ?? UserRole.TENANT,
+              .join(" ") || session.userEmail || "Unknown user",
+          userEmail: session.userEmail ?? "",
+          userRole: session.userRole ?? UserRole.TENANT,
           deviceType: session.deviceType,
           browser: session.browser,
           os: session.os,
           ipAddress: session.ipAddress ?? "Unknown",
           lastActivity: session.updatedAt,
           createdAt: session.createdAt,
-          // A revoked session no longer exists, so anything returned is live.
-          isRevoked: false,
+          isRevoked: Boolean(session.isRevoked),
         },
       });
     } catch (error) {
@@ -112,21 +97,21 @@ export const DELETE = withPermissionAndDB("user_view")(
         return createErrorResponse("Invalid session ID", 400);
       }
 
-      const session = await UserSession.findById(id);
-
+      const session = await getSessionById(id);
       if (!session) {
         return createErrorResponse("Session not found", 404);
       }
 
-      // Admins can terminate any session; other users only their own
-      const isOwnSession = session.userId.toString() === user.id;
+      const isOwnSession = session.userId === user.id;
       if (!user.isAdmin && !isOwnSession) {
         return createErrorResponse("Insufficient permissions", 403);
       }
 
-      // Deleting the row ends the session: Better Auth resolves the token
-      // against this collection on every request, so the next one is rejected.
-      await session.deleteOne();
+      const [result] = await getMySqlPool().execute(
+        "DELETE FROM user_sessions WHERE id = ?",
+        [id],
+      );
+      const terminatedCount = Number((result as any).affectedRows ?? 0);
 
       await auditService.logEvent(
         {
@@ -137,7 +122,7 @@ export const DELETE = withPermissionAndDB("user_view")(
             ? "User terminated their own session"
             : "Session terminated by administrator",
           resourceType: "user",
-          resourceId: session.userId.toString(),
+          resourceId: session.userId,
           details: {
             sessionId: id,
             deviceType: session.deviceType,
@@ -152,8 +137,6 @@ export const DELETE = withPermissionAndDB("user_view")(
       return createSuccessResponse(
         {
           sessionId: id,
-          // Revocation deletes the row, so nothing ever writes revokedAt —
-          // the moment of deletion IS the termination time.
           terminatedAt: new Date(),
           terminatedBy: user.email,
         },
@@ -164,3 +147,4 @@ export const DELETE = withPermissionAndDB("user_view")(
     }
   }
 );
+

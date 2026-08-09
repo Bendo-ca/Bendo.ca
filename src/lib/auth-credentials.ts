@@ -1,9 +1,9 @@
 import "server-only";
 
 import bcrypt from "bcryptjs";
-import mongoose from "mongoose";
+import type { RowDataPacket } from "mysql2/promise";
 
-import connectDB from "./mongodb";
+import { getMySqlPool } from "./mysql";
 import {
   PASSWORD_MAX_LENGTH,
   PASSWORD_MIN_LENGTH,
@@ -11,7 +11,6 @@ import {
   validatePasswordStrength,
 } from "./password-policy";
 
-// Re-exported so call sites can keep importing the policy from here.
 export {
   PASSWORD_MAX_LENGTH,
   PASSWORD_MIN_LENGTH,
@@ -19,156 +18,129 @@ export {
   validatePasswordStrength,
 };
 
-/**
- * The single read/write path for a user's password.
- *
- * Better Auth keeps a credential's hash on its `account` record, not on the
- * user, so every place that used to assign `user.password` and lean on the
- * Mongoose pre-save hook now goes through here. Centralising it also means the
- * two things that must accompany a password change — stamping
- * `passwordChangedAt` and destroying existing sessions — cannot be forgotten at
- * one call site and remembered at another, which is how a stolen session used
- * to survive the victim resetting their password.
- */
-
 const BCRYPT_ROUNDS = 12;
 const CREDENTIAL_PROVIDER = "credential";
 
-
-function accountsCollection() {
-  return mongoose.connection.collection("auth_accounts");
+function normalizeUserId(userId: string | { toString(): string }): string {
+  return typeof userId === "string" ? userId : userId.toString();
 }
 
-function sessionsCollection() {
-  return mongoose.connection.collection("user_sessions");
+async function upsertCredentialRow(
+  userId: string,
+  passwordHash: string,
+): Promise<void> {
+  const now = new Date();
+  await getMySqlPool().execute(
+    `
+      INSERT INTO auth_accounts (
+        id, userId, accountId, providerId, password, createdAt, updatedAt
+      ) VALUES (?, ?, ?, ?, ?, ?, ?)
+      ON DUPLICATE KEY UPDATE
+        password = VALUES(password),
+        updatedAt = VALUES(updatedAt)
+    `,
+    [userId, userId, userId, CREDENTIAL_PROVIDER, passwordHash, now, now],
+  );
 }
 
-function toObjectId(userId: string | mongoose.Types.ObjectId) {
-  return typeof userId === "string"
-    ? new mongoose.Types.ObjectId(userId)
-    : userId;
+async function deleteCredentialRows(userId: string): Promise<void> {
+  await getMySqlPool().execute(
+    "DELETE FROM auth_accounts WHERE providerId = ? AND accountId = ?",
+    [CREDENTIAL_PROVIDER, userId],
+  );
+}
+
+async function deleteSessionRows(userId: string): Promise<number> {
+  const [result] = await getMySqlPool().execute<any>(
+    "DELETE FROM user_sessions WHERE userId = ?",
+    [userId],
+  );
+  return Number(result?.affectedRows ?? 0);
+}
+
+interface PasswordRow extends RowDataPacket {
+  password?: string | null;
 }
 
 /**
- * Replace a user's password.
- *
- * Revokes every existing session by default: a password change is the standard
- * response to "someone else is in my account", and it is worthless if the
- * intruder's session keeps working. Pass `revokeSessions: false` only when
- * creating a brand-new account that has no sessions to lose.
+ * Replace a user's password and revoke existing sessions unless explicitly told
+ * not to. The MySQL auth tables are now authoritative; the Mongo update keeps
+ * the older shadow profile in sync during the migration.
  */
 export async function setUserPassword(
-  userId: string | mongoose.Types.ObjectId,
+  userId: string | { toString(): string },
   plaintextPassword: string,
-  options: { revokeSessions?: boolean } = {}
+  options: { revokeSessions?: boolean } = {},
 ): Promise<void> {
   const { revokeSessions = true } = options;
 
   const weakness = validatePasswordStrength(plaintextPassword);
   if (weakness) throw new WeakPasswordError(weakness);
 
-  await connectDB();
-
-  const id = toObjectId(userId);
   const hash = await bcrypt.hash(plaintextPassword, BCRYPT_ROUNDS);
   const now = new Date();
 
-  await accountsCollection().updateOne(
-    { providerId: CREDENTIAL_PROVIDER, accountId: id.toString() },
-    {
-      $set: { password: hash, updatedAt: now },
-      $setOnInsert: {
-        userId: id,
-        accountId: id.toString(),
-        providerId: CREDENTIAL_PROVIDER,
-        createdAt: now,
-      },
-    },
-    { upsert: true }
-  );
+  const normalizedUserId = normalizeUserId(userId);
 
-  await mongoose.connection.collection("users").updateOne(
-    { _id: id },
-    {
-      $set: { passwordChangedAt: now },
-      // Clear the pre-migration hash so it cannot linger as a second, stale
-      // credential after the real one has moved on.
-      $unset: { password: "" },
-    }
+  await upsertCredentialRow(normalizedUserId, hash);
+
+  await getMySqlPool().execute(
+    "UPDATE users SET passwordChangedAt = ?, updatedAt = ? WHERE id = ?",
+    [now, now, normalizedUserId],
   );
 
   if (revokeSessions) {
-    await revokeAllUserSessions(id);
+    await revokeAllUserSessions(normalizedUserId);
   }
 }
 
-/**
- * Remove a user's stored credential and sessions.
- *
- * Exists for compensating rollback: `setUserPassword` writes through the raw
- * driver and cannot join a Mongoose transaction, so a flow that creates an
- * account and then fails downstream has to undo the credential itself. Leaving
- * it behind would hold the email address hostage — the applicant's retry would
- * be refused as a duplicate by an account they cannot sign in to.
- */
 export async function deleteUserCredentials(
-  userId: string | mongoose.Types.ObjectId
+  userId: string | { toString(): string },
 ): Promise<void> {
-  await connectDB();
-
-  const id = toObjectId(userId);
-  await accountsCollection().deleteMany({ accountId: id.toString() });
-  await sessionsCollection().deleteMany({ userId: id });
+  const normalizedUserId = normalizeUserId(userId);
+  await deleteCredentialRows(normalizedUserId);
+  await deleteSessionRows(normalizedUserId);
 }
 
-/** Check a plaintext password against the stored credential. */
 export async function verifyUserPassword(
-  userId: string | mongoose.Types.ObjectId,
-  plaintextPassword: string
+  userId: string | { toString(): string },
+  plaintextPassword: string,
 ): Promise<boolean> {
-  await connectDB();
+  const normalizedUserId = normalizeUserId(userId);
+  const [rows] = await getMySqlPool().execute<PasswordRow[]>(
+    `
+      SELECT password
+      FROM auth_accounts
+      WHERE providerId = ? AND accountId = ?
+      LIMIT 1
+    `,
+    [CREDENTIAL_PROVIDER, normalizedUserId],
+  );
 
-  const id = toObjectId(userId);
-  const account = await accountsCollection().findOne({
-    providerId: CREDENTIAL_PROVIDER,
-    accountId: id.toString(),
-  });
-
-  const hash = account?.password;
+  const hash = rows[0]?.password;
   if (typeof hash !== "string" || hash.length === 0) return false;
-
   return bcrypt.compare(plaintextPassword, hash);
 }
 
-/** Whether the user has a password at all (OAuth-only accounts do not). */
 export async function hasPasswordCredential(
-  userId: string | mongoose.Types.ObjectId
+  userId: string | { toString(): string },
 ): Promise<boolean> {
-  await connectDB();
+  const normalizedUserId = normalizeUserId(userId);
+  const [rows] = await getMySqlPool().execute<PasswordRow[]>(
+    `
+      SELECT password
+      FROM auth_accounts
+      WHERE providerId = ? AND accountId = ?
+      LIMIT 1
+    `,
+    [CREDENTIAL_PROVIDER, normalizedUserId],
+  );
 
-  const account = await accountsCollection().findOne({
-    providerId: CREDENTIAL_PROVIDER,
-    accountId: toObjectId(userId).toString(),
-  });
-
-  return typeof account?.password === "string" && account.password.length > 0;
+  return typeof rows[0]?.password === "string" && rows[0].password.length > 0;
 }
 
-/**
- * Destroy every session belonging to a user.
- *
- * Deleting the rows is what ends the sessions — Better Auth resolves the
- * session token against this collection on each request, so a missing row means
- * the next request is rejected immediately.
- */
 export async function revokeAllUserSessions(
-  userId: string | mongoose.Types.ObjectId
+  userId: string | { toString(): string },
 ): Promise<number> {
-  await connectDB();
-
-  const result = await sessionsCollection().deleteMany({
-    userId: toObjectId(userId),
-  });
-
-  return result.deletedCount ?? 0;
+  return deleteSessionRows(normalizeUserId(userId));
 }

@@ -6,13 +6,11 @@
 export const dynamic = "force-dynamic";
 
 import { NextRequest } from "next/server";
-import connectDB from "@/lib/mongodb";
 import {
   PASSWORD_MAX_LENGTH,
   PASSWORD_MIN_LENGTH,
   setUserPassword,
 } from "@/lib/auth-credentials";
-import { User } from "@/models";
 import {
   createSuccessResponse,
   createErrorResponse,
@@ -29,6 +27,7 @@ import {
   rateLimitConfigs,
   withRateLimit,
 } from "@/lib/rate-limit";
+import { getAuthUserById } from "@/lib/auth-sql";
 
 // Reset password validation schema
 const resetPasswordSchema = z
@@ -59,8 +58,6 @@ const resetPasswordSchema = z
 // own /reset-password rule.
 async function handleResetPassword(request: NextRequest) {
   try {
-    await connectDB();
-
     // Parse request body
     const { success, data: body, error } = await parseRequestBody(request);
     if (!success) {
@@ -85,18 +82,18 @@ async function handleResetPassword(request: NextRequest) {
     const resetToken = tokenResult.invitation;
 
     // Find the user
-    const user = await User.findById(resetToken.userId);
+    const user = await getAuthUserById(String(resetToken.userId));
     if (!user) {
       return createErrorResponse("User not found", 404);
     }
 
-    if (!user.isActive) {
+    if (!Boolean(user.isActive ?? true)) {
       return createErrorResponse("Account is deactivated", 403);
     }
 
     // Sets the credential and destroys every existing session, so a reset
     // actually locks out whoever prompted it.
-    await setUserPassword(user._id, password);
+    await setUserPassword(user.id, password);
 
     // Mark reset token as used
     await markTokenAsUsed(token);
@@ -143,13 +140,12 @@ export async function GET(request: NextRequest) {
     const resetToken = tokenResult.invitation;
 
     // Find the user to get their name
-    await connectDB();
-    const user = await User.findById(resetToken.userId);
+    const user = await getAuthUserById(String(resetToken.userId));
     if (!user) {
       return createErrorResponse("User not found", 404);
     }
 
-    if (!user.isActive) {
+    if (!Boolean(user.isActive ?? true)) {
       return createErrorResponse("Account is deactivated", 403);
     }
 
@@ -157,7 +153,7 @@ export async function GET(request: NextRequest) {
       {
         valid: true,
         email: resetToken.email,
-        userName: `${user.firstName} ${user.lastName}`,
+        userName: `${user.firstName ?? ""} ${user.lastName ?? ""}`.trim(),
         expiresAt: resetToken.expiresAt,
       },
       "Token is valid"

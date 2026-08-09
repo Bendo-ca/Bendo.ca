@@ -7,14 +7,12 @@
 export const dynamic = "force-dynamic";
 
 import { NextRequest } from "next/server";
-import { User } from "@/models";
 import {
   withPermissionAndDB,
   createSuccessResponse,
   createErrorResponse,
   handleApiError,
   parseRequestBody,
-  isValidObjectId,
 } from "@/lib/api-utils";
 import {
   createEmailChangeToken,
@@ -25,6 +23,7 @@ import {
   hasPasswordCredential,
   verifyUserPassword,
 } from "@/lib/auth-credentials";
+import { getAuthUserByEmail, getAuthUserById } from "@/lib/auth-sql";
 
 const changeEmailSchema = z.object({
   currentPassword: z.string().min(1, "Current password is required"),
@@ -57,12 +56,9 @@ export const POST = withPermissionAndDB("profile_management")(
       const userId = String(sessionUser?.id || "");
       const userEmail = String(sessionUser?.email || "").trim().toLowerCase();
 
-      let user = null;
-      if (userId && isValidObjectId(userId)) {
-        user = await User.findById(userId).select("+password");
-      }
+      let user = userId ? await getAuthUserById(userId) : null;
       if (!user && userEmail) {
-        user = await User.findOne({ email: userEmail }).select("+password");
+        user = await getAuthUserByEmail(userEmail);
       }
 
       if (!user) {
@@ -72,14 +68,14 @@ export const POST = withPermissionAndDB("profile_management")(
       // Require a password to authorize a login-identifier change. Read it
       // from the credential store — users.password no longer exists for anyone
       // created or changed since v3.0, so probing the field here rejected them.
-      if (!(await hasPasswordCredential(user._id))) {
+      if (!(await hasPasswordCredential(user.id))) {
         return createErrorResponse(
           "Your account has no password set. Set a password before changing your email.",
           400
         );
       }
 
-      const isValid = await verifyUserPassword(user._id, currentPassword);
+      const isValid = await verifyUserPassword(user.id, currentPassword);
       if (!isValid) {
         return createErrorResponse("Current password is incorrect", 400);
       }
@@ -92,16 +88,13 @@ export const POST = withPermissionAndDB("profile_management")(
       }
 
       // Ensure the new email isn't already taken.
-      const existing = await User.findOne({
-        email: newEmail,
-        _id: { $ne: user._id },
-      }).select("_id");
+      const existing = await getAuthUserByEmail(newEmail);
       if (existing) {
         return createErrorResponse("Email already in use", 409);
       }
 
       const tokenResult = await createEmailChangeToken(
-        user._id.toString(),
+        user.id,
         newEmail
       );
       if (!tokenResult.success || !tokenResult.token) {

@@ -6,8 +6,6 @@
 export const dynamic = "force-dynamic";
 
 import { NextRequest } from "next/server";
-import connectDB from "@/lib/mongodb";
-import { User } from "@/models";
 import {
   createSuccessResponse,
   createErrorResponse,
@@ -31,6 +29,8 @@ import {
   PASSWORD_MIN_LENGTH,
   setUserPassword,
 } from "@/lib/auth-credentials";
+import { ObjectId } from "mongodb";
+import { getAuthUserByEmail, upsertAuthUser } from "@/lib/auth-sql";
 
 // Password setup validation schema
 const passwordSetupSchema = z
@@ -60,8 +60,6 @@ const passwordSetupSchema = z
 // the only credential this anonymous endpoint asks for.
 async function handleSetupPassword(request: NextRequest) {
   try {
-    await connectDB();
-
     // Parse request body
     const { success, data: body, error } = await parseRequestBody(request);
     if (!success) {
@@ -89,9 +87,7 @@ async function handleSetupPassword(request: NextRequest) {
     const invitation = tokenResult.invitation;
 
     // Check if user already exists
-    const existingUser = await User.findOne({
-      email: invitation.email,
-    });
+    const existingUser = await getAuthUserByEmail(invitation.email);
 
     if (existingUser) {
       return createErrorResponse(
@@ -100,34 +96,32 @@ async function handleSetupPassword(request: NextRequest) {
       );
     }
 
-    // Create new tenant user
+    const userId = new ObjectId().toString();
     const tenantData = invitation.tenantData!;
-    const newUser = new User({
+    await upsertAuthUser({
+      id: userId,
+      name: `${tenantData.firstName} ${tenantData.lastName}`.trim(),
+      email: invitation.email,
+      emailVerifiedFlag: true,
+      avatar: tenantData.avatar ?? null,
+      role: UserRole.TENANT,
+      isActive: true,
+      isLocked: false,
+      tenantStatus: "approved",
       firstName: tenantData.firstName,
       lastName: tenantData.lastName,
-      email: invitation.email,
-      role: UserRole.TENANT,
       phone: tenantData.phone,
-      avatar: tenantData.avatar,
-      isActive: true,
-      emailVerified: new Date(), // Mark as verified since they used the invitation
-
-      // Tenant-specific fields
-      dateOfBirth: tenantData.dateOfBirth,
-      employmentInfo: tenantData.employmentInfo,
-      emergencyContacts: tenantData.emergencyContacts,
-      creditScore: tenantData.creditScore,
-      moveInDate: tenantData.moveInDate,
-      applicationNotes: tenantData.applicationNotes,
-      tenantStatus: "approved", // Set initial status
-      applicationDate: new Date().toISOString(),
+      bio: null,
+      location: null,
+      city: null,
+      website: null,
+      address: null,
+      createdAt: new Date(),
+      updatedAt: new Date(),
     });
 
-    // Save the new user
-    const savedUser = await newUser.save();
-
     // The credential lives on the Better Auth account record, not the user.
-    await setUserPassword(savedUser._id, password, { revokeSessions: false });
+    await setUserPassword(userId, password, { revokeSessions: false });
 
     // Mark invitation token as used
     await markTokenAsUsed(token);
@@ -137,12 +131,20 @@ async function handleSetupPassword(request: NextRequest) {
     await emailService.sendAccountActivated(invitation.email, userName);
 
     // Remove password from response
-    const userResponse = savedUser.toJSON();
-    delete userResponse.password;
-
     return createSuccessResponse(
       {
-        user: userResponse,
+        user: {
+          _id: userId,
+          firstName: tenantData.firstName,
+          lastName: tenantData.lastName,
+          email: invitation.email,
+          role: UserRole.TENANT,
+          phone: tenantData.phone,
+          avatar: tenantData.avatar,
+          isActive: true,
+          emailVerified: new Date(),
+          tenantStatus: "approved",
+        },
         message: "Account created successfully",
       },
       "Password setup completed successfully"
@@ -186,10 +188,7 @@ export async function GET(request: NextRequest) {
     const tenantData = invitation.tenantData!;
 
     // Check if user already exists
-    await connectDB();
-    const existingUser = await User.findOne({
-      email: invitation.email,
-    });
+    const existingUser = await getAuthUserByEmail(invitation.email);
 
     if (existingUser) {
       return createErrorResponse(
