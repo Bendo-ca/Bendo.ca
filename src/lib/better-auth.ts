@@ -50,7 +50,11 @@ const BCRYPT_ROUNDS = 12;
 const SESSION_EXPIRES_IN_SECONDS = 60 * 60 * 24 * 30; // 30 days
 const SESSION_UPDATE_AGE_SECONDS = 60 * 60 * 24; // refresh at most daily
 
-const uri = process.env.MONGODB_URI!;
+const uri =
+  process.env.MONGODB_URI ||
+  (process.env.MONGODB_DB
+    ? `mongodb://localhost:27017/${process.env.MONGODB_DB}`
+    : "mongodb://localhost:27017/PropertyPro");
 
 // Reuse the client across hot reloads; a new MongoClient per reload exhausts
 // the connection pool in development. `db()` does not require an established
