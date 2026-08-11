@@ -10,7 +10,15 @@
 - **Target Schema Fields**: `Tenant.flexRentStatus`, `Tenant.zenbaseCustomerId`, `Tenant.flexRentEnrolledAt`.
 - **Target API Routes**: `/api/integrations/zenbase/enroll`, `/api/integrations/zenbase/webhook`.
 
-### 2. High-Margin Monetization Stack
+### 2. Bendo Contractor Marketplace & Bidding Map
+- **Concept**: Interactive map and bidding system connecting tenant repair tickets with local contractors.
+- **Contractor Membership**: Paid monthly subscription ($49 - $149/mo) for contractors to access the local job map, receive instant SMS/Push job alerts, and submit bids.
+- **Landlord Workflow**: Landlords review contractor bids, ratings, licenses, and accept the winning bid.
+- **Contractor Portal**: Dedicated `/dashboard/contractor` portal for managing bids, active work orders, proof-of-work uploads, and payouts.
+- **Monetization**: Monthly Contractor Subscriptions ($49–$149/mo) + **5% - 10% Platform Take-Rate** on work order payouts.
+- **Target Schema Models**: `Role.CONTRACTOR`, `ContractorProfile`, `MaintenanceBid`.
+
+### 3. High-Margin Monetization Stack
 - **Embedded ACH / EFT Fees**: $1.50 - $2.50 flat fee per rent payment (~90% margin).
 - **Tenant Background Checks**: $39.99 - $49.99 application fee (~$25+ profit per application).
 - **Embedded Renters Insurance**: $5 - $12/mo recurring commission via Lemonade / Cover Genius.
