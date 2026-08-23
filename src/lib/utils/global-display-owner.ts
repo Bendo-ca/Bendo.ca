@@ -16,7 +16,7 @@ import connectDB from "@/lib/mongodb";
 import { User } from "@/models";
 import { resolveAccessProfile } from "@/lib/server-permissions";
 import mongoose from "mongoose";
-import { prisma } from "@/lib/db";
+import { prisma } from "@/lib/prisma";
 
 export async function resolveGlobalDisplayOwnerId(): Promise<string | null> {
   try {

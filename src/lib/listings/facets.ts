@@ -73,7 +73,7 @@ async function loadFacets(): Promise<ListingFacets> {
     await connectDB();
     const mongoose = (await import("mongoose")).default;
     if (mongoose.connection.readyState !== 1) {
-      return DEFAULT_FACETS;
+      return EMPTY_LISTING_FACETS;
     }
 
     const [result] = await Property.aggregate([
