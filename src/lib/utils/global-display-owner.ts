@@ -16,7 +16,8 @@ import connectDB from "@/lib/mongodb";
 import { User } from "@/models";
 import { resolveAccessProfile } from "@/lib/server-permissions";
 import mongoose from "mongoose";
-import { prisma } from "@/lib/prisma";
+import { mysqlQuery } from "@/lib/mysql";
+import type { RowDataPacket } from "mysql2/promise";
 
 export async function resolveGlobalDisplayOwnerId(): Promise<string | null> {
   try {
@@ -38,12 +39,11 @@ export async function resolveGlobalDisplayOwnerId(): Promise<string | null> {
         }
       }
     } else {
-      const adminUser = await prisma.user.findFirst({
-        where: { isActive: true },
-        orderBy: { createdAt: "asc" },
-      });
-      if (adminUser) {
-        return adminUser.id;
+      const rows = await mysqlQuery<RowDataPacket[]>(
+        "SELECT id FROM users WHERE isActive = 1 ORDER BY createdAt ASC LIMIT 1"
+      );
+      if (Array.isArray(rows) && rows.length > 0) {
+        return rows[0].id;
       }
     }
   } catch (error) {
