@@ -71,6 +71,10 @@ let inFlight: Promise<ListingFacets> | null = null;
 async function loadFacets(): Promise<ListingFacets> {
   try {
     await connectDB();
+    const mongoose = (await import("mongoose")).default;
+    if (mongoose.connection.readyState !== 1) {
+      return DEFAULT_FACETS;
+    }
 
     const [result] = await Property.aggregate([
       // `deletedAt` explicitly: aggregation bypasses the schema's soft-delete

@@ -670,6 +670,11 @@ export async function queryPublicListings(
       },
     ];
 
+    const mongoose = (await import("mongoose")).default;
+    if (mongoose.connection.readyState !== 1) {
+      return empty;
+    }
+
     const [result] = await Property.aggregate(pipeline);
     const rows: Record<string, any>[] = result?.rows ?? [];
     const total: number = result?.total?.[0]?.value ?? 0;
@@ -688,7 +693,6 @@ export async function queryPublicListings(
       pageCount,
     };
   } catch (error) {
-    console.error("queryPublicListings error:", error);
     return empty;
   }
 }

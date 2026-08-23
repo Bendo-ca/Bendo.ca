@@ -15,23 +15,39 @@
 import connectDB from "@/lib/mongodb";
 import { User } from "@/models";
 import { resolveAccessProfile } from "@/lib/server-permissions";
+import mongoose from "mongoose";
+import { prisma } from "@/lib/db";
 
 export async function resolveGlobalDisplayOwnerId(): Promise<string | null> {
-  await connectDB();
+  try {
+    await connectDB();
 
-  const activeUsers = await User.find({ isActive: true })
-    .select("_id role createdAt")
-    .sort({ createdAt: 1 })
-    .lean();
+    if (mongoose.connection.readyState === 1) {
+      const activeUsers = await User.find({ isActive: true })
+        .select("_id role createdAt")
+        .sort({ createdAt: 1 })
+        .lean();
 
-  for (const activeUser of activeUsers as Array<{
-    _id: { toString(): string };
-    role?: string;
-  }>) {
-    const accessProfile = await resolveAccessProfile(activeUser.role);
-    if (accessProfile.isAdmin) {
-      return activeUser._id.toString();
+      for (const activeUser of activeUsers as Array<{
+        _id: { toString(): string };
+        role?: string;
+      }>) {
+        const accessProfile = await resolveAccessProfile(activeUser.role);
+        if (accessProfile.isAdmin) {
+          return activeUser._id.toString();
+        }
+      }
+    } else {
+      const adminUser = await prisma.user.findFirst({
+        where: { isActive: true },
+        orderBy: { createdAt: "asc" },
+      });
+      if (adminUser) {
+        return adminUser.id;
+      }
     }
+  } catch (error) {
+    // Silent fallback
   }
 
   return null;

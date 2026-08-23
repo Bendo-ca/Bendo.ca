@@ -21,6 +21,11 @@ if (!cached) {
 }
 
 async function connectDB() {
+  if (!process.env.MONGODB_URI && process.env.NODE_ENV !== "production") {
+    // MySQL / Prisma mode in local development
+    return null;
+  }
+
   if (cached.conn) {
     return cached.conn;
   }
