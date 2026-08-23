@@ -138,12 +138,21 @@ model Account {
 model Verification {
   id         String   @id @default(uuid()) @db.VarChar(36)
   identifier String   @db.VarChar(255)
-  value      String   @db.Text
+  value      String   @db.VarChar(255)
   expiresAt  DateTime
   createdAt  DateTime @default(now())
   updatedAt  DateTime @updatedAt
 
   @@map("verifications")
+}
+
+model AuthRateLimit {
+  key         String   @id @db.VarChar(255)
+  lastRequest BigInt
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@map("auth_rate_limits")
 }
 
 // -----------------------------------------------------------------------------
