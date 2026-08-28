@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Optional MongoDB transaction helper
+ * Bendo - Optional MongoDB transaction helper
  *
  * MongoDB multi-document transactions require a replica set or mongos. On a
  * standalone mongod (a common self-hosted setup), `session.withTransaction()`

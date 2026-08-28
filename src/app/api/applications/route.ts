@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Applications API Routes
+ * Bendo - Applications API Routes
  * CRUD operations for tenant applications
  */
 

@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Core Type Definitions
+ * Bendo - Core Type Definitions
  * Comprehensive TypeScript interfaces for the Property Management System
  */
 

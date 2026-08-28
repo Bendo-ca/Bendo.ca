@@ -2,12 +2,12 @@ import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 
 export const RESTORE_CONFIRMATION = "RESTORE DATABASE";
 export const RESTORE_TICKET_TTL_MS = 5 * 60 * 1000;
-export const RESTORE_CONTROL_COLLECTION = "__propertypro_restore_control";
+export const RESTORE_CONTROL_COLLECTION = "__bendo_restore_control";
 export const DEFAULT_MAX_RESTORE_UPLOAD_BYTES = 1024 * 1024 * 1024;
 export const DEFAULT_MAX_RESTORE_UNCOMPRESSED_BYTES = 10 * 1024 * 1024 * 1024;
 export const RESTORE_INTERNAL_PREFIXES = [
-  "__propertypro_restore_",
-  "__propertypro_rollback_",
+  "__bendo_restore_",
+  "__bendo_rollback_",
 ] as const;
 
 interface RestoreTicketPayload {

@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Contact Inquiry Reply API
+ * Bendo - Contact Inquiry Reply API
  *
  * The sender has no account, so a reply is an outbound email plus a record of
  * what was sent. Both live in the service — this route only authorises and

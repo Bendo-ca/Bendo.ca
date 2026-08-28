@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Email Service
+ * Bendo - Email Service
  * Email sending service with SMTP/Nodemailer support
  */
 

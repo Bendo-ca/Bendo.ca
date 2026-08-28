@@ -38,7 +38,7 @@ export default function GlobalError({ error, reset }: GlobalErrorProps) {
       <head>
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
-        <title>Critical Error - PropertyPro</title>
+        <title>Critical Error - Bendo</title>
         <style>{`
           * {
             margin: 0;
@@ -315,10 +315,10 @@ export default function GlobalError({ error, reset }: GlobalErrorProps) {
             <div className="footer">
               <div className="footer-title">Need immediate assistance?</div>
               <div className="footer-links">
-                <a href="mailto:support@propertypro.com" className="footer-link">
+                <a href="mailto:support@bendo.ca" className="footer-link">
                   Contact Support
                 </a>
-                <a href="https://status.propertypro.com" className="footer-link" target="_blank" rel="noopener noreferrer">
+                <a href="https://status.bendo.ca" className="footer-link" target="_blank" rel="noopener noreferrer">
                   System Status
                 </a>
               </div>

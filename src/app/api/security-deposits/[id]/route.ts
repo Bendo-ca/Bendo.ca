@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Security Deposit Detail API
+ * Bendo - Security Deposit Detail API
  * Individual deposit operations: get, update, deductions, refund
  */
 

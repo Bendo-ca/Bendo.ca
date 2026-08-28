@@ -233,7 +233,7 @@ function AuthErrorContent() {
                 size="sm"
                 className="text-xs"
               >
-                <a href="mailto:support@propertypro.com">Contact Support</a>
+                <a href="mailto:support@bendo.ca">Contact Support</a>
               </Button>
             </div>
           </div>

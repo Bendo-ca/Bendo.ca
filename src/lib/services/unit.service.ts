@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Unit Service
+ * Bendo - Unit Service
  * Service layer for unit management operations
  */
 

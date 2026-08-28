@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Inspections API Routes
+ * Bendo - Inspections API Routes
  * CRUD operations for property inspection management
  */
 

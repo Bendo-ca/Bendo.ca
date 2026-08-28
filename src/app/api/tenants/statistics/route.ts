@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Tenant Statistics API
+ * Bendo - Tenant Statistics API
  * Comprehensive tenant analytics and status reporting
  */
 

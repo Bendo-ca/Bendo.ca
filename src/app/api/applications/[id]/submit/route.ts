@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Application Submit API Route
+ * Bendo - Application Submit API Route
  * Submit an application for review
  */
 

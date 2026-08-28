@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Payments API Routes
+ * Bendo - Payments API Routes
  * CRUD operations for payment management
  */
 

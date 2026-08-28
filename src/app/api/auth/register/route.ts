@@ -1,5 +1,5 @@
 /**
- * PropertyPro - User Registration API Route
+ * Bendo - User Registration API Route
  * Public tenant self-registration. A successful registration creates a TENANT
  * user whose `tenantStatus` defaults to "application_submitted", so the new
  * account immediately surfaces under Tenants â†’ Applications for staff review.

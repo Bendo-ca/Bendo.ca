@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Users API Routes
+ * Bendo - Users API Routes
  * Handle user-related operations with role-based access control
  */
 

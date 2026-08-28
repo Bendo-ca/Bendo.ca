@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Enhanced Error Logging Service
+ * Bendo - Enhanced Error Logging Service
  * Centralized error logging with context and monitoring integration
  */
 

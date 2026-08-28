@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Payment Recording API
+ * Bendo - Payment Recording API
  * API endpoint for recording payments with automatic invoice linking
  */
 

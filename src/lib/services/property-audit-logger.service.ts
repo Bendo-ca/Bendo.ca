@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Property Status Audit Logger Service
+ * Bendo - Property Status Audit Logger Service
  * Comprehensive audit logging for property status changes and synchronization events
  */
 

@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Paystack Webhook Handler
+ * Bendo - Paystack Webhook Handler
  * Verifies and processes Paystack webhook events (charge.success). Signature is
  * verified against the secret key (HMAC-SHA512 of the raw body); events are
  * de-duped by event + reference so retries are processed at most once.

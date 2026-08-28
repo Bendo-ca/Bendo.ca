@@ -1,5 +1,5 @@
 /**
- * PropertyPro - User Avatar API Routes
+ * Bendo - User Avatar API Routes
  * Handle user avatar upload and update
  */
 
@@ -48,7 +48,7 @@ export const PUT = withPermissionAndDB("profile_management")(
         );
       }
       const nextAvatarKey = extractObjectKey(avatar);
-      const ownImagePrefix = `PropertyPro/users/${user.id}/images/`;
+      const ownImagePrefix = `Bendo/users/${user.id}/images/`;
       if (
         !nextAvatarKey ||
         (!nextAvatarKey.startsWith(ownImagePrefix) && !user.isCompanyStaff)

@@ -34,7 +34,7 @@
   "tenants.export.formats.xlsx": "Libro de Excel (.xlsx)",
   "tenants.export.formats.csv": "Archivo CSV (.csv)",
   "tenants.export.reportTitle": "Directorio de Inquilinos",
-  "tenants.export.reportSubtitle": "Registros de inquilinos exportados desde PropertyPro",
+  "tenants.export.reportSubtitle": "Registros de inquilinos exportados desde Bendo",
   "tenants.export.generatedAt": "Generado",
   "tenants.export.recordCount": "Registros",
   "tenants.export.statusFilter": "Filtro de estado",

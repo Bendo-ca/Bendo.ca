@@ -1,7 +1,7 @@
 import mongoose from "mongoose";
 
 /**
- * PropertyPro - Cross-instance job lock
+ * Bendo - Cross-instance job lock
  *
  * A lease-based mutex stored in MongoDB so only one process runs a given job at
  * a time. Deliberately not Redis: this product ships to self-hosted buyers who

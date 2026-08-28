@@ -1,5 +1,5 @@
 /**
- * PropertyPro - NextAuth -> Better Auth data migration
+ * Bendo - NextAuth -> Better Auth data migration
  *
  * Usage: pnpm db:migrate-better-auth [--dry-run]
  *

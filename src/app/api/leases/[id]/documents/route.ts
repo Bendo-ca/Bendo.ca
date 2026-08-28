@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Lease Documents API
+ * Bendo - Lease Documents API
  * API endpoint for managing lease documents
  */
 

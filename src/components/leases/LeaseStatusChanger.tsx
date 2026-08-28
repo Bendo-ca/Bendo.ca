@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Lease Status Changer Component
+ * Bendo - Lease Status Changer Component
  * Allow changing lease status with proper validation
  */
 

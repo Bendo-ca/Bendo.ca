@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Finance Transactions API Route
+ * Bendo - Finance Transactions API Route
  * GET /api/accounting/transactions
  *
  * Default: settled bank-level movements.

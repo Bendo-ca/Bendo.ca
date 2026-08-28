@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Bulk User Operations Component
+ * Bendo - Bulk User Operations Component
  * Handle bulk operations for user management
  */
 

@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Document Upload API
+ * Bendo - Document Upload API
  * API endpoint for uploading tenant documents to R2
  */
 
@@ -113,7 +113,7 @@ export const POST = withPermissionAndDB("document_access")(
           uploadResult = await uploadToR2(
             file,
             {
-              folder: `PropertyPro/tenant-documents/${canonicalTenantId}`,
+              folder: `Bendo/tenant-documents/${canonicalTenantId}`,
               quality: 85,
             },
             storageConfig.r2
@@ -172,7 +172,7 @@ export const POST = withPermissionAndDB("document_access")(
         const truncatedList = failedFiles.slice(0, 5).join(", ");
         const suffix = failedFiles.length > 5 ? "…" : "";
         response.headers.set(
-          "x-propertypro-warning",
+          "x-bendo-warning",
           `Failed to upload: ${truncatedList}${suffix}`
         );
       }

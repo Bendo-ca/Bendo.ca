@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Tenant Maintenance API
+ * Bendo - Tenant Maintenance API
  * API endpoints for tenant maintenance request management
  */
 

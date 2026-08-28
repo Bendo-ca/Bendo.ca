@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Skeleton Layout Components
+ * Bendo - Skeleton Layout Components
  * Comprehensive skeleton loading components for different page layouts
  */
 

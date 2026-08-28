@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Demo Accounts Seed Script
+ * Bendo - Demo Accounts Seed Script
  * Creates demo accounts for testing and demonstration purposes
  *
  * Usage: npm run seed:demo
@@ -21,7 +21,7 @@ import User from "../models/User";
 // script refuses to run without them (see .env.example → "Demo mode").
 const DEMO_ACCOUNTS = [
   {
-    email: "admin@propertypro.com",
+    email: "admin@bendo.ca",
     password: process.env.NEXT_PUBLIC_DEMO_ADMIN_PASSWORD,
     firstName: "Super",
     lastName: "Admin",
@@ -31,7 +31,7 @@ const DEMO_ACCOUNTS = [
     emailVerified: new Date(),
   },
   {
-    email: "manager@propertypro.com",
+    email: "manager@bendo.ca",
     password: process.env.NEXT_PUBLIC_DEMO_MANAGER_PASSWORD,
     firstName: "Property",
     lastName: "Manager",
@@ -41,7 +41,7 @@ const DEMO_ACCOUNTS = [
     emailVerified: new Date(),
   },
   {
-    email: "tenant@propertypro.com",
+    email: "tenant@bendo.ca",
     password: process.env.NEXT_PUBLIC_DEMO_TENANT_PASSWORD,
     firstName: "Demo",
     lastName: "Tenant",
@@ -171,7 +171,7 @@ async function seedDemoAccounts() {
     ) {
       console.error("   MONGODB_URI:", redactMongoUri(process.env.MONGODB_URI));
       console.error(
-        "   Expected local example: mongodb://127.0.0.1:27017/PropertyPro"
+        "   Expected local example: mongodb://127.0.0.1:27017/Bendo"
       );
     }
     console.error(error);

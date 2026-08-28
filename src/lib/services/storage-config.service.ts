@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Storage Configuration Resolver
+ * Bendo - Storage Configuration Resolver
  *
  * Resolves the active file-storage configuration for the Media library:
  *   - provider: which backend is active ("cloudflare_r2" | "local").

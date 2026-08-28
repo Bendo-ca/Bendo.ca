@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Lease Payment Synchronization API
+ * Bendo - Lease Payment Synchronization API
  * Comprehensive API for managing synchronized payment processing, status updates, and invoice generation
  */
 

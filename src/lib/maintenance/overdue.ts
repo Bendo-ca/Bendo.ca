@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Maintenance SLA / overdue rules
+ * Bendo - Maintenance SLA / overdue rules
  *
  * The per-priority SLA table was written out four separate times — the model's
  * `isOverdue` virtual, the model's `findOverdue` static, the `overdue=true`

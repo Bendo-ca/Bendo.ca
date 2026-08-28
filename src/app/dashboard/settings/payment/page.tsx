@@ -395,7 +395,7 @@ export default function PaymentSettingsPage() {
               <h2 className="text-lg font-semibold">Gateway connections</h2>
               <p className="text-sm text-muted-foreground">
                 Environment credentials stay in your deployment. Database
-                credentials are stored in PropertyPro and override environment
+                credentials are stored in Bendo and override environment
                 values only when selected.
               </p>
             </div>
@@ -466,7 +466,7 @@ export default function PaymentSettingsPage() {
                           Credential source
                         </Label>
                         <p className="text-xs text-muted-foreground">
-                          Choose the source PropertyPro should use for {def.name}.
+                          Choose the source Bendo should use for {def.name}.
                         </p>
                       </div>
                       <div
@@ -715,7 +715,7 @@ export default function PaymentSettingsPage() {
                             </p>
                             <p className="text-xs text-muted-foreground">
                               {environmentReady
-                                ? `PropertyPro detected the required ${def.name} variables. Their values are never shown here.`
+                                ? `Bendo detected the required ${def.name} variables. Their values are never shown here.`
                                 : `Add the required ${def.name} variables to your deployment, or switch to database credentials.`}
                             </p>
                           </div>

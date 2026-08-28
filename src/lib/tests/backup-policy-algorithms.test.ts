@@ -110,7 +110,7 @@ test("archive paths cannot be absolute or traverse out of the ZIP root", () => {
 test("backup filenames are stable, portable, and timestamped", () => {
   assert.equal(
     getBackupFilename("database", new Date("2026-07-18T12:34:56.000Z")),
-    "propertypro-database-backup-2026-07-18T12-34-56Z.zip",
+    "bendo-database-backup-2026-07-18T12-34-56Z.zip",
   );
 });
 
@@ -162,10 +162,10 @@ test("restore archive policy only accepts the database backup layout", () => {
   assert.equal(isSafeDatabaseArchivePath("database\\manifest.json"), false);
 });
 
-test("restore collection names reject MongoDB and PropertyPro internals", () => {
+test("restore collection names reject MongoDB and Bendo internals", () => {
   assert.equal(isSafeRestoreCollectionName("users"), true);
   assert.equal(isSafeRestoreCollectionName("system.users"), false);
   assert.equal(isSafeRestoreCollectionName("bad$name"), false);
-  assert.equal(isSafeRestoreCollectionName("__propertypro_restore_job"), false);
-  assert.equal(isInternalRestoreCollection("__propertypro_rollback_job"), true);
+  assert.equal(isSafeRestoreCollectionName("__bendo_restore_job"), false);
+  assert.equal(isInternalRestoreCollection("__bendo_rollback_job"), true);
 });

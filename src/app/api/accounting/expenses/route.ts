@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Expenses API Routes
+ * Bendo - Expenses API Routes
  * GET /api/accounting/expenses - List expenses
  * POST /api/accounting/expenses - Create expense
  */

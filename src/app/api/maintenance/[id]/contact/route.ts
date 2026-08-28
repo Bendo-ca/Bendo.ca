@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Maintenance Request Contact Logging API
+ * Bendo - Maintenance Request Contact Logging API
  * API endpoint for logging contact attempts with tenants
  */
 

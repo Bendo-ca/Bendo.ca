@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Property Status Synchronization Service
+ * Bendo - Property Status Synchronization Service
  * Centralized service for automatic property status synchronization based on unit occupancy
  */
 

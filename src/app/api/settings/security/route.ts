@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Security Settings API Routes
+ * Bendo - Security Settings API Routes
  * CRUD operations for user security settings using separate collection
  */
 

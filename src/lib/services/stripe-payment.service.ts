@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Stripe Payment Service
+ * Bendo - Stripe Payment Service
  * Stripe integration for payment processing, payment methods, and subscriptions
  */
 
@@ -90,7 +90,7 @@ class StripePaymentService {
         name,
         metadata: {
           tenantId,
-          source: "PropertyPro",
+          source: "Bendo",
         },
       });
 
@@ -122,7 +122,7 @@ class StripePaymentService {
         currency: currency.toLowerCase(),
         customer: customerId,
         metadata: {
-          source: "PropertyPro",
+          source: "Bendo",
           ...metadata,
         },
         automatic_payment_methods: {
@@ -424,7 +424,7 @@ class StripePaymentService {
   }
 
   /**
-   * Convert Stripe payment status to PropertyPro payment status
+   * Convert Stripe payment status to Bendo payment status
    */
   convertStripeStatus(stripeStatus: string): PaymentStatus {
     switch (stripeStatus) {

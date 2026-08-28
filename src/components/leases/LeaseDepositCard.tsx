@@ -387,7 +387,7 @@ export function LeaseDepositCard({
             <DialogTitle>Record Offline Deposit Collection</DialogTitle>
             <DialogDescription>
               Confirm that {formatCurrency(amountRemaining)} has already been
-              received outside PropertyPro and allocate it to the canonical
+              received outside Bendo and allocate it to the canonical
               deposit invoice.
             </DialogDescription>
           </DialogHeader>

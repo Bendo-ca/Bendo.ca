@@ -275,7 +275,7 @@ export default async function Home() {
                 type="submit"
                 className={cn(
                   fontDM,
-                  "flex h-[52px] shrink-0 items-center justify-center gap-2 rounded-full bg-mk-invert px-6 text-[14px] font-semibold text-mk-invert-fg transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-mk-brand lg:w-[148px]",
+                  "flex h-[52px] shrink-0 items-center justify-center gap-2 rounded-full bg-mk-accent px-6 text-[14px] font-semibold text-white shadow-[0_12px_24px_rgba(116,211,15,0.28)] transition-colors hover:bg-[#68c10d] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-mk-accent lg:w-[148px]",
                 )}
               >
                 <Search className="size-4" />

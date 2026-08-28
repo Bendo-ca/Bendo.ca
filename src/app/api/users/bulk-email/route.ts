@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Bulk Email API Route
+ * Bendo - Bulk Email API Route
  * Send emails to multiple users
  */
 
@@ -119,7 +119,7 @@ export const POST = withPermissionAndDB("company_settings")(async (
                 </p>
                 <hr style="border: none; border-top: 1px solid #eee; margin: 20px 0;">
                 <p style="color: #999; font-size: 12px;">
-                  ${brandName} Property Management System
+                  ${brandName}
                 </p>
               </div>
             `,
@@ -134,7 +134,7 @@ This message was sent by ${
             user.firstName || `${brandName} Admin`
           } via the ${brandName} system.
 
-${brandName} Property Management System
+${brandName}
             `.trim(),
         };
 

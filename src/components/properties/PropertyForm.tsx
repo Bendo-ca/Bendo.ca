@@ -1157,7 +1157,7 @@ export function EnhancedPropertyForm({
                     }}
                     existingImages={unit.images}
                     maxFiles={15}
-                    folder="PropertyPro/units"
+                    folder="Bendo/units"
                     quality="auto"
                     disabled={isLoading}
                     className="w-full"
@@ -1392,7 +1392,7 @@ export function EnhancedPropertyForm({
             }}
             existingImages={propertyImages}
             maxFiles={20}
-            folder="PropertyPro/properties"
+            folder="Bendo/properties"
             quality="auto"
             disabled={isLoading}
             className="w-full"

@@ -38,7 +38,7 @@ const DEFAULT_BRANDING: Branding = {
   favicon: "/favicon.ico",
   primaryColor: "#3B82F6",
   secondaryColor: "#64748B",
-  companyName: "PropertyPro",
+  companyName: "Bendo",
 };
 
 // Must match the password rule enforced by the API's zod schema
@@ -167,7 +167,7 @@ function SetupPasswordInner({ initialBranding }: SetupPasswordClientProps) {
   // (e.g. "/images/logo-light.png") that 404s, so treat those as "no logo" and
   // fall back to the dynamic company-name wordmark instead of fetching a file
   // that doesn't exist. Mirrors the sidebar's isMissingLogoAsset guard.
-  const companyName = (branding.companyName ?? "").trim() || "PropertyPro";
+  const companyName = (branding.companyName ?? "").trim() || "Bendo";
   const isMissingLogoAsset = (url?: string) =>
     !url || url.startsWith("/images/logo");
   const lightLogo = !isMissingLogoAsset(branding.logoLight)

@@ -10,7 +10,7 @@ import { useCallback, useSyncExternalStore } from "react";
  * immediately, and so a second tab picks the change up through `storage`.
  */
 
-const STORAGE_KEY = "propertypro:saved-homes";
+const STORAGE_KEY = "bendo:saved-homes";
 const EMPTY: string[] = [];
 
 let snapshot: string[] = EMPTY;

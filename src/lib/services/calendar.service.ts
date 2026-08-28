@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Calendar Service
+ * Bendo - Calendar Service
  * Service for managing calendar events and scheduling
  */
 

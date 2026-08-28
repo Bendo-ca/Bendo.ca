@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Maintenance status action service
+ * Bendo - Maintenance status action service
  *
  * Two endpoints accept status actions for a maintenance request: PATCH
  * /api/maintenance/[id] (used by the detail page) and PATCH

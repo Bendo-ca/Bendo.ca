@@ -93,7 +93,7 @@ async function exportExcel(
 ): Promise<void> {
   const ExcelJS = await import("exceljs");
   const workbook = new ExcelJS.Workbook();
-  workbook.creator = "PropertyPro";
+  workbook.creator = "Bendo";
   workbook.created = new Date();
 
   const usedNames = new Set<string>();

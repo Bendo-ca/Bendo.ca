@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Emergency Statistics API Route
+ * Bendo - Emergency Statistics API Route
  * Provide detailed statistics and analytics for emergency maintenance requests
  */
 

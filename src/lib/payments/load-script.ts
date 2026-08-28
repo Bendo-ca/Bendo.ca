@@ -1,5 +1,5 @@
 /**
- * PropertyPro - External Script Loader
+ * Bendo - External Script Loader
  *
  * Loads a third-party gateway SDK (Razorpay Checkout, Paystack Inline) on demand,
  * caching the in-flight promise per src so repeated clicks don't inject duplicate

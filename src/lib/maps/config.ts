@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Map constants shared by both providers
+ * Bendo - Map constants shared by both providers
  *
  * The *active* provider is not decided here — it lives in the database and is
  * resolved by `lib/services/maps-config.service.ts` on the server, or fetched

@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Loading State Components
+ * Bendo - Loading State Components
  * Reusable loading components for better UX
  */
 

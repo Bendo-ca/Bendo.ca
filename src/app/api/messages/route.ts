@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Messages API Routes
+ * Bendo - Messages API Routes
  * CRUD operations for tenant-property manager messaging
  */
 

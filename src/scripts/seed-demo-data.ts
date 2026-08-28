@@ -1,11 +1,11 @@
 /**
- * PropertyPro - exact demo data seed.
+ * Bendo - exact demo data seed.
  *
  * Usage:
  *   npm run db:seed
  *
  * Reset first when needed:
- *   DEMO_RESET_CONFIRM=RESET_PROPERTYPRO_DEMO_DATABASE npm run db:reset
+ *   DEMO_RESET_CONFIRM=RESET_BENDO_DEMO_DATABASE npm run db:reset
  */
 
 import dotenv from "dotenv";
@@ -87,10 +87,10 @@ type DemoContext = {
 };
 
 const companyInfo = {
-  name: "PropertyPro Demo Management",
+  name: "Bendo Demo Management",
   address: "120 Harbor View Ave, Seattle, WA 98101",
   phone: "+12065550100",
-  email: "billing@propertypro.com",
+  email: "billing@bendo.ca",
 };
 
 let invoiceSequence = 1000;
@@ -212,7 +212,7 @@ async function assertDatabaseIsReadyForSeed() {
       .map(([name, count]) => `${name}: ${count}`)
       .join(", ");
     throw new Error(
-      `Database already contains core data (${details}). Reset first with DEMO_RESET_CONFIRM=RESET_PROPERTYPRO_DEMO_DATABASE npm run db:reset.`,
+      `Database already contains core data (${details}). Reset first with DEMO_RESET_CONFIRM=RESET_BENDO_DEMO_DATABASE npm run db:reset.`,
     );
   }
 }
@@ -222,7 +222,7 @@ async function createUsers(): Promise<Record<string, any>> {
     {
       firstName: "Avery",
       lastName: "Stone",
-      email: "admin@propertypro.com",
+      email: "admin@bendo.ca",
       password: "Admin123$",
       role: UserRole.ADMIN,
       phone: "+12065550100",
@@ -232,7 +232,7 @@ async function createUsers(): Promise<Record<string, any>> {
     {
       firstName: "Mara",
       lastName: "Bennett",
-      email: "manager@propertypro.com",
+      email: "manager@bendo.ca",
       password: "Manager123$",
       role: UserRole.MANAGER,
       phone: "+12065550101",
@@ -242,7 +242,7 @@ async function createUsers(): Promise<Record<string, any>> {
     {
       firstName: "Diego",
       lastName: "Ramirez",
-      email: "maintenance@propertypro.com",
+      email: "maintenance@bendo.ca",
       password: "Maintenance123$",
       role: UserRole.MANAGER,
       phone: "+12065550102",
@@ -252,7 +252,7 @@ async function createUsers(): Promise<Record<string, any>> {
     {
       firstName: "Emma",
       lastName: "Reed",
-      email: "tenant@propertypro.com",
+      email: "tenant@bendo.ca",
       password: "Tenant123$",
       role: UserRole.TENANT,
       phone: "+12065550110",
@@ -437,8 +437,8 @@ async function createRoles(admin: any) {
 }
 
 async function createProperties(users: Record<string, any>) {
-  const admin = users["admin@propertypro.com"];
-  const manager = users["manager@propertypro.com"];
+  const admin = users["admin@bendo.ca"];
+  const manager = users["manager@bendo.ca"];
 
   const properties = await Property.create([
     {
@@ -1060,7 +1060,7 @@ async function createTenantProfiles(
 ) {
   const profiles = await Tenant.create([
     {
-      userId: users["tenant@propertypro.com"]._id,
+      userId: users["tenant@bendo.ca"]._id,
       dateOfBirth: new Date("1992-05-12"),
       employmentInfo: {
         employer: "Northstar Design",
@@ -1158,7 +1158,7 @@ async function createApplications(
   users: Record<string, any>,
   properties: Record<string, any>,
 ) {
-  const admin = users["admin@propertypro.com"];
+  const admin = users["admin@bendo.ca"];
   const harbor = properties["Harbor Heights Apartments"];
   const maple = properties["Maple Court Townhomes"];
 
@@ -1281,7 +1281,7 @@ async function createLeases(
 ) {
   const assignments = [
     {
-      tenantUser: users["tenant@propertypro.com"],
+      tenantUser: users["tenant@bendo.ca"],
       property: properties["Harbor Heights Apartments"],
       unitNumber: "A101",
     },
@@ -1626,8 +1626,8 @@ async function createOperationsData(
   tenants: Record<string, any>,
   leases: DemoContext["leases"],
 ) {
-  const manager = users["manager@propertypro.com"];
-  const maintenance = users["maintenance@propertypro.com"];
+  const manager = users["manager@bendo.ca"];
+  const maintenance = users["maintenance@bendo.ca"];
   const now = new Date();
 
   const requests = [];
@@ -1897,7 +1897,7 @@ async function createDocumentsAndTemplates(
   tenants: Record<string, any>,
   leases: DemoContext["leases"],
 ) {
-  const admin = users["admin@propertypro.com"];
+  const admin = users["admin@bendo.ca"];
 
   await DocumentTemplate.create([
     {
@@ -1978,7 +1978,7 @@ async function createDocumentsAndTemplates(
         currentDownloads: 0,
       },
       metadata: {
-        author: "PropertyPro Demo",
+        author: "Bendo Demo",
         keywords: ["lease"],
         language: "en",
       },
@@ -2007,7 +2007,7 @@ async function createDocumentsAndTemplates(
         currentDownloads: 0,
       },
       metadata: {
-        author: "PropertyPro Demo",
+        author: "Bendo Demo",
         keywords: ["insurance"],
         language: "en",
       },
@@ -2039,7 +2039,7 @@ async function createDocumentsAndTemplates(
         currentDownloads: 0,
       },
       metadata: {
-        author: "PropertyPro Demo",
+        author: "Bendo Demo",
         keywords: ["inspection"],
         language: "en",
       },
@@ -2053,7 +2053,7 @@ async function createMessagingData(
   users: Record<string, any>,
   leases: DemoContext["leases"],
 ) {
-  const manager = users["manager@propertypro.com"];
+  const manager = users["manager@bendo.ca"];
   const messages = [];
 
   for (const leaseContext of leases) {
@@ -2127,8 +2127,8 @@ async function createCalendarAndCommunications(
   leases: DemoContext["leases"],
   maintenanceRequests: any[],
 ) {
-  const admin = users["admin@propertypro.com"];
-  const manager = users["manager@propertypro.com"];
+  const admin = users["admin@bendo.ca"];
+  const manager = users["manager@bendo.ca"];
 
   await Event.create([
     {
@@ -2210,7 +2210,7 @@ async function createCalendarAndCommunications(
 
   await Announcement.create([
     {
-      title: "Welcome to the PropertyPro Demo",
+      title: "Welcome to the Bendo Demo",
       content:
         "This demo contains realistic properties, leases, payments, maintenance requests, documents, messages, and reports.",
       priority: "normal",
@@ -2303,8 +2303,8 @@ async function createAuditLogs(
   users: Record<string, any>,
   leases: DemoContext["leases"],
 ) {
-  const admin = users["admin@propertypro.com"];
-  const manager = users["manager@propertypro.com"];
+  const admin = users["admin@bendo.ca"];
+  const manager = users["manager@bendo.ca"];
 
   await AuditLog.create([
     {
@@ -2359,7 +2359,7 @@ async function runSeed() {
   await assertDatabaseIsReadyForSeed();
 
   const users = await createUsers();
-  await createRoles(users["admin@propertypro.com"]);
+  await createRoles(users["admin@bendo.ca"]);
 
   const properties = await createProperties(users);
   const tenants = await createTenantProfiles(users, leaseStart);
@@ -2423,16 +2423,16 @@ async function runSeed() {
     auditLogs: await AuditLog.countDocuments({}),
     systemSettings: systemSettings?._id?.toString() || null,
     demoAccounts: {
-      admin: "admin@propertypro.com / Admin123$",
-      manager: "manager@propertypro.com / Manager123$",
-      maintenance: "maintenance@propertypro.com / Maintenance123$",
-      tenant: "tenant@propertypro.com / Tenant123$",
+      admin: "admin@bendo.ca / Admin123$",
+      manager: "manager@bendo.ca / Manager123$",
+      maintenance: "maintenance@bendo.ca / Maintenance123$",
+      tenant: "tenant@bendo.ca / Tenant123$",
       applicant: "maya.chen@example.com / Applicant123$",
     },
   };
 }
 
-if (process.env.PROPERTYPRO_SCRIPT_IMPORT_ONLY !== "true") {
+if (process.env.BENDO_SCRIPT_IMPORT_ONLY !== "true") {
   runSeed()
     .then((summary) => {
       console.log(JSON.stringify(summary, null, 2));

@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Document Download API
+ * Bendo - Document Download API
  * API endpoint for downloading tenant documents
  */
 

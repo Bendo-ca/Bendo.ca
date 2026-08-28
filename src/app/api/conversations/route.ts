@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Conversations API Routes
+ * Bendo - Conversations API Routes
  * CRUD operations for conversation management
  */
 

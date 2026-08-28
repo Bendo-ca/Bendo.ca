@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Role Permissions Hook
+ * Bendo - Role Permissions Hook
  * Enhanced permission management supporting both system and custom roles
  */
 

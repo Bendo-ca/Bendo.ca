@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Communication History API
+ * Bendo - Communication History API
  *
  * Staff-facing read of the communication log: what the system emailed a tenant,
  * when, whether it landed, and — for a manual send — who sent it.

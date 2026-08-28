@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Payment/Invoice application service
+ * Bendo - Payment/Invoice application service
  *
  * This service is intentionally thin. Cross-collection reads, relationship
  * validation, allocation ordering, and transaction/fallback behavior live in

@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Receipt Generation Service
+ * Bendo - Receipt Generation Service
  * Service for automatically generating and emailing payment receipts
  */
 
@@ -53,7 +53,7 @@ export class ReceiptGenerationService {
   // No fake address/phone/email — unset fields render blank, never
   // placeholder data that looks real.
   private defaultCompanyInfo = {
-    name: "PropertyPro",
+    name: "Bendo",
     address: "",
     phone: "",
     email: "",

@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * PropertyPro - /dashboard/public-site/properties
+ * Bendo - /dashboard/public-site/properties
  *
  * Route shell only. The form lives in a component so the editor can be pulled
  * into a preview or a tabbed layout later without a route move, which is the

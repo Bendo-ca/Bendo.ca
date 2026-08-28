@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Branding Logo Proxy
+ * Bendo - Branding Logo Proxy
  *
  * Serves the branding logo (or a specific branding asset passed via `src`) from
  * the same origin. Branding logos live on R2, which does not send CORS headers,
@@ -67,7 +67,7 @@ function contentTypeFromPath(filePath: string): string {
 
 async function readPublicAsset(assetUrl: string): Promise<LoadedImage> {
   const publicDir = path.resolve(process.cwd(), "public");
-  const pathname = new URL(assetUrl, "https://propertypro.local").pathname;
+  const pathname = new URL(assetUrl, "https://bendo.local").pathname;
   const relativePath = decodeURIComponent(pathname).replace(/^\/+/, "");
   const assetPath = path.resolve(publicDir, relativePath);
 

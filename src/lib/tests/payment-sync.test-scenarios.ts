@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Payment Synchronization Test Scenarios
+ * Bendo - Payment Synchronization Test Scenarios
  * Comprehensive test scenarios for validating payment-lease synchronization
  */
 

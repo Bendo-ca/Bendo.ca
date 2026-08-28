@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Notification Settings API Routes
+ * Bendo - Notification Settings API Routes
  * CRUD operations for user notification settings using separate collection
  */
 

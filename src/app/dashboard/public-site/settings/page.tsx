@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * PropertyPro - Public site module settings
+ * Bendo - Public site module settings
  *
  * The module keeps its own settings screen instead of adding a page under
  * /dashboard/settings: everything about the marketing site — the switches, the

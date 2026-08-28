@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Property Statistics Component
+ * Bendo - Property Statistics Component
  * Dashboard statistics for property management
  */
 

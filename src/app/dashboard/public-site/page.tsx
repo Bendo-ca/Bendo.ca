@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * PropertyPro - Public site overview
+ * Bendo - Public site overview
  *
  * The module's front door: what is live right now, and a way into every
  * content editor. The switches here are the only controls in the module that

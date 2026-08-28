@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Individual Payment API Routes
+ * Bendo - Individual Payment API Routes
  * CRUD operations for individual payments with Stripe integration
  */
 

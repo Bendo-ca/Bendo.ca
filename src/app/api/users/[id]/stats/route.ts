@@ -1,5 +1,5 @@
 /**
- * PropertyPro - User Statistics API Route
+ * Bendo - User Statistics API Route
  * Aggregates real counts (properties, leases, payments, maintenance) for a user.
  * Stats are role-aware:
  *  - Tenants  -> their own leases / payments / maintenance

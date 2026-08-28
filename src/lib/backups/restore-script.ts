@@ -76,14 +76,14 @@ try {
 }
 `;
 
-export const DATABASE_RESTORE_GUIDE = `# Restore this PropertyPro database backup
+export const DATABASE_RESTORE_GUIDE = `# Restore this Bendo database backup
 
 This is a logical MongoDB backup in Canonical Extended JSON format. It preserves
 BSON value types, collection options, views, and secondary index definitions.
 
 1. Extract the ZIP file.
 2. Use Node.js 20+ in a folder where the \`mongodb\` package is installed
-   (the PropertyPro project already includes it).
+   (the Bendo project already includes it).
 3. Run:
 
    \`node database/restore.mjs --uri "<mongodb-uri>" --db "<target-database>"\`

@@ -222,7 +222,7 @@ export function BookingControls({
         </div>
         <Link
           href={checkoutHref}
-          className="flex items-center justify-center rounded-[8px] bg-[#1e293b] px-6 py-3.5 text-[15px] font-semibold text-white transition-colors hover:bg-[#0f172a] dark:bg-white dark:text-[#0b0f17] dark:hover:bg-[#dbe2ee]"
+          className="flex items-center justify-center rounded-[8px] bg-mk-brand px-6 py-3.5 text-[15px] font-semibold text-white shadow-[0_10px_24px_rgba(31,122,255,0.2)] transition-colors hover:bg-[#0f6ef7] dark:bg-mk-brand dark:text-white dark:hover:bg-[#0f6ef7]"
         >
           {ctaLabel}
         </Link>

@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Tenant Status Management API
+ * Bendo - Tenant Status Management API
  * Dedicated endpoints for tenant status workflow management
  */
 

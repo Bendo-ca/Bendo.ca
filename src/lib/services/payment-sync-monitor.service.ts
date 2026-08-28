@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Payment Synchronization Monitoring Service
+ * Bendo - Payment Synchronization Monitoring Service
  * Monitors data consistency, detects synchronization failures, and provides alerts
  */
 

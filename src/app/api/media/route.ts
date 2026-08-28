@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Media Library API
+ * Bendo - Media Library API
  *
  * GET    /api/media                     - browse every file in storage (R2 +
  *                                          local), searchable/filterable/paginated

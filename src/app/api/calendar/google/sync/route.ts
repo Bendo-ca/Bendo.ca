@@ -1,6 +1,6 @@
 /**
- * PropertyPro - Google Calendar Sync API
- * Handle bidirectional sync between PropertyPro and Google Calendar
+ * Bendo - Google Calendar Sync API
+ * Handle bidirectional sync between Bendo and Google Calendar
  */
 
 export const dynamic = "force-dynamic";
@@ -89,7 +89,7 @@ export const POST = withPermissionAndDB("profile_management")(async (
         break;
 
       case "export":
-        // Get PropertyPro events to export
+        // Get Bendo events to export
         const { Event } = await import("@/models");
         const events = await Event.find({
           createdBy: session.user.id,

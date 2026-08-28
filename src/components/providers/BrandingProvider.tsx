@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Branding hook (compatibility shim)
+ * Bendo - Branding hook (compatibility shim)
  *
  * Branding is now owned by the global SettingsProvider (single source of truth).
  * This module keeps the `useBranding` API stable for existing consumers

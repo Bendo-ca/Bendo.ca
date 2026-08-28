@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Tooltip Component
+ * Bendo - Tooltip Component
  * Accessible tooltip component built with Radix UI
  */
 

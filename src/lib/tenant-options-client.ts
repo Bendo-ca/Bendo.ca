@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Client helpers for the tenant picker.
+ * Bendo - Client helpers for the tenant picker.
  *
  * Wraps GET /api/tenants/options so forms don't each hand-roll fetch + parse.
  * Pair with <AsyncSearchableSelect>: `searchTenantOptions` for the dropdown,

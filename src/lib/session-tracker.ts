@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Request/session metadata helpers.
+ * Bendo - Request/session metadata helpers.
  *
  * What used to live here — createSessionRecord / validateAndTouchSession /
  * revokeSessionByToken — was bookkeeping kept alongside a JWT that stayed valid

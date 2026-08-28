@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Notification Service
+ * Bendo - Notification Service
  *
  * Delivers a single notification: the email for its type, plus the in-app
  * record (which also raises the web-push copy).

@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Individual Message API Routes
+ * Bendo - Individual Message API Routes
  * Handle operations on specific messages (edit, delete, etc.)
  */
 

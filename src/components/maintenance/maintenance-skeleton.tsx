@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Maintenance Skeleton Components
+ * Bendo - Maintenance Skeleton Components
  * Skeleton loading components for maintenance module
  */
 

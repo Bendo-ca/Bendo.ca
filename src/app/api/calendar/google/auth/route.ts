@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Google Calendar OAuth API
+ * Bendo - Google Calendar OAuth API
  * Handle Google Calendar OAuth authentication
  */
 

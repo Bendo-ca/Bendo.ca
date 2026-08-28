@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Invoice Stripe Payment API
+ * Bendo - Invoice Stripe Payment API
  * Handle Stripe payment processing for specific invoices
  */
 

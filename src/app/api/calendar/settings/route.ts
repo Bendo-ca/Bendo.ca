@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Calendar Settings API
+ * Bendo - Calendar Settings API
  * Manage user calendar preferences and settings
  */
 

@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Auto Invoice Generation Service
+ * Bendo - Auto Invoice Generation Service
  * Service for automatically generating invoices from lease terms
  */
 

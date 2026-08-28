@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Invoice PayPal Capture Order API
+ * Bendo - Invoice PayPal Capture Order API
  * Called from the success redirect to capture an approved PayPal order and
  * settle the payment without waiting for the webhook. Safe to call multiple
  * times (idempotent at the Payment level and via PayPal's capture handling).

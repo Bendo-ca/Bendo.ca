@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Change Email API
+ * Bendo - Change Email API
  * Authenticated user requests an email change. A verification link is sent to
  * the NEW address; the change only applies once that link is confirmed.
  */

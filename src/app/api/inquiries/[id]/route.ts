@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Contact Inquiry Detail API
+ * Bendo - Contact Inquiry Detail API
  * Read, triage (status / assignment / read state) and soft-delete one inquiry.
  */
 

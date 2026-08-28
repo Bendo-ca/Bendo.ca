@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Map Settings API
+ * Bendo - Map Settings API
  *
  * Admin-only endpoints to read and update the map provider configuration:
  *   - integrations.maps.provider      -> "leaflet" | "google" | "disabled"

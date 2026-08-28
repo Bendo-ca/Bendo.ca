@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Individual Role Management API Routes
+ * Bendo - Individual Role Management API Routes
  * CRUD operations for specific roles
  */
 

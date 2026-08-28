@@ -1,5 +1,5 @@
 /**
- * PropertyPro - CSS Module Type Declarations
+ * Bendo - CSS Module Type Declarations
  * Type declarations for CSS imports in TypeScript
  */
 

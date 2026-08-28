@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Razorpay Integration (Orders + Checkout)
+ * Bendo - Razorpay Integration (Orders + Checkout)
  *
  * Mirrors the PayPal/Stripe flow with Razorpay's in-page Checkout modal:
  *   1. createOrder()  -> creates a Razorpay order for an existing PENDING Payment

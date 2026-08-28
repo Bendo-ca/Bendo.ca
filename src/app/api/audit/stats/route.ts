@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Audit Statistics API
+ * Bendo - Audit Statistics API
  * GET /api/audit/stats - Aggregate audit log statistics for the dashboard
  */
 

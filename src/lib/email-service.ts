@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Email Service
+ * Bendo - Email Service
  * Comprehensive email service for tenant invitations, notifications, and password resets
  */
 
@@ -49,7 +49,7 @@ export class EmailService {
     // App-level branding used inside email templates.
     // Seeded from env; refreshed from admin display settings on each send
     // via refreshBrandName() so emails carry the tenant's business name/color.
-    this.appName = process.env.APP_NAME || "PropertyPro";
+    this.appName = process.env.APP_NAME || "Bendo";
     this.appUrl = getAppBaseUrl();
     this.brandColor = DEFAULT_BRAND_COLOR;
   }
@@ -251,7 +251,7 @@ Current config:
           <div class="footer">
             <p>This email was sent from ${
               this.appName
-            } Property Management System.</p>
+            }.</p>
             <p>If you have any questions, please contact our support team.</p>
             <p>&copy; ${new Date().getFullYear()} ${
       this.appName
@@ -276,7 +276,7 @@ ${content
 ${actionButton ? `${actionButton.text}: ${actionButton.url}` : ""}
 
 ---
-This email was sent from ${this.appName} Property Management System.
+This email was sent from ${this.appName}.
 If you have any questions, please contact our support team.
 © ${new Date().getFullYear()} ${this.appName}. All rights reserved.
     `.trim();

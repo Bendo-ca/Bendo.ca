@@ -1038,7 +1038,7 @@ export function MaintenanceRequestForm({
                 }}
                 existingImages={uploadedImages}
                 maxFiles={10}
-                folder="PropertyPro/maintenance"
+                folder="Bendo/maintenance"
                 quality="auto"
               />
             </CardContent>

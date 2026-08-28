@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Razorpay Webhook Handler
+ * Bendo - Razorpay Webhook Handler
  * Verifies and processes Razorpay webhook events (payment.captured / failed).
  * Signature is verified against the configured webhook secret (HMAC-SHA256 of the
  * raw body); events are de-duped by the x-razorpay-event-id header so retries are

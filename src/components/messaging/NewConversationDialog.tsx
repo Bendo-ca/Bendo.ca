@@ -1,5 +1,5 @@
 /**
- * PropertyPro - New Conversation Dialog
+ * Bendo - New Conversation Dialog
  * Component for creating new conversations with participant selection
  */
 

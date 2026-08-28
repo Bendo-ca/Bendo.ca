@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Google Calendar Disconnect API
+ * Bendo - Google Calendar Disconnect API
  * Disconnect Google Calendar integration
  */
 

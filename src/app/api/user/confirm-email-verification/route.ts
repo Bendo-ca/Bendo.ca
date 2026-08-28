@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Confirm Email Verification API
+ * Bendo - Confirm Email Verification API
  * Public endpoint reached from the verification link.
  * The secure token authorizes the verification, so no session is required.
  */

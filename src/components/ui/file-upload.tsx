@@ -1,5 +1,5 @@
 /**
- * PropertyPro - File Upload Component
+ * Bendo - File Upload Component
  * Reusable file upload component with drag and drop support
  */
 

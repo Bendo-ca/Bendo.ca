@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Storage Service (provider router)
+ * Bendo - Storage Service (provider router)
  *
  * A thin abstraction over the two supported file-storage backends. It resolves
  * the active provider from settings (DB-first, env fallback) and routes each
@@ -21,7 +21,7 @@ import {
 } from "@/lib/services/storage-config.service";
 
 /** Object folder used for R2 media uploads. */
-const R2_MEDIA_FOLDER = "PropertyPro/media";
+const R2_MEDIA_FOLDER = "Bendo/media";
 
 export interface StorageUploadResult {
   provider: StorageProvider;
@@ -158,11 +158,11 @@ export interface StoredMediaItem {
 // The Media library ONLY ever reads objects under this bucket prefix — the
 // app's own folder. Anything else in the bucket (e.g. "Codecanyon assets/",
 // "Screenshot/", or other apps sharing the bucket) is never listed.
-const R2_BROWSE_PREFIX = "PropertyPro/";
+const R2_BROWSE_PREFIX = "Bendo/";
 
 // R2 prefixes that hold private/sensitive files and must NOT be surfaced in the
 // browsable media library (e.g. tenant legal documents).
-const EXCLUDED_PREFIXES = ["PropertyPro/tenant-documents/"];
+const EXCLUDED_PREFIXES = ["Bendo/tenant-documents/"];
 
 const EXT_MIME: Record<string, string> = {
   png: "image/png",

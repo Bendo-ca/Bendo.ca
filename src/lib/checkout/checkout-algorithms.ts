@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Rental checkout algorithms (pure, dependency-free)
+ * Bendo - Rental checkout algorithms (pure, dependency-free)
  *
  * Every number the checkout shows and every gate it enforces is computed here,
  * so the sticky summary in the browser and the API that stores the application

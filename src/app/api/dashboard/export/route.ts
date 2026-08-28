@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Dashboard Data Export API
+ * Bendo - Dashboard Data Export API
  * Exports dashboard data in various formats
  */
 

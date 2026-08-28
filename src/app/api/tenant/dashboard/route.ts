@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Tenant Dashboard API
+ * Bendo - Tenant Dashboard API
  * API endpoint for tenant dashboard data
  */
 

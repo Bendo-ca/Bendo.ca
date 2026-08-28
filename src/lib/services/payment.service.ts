@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Enhanced Payment Service
+ * Bendo - Enhanced Payment Service
  * Comprehensive payment management with scheduling, status tracking, and lease integration
  */
 

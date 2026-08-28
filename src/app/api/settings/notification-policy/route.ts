@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Automated Notification Policy API
+ * Bendo - Automated Notification Policy API
  *
  * Admin-only read/write for SystemSettingsNew.notificationPolicy — the rules
  * that decide when the system emails tenants on its own (rent reminders,

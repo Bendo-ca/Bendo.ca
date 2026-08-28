@@ -1,5 +1,5 @@
 /**
- * PropertyPro - View Preferences Store
+ * Bendo - View Preferences Store
  * Centralized Zustand store for managing view mode preferences across all modules
  * with localStorage persistence and SSR compatibility
  */
@@ -87,7 +87,7 @@ const ViewPreferencesSchema = z.object({
  * Handles quota exceeded, corrupted data, and missing storage scenarios
  */
 const createSafeStorage = () => {
-  const testKey = "__propertypro_storage_test__";
+  const testKey = "__bendo_storage_test__";
 
   // Test if localStorage is available
   const isStorageAvailable = (): boolean => {
@@ -191,7 +191,7 @@ export const useViewPreferencesStore = create<ViewPreferencesStore>()(
       setHasHydrated: (state) => set({ _hasHydrated: state }),
     }),
     {
-      name: "propertypro-view-preferences",
+      name: "bendo-view-preferences",
       storage: createJSONStorage(() => createSafeStorage()),
       version: 1,
 

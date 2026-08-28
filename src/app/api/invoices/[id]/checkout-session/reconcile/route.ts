@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Checkout Session Reconcile
+ * Bendo - Checkout Session Reconcile
  * Called from the success redirect to pull fresh status from Stripe
  * without waiting for the webhook. Safe to call multiple times (idempotent).
  */

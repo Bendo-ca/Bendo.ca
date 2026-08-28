@@ -557,7 +557,7 @@ const systemSettingsNewSchema = new Schema<
   {
     // Branding Settings
     branding: {
-      companyName: { type: String, default: "PropertyPro" },
+      companyName: { type: String, default: "Bendo" },
       logo: { type: String }, // URL to uploaded logo
       favicon: { type: String }, // URL to uploaded favicon
       primaryColor: { type: String, default: "#3b82f6" },
@@ -700,7 +700,7 @@ const systemSettingsNewSchema = new Schema<
 
     // Application Settings
     application: {
-      siteName: { type: String, default: "PropertyPro" },
+      siteName: { type: String, default: "Bendo" },
       siteUrl: { type: String, default: "http://localhost:3000" },
       timezone: { type: String, default: "America/New_York" },
       language: { type: String, default: "en" },
@@ -963,7 +963,7 @@ systemSettingsNewSchema.statics.getSettings = function () {
 systemSettingsNewSchema.statics.createDefaultSettings = function () {
   return this.create({
     branding: {
-      companyName: "PropertyPro",
+      companyName: "Bendo",
       primaryColor: "#3b82f6",
       secondaryColor: "#64748b",
       accentColor: "#06b6d4",
@@ -1003,7 +1003,7 @@ systemSettingsNewSchema.statics.createDefaultSettings = function () {
       showCountdown: true,
     },
     application: {
-      siteName: "PropertyPro",
+      siteName: "Bendo",
       siteUrl: "http://localhost:3000",
       timezone: "America/New_York",
       language: "en",

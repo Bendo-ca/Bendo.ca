@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Public marketing site API
+ * Bendo - Public marketing site API
  *
  * The write path behind /dashboard/public-site: the page switches, the
  * redirect targets, and every string the home / properties / property-detail /

@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Image Upload Component
+ * Bendo - Image Upload Component
  * Reusable component for uploading images with drag & drop support
  */
 
@@ -49,7 +49,7 @@ export function ImageUpload({
   onImagesRemoved,
   existingImages = [],
   maxFiles = 10,
-  folder = "PropertyPro/properties",
+  folder = "Bendo/properties",
   quality = "auto",
   maxWidth,
   maxHeight,

@@ -1,9 +1,9 @@
 /**
- * PropertyPro - Appearance preset colors
+ * Bendo - Appearance preset colors
  *
  * Quick-pick primary colors for the Preferences drawer. A preset simply sets
  * `branding.primaryColor`, which the SettingsProvider applies to the `--primary`
- * family of CSS variables. PropertyPro uses hex CSS variables, so presets are hex.
+ * family of CSS variables. Bendo uses hex CSS variables, so presets are hex.
  */
 
 export type PresetKey =

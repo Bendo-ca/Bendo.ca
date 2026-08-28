@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * PropertyPro - Communication History
+ * Bendo - Communication History
  *
  * The record of what has actually been emailed to a tenant, scoped either to
  * the tenant or to a single invoice.

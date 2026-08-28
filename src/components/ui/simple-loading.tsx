@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Simple Loading Component
+ * Bendo - Simple Loading Component
  * Alternative loading component without skeletons
  */
 

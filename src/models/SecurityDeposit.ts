@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Security Deposit Model
+ * Bendo - Security Deposit Model
  * Tracks security deposits throughout the lease lifecycle:
  * collection, deductions, and refund processing
  */

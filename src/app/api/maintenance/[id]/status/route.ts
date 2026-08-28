@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Maintenance Request Status Update API
+ * Bendo - Maintenance Request Status Update API
  * Handle status changes for maintenance requests with role-based permissions
  *
  * The rules themselves live in lib/maintenance — PATCH /api/maintenance/[id]

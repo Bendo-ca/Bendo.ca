@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Checkbox Component
+ * Bendo - Checkbox Component
  * Simple checkbox component without external dependencies
  */
 

@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Profile Settings API Routes
+ * Bendo - Profile Settings API Routes
  * CRUD operations for user profile settings using separate collection
  */
 

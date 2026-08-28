@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Conversation Contacts API
+ * Bendo - Conversation Contacts API
  * Returns active users available to add to conversations
  */
 

@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Switch Component
+ * Bendo - Switch Component
  * Toggle switch component for boolean settings
  */
 

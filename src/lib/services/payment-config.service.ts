@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Payment Gateway Configuration Resolver
+ * Bendo - Payment Gateway Configuration Resolver
  *
  * Resolves the active credentials for each payment gateway with a DB-first,
  * env-fallback strategy (mirrors email-config.service.ts):

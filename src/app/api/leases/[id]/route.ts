@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Individual Lease API Routes
+ * Bendo - Individual Lease API Routes
  * CRUD operations for individual leases
  */
 

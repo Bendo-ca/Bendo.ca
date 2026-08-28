@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Announcement Detail API
+ * Bendo - Announcement Detail API
  * Provides detailed announcement data, view tracking, and reactions
  */
 

@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Late Fee Automation (invoice-based)
+ * Bendo - Late Fee Automation (invoice-based)
  *
  * #6 (single billing paradigm): the Invoice IS the charge, so a late fee is a
  * line item added to the overdue invoice — not a separate "late fee Payment"

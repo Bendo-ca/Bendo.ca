@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Bulk Status Update Maintenance Requests API
+ * Bendo - Bulk Status Update Maintenance Requests API
  * API endpoint for bulk status updates of maintenance requests
  */
 

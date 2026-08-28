@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Invoice Seed API
+ * Bendo - Invoice Seed API
  * Creates sample invoices for testing the tenant invoice history feature
  */
 

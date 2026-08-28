@@ -1,5 +1,5 @@
 /**
- * PropertyPro - User Role Assignment API Routes
+ * Bendo - User Role Assignment API Routes
  * Bulk role assignment with validation and audit logging
  */
 

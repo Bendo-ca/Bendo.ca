@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Notification Automation (read-only view)
+ * Bendo - Notification Automation (read-only view)
  *
  * This module used to BE the scheduler: it constructed a singleton on import,
  * started a `setInterval` that ticked every minute, and held both the rule set

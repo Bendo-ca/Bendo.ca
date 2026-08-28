@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Stripe Error Handler
+ * Bendo - Stripe Error Handler
  * Comprehensive error handling for Stripe payment processing
  */
 

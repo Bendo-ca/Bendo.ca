@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Maintenance summary counters
+ * Bendo - Maintenance summary counters
  *
  * The maintenance dashboard shows counts across the WHOLE collection while the
  * table beneath it shows one page. The page used to derive both from the same

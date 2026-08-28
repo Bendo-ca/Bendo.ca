@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Map Configuration Resolver
+ * Bendo - Map Configuration Resolver
  *
  * Resolves which map provider is active and, for Google, which key to use.
  * Same DB-first / env-fallback strategy as the storage and email resolvers:

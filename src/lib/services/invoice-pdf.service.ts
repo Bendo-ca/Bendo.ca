@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Invoice PDF Service
+ * Bendo - Invoice PDF Service
  * Shared helpers for generating invoice PDFs server-side
  */
 

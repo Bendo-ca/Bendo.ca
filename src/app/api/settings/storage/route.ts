@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Storage Settings API
+ * Bendo - Storage Settings API
  *
  * Admin-only endpoints to read and update the file-storage configuration:
  *   - integrations.storage.provider  -> active backend ("cloudflare_r2" | "local")

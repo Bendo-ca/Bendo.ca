@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Public page guard (server-only)
+ * Bendo - Public page guard (server-only)
  *
  * The single place a public marketing page asks "am I switched on?". A page
  * that is off has to behave exactly as it did before the marketing site

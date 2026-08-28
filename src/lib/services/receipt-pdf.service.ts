@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Receipt PDF Service
+ * Bendo - Receipt PDF Service
  * Server-side receipt PDF generation using shared renderer
  * Provides consistent receipt PDFs for API routes and email attachments
  */

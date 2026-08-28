@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Monitoring Service
+ * Bendo - Monitoring Service
  * Comprehensive system monitoring, health checks, and alerting
  */
 
@@ -372,7 +372,7 @@ class MonitoringService {
    * Send alert notification
    */
   private async sendAlert(alert: AlertConfig, currentValue: number) {
-    const alertMessage = `🚨 PropertyPro Alert: ${
+    const alertMessage = `🚨 Bendo Alert: ${
       alert.metric
     } is ${currentValue.toFixed(2)} (threshold: ${alert.threshold})`;
 
@@ -408,7 +408,7 @@ class MonitoringService {
     for (const recipient of recipients) {
       await emailService.sendEmail({
         to: recipient,
-        subject: "PropertyPro System Alert",
+        subject: "Bendo System Alert",
         html: `
           <h2>🚨 System Alert</h2>
           <p>${message}</p>
@@ -440,7 +440,7 @@ class MonitoringService {
       alert: message,
       value,
       timestamp: new Date().toISOString(),
-      service: "PropertyPro",
+      service: "Bendo",
     };
 
     try {

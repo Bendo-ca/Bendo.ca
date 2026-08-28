@@ -1,5 +1,5 @@
 /**
- * PropertyPro - PayPal Integration (Orders v2 REST)
+ * Bendo - PayPal Integration (Orders v2 REST)
  *
  * Mirrors the Stripe Checkout flow with a hosted, redirect-based approval:
  *   1. createOrder()  -> creates a PENDING Payment + PayPal order, returns the
@@ -221,7 +221,7 @@ export async function createOrder(
       },
     ],
     application_context: {
-      brand_name: params.brandName || "PropertyPro",
+      brand_name: params.brandName || "Bendo",
       user_action: "PAY_NOW",
       shipping_preference: "NO_SHIPPING",
       return_url: params.returnUrl,

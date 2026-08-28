@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Local Disk Storage Provider
+ * Bendo - Local Disk Storage Provider
  *
  * Writes uploaded files to `public/uploads/media/YYYY/MM/` so they are served
  * as static assets at `/uploads/media/...`. Used when the active storage

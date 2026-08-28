@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Ticket Comments API Routes
+ * Bendo - Ticket Comments API Routes
  * GET, POST operations for ticket comments
  */
 

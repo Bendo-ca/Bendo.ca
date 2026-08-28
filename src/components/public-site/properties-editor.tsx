@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * PropertyPro - Public site: properties pages editor
+ * Bendo - Public site: properties pages editor
  *
  * Two page keys in one screen, because nobody thinks of /properties and
  * /properties/[id] as separate products: the browse grid and the page a card

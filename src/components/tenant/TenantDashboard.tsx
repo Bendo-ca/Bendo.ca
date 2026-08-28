@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Tenant Dashboard Component
+ * Bendo - Tenant Dashboard Component
  * Minimal tenant overview with key stats and recent activity
  */
 

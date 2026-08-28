@@ -34,7 +34,7 @@
   "tenants.export.formats.xlsx": "Classeur Excel (.xlsx)",
   "tenants.export.formats.csv": "Fichier CSV (.csv)",
   "tenants.export.reportTitle": "Répertoire des Locataires",
-  "tenants.export.reportSubtitle": "Données des locataires exportées depuis PropertyPro",
+  "tenants.export.reportSubtitle": "Données des locataires exportées depuis Bendo",
   "tenants.export.generatedAt": "Généré",
   "tenants.export.recordCount": "Enregistrements",
   "tenants.export.statusFilter": "Filtre de statut",

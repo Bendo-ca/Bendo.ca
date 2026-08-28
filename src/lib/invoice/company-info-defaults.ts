@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Company Info Defaults
+ * Bendo - Company Info Defaults
  * Last-resort fallbacks when branding settings are missing entirely.
  * Deliberately minimal: no fake address/phone/email — an unset field should
  * render blank on the document, never placeholder data that looks real.
@@ -8,7 +8,7 @@
 import { ReceiptCompanyInfo } from "@/lib/invoice/receipt-renderer";
 
 export const DEFAULT_RECEIPT_COMPANY_INFO: ReceiptCompanyInfo = {
-  name: "PropertyPro",
+  name: "Bendo",
   address: "",
   phone: "",
   email: "",

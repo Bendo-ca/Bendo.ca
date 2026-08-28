@@ -1,5 +1,5 @@
 /**
- * PropertyPro - System settings change audit
+ * Bendo - System settings change audit
  *
  * One audit-trail entry per admin settings save (email/SMTP, payment
  * gateways, storage, property configuration). Credential changes previously

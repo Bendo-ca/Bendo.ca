@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * PropertyPro - Leaflet / OpenStreetMap rendering pane
+ * Bendo - Leaflet / OpenStreetMap rendering pane
  *
  * The default provider: no API key, no Google Cloud account, no credit card.
  * Interchangeable with `GoogleMapPane` — same props, same behaviour.

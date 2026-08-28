@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Payment Amount / Minor-Unit Helpers
+ * Bendo - Payment Amount / Minor-Unit Helpers
  *
  * Gateways like Razorpay and Paystack charge in the currency's smallest unit
  * (paise, kobo, cents). Most currencies use 2 decimal places, but a handful are

@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Tenant Ledger API
+ * Bendo - Tenant Ledger API
  * API endpoints for tenant ledger and financial history
  *
  * Managers/admins (financial_management) can read any tenant's ledger;

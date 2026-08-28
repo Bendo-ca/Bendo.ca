@@ -191,5 +191,5 @@ export function getBackupFilename(type: BackupType, now = new Date()): string {
     .toISOString()
     .replace(/\.\d{3}Z$/, "Z")
     .replaceAll(":", "-");
-  return `propertypro-${type}-backup-${timestamp}.zip`;
+  return `bendo-${type}-backup-${timestamp}.zip`;
 }

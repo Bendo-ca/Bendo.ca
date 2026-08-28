@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Enhanced Messaging Service
+ * Bendo - Enhanced Messaging Service
  * Service for managing real-time messaging and communication
  */
 

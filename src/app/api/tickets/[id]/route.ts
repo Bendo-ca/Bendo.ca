@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Individual Ticket API Routes
+ * Bendo - Individual Ticket API Routes
  * GET, PUT operations for individual ticket management
  */
 

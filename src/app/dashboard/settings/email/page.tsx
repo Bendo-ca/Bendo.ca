@@ -373,7 +373,7 @@ export default function EmailSettingsPage() {
                   <Label htmlFor="fromName">From Name</Label>
                   <Input
                     id="fromName"
-                    placeholder="PropertyPro"
+                    placeholder="Bendo"
                     value={form.fromName}
                     onChange={(e) => setField("fromName", e.target.value)}
                   />

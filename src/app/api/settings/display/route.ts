@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Display Settings API Routes
+ * Bendo - Display Settings API Routes
  * Enhanced CRUD operations specifically for display settings
  */
 

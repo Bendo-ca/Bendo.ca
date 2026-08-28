@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Tenant Documents API
+ * Bendo - Tenant Documents API
  * API endpoints for tenant document management
  */
 

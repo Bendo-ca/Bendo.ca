@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * PropertyPro - Draggable pin on a Leaflet map
+ * Bendo - Draggable pin on a Leaflet map
  *
  * The correction affordance for the Nominatim search, matching what the Google
  * side gets from an AdvancedMarkerElement with `gmpDraggable`. Geocoders land

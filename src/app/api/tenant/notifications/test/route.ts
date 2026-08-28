@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Test Email Notification API
+ * Bendo - Test Email Notification API
  * Sends test emails to verify notification settings
  */
 

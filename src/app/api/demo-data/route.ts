@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Demo Data API
+ * Bendo - Demo Data API
  * API endpoints for installing and managing demo data
  */
 
@@ -40,7 +40,7 @@ const installDemoDataSchema = z.object({
     .string()
     .min(1)
     .max(100)
-    .default("Demo Property Management"),
+    .default("Bendo Demo"),
   adminEmail: z.string().email().default("admin@demo.com"),
   adminPassword: z.string().min(8).default("Demo123!"),
 });

@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Payment Receipt PDF
+ * Bendo - Payment Receipt PDF
  * GET /api/payments/[id]/receipt/pdf
  *
  * Generates a receipt PDF for a completed payment using the shared receipt

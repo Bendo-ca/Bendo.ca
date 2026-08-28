@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Property Configuration (staff read)
+ * Bendo - Property Configuration (staff read)
  *
  * Resolved vocabulary for property/unit forms and filters: ENABLED property
  * and unit types, the amenity quick-pick catalog, and new-unit defaults.

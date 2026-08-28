@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * PropertyPro - Server-searched combobox
+ * Bendo - Server-searched combobox
  *
  * Use this instead of <SearchableSelect> whenever the option set can outgrow a
  * single API page. SearchableSelect filters an array it was handed; if that

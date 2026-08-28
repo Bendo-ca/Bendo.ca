@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Payment Status API
+ * Bendo - Payment Status API
  * Check Stripe payment intent status
  */
 

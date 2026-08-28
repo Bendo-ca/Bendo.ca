@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Rental checkout shapes (shared, dependency-free)
+ * Bendo - Rental checkout shapes (shared, dependency-free)
  *
  * Lives apart from the service layer so the browser can import the draft, the
  * quote and the step vocabulary without pulling mongoose into the bundle —

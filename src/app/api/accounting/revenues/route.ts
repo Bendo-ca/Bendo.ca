@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Revenues API Route
+ * Bendo - Revenues API Route
  * GET /api/accounting/revenues - Get revenue data
  */
 

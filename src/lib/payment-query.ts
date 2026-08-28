@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Shared payment query definition
+ * Bendo - Shared payment query definition
  *
  * GET /api/payments (the list) and GET /api/payments/summary (the stat cards)
  * must select the SAME payments, or the cards contradict the table under them.

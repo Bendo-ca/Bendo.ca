@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Formatting Utilities
+ * Bendo - Formatting Utilities
  * Centralized formatting functions with localization support
  */
 

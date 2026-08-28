@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Stripe Integration
+ * Bendo - Stripe Integration
  * Stripe payment processing utilities and webhook handling
  */
 
@@ -50,7 +50,7 @@ export async function createPaymentIntent({
         description: description || "Property rent payment",
         metadata: {
           paymentId,
-          source: "PropertyPro",
+          source: "Bendo",
           ...metadata,
         },
         automatic_payment_methods: {
@@ -137,7 +137,7 @@ export async function createRefund({
       payment_intent: paymentIntentId,
       reason,
       metadata: {
-        source: "PropertyPro",
+        source: "Bendo",
         ...metadata,
       },
     };
@@ -196,7 +196,7 @@ export async function createOrUpdateCustomer(
           name,
           phone,
           metadata: {
-            source: "PropertyPro",
+            source: "Bendo",
             ...metadata,
           },
         }
@@ -209,7 +209,7 @@ export async function createOrUpdateCustomer(
         name,
         phone,
         metadata: {
-          source: "PropertyPro",
+          source: "Bendo",
           ...metadata,
         },
       });

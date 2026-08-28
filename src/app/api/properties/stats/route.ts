@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Property Portfolio Statistics API
+ * Bendo - Property Portfolio Statistics API
  * Portfolio-wide property/unit counts for dashboard stat tiles. The list page
  * is server-paginated, so page items must never be the source of these
  * numbers — they only see one page at a time.

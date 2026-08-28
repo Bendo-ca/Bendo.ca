@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * PropertyPro - Address search, Nominatim (OpenStreetMap) implementation
+ * Bendo - Address search, Nominatim (OpenStreetMap) implementation
  *
  * The Leaflet-side counterpart to Google Places: same job, same output shape,
  * no API key and no billing account.

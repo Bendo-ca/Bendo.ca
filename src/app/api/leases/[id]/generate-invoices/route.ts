@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Lease Invoice Generation API
+ * Bendo - Lease Invoice Generation API
  * API endpoint to generate invoices for a specific lease
  */
 

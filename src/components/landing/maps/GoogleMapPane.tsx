@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * PropertyPro - Google Maps rendering pane
+ * Bendo - Google Maps rendering pane
  *
  * One of the two interchangeable implementations behind `PropertyMap`; the
  * Leaflet one is its sibling. Both take the same `MapPin[]` and honour the

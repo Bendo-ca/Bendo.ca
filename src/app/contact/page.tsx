@@ -136,7 +136,7 @@ export default async function ContactPage() {
               <div className="relative h-[384px] overflow-hidden rounded-[24px] shadow-[0_1px_2px_rgba(15,23,42,0.04),0_6px_18px_rgba(15,23,42,0.025)] dark:shadow-none">
                 <Image
                   src="/landing/map.jpg"
-                  alt="Map showing the PropertyPro office in Old Town"
+                  alt="Map showing the Bendo office in Old Town"
                   fill
                   sizes="(max-width: 1024px) 100vw, 456px"
                   className="object-cover"
@@ -154,7 +154,7 @@ export default async function ContactPage() {
                       "rounded-full bg-white px-4 py-2 text-[12.5px] font-semibold text-[#101828] shadow-[0px_12px_16px_rgba(0,0,0,0.05)] dark:bg-[#111826] dark:text-[#e8ecf3]",
                     )}
                   >
-                    PropertyPro office — Old Town
+                    Bendo office — Old Town
                   </span>
                 </div>
               </div>

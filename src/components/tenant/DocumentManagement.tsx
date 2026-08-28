@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Document Management Component
+ * Bendo - Document Management Component
  * Comprehensive document management for lease agreements and related files
  */
 

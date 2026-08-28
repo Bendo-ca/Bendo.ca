@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Password Setup API
+ * Bendo - Password Setup API
  * Handle tenant password setup from invitation tokens
  */
 

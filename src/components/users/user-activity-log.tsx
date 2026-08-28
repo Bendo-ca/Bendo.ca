@@ -1,5 +1,5 @@
 /**
- * PropertyPro - User Activity Log Component
+ * Bendo - User Activity Log Component
  * Display user activity and audit trail
  */
 

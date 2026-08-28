@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Lease Table Component
+ * Bendo - Lease Table Component
  * Comprehensive table for displaying and managing tenant leases
  */
 

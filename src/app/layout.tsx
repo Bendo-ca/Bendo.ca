@@ -13,14 +13,14 @@ const inter = Inter({ subsets: ["latin"] });
 // Applies this browser's saved appearance prefs (nav color, compact density,
 // high contrast, RTL) to <html> before first paint — same approach next-themes
 // uses for dark mode. Reads the key written by SettingsProvider
-// (LOCAL_PREFS_KEY, "propertypro:appearance"); keep key + shape in sync.
-const appearanceBootScript = `(function(){try{var p=JSON.parse(localStorage.getItem("propertypro:appearance")||"{}");var d=document.documentElement;if(p.navColor==="apparent")d.setAttribute("data-nav-color","apparent");if(p.compact)d.classList.add("compact");if(p.contrast)d.classList.add("high-contrast");var l=(p.language||"").split("-")[0].toLowerCase();if(p.rtl||["ar","he","fa","ur"].indexOf(l)>-1)d.setAttribute("dir","rtl");}catch(e){}})()`;
+// (LOCAL_PREFS_KEY, "bendo:appearance"); keep key + shape in sync.
+const appearanceBootScript = `(function(){try{var p=JSON.parse(localStorage.getItem("bendo:appearance")||"{}");var d=document.documentElement;if(p.navColor==="apparent")d.setAttribute("data-nav-color","apparent");if(p.compact)d.classList.add("compact");if(p.contrast)d.classList.add("high-contrast");var l=(p.language||"").split("-")[0].toLowerCase();if(p.rtl||["ar","he","fa","ur"].indexOf(l)>-1)d.setAttribute("dir","rtl");}catch(e){}})()`;
 
 // Read branding per request so the document title, app name, and apple-touch
-// icon track the configured company instead of a baked-in "PropertyPro".
+// icon track the configured company instead of a baked-in "Bendo".
 export async function generateMetadata(): Promise<Metadata> {
   const branding = await getPublicBranding();
-  const companyName = branding.companyName || "PropertyPro";
+  const companyName = branding.companyName || "Bendo";
 
   return {
     applicationName: companyName,
@@ -29,7 +29,7 @@ export async function generateMetadata(): Promise<Metadata> {
       template: `%s | ${companyName}`,
     },
     description:
-      "Comprehensive property management solution for landlords, property managers, and tenants.",
+      "Owner-managed long-term rental platform for listings, applications, leasing, and tenant communication.",
     manifest: "/manifest.webmanifest",
     appleWebApp: {
       capable: true,
@@ -59,7 +59,7 @@ export default function RootLayout({
       <head>
         <script dangerouslySetInnerHTML={{ __html: appearanceBootScript }} />
         <PlausibleProvider
-          domain="propertypro-live.neurolightstudio.com"
+          domain="bendo-live.neurolightstudio.com"
           customDomain="https://analytics.neurolightstudio.com"
         />
       </head>

@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Property Configuration resolver (server-side)
+ * Bendo - Property Configuration resolver (server-side)
  *
  * DB-first resolution of the admin-configurable property/unit vocabulary
  * stored on the SystemSettingsNew singleton, following the same short-TTL

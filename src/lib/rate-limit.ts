@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Rate Limiting Utility
+ * Bendo - Rate Limiting Utility
  * Implements rate limiting for API endpoints
  */
 

@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Maintenance status transition rules
+ * Bendo - Maintenance status transition rules
  *
  * The same four transitions (assign / start / complete / cancel) were being
  * re-implemented in four places — PATCH /api/maintenance/[id], PATCH

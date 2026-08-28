@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Conversation Participants API Routes
+ * Bendo - Conversation Participants API Routes
  * Manage conversation participants (add, remove, update permissions)
  */
 

@@ -40,7 +40,7 @@ const DEFAULT_BRANDING: Branding = {
   favicon: "/favicon.ico",
   primaryColor: "#3B82F6",
   secondaryColor: "#64748B",
-  companyName: "PropertyPro",
+  companyName: "Bendo",
 };
 
 // One-click logins for the public showcase deployment. These are real, fully
@@ -53,17 +53,17 @@ const DEMO_ACCOUNTS =
     ? [
         {
           label: "Admin",
-          email: "admin@propertypro.com",
+          email: "admin@bendo.ca",
           password: process.env.NEXT_PUBLIC_DEMO_ADMIN_PASSWORD,
         },
         {
           label: "Manager",
-          email: "manager@propertypro.com",
+          email: "manager@bendo.ca",
           password: process.env.NEXT_PUBLIC_DEMO_MANAGER_PASSWORD,
         },
         {
           label: "Tenant",
-          email: "tenant@propertypro.com",
+          email: "tenant@bendo.ca",
           password: process.env.NEXT_PUBLIC_DEMO_TENANT_PASSWORD,
         },
       ].filter(
@@ -177,7 +177,7 @@ export function SignInClient({
   // (e.g. "/images/logo-light.png") that 404s, so treat those as "no logo" and
   // fall back to the dynamic company-name wordmark instead of fetching a file
   // that doesn't exist. Mirrors the sidebar's isMissingLogoAsset guard.
-  const companyName = (branding.companyName ?? "").trim() || "PropertyPro";
+  const companyName = (branding.companyName ?? "").trim() || "Bendo";
   const isMissingLogoAsset = (url?: string) =>
     !url || url.startsWith("/images/logo");
   const lightLogo = !isMissingLogoAsset(branding.logoLight)

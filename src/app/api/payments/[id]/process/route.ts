@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Payment Processing API (DEPRECATED)
+ * Bendo - Payment Processing API (DEPRECATED)
  *
  * This endpoint previously ran a MOCK payment processor (random success),
  * wrote to the payments collection with the raw driver — bypassing all Payment

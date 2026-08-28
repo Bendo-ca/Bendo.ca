@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * PropertyPro - Public site brand & navigation editor
+ * Bendo - Public site brand & navigation editor
  *
  * Everything in the chrome that wraps all four public pages: the mark, the
  * header, and the footer. It owns three top-level sections at once because

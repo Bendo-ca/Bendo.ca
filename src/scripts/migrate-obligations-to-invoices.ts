@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Migrate standalone Payment obligations -> Invoice charges (#6)
+ * Bendo - Migrate standalone Payment obligations -> Invoice charges (#6)
  *
  * Background: the app used to bill a lease two ways — Invoice docs, and
  * "standalone Payment obligations" (a Payment with no invoiceId that IS the
@@ -350,7 +350,7 @@ async function migrate() {
 
 async function main() {
   console.log(
-    `\nPropertyPro obligation -> invoice migration — mode: ${
+    `\nBendo obligation -> invoice migration — mode: ${
       APPLY ? "APPLY (writing changes)" : "DRY RUN (no writes)"
     }\n`
   );

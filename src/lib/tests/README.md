@@ -75,7 +75,7 @@ This option doesn't require Jest and tests the actual implementation with real d
 
 1. Make sure your `.env.local` file is configured with database credentials:
 ```env
-MONGODB_URI=mongodb://localhost:27017/PropertyPro
+MONGODB_URI=mongodb://localhost:27017/Bendo
 APP_URL=http://localhost:3000
 EMAIL_SERVER_HOST=smtp.gmail.com
 EMAIL_SERVER_PORT=587

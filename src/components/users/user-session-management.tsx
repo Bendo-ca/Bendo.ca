@@ -1,5 +1,5 @@
 /**
- * PropertyPro - User Session Management Component
+ * Bendo - User Session Management Component
  * Manage active user sessions and force logout capabilities
  */
 

@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Lease Statistics API Route
+ * Bendo - Lease Statistics API Route
  * Get lease statistics and metrics
  */
 

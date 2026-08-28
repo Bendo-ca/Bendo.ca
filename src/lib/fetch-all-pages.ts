@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Exhaustive paged fetch for picker/select data
+ * Bendo - Exhaustive paged fetch for picker/select data
  *
  * Every list endpoint is paginated, and parsePaginationParams() defaults limit
  * to 12 and CLAMPS it to 100. So `fetch("/api/tenants")` returns twelve rows —

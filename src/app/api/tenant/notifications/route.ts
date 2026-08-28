@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Tenant Notifications API
+ * Bendo - Tenant Notifications API
  * Handles fetching and managing payment notifications for tenants
  */
 

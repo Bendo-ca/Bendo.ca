@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Payment summary counters
+ * Bendo - Payment summary counters
  *
  * Stat cards for the payments pages, computed in the database over the SAME
  * filter the payment list uses (buildPaymentQuery).

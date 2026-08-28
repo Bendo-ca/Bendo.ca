@@ -79,7 +79,7 @@ export const POST = withPermissionAndDB("document_management")(async (
       // not be uploaded at all on local-storage deployments.
       try {
         const uploadResult = await saveUpload(file, undefined, {
-          r2Folder: "PropertyPro/attachments",
+          r2Folder: "Bendo/attachments",
         });
         uploadResults.push({
           fileName: file.name,

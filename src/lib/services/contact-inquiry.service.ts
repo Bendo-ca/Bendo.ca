@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Contact Inquiry Service
+ * Bendo - Contact Inquiry Service
  *
  * Owns everything that happens around a public contact-form submission:
  * storing it, telling staff about it, acknowledging it to the sender, and

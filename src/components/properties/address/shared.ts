@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Contract shared by the two address-search implementations
+ * Bendo - Contract shared by the two address-search implementations
  *
  * Google Places and Nominatim resolve an address in completely different
  * shapes; both must hand the property form the identical object, because the

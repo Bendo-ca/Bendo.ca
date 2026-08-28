@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * PropertyPro - Public site: contact page editor
+ * Bendo - Public site: contact page editor
  *
  * Everything on /contact except the map card, which is a static image rather
  * than content. The draft owns only `contact`, so the PUT from this page can

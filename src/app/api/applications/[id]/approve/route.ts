@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Application Approve API Route
+ * Bendo - Application Approve API Route
  * Approve an application
  */
 

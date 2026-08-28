@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Payment Sync Migration API
+ * Bendo - Payment Sync Migration API
  *
  * The April-era "payment sync enhancement" migration is RETIRED: its up()
  * re-created the unique {leaseId, type, dueDate} payment index that the

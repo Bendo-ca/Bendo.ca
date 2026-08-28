@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Payment Synchronization Health API
+ * Bendo - Payment Synchronization Health API
  * Provides monitoring and health check endpoints for payment-lease synchronization
  */
 

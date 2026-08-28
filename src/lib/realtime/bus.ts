@@ -13,7 +13,7 @@ export type RealtimeEvent =
       notification: any;
     };
 
-const globalKey = Symbol.for("propertypro.realtime.bus");
+const globalKey = Symbol.for("bendo.realtime.bus");
 
 type GlobalWithBus = typeof globalThis & {
   [globalKey]?: EventEmitter;

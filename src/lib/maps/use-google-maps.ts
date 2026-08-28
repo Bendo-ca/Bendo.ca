@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * PropertyPro - Google Maps script loader
+ * Bendo - Google Maps script loader
  *
  * One <script> per document, however many maps are on the page. Both public
  * detail pages, the listings browser and the property form all mount maps
@@ -22,7 +22,7 @@ import { GOOGLE_MAPS_LIBRARIES } from "./config";
 
 export type MapsStatus = "idle" | "loading" | "ready" | "error";
 
-const SCRIPT_ID = "propertypro-google-maps";
+const SCRIPT_ID = "bendo-google-maps";
 
 let loaderPromise: Promise<void> | null = null;
 let loadedWithKey: string | null = null;

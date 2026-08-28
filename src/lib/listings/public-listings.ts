@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Public Listings (server-side)
+ * Bendo - Public Listings (server-side)
  *
  * Resolves publicly-viewable rental listings from the real Property
  * collection, WITHOUT authentication. Backs the marketing homepage, the

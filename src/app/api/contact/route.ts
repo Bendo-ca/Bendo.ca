@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Public Contact Endpoint
+ * Bendo - Public Contact Endpoint
  *
  * The only unauthenticated write in the inquiry flow. Everything a visitor
  * can influence is validated and bounded here; staff-only fields (status,

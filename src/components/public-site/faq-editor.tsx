@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * PropertyPro - Public site FAQ editor
+ * Bendo - Public site FAQ editor
  *
  * The FAQ band lives on the home page, so the draft this editor holds is the
  * whole `home` section even though it only ever writes `home.faq`. The save

@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Enhanced Error Handling Hook
+ * Bendo - Enhanced Error Handling Hook
  * Comprehensive error handling with better UX
  */
 

@@ -1,7 +1,7 @@
 import mongoose from "mongoose";
 
 /**
- * PropertyPro - Dispatcher heartbeat
+ * Bendo - Dispatcher heartbeat
  *
  * Records that the notification cron actually ran, and what it did.
  *

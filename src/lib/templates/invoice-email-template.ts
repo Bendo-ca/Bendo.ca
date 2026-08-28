@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Invoice Email Template
+ * Bendo - Invoice Email Template
  * Shared HTML template for emailing invoices to tenants
  */
 
@@ -56,7 +56,7 @@ export function buildInvoiceEmailHtml(
     amountDue,
     dueDate,
     currencyCode,
-    companyName = process.env.APP_NAME || "PropertyPro",
+    companyName = process.env.APP_NAME || "Bendo",
     brandColor,
     portalUrl,
   } = options;

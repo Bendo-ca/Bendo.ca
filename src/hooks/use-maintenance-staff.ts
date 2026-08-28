@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Maintenance Staff Hook
+ * Bendo - Maintenance Staff Hook
  * Hook for fetching available maintenance staff for assignment
  */
 

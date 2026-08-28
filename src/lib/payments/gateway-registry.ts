@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Payment Gateway Registry
+ * Bendo - Payment Gateway Registry
  *
  * Single source of truth for every payment gateway's credential fields. This
  * one declaration drives:

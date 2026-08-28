@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Unified Transaction Service
+ * Bendo - Unified Transaction Service
  * Aggregates data from Payment, Invoice, Expense collections
  * using MongoDB aggregation pipelines for performance
  */

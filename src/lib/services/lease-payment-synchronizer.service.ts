@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Lease Payment Synchronizer Service
+ * Bendo - Lease Payment Synchronizer Service
  * Centralized service for maintaining data consistency between Lease and Payment collections
  * Implements atomic operations, race condition protection, and comprehensive validation
  */

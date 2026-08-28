@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * PropertyPro - Client-side map configuration
+ * Bendo - Client-side map configuration
  *
  * Which provider to render, resolved once per page load and shared by every
  * map on it. The value lives in the database rather than a `NEXT_PUBLIC_`

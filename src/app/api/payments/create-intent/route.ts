@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Create Payment Intent API
+ * Bendo - Create Payment Intent API
  * Creates Stripe payment intents for rent payments
  */
 

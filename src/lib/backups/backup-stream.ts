@@ -10,7 +10,7 @@ import {
   appendObjectStorage,
 } from "./application-export";
 
-const APPLICATION_RESTORE_GUIDE = `# Restore this PropertyPro application backup
+const APPLICATION_RESTORE_GUIDE = `# Restore this Bendo application backup
 
 The \`application/\` folder contains the portable project files available to the
 running deployment. Reinstall dependencies with the lockfile, recreate runtime
@@ -74,7 +74,7 @@ export function createBackupArchive(
       archive.append(
         JSON.stringify(
           {
-            format: "propertypro-full-application-backup",
+            format: "bendo-full-application-backup",
             formatVersion: BACKUP_FORMAT_VERSION,
             generatedAt,
             contents: {

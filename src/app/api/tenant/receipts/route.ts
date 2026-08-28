@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Tenant Receipts API
+ * Bendo - Tenant Receipts API
  * Handles fetching and managing payment receipts for tenants
  */
 

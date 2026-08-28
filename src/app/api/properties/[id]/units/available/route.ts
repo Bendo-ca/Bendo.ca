@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Available Units API Route
+ * Bendo - Available Units API Route
  * Get available units for a specific property
  */
 

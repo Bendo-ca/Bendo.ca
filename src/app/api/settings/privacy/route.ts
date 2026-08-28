@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Privacy Settings API Routes
+ * Bendo - Privacy Settings API Routes
  * CRUD operations for user privacy settings using separate collection
  */
 

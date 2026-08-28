@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Listing video tours (shared, dependency-free)
+ * Bendo - Listing video tours (shared, dependency-free)
  *
  * A property or unit carries one optional `videoUrl`. Owners paste whatever
  * link they already have — a YouTube watch page, a Vimeo page, or a direct

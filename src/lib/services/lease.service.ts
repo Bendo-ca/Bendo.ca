@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Lease Service
+ * Bendo - Lease Service
  * Comprehensive service for lease management with CRUD operations and lifecycle methods
  */
 

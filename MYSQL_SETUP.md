@@ -20,12 +20,12 @@ but the MySQL foundation is now scaffolded for a Laravel-style migration path.
 ## Local env example
 
 ```env
-DATABASE_URL=mysql://user:password@127.0.0.1:3306/propertypro
+DATABASE_URL=mysql://user:password@127.0.0.1:3306/bendo
 MYSQL_HOST=127.0.0.1
 MYSQL_PORT=3306
 MYSQL_USER=root
 MYSQL_PASSWORD=
-MYSQL_DATABASE=propertypro
+MYSQL_DATABASE=bendo
 ```
 
 ## Important

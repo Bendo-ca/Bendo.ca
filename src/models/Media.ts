@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Media model
+ * Bendo - Media model
  *
  * One row per file uploaded through the Media library. Files themselves live in
  * the active storage backend (Cloudflare R2 or local disk); this collection is

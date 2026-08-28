@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Notifications API
+ * Bendo - Notifications API
  * Handle notification management and automation rules
  */
 

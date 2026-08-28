@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Shared tenant query definition
+ * Bendo - Shared tenant query definition
  *
  * The tenant list (GET /api/tenants) and the tenant summary counters
  * (GET /api/tenants/summary) must select the SAME population, or the stat cards

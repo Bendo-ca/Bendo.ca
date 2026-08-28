@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Sidebar Navigation
+ * Bendo - Sidebar Navigation
  * Role-based navigation sidebar for the dashboard
  */
 
@@ -1115,7 +1115,7 @@ export function Sidebar({ className, isCollapsed = false }: SidebarProps) {
   // (e.g. "/images/logo-light.png") that isn't shipped as a file, so rendering
   // it through next/image 400s and shows a broken image. In that case fall back
   // to a dynamic text wordmark built from the central company name instead.
-  const companyName = (branding.companyName ?? "").trim() || "PropertyPro";
+  const companyName = (branding.companyName ?? "").trim() || "Bendo";
   const isMissingLogoAsset = (url?: string) =>
     !url || url.startsWith("/images/logo");
   const [logoError, setLogoError] = useState(false);

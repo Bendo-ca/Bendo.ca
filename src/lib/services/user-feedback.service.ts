@@ -1,5 +1,5 @@
 /**
- * PropertyPro - User Feedback Service
+ * Bendo - User Feedback Service
  * Comprehensive feedback collection and analysis for property managers and tenants
  */
 

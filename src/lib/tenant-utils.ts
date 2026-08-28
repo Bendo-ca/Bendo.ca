@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Tenant Utilities
+ * Bendo - Tenant Utilities
  * Helper functions for working with tenant profiles across the application
  */
 

@@ -34,7 +34,7 @@
   "tenants.export.formats.xlsx": "Excel-Arbeitsmappe (.xlsx)",
   "tenants.export.formats.csv": "CSV-Datei (.csv)",
   "tenants.export.reportTitle": "Mieterverzeichnis",
-  "tenants.export.reportSubtitle": "Aus PropertyPro exportierte Mieterdaten",
+  "tenants.export.reportSubtitle": "Aus Bendo exportierte Mieterdaten",
   "tenants.export.generatedAt": "Erstellt",
   "tenants.export.recordCount": "Datensätze",
   "tenants.export.statusFilter": "Statusfilter",

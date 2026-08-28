@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Media Query Hook
+ * Bendo - Media Query Hook
  * Custom hook for responsive design and device detection
  */
 

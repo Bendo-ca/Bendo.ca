@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Enhanced Error Alert Components
+ * Bendo - Enhanced Error Alert Components
  * Reusable error components for better UX
  */
 

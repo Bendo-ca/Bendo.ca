@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Tenant Ledger Service
+ * Bendo - Tenant Ledger Service
  * Service for generating comprehensive tenant ledgers with running balances
  */
 

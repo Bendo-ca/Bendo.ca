@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * PropertyPro - /dashboard/public-site/contact
+ * Bendo - /dashboard/public-site/contact
  *
  * Route shell only; the form lives in the editor component. Access is already
  * settled by the module layout, so there is nothing to guard here.

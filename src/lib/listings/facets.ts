@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Public listing facets (server-side)
+ * Bendo - Public listing facets (server-side)
  *
  * The vocabulary the public filter controls are built from: which places the
  * portfolio actually covers, which home types it actually contains, and what

@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Contract shared by the two map panes
+ * Bendo - Contract shared by the two map panes
  *
  * `GoogleMapPane` and `LeafletMapPane` are interchangeable: same props, same
  * behaviour, different tiles. Keeping the contract in one file is what stops

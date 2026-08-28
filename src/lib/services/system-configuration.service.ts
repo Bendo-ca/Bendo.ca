@@ -1,5 +1,5 @@
 /**
- * PropertyPro - System Configuration Service
+ * Bendo - System Configuration Service
  * Fine-tuning and optimization of system parameters based on analytics and feedback
  */
 

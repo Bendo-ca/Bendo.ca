@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * PropertyPro - Settings -> Maps
+ * Bendo - Settings -> Maps
  *
  * One of two entry points to the same form; the other is the public site
  * module's settings screen. Maps are not public-site-only config — the same

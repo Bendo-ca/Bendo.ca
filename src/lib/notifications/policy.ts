@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Automated Notification Policy
+ * Bendo - Automated Notification Policy
  *
  * Pure resolution + scheduling logic for automated tenant notices. Kept free of
  * database and network access so the dunning schedule can be unit-tested and so

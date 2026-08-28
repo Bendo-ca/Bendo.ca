@@ -1,5 +1,5 @@
 /**
- * PropertyPro - System Configuration API
+ * Bendo - System Configuration API
  * API endpoint for system configuration management and optimization
  */
 

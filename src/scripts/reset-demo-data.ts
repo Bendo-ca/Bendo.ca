@@ -1,8 +1,8 @@
 /**
- * PropertyPro - guarded demo database reset.
+ * Bendo - guarded demo database reset.
  *
  * Usage:
- *   DEMO_RESET_CONFIRM=RESET_PROPERTYPRO_DEMO_DATABASE npm run db:reset
+ *   DEMO_RESET_CONFIRM=RESET_BENDO_DEMO_DATABASE npm run db:reset
  *
  * The script deletes documents from application-owned collections but keeps
  * collections and indexes in place.
@@ -17,7 +17,7 @@ import mongoose from "mongoose";
 import "@/models";
 import { PropertyAuditLogger } from "@/lib/services/property-audit-logger.service";
 
-const RESET_CONFIRMATION = "RESET_PROPERTYPRO_DEMO_DATABASE";
+const RESET_CONFIRMATION = "RESET_BENDO_DEMO_DATABASE";
 
 const EXTRA_COLLECTIONS = [
   // Auth.js / NextAuth adapter collections.
@@ -155,7 +155,7 @@ async function resetDemoData() {
   );
 }
 
-if (process.env.PROPERTYPRO_SCRIPT_IMPORT_ONLY !== "true") {
+if (process.env.BENDO_SCRIPT_IMPORT_ONLY !== "true") {
   resetDemoData()
     .catch((error) => {
       console.error("Demo reset failed:", error?.message || error);

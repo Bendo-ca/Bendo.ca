@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Individual Session API Route
+ * Bendo - Individual Session API Route
  * Get details for and terminate a single tracked session
  */
 

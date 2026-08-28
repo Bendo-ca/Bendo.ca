@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Lease Document Upload API
+ * Bendo - Lease Document Upload API
  * API endpoint for uploading documents specifically for leases to R2
  */
 
@@ -173,7 +173,7 @@ export const POST = withAccessAndDB(LEASE_DOCUMENT_UPLOAD_ACCESS)(
         if (r2ConfigValidation.isValid) {
           // Upload to R2
           uploadResult = await uploadToR2(file, {
-            folder: `PropertyPro/lease-documents/${lease._id}`,
+            folder: `Bendo/lease-documents/${lease._id}`,
             quality: 85,
           });
 

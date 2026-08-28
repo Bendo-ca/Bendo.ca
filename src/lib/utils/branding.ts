@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Branding color utilities
+ * Bendo - Branding color utilities
  * Shared helpers for applying dynamic branding colors as CSS variables.
  * Extracted from the former BrandingProvider so the global SettingsProvider
  * stays lean and the logic is reusable/testable.

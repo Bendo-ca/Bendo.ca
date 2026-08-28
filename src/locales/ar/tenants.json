@@ -34,7 +34,7 @@
   "tenants.export.formats.xlsx": "مصنف Excel (.xlsx)",
   "tenants.export.formats.csv": "ملف CSV (.csv)",
   "tenants.export.reportTitle": "دليل المستأجرين",
-  "tenants.export.reportSubtitle": "سجلات المستأجرين المصدرة من PropertyPro",
+  "tenants.export.reportSubtitle": "سجلات المستأجرين المصدرة من Bendo",
   "tenants.export.generatedAt": "تاريخ الإنشاء",
   "tenants.export.recordCount": "السجلات",
   "tenants.export.statusFilter": "تصفية الحالة",

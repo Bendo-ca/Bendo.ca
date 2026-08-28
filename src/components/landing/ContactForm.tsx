@@ -322,7 +322,7 @@ export function ContactForm({
           disabled={isSubmitting}
           className={cn(
             fontJakarta,
-            "flex w-full items-center justify-center gap-2 rounded-full bg-[#1a56ff] px-6 py-3 text-[15px] font-semibold text-white transition-colors hover:bg-[#1442cc] disabled:cursor-not-allowed disabled:opacity-70",
+            "flex w-full items-center justify-center gap-2 rounded-full bg-mk-brand px-6 py-3 text-[15px] font-semibold text-white shadow-[0_10px_24px_rgba(31,122,255,0.2)] transition-colors hover:bg-[#0f6ef7] disabled:cursor-not-allowed disabled:opacity-70",
           )}
         >
           {isSubmitting && <Loader2 className="size-4 animate-spin" />}

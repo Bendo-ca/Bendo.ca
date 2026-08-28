@@ -8,7 +8,7 @@ import type { Db } from "mongodb";
 /**
  * Database schema version gate.
  *
- * PropertyPro ships as source that customers deploy themselves, so a new
+ * Bendo ships as source that customers deploy themselves, so a new
  * release arrives as replaced files against a database that has not moved. When
  * a release needs a data migration, the failure mode without this check is
  * miserable and misleading: v4.0 moved every password onto a Better Auth

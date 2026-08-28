@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Error Logging API
+ * Bendo - Error Logging API
  * Endpoint for logging client-side errors
  */
 
@@ -265,12 +265,12 @@ function generateErrorAlertEmail(errors: ErrorLog[]): string {
         <div style="max-width: 800px; margin: 0 auto; background: white; padding: 30px; border-radius: 8px;">
           <h1 style="color: #c00; margin-bottom: 20px;">🚨 Critical Error Alert</h1>
           <p style="margin-bottom: 20px;">
-            ${errors.length} critical error(s) detected in PropertyPro application.
+            ${errors.length} critical error(s) detected in Bendo application.
           </p>
           ${errorList}
           <hr style="margin: 30px 0; border: none; border-top: 1px solid #ddd;">
           <p style="color: #666; font-size: 12px;">
-            This is an automated alert from PropertyPro Error Monitoring System.
+            This is an automated alert from Bendo Error Monitoring System.
           </p>
         </div>
       </body>

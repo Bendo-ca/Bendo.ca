@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Payment Gateway Settings API
+ * Bendo - Payment Gateway Settings API
  *
  * Admin-only endpoints to read and update the payment gateway credentials
  * stored in the database (SystemSettingsNew.paymentGateways). When a gateway is

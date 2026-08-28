@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Global Display/Branding Owner (server-side)
+ * Bendo - Global Display/Branding Owner (server-side)
  *
  * Display & branding is ONE app-wide setting managed by admins. Every reader
  * (in-app settings UI, login page, PWA manifest, favicon, emails, invoice &

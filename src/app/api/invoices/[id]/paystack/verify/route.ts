@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Invoice Paystack Verify API
+ * Bendo - Invoice Paystack Verify API
  * Confirms a Paystack transaction server-side and settles the invoice's Payment.
  * Safe to call multiple times (idempotent at the Payment level); the webhook is
  * the authoritative backstop.

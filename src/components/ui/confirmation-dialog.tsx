@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Confirmation Dialog Component
+ * Bendo - Confirmation Dialog Component
  * Reusable confirmation dialog for destructive actions
  */
 

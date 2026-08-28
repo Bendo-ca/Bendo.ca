@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Bulk Assign Maintenance Requests API
+ * Bendo - Bulk Assign Maintenance Requests API
  * API endpoint for bulk assignment of maintenance requests
  */
 

@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * PropertyPro - Property Configuration settings form
+ * Bendo - Property Configuration settings form
  *
  * Admin management of the properties module vocabulary: offered property
  * types, unit types, the amenity quick-pick catalog, and new-unit defaults.

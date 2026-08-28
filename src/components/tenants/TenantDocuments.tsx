@@ -210,7 +210,7 @@ export default function TenantDocuments({
         const formData = new FormData();
         formData.append("file", file);
         formData.append("type", "document");
-        formData.append("folder", `PropertyPro/tenant-documents/${tenantId}`);
+        formData.append("folder", `Bendo/tenant-documents/${tenantId}`);
 
         const response = await fetch("/api/upload", {
           method: "POST",

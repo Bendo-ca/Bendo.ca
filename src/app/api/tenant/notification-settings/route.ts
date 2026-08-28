@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Tenant Notification Settings API
+ * Bendo - Tenant Notification Settings API
  * Handles CRUD operations for tenant notification preferences
  */
 

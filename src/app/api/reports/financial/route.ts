@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Financial Reports API
+ * Bendo - Financial Reports API
  * Income & Expense Summary, Rent Roll, Collections
  */
 

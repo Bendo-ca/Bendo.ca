@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Branding Upload API
+ * Bendo - Branding Upload API
  * Handle file uploads for branding assets (logos, favicons, etc.) to R2
  */
 

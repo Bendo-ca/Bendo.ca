@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Calendar Statistics API
+ * Bendo - Calendar Statistics API
  * Get calendar statistics and analytics data
  */
 

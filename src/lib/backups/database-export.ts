@@ -54,7 +54,7 @@ async function appendCollectionDocuments(
     {
       // Large enough to avoid thousands of network round-trips for high-volume
       // collections, while keeping each raw MongoDB batch to a few MB for the
-      // typical PropertyPro document size.
+      // typical Bendo document size.
       batchSize: 5_000,
       noCursorTimeout: true,
       readConcern: { level: "majority" },
@@ -209,7 +209,7 @@ export async function appendDatabaseExport(
   archive.append(
     JSON.stringify(
       {
-        format: "propertypro-mongodb-canonical-ejson",
+        format: "bendo-mongodb-canonical-ejson",
         formatVersion: BACKUP_FORMAT_VERSION,
         generatedAt: new Date().toISOString(),
         consistency:

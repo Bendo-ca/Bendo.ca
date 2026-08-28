@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Invoice Stripe Checkout Session API
+ * Bendo - Invoice Stripe Checkout Session API
  * Creates a hosted Stripe Checkout Session for an invoice and returns the redirect URL.
  */
 
@@ -231,7 +231,7 @@ export async function POST(
           payment_intent_data: {
             description: `Invoice ${invoice.invoiceNumber}`,
             metadata: {
-              source: "PropertyPro",
+              source: "Bendo",
               paymentId: payment._id.toString(),
               invoiceId: invoice._id.toString(),
               invoiceNumber: invoice.invoiceNumber,
@@ -241,7 +241,7 @@ export async function POST(
             },
           },
           metadata: {
-            source: "PropertyPro",
+            source: "Bendo",
             paymentId: payment._id.toString(),
             invoiceId: invoice._id.toString(),
             invoiceNumber: invoice.invoiceNumber,

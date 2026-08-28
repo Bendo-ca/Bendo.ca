@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Global Toast Notification System
+ * Bendo - Global Toast Notification System
  * Reusable, modular toast notifications for error, success, warning, and info alerts
  */
 

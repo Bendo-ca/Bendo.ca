@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Company Info API
+ * Bendo - Company Info API
  *
  * The single source for the "Bill From" block on invoices and receipts.
  * Resolves branding (business name/address/logo) from the global Display

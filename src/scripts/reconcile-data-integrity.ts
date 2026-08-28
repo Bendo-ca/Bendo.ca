@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Data Integrity Reconciliation
+ * Bendo - Data Integrity Reconciliation
  *
  * The synchronization fixes in the models/services are forward-looking: they
  * keep data consistent on new writes. This one-off script repairs EXISTING
@@ -1418,7 +1418,7 @@ async function reconcileRecurringSchedules() {
 
 async function main() {
   console.log(
-    `\nPropertyPro data reconciliation — mode: ${
+    `\nBendo data reconciliation — mode: ${
       APPLY ? "APPLY (writing changes)" : "DRY RUN (no writes)"
     }${ONLY.length ? ` — sections: ${ONLY.join(", ")}` : ""}\n`
   );

@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Global Search Component
+ * Bendo - Global Search Component
  * A reusable search component with debouncing, loading states, and error handling
  */
 

@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Calendar Email Service
+ * Bendo - Calendar Email Service
  * Handles email notifications for calendar events including invitations, reminders, and RSVP tracking
  */
 

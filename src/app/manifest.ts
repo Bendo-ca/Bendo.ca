@@ -35,7 +35,7 @@ function buildIcons(favicon: string): ManifestIcon[] {
 
 export default async function manifest(): Promise<MetadataRoute.Manifest> {
   const branding = await getPublicBranding();
-  const companyName = branding.companyName || "PropertyPro";
+  const companyName = branding.companyName || "Bendo";
 
   // Shortcuts reuse the dynamic, DB-backed app icon (resolved from the current
   // branding favicon) instead of static /icons/shortcut-*.png files that are
@@ -50,10 +50,10 @@ export default async function manifest(): Promise<MetadataRoute.Manifest> {
 
   return {
     id: "/",
-    name: `${companyName} - Property Management System`,
+    name: companyName,
     short_name: companyName,
     description:
-      "Comprehensive property management solution for landlords, property managers, and tenants",
+      "Owner-managed long-term rental platform for listings, applications, leasing, and tenant communication",
     start_url: "/",
     scope: "/",
     display: "standalone",

@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Confirm Email Change API
+ * Bendo - Confirm Email Change API
  * Public endpoint reached from the verification link sent to the new address.
  * The secure token authorizes the change, so no session is required.
  */

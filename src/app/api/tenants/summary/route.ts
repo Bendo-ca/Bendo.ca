@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Tenant Summary API
+ * Bendo - Tenant Summary API
  *
  * Counters for the tenant page's stat cards, computed in the database over the
  * same base query the tenant LIST uses (buildTenantBaseQuery).

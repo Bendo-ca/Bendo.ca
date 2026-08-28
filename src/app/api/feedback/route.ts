@@ -1,5 +1,5 @@
 /**
- * PropertyPro - User Feedback API
+ * Bendo - User Feedback API
  * API endpoint for collecting and managing user feedback
  */
 

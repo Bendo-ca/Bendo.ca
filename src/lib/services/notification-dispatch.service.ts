@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Automated Notification Dispatcher
+ * Bendo - Automated Notification Dispatcher
  *
  * Single owner of every automated tenant notice (rent reminders, overdue
  * notices, lease-expiry notices). Invoked by /api/cron/notifications.

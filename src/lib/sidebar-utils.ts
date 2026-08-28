@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Sidebar Utilities
+ * Bendo - Sidebar Utilities
  * Helper functions for managing sidebar counts and notifications
  */
 

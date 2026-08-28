@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Database Schema Updates
+ * Bendo - Database Schema Updates
  * Essential database fields for payment system functionality
  */
 

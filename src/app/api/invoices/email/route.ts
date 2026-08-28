@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Invoice Email API Route
+ * Bendo - Invoice Email API Route
  * Send lease invoice PDFs via email
  */
 

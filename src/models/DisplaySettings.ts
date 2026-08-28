@@ -38,7 +38,7 @@ export interface IDisplaySettings extends Document {
   // Density & Spacing
   density: "comfortable" | "compact" | "spacious";
 
-  // Color Scheme (PropertyPro Blue Theme)
+  // Color Scheme (Bendo Blue Theme)
   colorScheme: {
     primary: string;
     secondary: string;
@@ -223,7 +223,7 @@ const displaySettingsSchema = new Schema<IDisplaySettings, IDisplaySettingsModel
       default: "comfortable",
     },
 
-    // Color Scheme (PropertyPro Blue Theme)
+    // Color Scheme (Bendo Blue Theme)
     colorScheme: {
       primary: { type: String, default: "#3b82f6" }, // Blue-500
       secondary: { type: String, default: "#64748b" }, // Slate-500

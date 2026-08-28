@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Support Tickets API Routes
+ * Bendo - Support Tickets API Routes
  * CRUD operations for support ticket management
  */
 

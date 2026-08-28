@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Create Admin Setup API
+ * Bendo - Create Admin Setup API
  * One-time setup endpoint to create initial super admin user
  */
 

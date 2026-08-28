@@ -30,7 +30,7 @@ function buildPoolOptions(): PoolOptions {
     port: parsePort(process.env.MYSQL_PORT, 3307),
     user: process.env.MYSQL_USER || "root",
     password: process.env.MYSQL_PASSWORD || "",
-    database: process.env.MYSQL_DATABASE || "propertypro",
+    database: process.env.MYSQL_DATABASE || "bendo",
     charset: "utf8mb4",
     waitForConnections: true,
     connectionLimit: 10,

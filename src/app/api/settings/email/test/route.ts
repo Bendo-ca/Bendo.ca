@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Email (SMTP) Test API
+ * Bendo - Email (SMTP) Test API
  *
  * Sends a test email using either the values currently in the admin form
  * (so settings can be verified before saving) or the active resolved config.

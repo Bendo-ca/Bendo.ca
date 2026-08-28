@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Invoice Status Cron
+ * Bendo - Invoice Status Cron
  * Persists time-based invoice status transitions (SCHEDULED→ISSUED, →OVERDUE)
  * so reports and queries filtered by `status` stay accurate, then applies late
  * fees to the invoices that just became (or already were) overdue.

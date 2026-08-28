@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Maintenance Requests API Routes
+ * Bendo - Maintenance Requests API Routes
  * CRUD operations for maintenance request management
  */
 

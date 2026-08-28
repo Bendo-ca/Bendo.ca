@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Company Info (server-side)
+ * Bendo - Company Info (server-side)
  *
  * Kept in a separate module from `company-info.ts` because it reaches into
  * server-only code (the global branding-owner resolver, which imports
@@ -31,7 +31,7 @@ export interface BrandIdentity {
  *
  * Unlike `getCompanyInfoServer`, this ALWAYS resolves — callers must never
  * hardcode their own product-name fallback, which is how templates ended up
- * showing "PropertyPro" instead of the configured business name.
+ * showing "Bendo" instead of the configured business name.
  */
 export async function resolveBrandIdentity(): Promise<BrandIdentity> {
   const appUrl = getAppBaseUrl();
@@ -50,7 +50,7 @@ export async function resolveBrandIdentity(): Promise<BrandIdentity> {
   }
 
   return {
-    name: process.env.APP_NAME || "PropertyPro",
+    name: process.env.APP_NAME || "Bendo",
     color: DEFAULT_BRAND_COLOR,
     appUrl,
   };
@@ -107,7 +107,7 @@ export async function getCompanyInfoServer(): Promise<CompanyInfo | null> {
     const emailConfig = await getEmailConfig();
 
     return {
-      name: companyName || "PropertyPro",
+      name: companyName || "Bendo",
       address: companyAddress || "",
       phone: profileSettings?.phone || "",
       email: emailConfig.fromEmail || profileSettings?.email || "",

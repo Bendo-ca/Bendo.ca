@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * PropertyPro - Public site config client hook
+ * Bendo - Public site config client hook
  *
  * The ONE place the admin module talks to /api/public-site. Every editor page
  * goes through here rather than fetching for itself, because the save path has

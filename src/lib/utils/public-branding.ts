@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Public Branding (server-side)
+ * Bendo - Public Branding (server-side)
  *
  * Resolves the admin's branding (logo, favicon, colors, company name) WITHOUT
  * authentication. Shared by the public branding API and the PWA manifest so the
@@ -26,7 +26,7 @@ export const DEFAULT_PUBLIC_BRANDING: PublicBranding = {
   favicon: "/favicon.ico",
   primaryColor: "#3B82F6",
   secondaryColor: "#64748B",
-  companyName: "PropertyPro",
+  companyName: "Bendo",
 };
 
 /**

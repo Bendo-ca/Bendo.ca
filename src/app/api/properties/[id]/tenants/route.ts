@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Property Tenants API
+ * Bendo - Property Tenants API
  * Get tenants associated with a specific property through their leases.
  * One row per tenant; the representative unit/lease prefers the ACTIVE lease,
  * and every matched lease is listed under `leases` for multi-unit tenants.

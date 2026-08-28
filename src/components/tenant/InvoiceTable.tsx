@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Invoice Table Component
+ * Bendo - Invoice Table Component
  * Comprehensive table for displaying and managing tenant invoices across all leases
  */
 

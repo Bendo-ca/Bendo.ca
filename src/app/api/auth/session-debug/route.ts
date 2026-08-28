@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Session Debug API
+ * Bendo - Session Debug API
  * Debug endpoint to check current session and user role
  */
 

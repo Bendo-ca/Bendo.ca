@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Public Payment Config API
+ * Bendo - Public Payment Config API
  *
  * Returns browser-safe payment gateway config (publishable keys + enabled
  * flags) so the client can initialize the active gateway at runtime instead of

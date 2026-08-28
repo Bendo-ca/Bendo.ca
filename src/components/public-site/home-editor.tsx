@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * PropertyPro - Public site home page editor
+ * Bendo - Public site home page editor
  *
  * Every band of src/app/page.tsx that carries copy, in the order a visitor
  * scrolls past them: hero, featured listings, feature cards, how it works. The

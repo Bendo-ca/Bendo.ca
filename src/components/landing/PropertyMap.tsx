@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * PropertyPro - Map dispatcher
+ * Bendo - Map dispatcher
  *
  * Picks the pane the admin configured and renders it. Everything above this
  * component — the detail pages, the listings browser — passes the same pins

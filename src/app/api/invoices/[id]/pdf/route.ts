@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Invoice PDF Generation API
+ * Bendo - Invoice PDF Generation API
  * Generate and download PDF invoices
  *
  * Staff (financial_management) can access any invoice PDF; tenants can only

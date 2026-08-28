@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Simplified Lease Creation Form
+ * Bendo - Simplified Lease Creation Form
  * Streamlined lease creation focusing on core fields only
  */
 

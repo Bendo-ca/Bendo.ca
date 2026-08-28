@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Database Connection Export
+ * Bendo - Database Connection Export
  * Re-exports the connectDB function from mongodb.ts for consistency
  */
 

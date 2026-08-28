@@ -152,7 +152,7 @@ test("invoice email brands the header, sign-off and copyright with the business 
   });
 
   // The product name must never leak into a branded deployment's email.
-  assert.doesNotMatch(html, /PropertyPro/);
+  assert.doesNotMatch(html, /Bendo/);
 
   const brandMentions = html.match(/Hawkflight Construction/g) || [];
   assert.equal(brandMentions.length, 4); // header, sign-off, "sent from", copyright

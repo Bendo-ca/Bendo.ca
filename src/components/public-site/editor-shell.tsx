@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * PropertyPro - Public site editor shell
+ * Bendo - Public site editor shell
  *
  * The primitives every /dashboard/public-site section editor is built from.
  * They exist as one file rather than per-editor markup because the module is

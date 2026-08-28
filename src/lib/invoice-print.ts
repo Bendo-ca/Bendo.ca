@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Invoice Print Utilities
+ * Bendo - Invoice Print Utilities
  * Client-side print/download for invoices. All output goes through the
  * shared pdf-renderer (same design as the server-generated PDFs), so an
  * invoice looks identical no matter where it is printed or downloaded from.

@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Stripe Webhook Handler
+ * Bendo - Stripe Webhook Handler
  * Handles Stripe webhook events for payment processing
  */
 

@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Tenant Ledger Component
+ * Bendo - Tenant Ledger Component
  * Component for displaying comprehensive tenant financial ledger
  */
 

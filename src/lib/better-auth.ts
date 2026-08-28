@@ -55,7 +55,7 @@ if (process.env.GITHUB_CLIENT_ID && process.env.GITHUB_CLIENT_SECRET) {
 }
 
 export const auth = betterAuth({
-  appName: "PropertyPro",
+  appName: "Bendo",
   secret:
     process.env.BETTER_AUTH_SECRET ??
     process.env.AUTH_SECRET ??

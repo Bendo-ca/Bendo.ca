@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Public marketing site defaults (pure, shared client+server)
+ * Bendo - Public marketing site defaults (pure, shared client+server)
  *
  * The site as it shipped, transcribed field by field out of the pages and
  * components that used to hold these strings as literals:
@@ -35,7 +35,7 @@ export const DEFAULT_PUBLIC_SITE_CONFIG: PublicSiteConfig = {
   },
 
   brand: {
-    wordmark: "PropertyPro",
+    wordmark: "Bendo",
     logo: "/landing/logo.svg",
     // Not rendered as a tagline anywhere today; this is the home page's own
     // metadata title, which is the closest thing the site has to one.
@@ -65,7 +65,7 @@ export const DEFAULT_PUBLIC_SITE_CONFIG: PublicSiteConfig = {
     legalHeading: "Legal",
     // Plain labels, not links: no routes exist for these yet.
     legalLinks: ["Terms", "Privacy", "Fair Housing"],
-    copyright: "© {year} PropertyPro. All rights reserved.",
+    copyright: "© {year} Bendo. All rights reserved.",
     // Hrefs are blank because these render as icons with a "coming soon"
     // tooltip rather than as links; filling one in makes it a real link.
     socialLinks: [
@@ -80,7 +80,7 @@ export const DEFAULT_PUBLIC_SITE_CONFIG: PublicSiteConfig = {
       title: "Long-term rentals, direct from the owner",
       description:
         "Browse owner-managed homes and apartments for long-term rent. No brokers, no agency fees — apply, sign, and message the owner from one dashboard.",
-      ogTitle: "PropertyPro — long-term rentals, direct from the owner",
+      ogTitle: "Bendo — long-term rentals, direct from the owner",
       ogDescription:
         "Browse owner-managed homes and apartments for long-term rent. No brokers, no agency fees.",
       ogImage: "/landing/hero.jpg",
@@ -300,8 +300,8 @@ export const DEFAULT_PUBLIC_SITE_CONFIG: PublicSiteConfig = {
       {
         icon: "Mail",
         title: "Email",
-        value: "hello@propertypro.example",
-        href: "mailto:hello@propertypro.example",
+        value: "hello@bendo.ca",
+        href: "mailto:hello@bendo.ca",
         note: "Replies within 1 business day",
       },
       {

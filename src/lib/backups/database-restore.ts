@@ -185,11 +185,11 @@ function parseManifest(value: string): RestoreManifest {
   }
   const candidate = manifest as RestoreManifest;
   if (
-    candidate.format !== "propertypro-mongodb-canonical-ejson" ||
+    candidate.format !== "bendo-mongodb-canonical-ejson" ||
     candidate.formatVersion !== BACKUP_FORMAT_VERSION
   ) {
     throw new DatabaseRestoreError(
-      "This is not a supported PropertyPro database backup",
+      "This is not a supported Bendo database backup",
     );
   }
   if (
@@ -522,7 +522,7 @@ async function commitStagedRestore(
     }
 
     for (const item of currentCollections) {
-      const rollbackName = `__propertypro_rollback_${jobId}_${shortHash(item.name)}`;
+      const rollbackName = `__bendo_rollback_${jobId}_${shortHash(item.name)}`;
       rollbackNames.set(item.name, rollbackName);
       await db.collection(item.name).rename(rollbackName, { dropTarget: false });
       movedOldCollections.push(item.name);
@@ -629,7 +629,7 @@ async function commitStagedRestore(
 }
 
 /**
- * Stream, stage, validate, and atomically swap a PropertyPro database backup.
+ * Stream, stage, validate, and atomically swap a Bendo database backup.
  * The live collections are not touched until every document and index has
  * passed validation. Same-database renames provide the rollback boundary.
  */
@@ -698,7 +698,7 @@ export async function restoreDatabaseBackup(options: {
       ) {
         entry.autodrain();
         throw new DatabaseRestoreError(
-          "Only a valid PropertyPro database backup ZIP can be restored",
+          "Only a valid Bendo database backup ZIP can be restored",
         );
       }
       seenPaths.add(entry.path);
@@ -716,7 +716,7 @@ export async function restoreDatabaseBackup(options: {
         const metadata = parseMetadata(metadataText, parts.encodedName);
         let stagingName: string | undefined;
         if (metadata.type === "collection") {
-          stagingName = `__propertypro_restore_${jobId}_${shortHash(metadata.name)}`;
+          stagingName = `__bendo_restore_${jobId}_${shortHash(metadata.name)}`;
           await db.createCollection(stagingName, metadata.options || {});
           stagedNames.add(stagingName);
         }

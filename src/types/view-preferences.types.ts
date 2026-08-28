@@ -1,5 +1,5 @@
 /**
- * PropertyPro - View Preferences Type Definitions
+ * Bendo - View Preferences Type Definitions
  * Type-safe view mode preferences for all modules
  */
 

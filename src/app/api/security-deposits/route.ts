@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Security Deposits API
+ * Bendo - Security Deposits API
  * CRUD endpoints for security deposit tracking
  */
 

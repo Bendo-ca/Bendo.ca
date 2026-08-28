@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Paystack Integration (Initialize + Verify)
+ * Bendo - Paystack Integration (Initialize + Verify)
  *
  * Mirrors the PayPal/Stripe flow with Paystack's in-page Inline popup:
  *   1. initializeTransaction() -> creates a Paystack transaction for an existing

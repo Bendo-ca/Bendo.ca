@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Public marketing site content model (pure, shared client+server)
+ * Bendo - Public marketing site content model (pure, shared client+server)
  *
  * The shape behind /dashboard/public-site: which public pages are switched on,
  * where a visitor goes when one is off, and every string the marketing pages
@@ -826,7 +826,7 @@ export function firstEnabledPublicPath(
 // Render-time formatting
 // ---------------------------------------------------------------------------
 
-/** "© {year} PropertyPro." -> "© 2026 PropertyPro." */
+/** "© {year} Bendo." -> "© 2026 Bendo." */
 export function formatCopyright(template: string, year: number): string {
   return template.replace(/\{year\}/g, String(year));
 }

@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Tenant picker options
+ * Bendo - Tenant picker options
  *
  * A deliberately tiny endpoint for typeahead dropdowns. It returns at most
  * `limit` rows with three fields, never full tenant documents.

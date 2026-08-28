@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * PropertyPro - Terminate Lease Dialog
+ * Bendo - Terminate Lease Dialog
  *
  * The one termination form used everywhere a lease can be ended — the leases
  * table, the lease card grid, and the lease detail page. Each of those used to

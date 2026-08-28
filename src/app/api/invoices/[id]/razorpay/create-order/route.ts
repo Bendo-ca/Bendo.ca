@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Invoice Razorpay Create Order API
+ * Bendo - Invoice Razorpay Create Order API
  * Creates a PENDING Payment for an invoice plus a Razorpay order, returning the
  * order id + public key the browser opens Razorpay Checkout with. On success the
  * client posts the signature to the verify route to settle.

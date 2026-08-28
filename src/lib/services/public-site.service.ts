@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Public marketing site config resolver (server-side)
+ * Bendo - Public marketing site config resolver (server-side)
  *
  * DB-first resolution of the admin-owned marketing site content stored on the
  * SystemSettingsNew singleton (`publicSite`). Every public page render goes

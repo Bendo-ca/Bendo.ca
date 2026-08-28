@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Lease Status Badge Component
+ * Bendo - Lease Status Badge Component
  * Display lease status with appropriate styling and icons
  */
 

@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Admin Dashboard Service
+ * Bendo - Admin Dashboard Service
  * Aggregates system-wide metrics, activity, and health data for admin views
  */
 

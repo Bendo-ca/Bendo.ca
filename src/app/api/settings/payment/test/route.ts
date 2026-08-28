@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Payment Gateway Test API
+ * Bendo - Payment Gateway Test API
  *
  * Verifies a gateway's credentials using either the values currently in the
  * admin form (so settings can be checked before saving) or the saved/env

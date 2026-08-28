@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Notification Dispatch Preview
+ * Bendo - Notification Dispatch Preview
  *
  * Runs the automated-notification dispatcher in dry-run mode and returns what
  * it *would* send right now. Nothing is transmitted and no schedule slot is

@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Expense Service
+ * Bendo - Expense Service
  * CRUD and analytics for expense tracking
  */
 

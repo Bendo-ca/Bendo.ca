@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Public Branding API
+ * Bendo - Public Branding API
  * Returns branding information (logo, company name) without authentication
  * Used for login page and other public-facing pages
  */

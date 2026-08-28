@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Invoice Paystack Initialize API
+ * Bendo - Invoice Paystack Initialize API
  * Creates a PENDING Payment for an invoice plus a Paystack transaction, returning
  * the access code + public key the browser opens Paystack Inline with. On success
  * the client posts the reference to the verify route to settle.

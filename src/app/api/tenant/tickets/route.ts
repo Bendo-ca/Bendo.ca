@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Tenant Tickets API Routes
+ * Bendo - Tenant Tickets API Routes
  * Simplified ticket creation endpoint for tenants
  */
 

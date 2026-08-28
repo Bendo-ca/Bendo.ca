@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Payment Razorpay Verify API
+ * Bendo - Payment Razorpay Verify API
  * Validates the signature Razorpay Checkout returns on success and settles the
  * Payment. Safe to call multiple times (idempotent at the Payment level); the
  * webhook is the authoritative backstop.

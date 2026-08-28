@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Invoice Statistics API
+ * Bendo - Invoice Statistics API
  * Comprehensive invoice analytics and status reporting
  */
 

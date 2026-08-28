@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Intl NumberFormat Currency Patch
+ * Bendo - Intl NumberFormat Currency Patch
  * Ensures all currency formatting honours the active localization currency.
  */
 

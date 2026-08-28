@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * PropertyPro - /dashboard/public-site/home
+ * Bendo - /dashboard/public-site/home
  *
  * The form lives in components/public-site/home-editor.tsx: it is a client
  * component either way, and keeping the route file to the mount point is what

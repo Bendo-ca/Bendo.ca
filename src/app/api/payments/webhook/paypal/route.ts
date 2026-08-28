@@ -1,5 +1,5 @@
 /**
- * PropertyPro - PayPal Webhook Handler
+ * Bendo - PayPal Webhook Handler
  * Verifies and processes PayPal webhook events (capture completed / denied).
  * Signature is verified against the configured webhook ID; events are de-duped
  * so retries are processed at most once.

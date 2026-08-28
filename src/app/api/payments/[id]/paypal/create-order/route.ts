@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Payment PayPal Create Order API
+ * Bendo - Payment PayPal Create Order API
  * Creates a PayPal order for an existing Payment record (tenant rent / due) and
  * returns the approval URL. The buyer is redirected to PayPal to approve, then
  * sent back to the payment's pay page where the order is captured.

@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Image Upload API
+ * Bendo - Image Upload API
  * Handle image uploads to R2 for properties and other features
  */
 
@@ -35,13 +35,13 @@ export const POST = withPermissionAndDB("profile_management")(
       const formData = await request.formData();
       const files = formData.getAll("files") as File[];
       const requestedFolder =
-        (formData.get("folder") as string) || "PropertyPro/properties";
+        (formData.get("folder") as string) || "Bendo/properties";
       const folder =
         user.isCompanyStaff &&
-        requestedFolder.startsWith("PropertyPro/") &&
+        requestedFolder.startsWith("Bendo/") &&
         !requestedFolder.includes("..")
           ? requestedFolder
-          : `PropertyPro/users/${user.id}/images`;
+          : `Bendo/users/${user.id}/images`;
       const quality = (formData.get("quality") as string) || "auto";
       const maxWidth = formData.get("maxWidth") as string;
       const maxHeight = formData.get("maxHeight") as string;

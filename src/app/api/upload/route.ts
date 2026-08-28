@@ -1,5 +1,5 @@
 /**
- * PropertyPro - File Upload API Route
+ * Bendo - File Upload API Route
  * Handle file uploads for avatars, logos, and documents
  */
 
@@ -76,7 +76,7 @@ async function canDeleteOwnedUpload(user: any, fileUrl: string): Promise<boolean
   const objectKey = isR2FileUrl(fileUrl) ? extractR2ObjectKey(fileUrl) : null;
   if (
     objectKey &&
-    (objectKey.startsWith(`PropertyPro/users/${user.id}/images/`) ||
+    (objectKey.startsWith(`Bendo/users/${user.id}/images/`) ||
       (user.permissions?.includes("document_management") &&
         objectKey.includes(`/${user.id}/`)))
   ) {
@@ -199,18 +199,18 @@ export const POST = withPermissionAndDB([
     const requestedFolder = folder.trim();
     const safeFolder =
       uploadType === "avatar"
-        ? `PropertyPro/users/${user.id}/images`
+        ? `Bendo/users/${user.id}/images`
         : uploadType === "document"
         ? (
         user.isCompanyStaff &&
-        requestedFolder.startsWith("PropertyPro/") &&
+        requestedFolder.startsWith("Bendo/") &&
         !requestedFolder.includes("..")
           ? requestedFolder
               .replace(/\/+$/, "")
               .concat(`/${user.id}`)
-          : `PropertyPro/uploads/documents/${user.id}`
+          : `Bendo/uploads/documents/${user.id}`
           )
-        : `PropertyPro/branding/${uploadType}s`;
+        : `Bendo/branding/${uploadType}s`;
     const uploadResult = await uploadToR2(file, {
       folder: safeFolder,
       quality: 85,

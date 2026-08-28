@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Google Calendar Status API
+ * Bendo - Google Calendar Status API
  * Get Google Calendar integration status and settings
  */
 

@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Last-admin safety guard
+ * Bendo - Last-admin safety guard
  *
  * Prevents the system from being left with zero administrators. A role change,
  * deactivation, or deletion that would remove the final account capable of

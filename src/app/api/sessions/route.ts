@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Sessions API Route
+ * Bendo - Sessions API Route
  * List tracked login sessions and bulk-terminate them
  */
 

@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Revenue Service
+ * Bendo - Revenue Service
  *
  * Read-only revenue aggregation under the invoice-first contract:
  *   - Invoice is the charge. Receivables/outstanding come from open invoice

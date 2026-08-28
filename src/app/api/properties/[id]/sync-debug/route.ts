@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Property Synchronization Debug API
+ * Bendo - Property Synchronization Debug API
  * Debug endpoint to diagnose property status synchronization issues
  */
 

@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Public listing shapes (shared, dependency-free)
+ * Bendo - Public listing shapes (shared, dependency-free)
  *
  * Lives apart from `public-listings.ts` so client components can import the
  * types and display helpers without pulling mongoose into the browser bundle.

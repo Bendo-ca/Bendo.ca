@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Tenant Payments API
+ * Bendo - Tenant Payments API
  * API endpoints for tenant payment management
  */
 

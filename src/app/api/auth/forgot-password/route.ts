@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Forgot Password API
+ * Bendo - Forgot Password API
  * Handle password reset requests
  */
 

@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Email (SMTP) Settings API
+ * Bendo - Email (SMTP) Settings API
  *
  * Admin-only endpoints to read and update the system SMTP configuration that is
  * stored in the database (SystemSettingsNew.email). When enabled, this config

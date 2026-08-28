@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Single Expense API Routes
+ * Bendo - Single Expense API Routes
  * GET/PUT/DELETE /api/accounting/expenses/[id]
  */
 

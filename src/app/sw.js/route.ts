@@ -1,7 +1,7 @@
 const buildId = process.env.NEXT_PUBLIC_APP_BUILD_ID || "dev";
 
 const serviceWorker = `
-const STATIC_CACHE = "propertypro-static-${buildId}";
+const STATIC_CACHE = "bendo-static-${buildId}";
 const OFFLINE_URL = "/offline.html";
 const PRECACHE_URLS = [
   OFFLINE_URL,
@@ -22,7 +22,7 @@ self.addEventListener("activate", (event) => {
     caches.keys().then((cacheNames) =>
       Promise.all(
         cacheNames
-          .filter((cacheName) => cacheName.startsWith("propertypro-static-") && cacheName !== STATIC_CACHE)
+          .filter((cacheName) => cacheName.startsWith("bendo-static-") && cacheName !== STATIC_CACHE)
           .map((cacheName) => caches.delete(cacheName))
       )
     )
@@ -37,7 +37,7 @@ self.addEventListener("push", (event) => {
   } catch (err) {
     data = { title: "New notification", body: event.data ? event.data.text() : "" };
   }
-  const title = data.title || "PropertyPro";
+  const title = data.title || "Bendo";
   const options = {
     body: data.body || "",
     icon: data.icon || "/icons/icon-192x192.png",

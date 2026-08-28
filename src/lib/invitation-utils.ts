@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Invitation Utilities
+ * Bendo - Invitation Utilities
  * Utility functions for managing password reset tokens
  */
 

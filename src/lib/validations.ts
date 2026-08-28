@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Validation Schemas
+ * Bendo - Validation Schemas
  * Zod schemas for form validation and API request validation
  */
 

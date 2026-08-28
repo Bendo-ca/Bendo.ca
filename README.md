@@ -1,4 +1,4 @@
-# PropertyPro - Professional Property Management System
+# Bendo - Long-Term Rental Platform
 
 [![Version](https://img.shields.io/badge/version-1.0.0-blue.svg)](https://codecanyon.net)
 [![License](https://img.shields.io/badge/license-Commercial-green.svg)](LICENSE)
@@ -35,7 +35,7 @@
 
 ```bash
 # 1. Extract and install
-unzip PropertyPro-codecanyon.zip && cd PropertyPro
+unzip Bendo-codecanyon.zip && cd Bendo
 npm install
 
 # 2. Configure environment
@@ -57,7 +57,7 @@ npm run dev
 
 ### 📞 Support & Licensing
 
-- **📧 Email Support**: support@PropertyPro.com
+- **📧 Email Support**: support@bendo.ca
 - **📖 Documentation**: Complete guides included
 - **🔄 Updates**: 1 year of free updates
 - **⚖️ License**: Commercial use allowed
@@ -145,9 +145,9 @@ Create a `.env.local` file in the root directory with the following variables:
 ### Database Configuration
 
 ```env
-MONGODB_URI=mongodb://localhost:27017/PropertyPro
+MONGODB_URI=mongodb://localhost:27017/Bendo
 # OR for MongoDB Atlas:
-# MONGODB_URI=mongodb+srv://username:password@cluster.mongodb.net/PropertyPro
+# MONGODB_URI=mongodb+srv://username:password@cluster.mongodb.net/Bendo
 ```
 
 ### Authentication
@@ -171,7 +171,7 @@ STRIPE_WEBHOOK_SECRET=whsec_your_webhook_secret
 ```env
 SENDGRID_API_KEY=SG.your_sendgrid_api_key
 SENDGRID_FROM_EMAIL=noreply@yourdomain.com
-SENDGRID_FROM_NAME=PropertyPro
+SENDGRID_FROM_NAME=Bendo
 ```
 
 ### SMS Configuration (Twilio) - Optional
@@ -225,8 +225,8 @@ ENABLE_AUTO_REMINDERS=true
 ### 1. Clone the Repository
 
 ```bash
-git clone https://github.com/your-repo/PropertyPro.git
-cd PropertyPro
+git clone https://github.com/your-repo/Bendo.git
+cd Bendo
 ```
 
 ### 2. Install Dependencies
@@ -258,7 +258,7 @@ brew services start mongodb-community
 
 # Create database (optional - will be created automatically)
 mongosh
-use PropertyPro
+use Bendo
 ```
 
 ### 5. Initialize the Database
@@ -363,8 +363,8 @@ You can now sign in at `/auth/signin` with the credentials you just chose.
 
    ```bash
    # Clone repository
-   git clone https://github.com/your-repo/PropertyPro.git
-   cd PropertyPro
+   git clone https://github.com/your-repo/Bendo.git
+   cd Bendo
 
    # Install dependencies
    npm install
@@ -385,7 +385,7 @@ You can now sign in at `/auth/signin` with the credentials you just chose.
 
    ```bash
    # Start application
-   pm2 start npm --name "PropertyPro" -- start
+   pm2 start npm --name "Bendo" -- start
 
    # Save PM2 configuration
    pm2 save
@@ -514,7 +514,7 @@ You can now sign in at `/auth/signin` with the credentials you just chose.
 
 2. **Create R2 Bucket**
 
-   - Create a new bucket for PropertyPro
+   - Create a new bucket for Bendo
    - Enable public access if needed
    - Note the bucket name
 
@@ -917,7 +917,7 @@ The application provides a comprehensive REST API. Key endpoints:
 
 1. **Documentation**: Check this README and inline code comments
 2. **GitHub Issues**: Create detailed issue reports
-3. **Email Support**: Contact support@PropertyPro.com
+3. **Email Support**: Contact support@bendo.ca
 4. **Community**: Join our Discord/Slack community
 5. **Video Tutorials**: Access our YouTube channel
 
@@ -997,16 +997,16 @@ For additional licensing options including:
 - Extended support periods
 - Custom development services
 
-Contact: **licensing@PropertyPro.com**
+Contact: **licensing@bendo.ca**
 
 ---
 
 **🏠 Built with ❤️ for Property Management Professionals**
 
-_Transform your property management business with PropertyPro - where technology meets real estate excellence._
+_Transform your property management business with Bendo - where technology meets real estate excellence._
 
 **Support Contacts:**
 
-- 📧 Technical Support: [support@PropertyPro.com](mailto:support@PropertyPro.com)
-- 💼 Business Inquiries: [business@PropertyPro.com](mailto:business@PropertyPro.com)
-- 📄 Licensing: [licensing@PropertyPro.com](mailto:licensing@PropertyPro.com)
+- 📧 Technical Support: [support@bendo.ca](mailto:support@bendo.ca)
+- 💼 Business Inquiries: [business@bendo.ca](mailto:business@bendo.ca)
+- 📄 Licensing: [licensing@bendo.ca](mailto:licensing@bendo.ca)

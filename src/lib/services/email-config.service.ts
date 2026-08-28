@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Email Configuration Resolver
+ * Bendo - Email Configuration Resolver
  *
  * Resolves the active SMTP configuration with a DB-first, env-fallback strategy:
  *   1. If an admin has saved & enabled SMTP settings in the database
@@ -63,7 +63,7 @@ export function getEnvEmailConfig(): ResolvedEmailConfig {
   // Deliberately empty when APP_NAME is unset. `sendEmail` treats a blank
   // fromName as "not configured" and falls back to the business name from
   // Branding settings — filling in the product name here would make the
-  // sender read "PropertyPro" for every deployment that never sets APP_NAME.
+  // sender read "Bendo" for every deployment that never sets APP_NAME.
   const fromName = process.env.APP_NAME || "";
   const replyTo =
     process.env.SUPPORT_EMAIL || process.env.CONTACT_EMAIL || undefined;

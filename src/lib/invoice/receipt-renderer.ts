@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Receipt PDF Renderer
+ * Bendo - Receipt PDF Renderer
  * Shared receipt PDF rendering logic using jsPDF
  * Provides consistent receipt layout across the application
  */
@@ -335,7 +335,7 @@ export async function renderReceiptPdf(
       );
 
       y += 4;
-      pdf.text("PropertyPro Property Management System", 105, y, {
+      pdf.text(receipt.company.name || "Bendo", 105, y, {
         align: "center",
       });
     }

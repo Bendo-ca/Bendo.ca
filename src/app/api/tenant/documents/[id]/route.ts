@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Individual Document API Routes
+ * Bendo - Individual Document API Routes
  * Operations for individual documents
  */
 
@@ -221,7 +221,7 @@ export const DELETE = withPermissionAndDB("document_access")(
           : "Document deleted successfully"
       );
       if (warningMessage) {
-        response.headers.set("x-propertypro-warning", warningMessage);
+        response.headers.set("x-bendo-warning", warningMessage);
       }
       return response;
     } catch (error) {

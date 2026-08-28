@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Sidebar Counts Hook
+ * Bendo - Sidebar Counts Hook
  * Custom hook for fetching and managing sidebar navigation counts
  */
 

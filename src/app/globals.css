@@ -140,19 +140,19 @@
      `canvas` is the page itself and `surface` is anything raised off it —
      cards, the FAQ rows, the pinned header. Keeping the two a shade apart is
      what separates the header from the page now that it carries no border. */
-  --mk-canvas: #f8fafc;
+  --mk-canvas: #fbfdff;
   --mk-surface: #ffffff;
-  --mk-surface-2: #f9fafb;
-  --mk-ink: #101828;
-  --mk-body: #344054;
-  --mk-muted: #667085;
-  --mk-faint: #98a2b3;
-  --mk-line: #e4e7ec;
-  --mk-line-strong: #d0d5dd;
-  --mk-brand: #1a56ff;
-  --mk-accent: #0048ff;
-  /* The "solid dark pill" treatment used by every primary button and chip. */
-  --mk-invert: #101828;
+  --mk-surface-2: #f4f9ff;
+  --mk-ink: #16324f;
+  --mk-body: #51627a;
+  --mk-muted: #8191a8;
+  --mk-faint: #a9b6c8;
+  --mk-line: #e3edf7;
+  --mk-line-strong: #c8d8ea;
+  --mk-brand: #1f7aff;
+  --mk-accent: #74d30f;
+  /* Primary CTA pill for the public site. */
+  --mk-invert: #1f7aff;
   --mk-invert-fg: #ffffff;
 
   /* Height of the pinned marketing header. Anything that has to sit below it
@@ -237,17 +237,17 @@
 
   /* Marketing site - Dark. The landing canvas is deliberately cooler and
      darker than the dashboard's `--background`, so it is not aliased to it. */
-  --mk-canvas: #0b0f17;
-  --mk-surface: #111826;
-  --mk-surface-2: #1a2333;
-  --mk-ink: #e8ecf3;
-  --mk-body: #c3ccdb;
-  --mk-muted: #9aa7bd;
-  --mk-faint: #7d8aa0;
-  --mk-line: #232c3d;
-  --mk-line-strong: #2d374b;
-  --mk-brand: #7c9bff;
-  --mk-accent: #2b5ce6;
+  --mk-canvas: #0f1520;
+  --mk-surface: #131d2c;
+  --mk-surface-2: #1a2738;
+  --mk-ink: #ecf4ff;
+  --mk-body: #c4d4e7;
+  --mk-muted: #9db1c9;
+  --mk-faint: #7e93ad;
+  --mk-line: #223146;
+  --mk-line-strong: #304662;
+  --mk-brand: #68a4ff;
+  --mk-accent: #8de01f;
   --mk-invert: #ffffff;
   --mk-invert-fg: #0b0f17;
 }

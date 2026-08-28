@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Property Configuration Settings API
+ * Bendo - Property Configuration Settings API
  *
  * Admin endpoints for the configurable property/unit vocabulary: offered
  * property types, unit types, the amenity quick-pick catalog, and new-unit

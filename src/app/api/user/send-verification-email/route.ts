@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Send Email Verification API
+ * Bendo - Send Email Verification API
  * Authenticated user requests a verification link for their CURRENT email.
  * Clicking the link confirms ownership and sets emailVerified.
  */

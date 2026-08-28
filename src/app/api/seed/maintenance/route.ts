@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Maintenance Seed API
+ * Bendo - Maintenance Seed API
  * Creates sample maintenance requests for testing
  */
 

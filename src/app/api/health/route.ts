@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Health Check API
+ * Bendo - Health Check API
  * System health monitoring endpoint for production monitoring
  */
 

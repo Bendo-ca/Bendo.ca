@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Individual Notification API Routes
+ * Bendo - Individual Notification API Routes
  * GET, PATCH, DELETE operations for individual notification management
  */
 

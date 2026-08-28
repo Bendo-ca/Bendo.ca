@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Invoice PDF Renderer
+ * Bendo - Invoice PDF Renderer
  *
  * Renders the SAME design as the on-screen invoice (InvoiceDocument.tsx,
  * the accounting-style document): "Invoice" heading with the company logo on

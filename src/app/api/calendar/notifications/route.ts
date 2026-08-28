@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Calendar Notification Preferences API
+ * Bendo - Calendar Notification Preferences API
  * Manage user notification preferences for calendar events
  */
 

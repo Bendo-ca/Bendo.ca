@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Localization Hook
+ * Bendo - Localization Hook
  * React hook for accessing localization features
  */
 
@@ -76,8 +76,8 @@ export function useLocalization(): LocalizationContextType {
     const loadUserPreferences = async () => {
       try {
         // Try to load from localStorage first
-        const savedLocale = localStorage.getItem("PropertyPro-locale");
-        const savedCurrency = localStorage.getItem("PropertyPro-currency");
+        const savedLocale = localStorage.getItem("Bendo-locale");
+        const savedCurrency = localStorage.getItem("Bendo-currency");
 
         if (savedLocale) {
           localizationService.setLocale(savedLocale);
@@ -104,7 +104,7 @@ export function useLocalization(): LocalizationContextType {
       setLocale(localizationService.getLocale(localeCode));
 
       // Save to localStorage
-      localStorage.setItem("PropertyPro-locale", localeCode);
+      localStorage.setItem("Bendo-locale", localeCode);
 
     },
     []
@@ -116,7 +116,7 @@ export function useLocalization(): LocalizationContextType {
     setCurrency(localizationService.getCurrency(currencyCode));
 
     // Save to localStorage
-    localStorage.setItem("PropertyPro-currency", currencyCode);
+    localStorage.setItem("Bendo-currency", currencyCode);
   }, []);
 
   const formatCurrency = useCallback(

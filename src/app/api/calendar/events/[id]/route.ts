@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Individual Event API
+ * Bendo - Individual Event API
  * API endpoints for managing individual calendar events
  */
 

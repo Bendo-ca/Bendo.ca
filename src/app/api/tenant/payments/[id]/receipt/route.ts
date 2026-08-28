@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Payment Receipt API
+ * Bendo - Payment Receipt API
  * API endpoint for generating and downloading payment receipts
  */
 

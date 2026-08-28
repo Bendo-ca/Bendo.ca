@@ -1,7 +1,7 @@
 import mongoose, { Schema, Document, Model } from "mongoose";
 
 /**
- * PropertyPro - Communication Log
+ * Bendo - Communication Log
  *
  * One row per outbound message the system decided to send. It serves two jobs
  * at once, and both matter:

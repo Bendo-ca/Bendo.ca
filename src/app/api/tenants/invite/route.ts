@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Tenant Invitation API
+ * Bendo - Tenant Invitation API
  * Send an email invitation so a tenant sets their own password. The account is
  * created only when they accept the invite at /auth/setup-password.
  */

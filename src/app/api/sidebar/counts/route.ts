@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Sidebar Counts API
+ * Bendo - Sidebar Counts API
  * Provides real-time counts for sidebar navigation badges
  */
 

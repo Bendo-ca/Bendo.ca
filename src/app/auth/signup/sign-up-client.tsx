@@ -38,7 +38,7 @@ const DEFAULT_BRANDING: Branding = {
   favicon: "/favicon.ico",
   primaryColor: "#3B82F6",
   secondaryColor: "#64748B",
-  companyName: "PropertyPro",
+  companyName: "Bendo",
 };
 
 interface SignUpClientProps {
@@ -210,7 +210,7 @@ export function SignUpClient({
     }
   };
 
-  const companyName = (branding.companyName ?? "").trim() || "PropertyPro";
+  const companyName = (branding.companyName ?? "").trim() || "Bendo";
   const isMissingLogoAsset = (url?: string) =>
     !url || url.startsWith("/images/logo");
   const lightLogo = !isMissingLogoAsset(branding.logoLight)

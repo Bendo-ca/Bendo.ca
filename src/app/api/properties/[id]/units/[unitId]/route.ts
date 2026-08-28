@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Individual Unit API Routes
+ * Bendo - Individual Unit API Routes
  * Handle CRUD operations for individual units
  *
  * Auth is permission-based (property_view / property_edit) like the rest of
@@ -265,7 +265,7 @@ export const PUT = withPermissionAndDB("property_edit")(
 
       const responsePayload = NextResponse.json(property.units[unitIndex]);
       if (syncWarning) {
-        responsePayload.headers.set("x-propertypro-warning", syncWarning);
+        responsePayload.headers.set("x-bendo-warning", syncWarning);
       }
 
       return responsePayload;
@@ -445,7 +445,7 @@ export const DELETE = withPermissionAndDB("property_edit")(
         message: "Unit deleted successfully",
       });
       if (syncWarning) {
-        responsePayload.headers.set("x-propertypro-warning", syncWarning);
+        responsePayload.headers.set("x-bendo-warning", syncWarning);
       }
 
       return responsePayload;

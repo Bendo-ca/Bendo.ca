@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Audit Service
+ * Bendo - Audit Service
  * Centralized service for logging user activities and system events
  */
 

@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Units API Routes
+ * Bendo - Units API Routes
  * Handle CRUD operations for property units
  */
 
@@ -162,7 +162,7 @@ export const POST = withPermissionAndDB("property_edit")(
 
       const responsePayload = NextResponse.json(newUnit, { status: 201 });
       if (syncWarning) {
-        responsePayload.headers.set("x-propertypro-warning", syncWarning);
+        responsePayload.headers.set("x-bendo-warning", syncWarning);
       }
 
       return responsePayload;

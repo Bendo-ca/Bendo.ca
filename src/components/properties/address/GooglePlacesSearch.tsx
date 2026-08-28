@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * PropertyPro - Address search, Google Places implementation
+ * Bendo - Address search, Google Places implementation
  *
  * Built on `PlaceAutocompleteElement`, not the older
  * `google.maps.places.Autocomplete`. That is not a style preference: as of

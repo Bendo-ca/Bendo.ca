@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Active Leases API Route
+ * Bendo - Active Leases API Route
  * Get all active leases with pagination and filtering
  */
 

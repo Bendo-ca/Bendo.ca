@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Invoice Bulk Operations API
+ * Bendo - Invoice Bulk Operations API
  * Handle bulk operations on multiple invoices
  */
 

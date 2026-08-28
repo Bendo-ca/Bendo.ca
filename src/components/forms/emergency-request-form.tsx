@@ -258,7 +258,7 @@ export function EmergencyRequestForm({
       // returns `{ images: [{ url }] }`.
       const formData = new FormData();
       validFiles.forEach((file) => formData.append("files", file));
-      formData.append("folder", "PropertyPro/maintenance");
+      formData.append("folder", "Bendo/maintenance");
 
       const response = await fetch("/api/upload/images", {
         method: "POST",

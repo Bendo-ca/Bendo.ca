@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Migration: Cleanup Deprecated Property Fields
+ * Bendo - Migration: Cleanup Deprecated Property Fields
  * Removes bedrooms, bathrooms, squareFootage, rentAmount, securityDeposit
  * from property root level (these fields now exist only in units array)
  */

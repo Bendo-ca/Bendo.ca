@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * PropertyPro - Map provider settings
+ * Bendo - Map provider settings
  *
  * Deliberately one component mounted in two places — Settings → Maps, and the
  * public site module's settings screen. The choice governs both the public

@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Image Utilities
+ * Bendo - Image Utilities
  * Utility functions for safe image handling and validation
  */
 

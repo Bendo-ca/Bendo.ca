@@ -1,12 +1,12 @@
 {
-  "name": "propertypro",
+  "name": "bendo",
   "version": "3.0.0",
   "private": true,
   "scripts": {
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "next lint",
+    "lint": "eslint .",
     "db:mysql:migrate": "knex --knexfile knexfile.cjs migrate:latest",
     "db:mysql:rollback": "knex --knexfile knexfile.cjs migrate:rollback",
     "db:mysql:make": "knex --knexfile knexfile.cjs migrate:make",

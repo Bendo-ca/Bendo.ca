@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Role Badge Component
+ * Bendo - Role Badge Component
  * Consistent role display with proper styling and colors
  */
 

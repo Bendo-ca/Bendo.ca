@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Lease Termination API Route
+ * Bendo - Lease Termination API Route
  * Handle lease termination process with proper notice and documentation
  */
 

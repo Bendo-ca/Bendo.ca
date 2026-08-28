@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Storage Connection Test
+ * Bendo - Storage Connection Test
  *
  * POST /api/settings/storage/test
  * Admin-only. Verifies Cloudflare R2 credentials by issuing a HeadBucket call.

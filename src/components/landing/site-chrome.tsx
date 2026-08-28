@@ -15,6 +15,8 @@ import { MobileNav } from "./MobileNav";
 import { HeaderAvatar } from "./HeaderAvatar";
 import { UserMenu } from "@/components/layout/user-menu";
 
+const HEADER_LOGO_SRC = "/landing/bendo-header-logo.png";
+
 export function Logo({
   wordmark,
   logo,
@@ -53,6 +55,36 @@ export function Logo({
         {wordmark}
       </span>
     </div>
+  );
+}
+
+function BrandLogo({
+  className,
+}: {
+  className?: string;
+}) {
+  return (
+    <Image
+      src={HEADER_LOGO_SRC}
+      alt="Bendo.ca"
+      width={212}
+      height={67}
+      unoptimized
+      className={cn("w-auto shrink-0 object-contain", className)}
+    />
+  );
+}
+
+function FooterLogo() {
+  return (
+    <Image
+      src={HEADER_LOGO_SRC}
+      alt="Bendo.ca"
+      width={212}
+      height={67}
+      unoptimized
+      className="h-auto w-[172px] shrink-0 object-contain sm:w-[212px]"
+    />
   );
 }
 
@@ -142,11 +174,11 @@ export async function MarketingHeader({
             aria-label={`${brand.wordmark} home`}
             className="shrink-0 justify-self-start rounded-md focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-mk-brand"
           >
-            <Logo wordmark={brand.wordmark} logo={brand.logo} collapseName />
+            <BrandLogo className="h-11 sm:h-12" />
           </Link>
         ) : (
           <div className="shrink-0 justify-self-start">
-            <Logo wordmark={brand.wordmark} logo={brand.logo} collapseName />
+            <BrandLogo className="h-11 sm:h-12" />
           </div>
         )}
 
@@ -213,7 +245,7 @@ export async function MarketingHeader({
                   fontDM,
                   // `h-9` matches the theme toggle's `size-9` so the two read as
                   // one control group rather than a pill next to a smaller circle.
-                  "flex h-9 shrink-0 items-center whitespace-nowrap rounded-full bg-mk-invert px-4 text-[14px] font-semibold text-mk-invert-fg transition-opacity hover:opacity-90 sm:px-5",
+                  "flex h-9 shrink-0 items-center whitespace-nowrap rounded-full bg-mk-invert px-4 text-[14px] font-semibold text-mk-invert-fg shadow-[0_8px_20px_rgba(31,122,255,0.22)] transition-colors hover:bg-[#0f6ef7] sm:px-5",
                   "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-mk-brand",
                 )}
               >
@@ -252,7 +284,7 @@ export async function MarketingFooter() {
       <footer className="flex flex-col justify-between gap-16 rounded-[40px] bg-[#0048ff] px-6 pb-10 pt-[100px] text-white md:px-12 lg:px-20 dark:bg-[#0a33ab]">
         <div className="flex flex-col justify-between gap-12 md:flex-row md:items-start">
           <div className="flex max-w-[400px] flex-col gap-6">
-            <Logo wordmark={brand.wordmark} logo={brand.logo} dark={false} />
+            <FooterLogo />
             <p className={cn(fontDM, "text-[16px] leading-[1.6] text-white/90")}>
               {footer.tagline}
             </p>

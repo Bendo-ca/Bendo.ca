@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Demo Data Service
+ * Bendo - Demo Data Service
  * Service for generating and installing demo data for new users
  */
 
@@ -152,7 +152,7 @@ export class DemoDataService {
       includeAnnouncements = true,
       propertyCount = 5,
       tenantCount = 15,
-      organizationName = "Demo Property Management",
+      organizationName = "Bendo Demo",
       adminEmail = "admin@demo.com",
       adminPassword = "Demo123!",
     } = options;
@@ -784,9 +784,9 @@ export class DemoDataService {
     const createdMessages = [];
     const messageTemplates = [
       {
-        subject: "Welcome to PropertyPro",
+        subject: "Welcome to Bendo",
         content:
-          "Welcome to our property management system! Please let us know if you have any questions.",
+          "Welcome to the Bendo platform. Please let us know if you have any questions.",
         messageType: "general",
       },
       {
@@ -894,9 +894,9 @@ export class DemoDataService {
   private async createDemoAnnouncements(adminUser: any): Promise<any[]> {
     const announcementTemplates = [
       {
-        title: "Welcome to PropertyPro Demo",
+        title: "Welcome to Bendo Demo",
         content:
-          "Welcome to the PropertyPro demo! This system includes sample data to help you explore all features. Feel free to test all functionality.",
+          "Welcome to the Bendo demo! This system includes sample data to help you explore all features. Feel free to test all functionality.",
         priority: "normal",
         type: "general",
       },

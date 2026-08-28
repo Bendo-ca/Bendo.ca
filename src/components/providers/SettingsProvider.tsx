@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Global Settings Provider
+ * Bendo - Global Settings Provider
  *
  * Single source of truth for the user's display settings (branding colors,
  * logos, favicon, language, currency, theme prefs). Replaces the previously
@@ -105,11 +105,11 @@ const defaultSettings: DisplaySettings = {
   branding: { ...defaultBranding },
 };
 
-const BROADCAST_CHANNEL = "propertypro:settings";
-const STORAGE_FALLBACK_KEY = "propertypro:settings-broadcast";
+const BROADCAST_CHANNEL = "bendo:settings";
+const STORAGE_FALLBACK_KEY = "bendo:settings-broadcast";
 // Per-browser appearance prefs (also read pre-paint by the boot script in
 // src/app/layout.tsx — keep the key and shape in sync with it).
-export const LOCAL_PREFS_KEY = "propertypro:appearance";
+export const LOCAL_PREFS_KEY = "bendo:appearance";
 
 export interface LocalAppearancePrefs {
   contrast?: boolean;

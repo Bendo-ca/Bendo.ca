@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Public Rental Checkout Endpoint
+ * Bendo - Public Rental Checkout Endpoint
  *
  * The only unauthenticated write in the leasing flow, and the one that can also
  * create an account. Everything a visitor can influence is validated and

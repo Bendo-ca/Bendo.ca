@@ -204,7 +204,7 @@ export default function BackupSettingsPage() {
             <h1 className="text-2xl font-semibold tracking-tight">Backups</h1>
             <p className="text-sm text-muted-foreground">
               Download portable, restore-documented copies of your data or the
-              complete PropertyPro deployment.
+              complete Bendo deployment.
             </p>
           </div>
         </div>
@@ -343,7 +343,7 @@ export default function BackupSettingsPage() {
           </div>
           <CardTitle>Restore database</CardTitle>
           <CardDescription>
-            Replace this installation&apos;s database with a PropertyPro database
+            Replace this installation&apos;s database with a Bendo database
             backup. The archive is fully staged and verified before the live
             collections are swapped.
           </CardDescription>
@@ -376,7 +376,7 @@ export default function BackupSettingsPage() {
                 <span className="mt-1 text-xs text-muted-foreground">
                   {restoreFile
                     ? formatBytes(restoreFile.size)
-                    : "PropertyPro database .zip files only"}
+                    : "Bendo database .zip files only"}
                 </span>
               </label>
               <input
@@ -419,7 +419,7 @@ export default function BackupSettingsPage() {
 
           <ConfirmationDialog
             title="Replace the entire database?"
-            description="This is the final confirmation. Every current PropertyPro collection will be replaced by the selected backup. After completion, sign in with an account and password that existed when the backup was created."
+            description="This is the final confirmation. Every current Bendo collection will be replaced by the selected backup. After completion, sign in with an account and password that existed when the backup was created."
             confirmText="Restore entire database"
             variant="destructive"
             onConfirm={restoreDatabase}

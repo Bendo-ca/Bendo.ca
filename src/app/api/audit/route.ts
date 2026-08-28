@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Audit Logs API
+ * Bendo - Audit Logs API
  * API endpoints for accessing and managing audit logs
  */
 

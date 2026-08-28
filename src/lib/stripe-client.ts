@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Stripe Browser Client
+ * Bendo - Stripe Browser Client
  *
  * Resolves the Stripe.js publishable key at runtime (DB-first) from
  * /api/payments/config so admin-managed credentials take effect without a

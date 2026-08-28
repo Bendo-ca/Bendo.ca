@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Public map configuration
+ * Bendo - Public map configuration
  *
  * Tells the browser which provider to render and, for Google, which key to
  * load the script with.

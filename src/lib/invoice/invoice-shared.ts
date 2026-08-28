@@ -125,7 +125,7 @@ export interface NormalizeInvoiceOptions {
 // Deliberately minimal: no fake address/phone/email — an unset field should
 // render blank on the invoice, never placeholder data that looks real.
 export const DEFAULT_COMPANY_INFO: InvoiceCompanyInfo = {
-  name: "PropertyPro",
+  name: "Bendo",
   address: "",
   phone: "",
   email: "",

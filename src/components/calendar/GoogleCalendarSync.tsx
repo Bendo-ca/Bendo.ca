@@ -233,7 +233,7 @@ export function GoogleCalendarSync({
             Google Calendar Integration
           </DialogTitle>
           <DialogDescription>
-            Sync your PropertyPro events with Google Calendar for seamless
+            Sync your Bendo events with Google Calendar for seamless
             scheduling.
           </DialogDescription>
         </DialogHeader>
@@ -296,7 +296,7 @@ export function GoogleCalendarSync({
               <CardHeader>
                 <CardTitle className="text-lg">Calendar Selection</CardTitle>
                 <CardDescription>
-                  Choose which Google Calendar to sync with PropertyPro.
+                  Choose which Google Calendar to sync with Bendo.
                 </CardDescription>
               </CardHeader>
               <CardContent className="space-y-4">
@@ -368,7 +368,7 @@ export function GoogleCalendarSync({
               <CardHeader>
                 <CardTitle className="text-lg">Sync Controls</CardTitle>
                 <CardDescription>
-                  Manage synchronization between PropertyPro and Google
+                  Manage synchronization between Bendo and Google
                   Calendar.
                 </CardDescription>
               </CardHeader>

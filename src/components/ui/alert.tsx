@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Alert Component
+ * Bendo - Alert Component
  * Reusable alert component for notifications and messages
  */
 

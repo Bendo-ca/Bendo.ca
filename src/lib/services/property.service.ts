@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Property Service
+ * Bendo - Property Service
  * Comprehensive API service for property CRUD operations
  */
 

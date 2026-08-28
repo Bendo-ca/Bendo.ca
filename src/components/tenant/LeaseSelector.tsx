@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Lease Selector Component
+ * Bendo - Lease Selector Component
  * Enhanced lease selection component for tenants with multiple leases
  */
 

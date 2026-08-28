@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Rental Application Service
+ * Bendo - Rental Application Service
  *
  * Owns everything that happens when someone applies for a unit through the
  * public checkout: resolving the unit, registering the applicant when they are

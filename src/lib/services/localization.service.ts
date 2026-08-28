@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Localization Service
+ * Bendo - Localization Service
  * Centralized service for multi-currency and localization support
  */
 
@@ -892,7 +892,7 @@ export class LocalizationService {
       }
       const savedCurrency = (() => {
         try {
-          return localStorage.getItem("PropertyPro-currency") || undefined;
+          return localStorage.getItem("Bendo-currency") || undefined;
         } catch {
           return undefined;
         }

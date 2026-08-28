@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Change Password API
+ * Bendo - Change Password API
  * Allows an authenticated user to change their own password.
  */
 

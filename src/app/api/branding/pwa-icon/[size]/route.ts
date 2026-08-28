@@ -31,7 +31,7 @@ function isAllowedRemoteUrl(url: URL): boolean {
 
 async function readPublicAsset(assetUrl: string): Promise<Buffer> {
   const publicDir = path.resolve(process.cwd(), "public");
-  const pathname = new URL(assetUrl, "https://propertypro.local").pathname;
+  const pathname = new URL(assetUrl, "https://bendo.local").pathname;
   const relativePath = decodeURIComponent(pathname).replace(/^\/+/, "");
   const assetPath = path.resolve(publicDir, relativePath);
 

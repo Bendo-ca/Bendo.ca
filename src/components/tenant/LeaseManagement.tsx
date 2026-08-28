@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Lease Management Module
+ * Bendo - Lease Management Module
  * Comprehensive lease management interface for tenants with multiple leases
  */
 

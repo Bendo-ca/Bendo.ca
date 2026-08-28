@@ -104,8 +104,8 @@ function Chip({
         // label wrapped and "2 bed" became a two-line circle.
         "shrink-0 whitespace-nowrap rounded-full border px-[17px] py-[10px] text-[13.5px] font-semibold transition-colors",
         active
-          ? "border-[#101828] bg-[#101828] text-white dark:border-white dark:bg-white dark:text-[#0b0f17]"
-          : "border-[#d0d5dd] bg-white text-[#101828] hover:bg-neutral-50 dark:border-[#2d374b] dark:bg-[#111826] dark:text-[#e8ecf3] dark:hover:bg-[#1a2333]",
+          ? "border-mk-brand bg-mk-brand text-white shadow-[0_8px_18px_rgba(31,122,255,0.18)] dark:border-mk-brand dark:bg-mk-brand dark:text-white"
+          : "border-mk-line-strong bg-mk-surface text-mk-ink hover:bg-mk-surface-2 dark:border-mk-line-strong dark:bg-mk-surface dark:text-mk-ink dark:hover:bg-mk-surface-2",
       )}
     >
       {label}
@@ -123,18 +123,18 @@ function Chip({
 // ---------------------------------------------------------------------------
 
 const BAR_CLASS =
-  "flex w-full flex-col rounded-[22px] border border-[#d0d5dd] bg-white transition-colors focus-within:border-[#98a2b3] sm:w-auto sm:flex-row sm:items-stretch sm:rounded-full dark:border-[#2d374b] dark:bg-[#111826] dark:focus-within:border-[#475467]";
+  "flex w-full flex-col rounded-[22px] border border-mk-line-strong bg-mk-surface transition-colors focus-within:border-mk-brand sm:w-auto sm:flex-row sm:items-stretch sm:rounded-full dark:border-mk-line-strong dark:bg-mk-surface dark:focus-within:border-mk-brand";
 const SEGMENT_CLASS = "relative flex flex-col gap-[3px] px-[18px] py-2";
 const CAPTION_CLASS =
-  "text-[10px] font-bold tracking-[0.5px] text-[#98a2b3] dark:text-[#7d8aa0]";
-const VALUE_CLASS = "text-[13.5px] font-bold text-[#101828] dark:text-[#e8ecf3]";
+  "text-[10px] font-bold tracking-[0.5px] text-mk-faint dark:text-mk-faint";
+const VALUE_CLASS = "text-[13.5px] font-bold text-mk-ink dark:text-mk-ink";
 
 /** Horizontal rule between stacked fields, vertical once they sit in a row. */
 function Divider() {
   return (
     <div
       aria-hidden
-      className="mx-[18px] h-px shrink-0 bg-[#eaecf0] sm:mx-0 sm:my-2.5 sm:h-auto sm:w-px dark:bg-[#2d374b]"
+      className="mx-[18px] h-px shrink-0 bg-mk-line sm:mx-0 sm:my-2.5 sm:h-auto sm:w-px dark:bg-mk-line"
     />
   );
 }
@@ -534,10 +534,10 @@ export function ListingsBrowser({
 
   const listHead = (
     <div className="flex w-full items-center justify-between gap-3">
-      <p className="text-[14px] tabular-nums text-[#475467] dark:text-[#9aa7bd]">
+      <p className="text-[14px] tabular-nums text-mk-body dark:text-mk-body">
         {total} {total === 1 ? "home" : "homes"} in view
       </p>
-      <div className="relative rounded-full border border-[#d0d5dd] bg-white px-4 py-[9px] text-[13.5px] font-semibold text-[#101828] transition-colors hover:bg-neutral-50 dark:border-[#2d374b] dark:bg-[#111826] dark:text-[#e8ecf3] dark:hover:bg-[#1a2333]">
+      <div className="relative rounded-full border border-mk-line-strong bg-mk-surface px-4 py-[9px] text-[13.5px] font-semibold text-mk-ink transition-colors hover:bg-mk-surface-2 dark:border-mk-line-strong dark:bg-mk-surface dark:text-mk-ink dark:hover:bg-mk-surface-2">
         Sort: {sortLabels[filters.sort]} ▾
         <select
           aria-label="Sort properties"
@@ -558,14 +558,14 @@ export function ListingsBrowser({
   );
 
   const emptyState = (
-    <div className="flex w-full flex-col items-center gap-4 rounded-[20px] border border-dashed border-[#d0d5dd] py-16 text-center dark:border-[#2d374b]">
+    <div className="flex w-full flex-col items-center gap-4 rounded-[20px] border border-dashed border-mk-line-strong py-16 text-center dark:border-mk-line-strong">
       {/* Only the unfiltered copy is configurable: "no saved homes" is about
           the visitor's own list, not the portfolio, and an admin editing the
           filter message would otherwise silently rewrite both. */}
-      <p className={cn(fontInstrument, "text-[18px] font-semibold text-[#111] dark:text-[#e8ecf3]")}>
+      <p className={cn(fontInstrument, "text-[18px] font-semibold text-mk-ink dark:text-mk-ink")}>
         {savedOnly ? "No saved homes yet" : copy.emptyHeading}
       </p>
-      <p className="max-w-[380px] text-[13.5px] text-[#475467] dark:text-[#9aa7bd]">
+      <p className="max-w-[380px] text-[13.5px] text-mk-body dark:text-mk-body">
         {savedOnly
           ? "Tap the heart on any property to keep it here."
           : copy.emptyBody}
@@ -576,7 +576,7 @@ export function ListingsBrowser({
         <button
           type="button"
           onClick={clearFilters}
-          className="rounded-full bg-[#101828] px-5 py-[10px] text-[13.5px] font-semibold text-white transition-colors hover:bg-black dark:bg-white dark:text-[#0b0f17] dark:hover:bg-[#dbe2ee]"
+          className="rounded-full bg-mk-brand px-5 py-[10px] text-[13.5px] font-semibold text-white transition-colors hover:bg-[#0f6ef7] dark:bg-mk-brand dark:text-white dark:hover:bg-[#0f6ef7]"
         >
           Clear filters
         </button>
@@ -591,7 +591,7 @@ export function ListingsBrowser({
         aria-label="Previous page"
         disabled={page === 1}
         onClick={() => goToPage(page - 1)}
-        className="flex size-8 items-center justify-center rounded-2xl bg-[#f8f8f8] text-black transition-colors hover:bg-neutral-200 disabled:cursor-not-allowed disabled:opacity-40 dark:bg-[#1a2333] dark:text-[#e8ecf3] dark:hover:bg-[#242f43]"
+        className="flex size-8 items-center justify-center rounded-2xl bg-mk-surface text-mk-ink transition-colors hover:bg-mk-surface-2 disabled:cursor-not-allowed disabled:opacity-40 dark:bg-mk-surface-2 dark:text-mk-ink dark:hover:bg-mk-surface"
       >
         <ChevronLeft className="size-3.5" />
       </button>
@@ -604,8 +604,8 @@ export function ListingsBrowser({
           className={cn(
             "flex size-8 items-center justify-center rounded-2xl text-[14px] font-bold tabular-nums transition-colors",
             num === page
-              ? "bg-[#111] text-white dark:bg-white dark:text-[#0b0f17]"
-              : "bg-[#f8f8f8] text-black hover:bg-neutral-200 dark:bg-[#1a2333] dark:text-[#e8ecf3] dark:hover:bg-[#242f43]",
+              ? "bg-mk-brand text-white dark:bg-mk-brand dark:text-white"
+              : "bg-mk-surface text-mk-ink hover:bg-mk-surface-2 dark:bg-mk-surface-2 dark:text-mk-ink dark:hover:bg-mk-surface",
           )}
         >
           {num}
@@ -616,7 +616,7 @@ export function ListingsBrowser({
         aria-label="Next page"
         disabled={page === pageCount}
         onClick={() => goToPage(page + 1)}
-        className="flex size-8 items-center justify-center rounded-2xl bg-[#f8f8f8] text-black transition-colors hover:bg-neutral-200 disabled:cursor-not-allowed disabled:opacity-40 dark:bg-[#1a2333] dark:text-[#e8ecf3] dark:hover:bg-[#242f43]"
+        className="flex size-8 items-center justify-center rounded-2xl bg-mk-surface text-mk-ink transition-colors hover:bg-mk-surface-2 disabled:cursor-not-allowed disabled:opacity-40 dark:bg-mk-surface-2 dark:text-mk-ink dark:hover:bg-mk-surface"
       >
         <ChevronRight className="size-3.5" />
       </button>
@@ -627,13 +627,13 @@ export function ListingsBrowser({
     <div className="flex w-full flex-col gap-8 px-6 pb-16 pt-5 md:px-12 lg:px-20">
       {/* Page head */}
       <div className="flex w-full flex-col gap-2">
-        <h1 className={cn(fontInstrument, "text-[28px] font-bold text-[#111] dark:text-[#e8ecf3]")}>
+        <h1 className={cn(fontInstrument, "text-[28px] font-bold text-mk-ink dark:text-mk-ink")}>
           {copy.heading}
         </h1>
         {/* The count and its plural are tokens inside the editable sentence,
             so an admin can rewrite the whole line — or drop the number from
             it — without the pluralisation being welded into this JSX. */}
-        <p className="text-[15px] text-[#666] dark:text-[#9aa7bd]">
+        <p className="text-[15px] text-mk-body dark:text-mk-body">
           {formatPublicSiteCount(copy.subheading, total)}
         </p>
       </div>
@@ -743,7 +743,7 @@ export function ListingsBrowser({
           <button
             type="button"
             onClick={clearFilters}
-            className="flex shrink-0 items-center gap-1.5 rounded-full px-[13px] py-[10px] text-[13.5px] font-semibold text-[#475467] underline-offset-4 transition-colors hover:text-[#101828] hover:underline dark:text-[#9aa7bd] dark:hover:text-white"
+            className="flex shrink-0 items-center gap-1.5 rounded-full px-[13px] py-[10px] text-[13.5px] font-semibold text-mk-body underline-offset-4 transition-colors hover:text-mk-brand hover:underline dark:text-mk-body dark:hover:text-mk-brand"
           >
             <X className="size-3.5" />
             Clear filters
@@ -753,7 +753,7 @@ export function ListingsBrowser({
         {/* Layout toggle for the results pane; the map stays put either way.
             Gone below sm, where both layouts are a single column anyway and
             the row card's side-by-side photo has nowhere to go. */}
-        <div className="ml-auto hidden shrink-0 overflow-hidden rounded-full border border-[#d0d5dd] bg-white sm:flex dark:border-[#2d374b] dark:bg-[#111826]">
+        <div className="ml-auto hidden shrink-0 overflow-hidden rounded-full border border-mk-line-strong bg-mk-surface sm:flex dark:border-mk-line-strong dark:bg-mk-surface">
           {(
             [
               { label: "Grid", value: "grid" },
@@ -768,8 +768,8 @@ export function ListingsBrowser({
               className={cn(
                 "px-[18px] py-[10px] text-[13.5px] font-semibold transition-colors",
                 view === seg.value
-                  ? "bg-[#101828] text-white dark:bg-white dark:text-[#0b0f17]"
-                  : "bg-white text-[#101828] hover:bg-neutral-50 dark:bg-transparent dark:text-[#e8ecf3] dark:hover:bg-[#1a2333]",
+                  ? "bg-mk-brand text-white dark:bg-mk-brand dark:text-white"
+                  : "bg-mk-surface text-mk-ink hover:bg-mk-surface-2 dark:bg-transparent dark:text-mk-ink dark:hover:bg-mk-surface-2",
               )}
             >
               {seg.label}

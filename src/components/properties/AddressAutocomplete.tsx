@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * PropertyPro - Address search dispatcher
+ * Bendo - Address search dispatcher
  *
  * Sits above the street/city/state/zip inputs in the property form and fills
  * them from a picked suggestion, along with the coordinates the public maps

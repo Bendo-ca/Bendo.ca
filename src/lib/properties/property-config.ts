@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Property configuration vocabulary (pure, shared client+server)
+ * Bendo - Property configuration vocabulary (pure, shared client+server)
  *
  * The admin-configurable catalogs behind the properties module: which property
  * and unit types are offered, the amenity quick-pick list, and the defaults

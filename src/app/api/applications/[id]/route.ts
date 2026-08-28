@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Individual Application API Routes
+ * Bendo - Individual Application API Routes
  * CRUD operations for individual applications
  */
 

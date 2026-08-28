@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Late Fee Processing API
+ * Bendo - Late Fee Processing API
  *
  * Drives the SAME per-lease opt-in engine as the invoice-status cron
  * (late-fee-automation.service). A lease without

@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * PropertyPro - Unit Statistics Component
+ * Bendo - Unit Statistics Component
  * Display statistics for available units
  */
 

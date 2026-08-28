@@ -36,7 +36,7 @@ export function RazorpayPayButton({
   verifyUrl,
   createBody,
   label = "Pay with Razorpay",
-  brandName = "PropertyPro",
+  brandName = "Bendo",
   description,
   className,
   disabled,

@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Payment PayPal Capture Order API
+ * Bendo - Payment PayPal Capture Order API
  * Captures an approved PayPal order for an existing Payment record and settles
  * it. Safe to call multiple times (idempotent at the Payment level and via
  * PayPal's capture handling); the webhook is the authoritative backstop.

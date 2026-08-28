@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Calendar RSVP API
+ * Bendo - Calendar RSVP API
  * Handle RSVP responses for calendar event invitations
  */
 

@@ -171,7 +171,7 @@ const PropertyImageGallery: React.FC<PropertyImageGalleryProps> = ({
                   <ImageUpload
                     onImagesUploaded={handleImagesUploaded}
                     maxFiles={10}
-                    folder="PropertyPro/properties"
+                    folder="Bendo/properties"
                     quality="auto"
                     disabled={loading}
                   />

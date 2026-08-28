@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Admin Dashboard API Route
+ * Bendo - Admin Dashboard API Route
  * Provides aggregated metrics and system insights for admin dashboard
  */
 

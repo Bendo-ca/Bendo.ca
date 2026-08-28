@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Inspection summary counters
+ * Bendo - Inspection summary counters
  *
  * The inspections dashboard shows counts across the WHOLE collection while the
  * table beneath it shows one page. Deriving those cards from the page would be

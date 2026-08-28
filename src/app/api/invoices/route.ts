@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Invoice API Routes
+ * Bendo - Invoice API Routes
  * RESTful API endpoints for invoice management
  */
 

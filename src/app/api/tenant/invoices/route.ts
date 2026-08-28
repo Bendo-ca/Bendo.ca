@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Tenant Invoices API
+ * Bendo - Tenant Invoices API
  * API endpoint for tenants to view their invoices
  */
 

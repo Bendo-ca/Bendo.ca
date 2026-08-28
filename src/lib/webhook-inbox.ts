@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Webhook event inbox
+ * Bendo - Webhook event inbox
  *
  * Payment gateways retry webhook deliveries until they receive a success
  * response. An event id is claimed BEFORE processing so concurrent duplicate

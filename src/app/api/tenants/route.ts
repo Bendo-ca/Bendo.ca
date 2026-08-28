@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Tenants API Routes
+ * Bendo - Tenants API Routes
  * CRUD operations for tenant management
  */
 

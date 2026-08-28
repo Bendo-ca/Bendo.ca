@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Company Info Utility
+ * Bendo - Company Info Utility
  * Fetch company information from display settings for invoices and documents
  */
 

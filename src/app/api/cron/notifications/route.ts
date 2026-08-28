@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Automated Notification Cron
+ * Bendo - Automated Notification Cron
  *
  * Drives every automated tenant notice: rent reminders, overdue notices and
  * lease-expiry notices. Schedule it hourly — the dispatcher decides which

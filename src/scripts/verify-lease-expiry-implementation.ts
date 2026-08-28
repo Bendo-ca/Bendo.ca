@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Verify Lease Expiry Notification Implementation
+ * Bendo - Verify Lease Expiry Notification Implementation
  * This script verifies the implementation without requiring database connection
  */
 

@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * PropertyPro - Client-side property configuration
+ * Bendo - Client-side property configuration
  *
  * Loads the resolved (enabled-only) property/unit vocabulary from
  * /api/properties/config once per session (module-level promise cache) and

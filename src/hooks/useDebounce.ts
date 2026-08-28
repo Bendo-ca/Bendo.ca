@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Debounce Hook
+ * Bendo - Debounce Hook
  * Custom hook for debouncing values with configurable delay
  */
 

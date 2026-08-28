@@ -4,7 +4,7 @@ const MONGODB_URI =
   process.env.MONGODB_URI ||
   (process.env.MONGODB_DB
     ? `mongodb://localhost:27017/${process.env.MONGODB_DB}`
-    : "mongodb://localhost:27017/PropertyPro");
+    : "mongodb://localhost:27017/Bendo");
 
 // Don't throw error in development if MongoDB is not available
 if (!process.env.MONGODB_URI && process.env.NODE_ENV === "production") {

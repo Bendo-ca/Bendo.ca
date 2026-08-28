@@ -554,7 +554,7 @@ export default function TenantsPage() {
           defaultValue: "Tenant Directory",
         }),
         subtitle: t("tenants.export.reportSubtitle", {
-          defaultValue: "Tenant records exported from PropertyPro",
+          defaultValue: "Tenant records exported from Bendo",
         }),
         generatedLabel: t("tenants.export.generatedAt", {
           defaultValue: "Generated",

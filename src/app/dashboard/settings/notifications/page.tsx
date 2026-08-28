@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * PropertyPro - Automated Notification Settings (admin)
+ * Bendo - Automated Notification Settings (admin)
  *
  * Every decision the automated email pipeline makes is owned here: whether it
  * runs at all, when reminders go out, how far overdue notices escalate before

@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Payment Paystack Initialize API
+ * Bendo - Payment Paystack Initialize API
  * Initializes a Paystack transaction for an existing Payment record (tenant rent /
  * due) and returns the access code + public key the browser opens Paystack Inline
  * with. On success the client posts the reference to the verify route to settle.

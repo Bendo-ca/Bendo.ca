@@ -1,4 +1,4 @@
-# Upgrading PropertyPro
+# Upgrading Bendo
 
 ## v2.3 → v3.0
 

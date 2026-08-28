@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Portfolio Dashboard Overview API
+ * Bendo - Portfolio Dashboard Overview API
  * Aggregates cross-domain metrics for the manager/owner dashboard
  */
 

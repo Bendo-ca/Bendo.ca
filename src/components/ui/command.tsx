@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Command Component
+ * Bendo - Command Component
  * Command palette component built with cmdk
  */
 

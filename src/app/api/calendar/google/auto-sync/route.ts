@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Google Calendar Auto-Sync API
+ * Bendo - Google Calendar Auto-Sync API
  * Manage automatic sync settings for Google Calendar
  */
 

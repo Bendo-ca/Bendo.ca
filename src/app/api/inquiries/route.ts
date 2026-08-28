@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Contact Inquiries API
+ * Bendo - Contact Inquiries API
  * Staff-side listing for messages submitted through the public contact form.
  */
 

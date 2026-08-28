@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Tabs Component
+ * Bendo - Tabs Component
  * Simple tabs component without external dependencies
  */
 

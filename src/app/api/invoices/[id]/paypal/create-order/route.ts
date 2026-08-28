@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Invoice PayPal Create Order API
+ * Bendo - Invoice PayPal Create Order API
  * Creates a PayPal order for an invoice and returns the approval URL. Mirrors
  * the Stripe Checkout flow: the buyer is redirected to PayPal to approve, then
  * sent back to the invoice page where the order is captured.

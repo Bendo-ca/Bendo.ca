@@ -1,5 +1,5 @@
 /**
- * PropertyPro - Cloudflare R2 Server-Side Utilities
+ * Bendo - Cloudflare R2 Server-Side Utilities
  * Server-side only utilities for R2 integration
  * This file should only be imported in API routes and server-side code
  */
@@ -186,7 +186,7 @@ export async function uploadBrandingAsset(
     const sanitizedFilename = `${type}${variantSuffix}_${timestamp}.${extension}`;
 
     // Object key (path in R2)
-    const objectKey = `PropertyPro/branding/${type}s/${sanitizedFilename}`;
+    const objectKey = `Bendo/branding/${type}s/${sanitizedFilename}`;
 
     // Determine content type from extension
     const contentTypeMap: Record<string, string> = {
@@ -433,7 +433,7 @@ export async function uploadToR2(
     const filename = `${timestamp}_${randomStr}.${extension}`;
 
     // Object key (path in R2)
-    const folder = options.folder || "PropertyPro/uploads";
+    const folder = options.folder || "Bendo/uploads";
     const objectKey = `${folder}/${filename}`;
 
     // Upload to R2
