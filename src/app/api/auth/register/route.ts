@@ -150,8 +150,11 @@ const handleRegister = withDatabase(async (request: NextRequest) => {
 
     try {
       const normalizedEmail = email.toLowerCase().trim();
+      const mongoose = (await import("mongoose")).default;
+      const isMongoConnected = mongoose.connection.readyState === 1;
+
       const [existingMongoUser, existingSqlUser] = await Promise.all([
-        User.findOne({ email: normalizedEmail }),
+        isMongoConnected ? User.findOne({ email: normalizedEmail }) : null,
         getAuthUserByEmail(normalizedEmail),
       ]);
 
@@ -160,60 +163,63 @@ const handleRegister = withDatabase(async (request: NextRequest) => {
       }
 
       const userId = new ObjectId().toString();
+      const now = new Date();
 
-      const newUser = new User({
-        _id: userId,
+      if (isMongoConnected) {
+        const newUser = new User({
+          _id: userId,
+          firstName: firstName.trim(),
+          lastName: lastName.trim(),
+          email: normalizedEmail,
+          phone: phone ? normalizePhoneNumber(phone.trim()) : undefined,
+          role,
+          avatar: avatar || null,
+          isActive: true,
+          emailVerified: null,
+          dateOfBirth: dob,
+          ...(employment ? { employmentInfo: employment } : {}),
+          ...(emergencyContacts ? { emergencyContacts } : {}),
+        });
+        await newUser.save();
+      }
+
+      await upsertAuthUser({
+        id: userId,
+        name: `${firstName.trim()} ${lastName.trim()}`.trim(),
+        email: normalizedEmail,
+        emailVerifiedFlag: false,
+        avatar: avatar || null,
+        role,
+        isActive: true,
+        isLocked: false,
+        tenantStatus: "application_submitted",
+        deletedAt: null,
+        passwordChangedAt: null,
+        lastLogin: null,
+        failedLoginAttempts: 0,
+        lockedUntil: null,
+        firstName: firstName.trim(),
+        lastName: lastName.trim(),
+        phone: phone ? normalizePhoneNumber(phone.trim()) : undefined,
+        bio: null,
+        location: null,
+        city: null,
+        website: null,
+        address: null,
+        createdAt: now,
+        updatedAt: now,
+      });
+
+      await setUserPassword(userId, password, { revokeSessions: false });
+
+      const userResponse = {
+        id: userId,
         firstName: firstName.trim(),
         lastName: lastName.trim(),
         email: normalizedEmail,
-        phone: phone ? normalizePhoneNumber(phone.trim()) : undefined,
         role,
-        avatar: avatar || null,
         isActive: true,
-        emailVerified: null,
-        dateOfBirth: dob,
-        ...(employment ? { employmentInfo: employment } : {}),
-        ...(emergencyContacts ? { emergencyContacts } : {}),
-      });
-
-      const savedUser = await newUser.save();
-
-      try {
-        await upsertAuthUser({
-          id: userId,
-          name: `${firstName.trim()} ${lastName.trim()}`.trim(),
-          email: normalizedEmail,
-          emailVerifiedFlag: false,
-          avatar: avatar || null,
-          role,
-          isActive: true,
-          isLocked: false,
-          tenantStatus: "application_submitted",
-          deletedAt: null,
-          passwordChangedAt: null,
-          lastLogin: null,
-          failedLoginAttempts: 0,
-          lockedUntil: null,
-          firstName: firstName.trim(),
-          lastName: lastName.trim(),
-          phone: phone ? normalizePhoneNumber(phone.trim()) : undefined,
-          bio: null,
-          location: null,
-          city: null,
-          website: null,
-          address: null,
-          createdAt: savedUser.createdAt ?? new Date(),
-          updatedAt: savedUser.updatedAt ?? new Date(),
-        });
-      } catch (error) {
-        await savedUser.deleteOne();
-        throw error;
-      }
-
-      await setUserPassword(savedUser._id, password, { revokeSessions: false });
-
-      const userResponse = savedUser.toJSON();
-      delete userResponse.password;
+      };
 
       return createSuccessResponse(
         {
