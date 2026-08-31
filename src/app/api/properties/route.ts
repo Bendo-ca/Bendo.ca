@@ -224,8 +224,6 @@ export const GET = withPermissionAndDB("property_view")(
             limit: properties.length,
             total: properties.length,
             totalPages: 1,
-            hasNextPage: false,
-            hasPrevPage: false,
           }
         );
       }
