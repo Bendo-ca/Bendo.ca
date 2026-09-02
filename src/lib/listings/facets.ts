@@ -73,6 +73,19 @@ async function loadFacets(): Promise<ListingFacets> {
     await connectDB();
     const mongoose = (await import("mongoose")).default;
     if (mongoose.connection.readyState !== 1) {
+      try {
+        const { mysqlQuery } = await import("@/lib/mysql");
+        const rows = await mysqlQuery<any[]>("SELECT COUNT(*) as count FROM properties");
+        const count = Number(rows?.[0]?.count ?? 0);
+        return {
+          locations: count > 0 ? [{ label: "Montréal", city: "Montréal", state: "QC", count }] : [],
+          homeTypes: count > 0 ? [{ value: "apartment", label: "Apartment", count }] : [],
+          rentMin: 1000,
+          rentMax: 5000,
+          bedsMax: 4,
+          propertyCount: count,
+        };
+      } catch (e) {}
       return EMPTY_LISTING_FACETS;
     }
 

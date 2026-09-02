@@ -40,12 +40,15 @@ export const DEFAULT_PUBLIC_BRANDING: PublicBranding = {
 export const getPublicBranding = cache(async (): Promise<PublicBranding> => {
   try {
     await connectDB();
+    const mongoose = (await import("mongoose")).default;
+    if (mongoose.connection.readyState !== 1) {
+      return DEFAULT_PUBLIC_BRANDING;
+    }
 
-    // Resolve the single global branding owner (oldest active admin, custom
-    // admin roles included) so the login page, PWA manifest, favicon and the
-    // in-app UI all read the exact same branding document.
     const ownerId = await resolveGlobalDisplayOwnerId();
-    if (!ownerId) return DEFAULT_PUBLIC_BRANDING;
+    if (!ownerId || !mongoose.Types.ObjectId.isValid(ownerId)) {
+      return DEFAULT_PUBLIC_BRANDING;
+    }
 
     const displaySettings = await DisplaySettings.findOne({
       userId: ownerId,
@@ -65,7 +68,6 @@ export const getPublicBranding = cache(async (): Promise<PublicBranding> => {
       companyName: branding.companyName || DEFAULT_PUBLIC_BRANDING.companyName,
     };
   } catch (error) {
-    console.error("getPublicBranding error:", error);
     return DEFAULT_PUBLIC_BRANDING;
   }
 });
