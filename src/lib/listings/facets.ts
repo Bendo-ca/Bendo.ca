@@ -78,12 +78,12 @@ async function loadFacets(): Promise<ListingFacets> {
         const rows = await mysqlQuery<any[]>("SELECT COUNT(*) as count FROM properties");
         const count = Number(rows?.[0]?.count ?? 0);
         return {
-          locations: count > 0 ? [{ label: "Montréal", city: "Montréal", state: "QC", count }] : [],
+          propertyCount: count,
+          locations: count > 0 ? [{ label: "Montréal", count }] : [],
           homeTypes: count > 0 ? [{ value: "apartment", label: "Apartment", count }] : [],
+          bedCounts: [1, 2, 3],
           rentMin: 1000,
           rentMax: 5000,
-          bedsMax: 4,
-          propertyCount: count,
         };
       } catch (e) {}
       return EMPTY_LISTING_FACETS;
