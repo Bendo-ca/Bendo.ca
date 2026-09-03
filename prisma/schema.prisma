@@ -148,6 +148,8 @@ model Verification {
 
 model AuthRateLimit {
   key         String   @id @db.VarChar(255)
+  id          String?  @db.VarChar(255)
+  count       Int      @default(1)
   lastRequest BigInt
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
