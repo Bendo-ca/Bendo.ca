@@ -93,7 +93,6 @@ export const auth = betterAuth({
     modelName: "users",
     fields: {
       image: "avatar",
-      emailVerified: "emailVerifiedFlag",
     },
     additionalFields: {
       role: {
@@ -121,8 +120,7 @@ export const auth = betterAuth({
     },
   },
   session: {
-    modelName: "user_sessions",
-    fields: { token: "sessionToken" },
+    modelName: "sessions",
     expiresIn: SESSION_EXPIRES_IN_SECONDS,
     updateAge: SESSION_UPDATE_AGE_SECONDS,
     additionalFields: {
@@ -132,14 +130,14 @@ export const auth = betterAuth({
     },
   },
   account: {
-    modelName: "auth_accounts",
+    modelName: "accounts",
     accountLinking: {
       enabled: true,
       trustedProviders: ["google"],
       allowDifferentEmails: false,
     },
   },
-  verification: { modelName: "auth_verifications" },
+  verification: { modelName: "verifications" },
   rateLimit: {
     enabled: true,
     window: 60,
@@ -235,7 +233,7 @@ export const auth = betterAuth({
           userId: string;
         }
         const [rows] = await getMySqlPool().execute<SessionLookupRow[]>(
-          "SELECT userId FROM user_sessions WHERE sessionToken = ? LIMIT 1",
+          "SELECT userId FROM sessions WHERE token = ? LIMIT 1",
           [token],
         );
         const row = rows[0];

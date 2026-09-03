@@ -108,7 +108,7 @@ export const DELETE = withPermissionAndDB("user_view")(
       }
 
       const [result] = await getMySqlPool().execute(
-        "DELETE FROM user_sessions WHERE id = ?",
+        "DELETE FROM sessions WHERE id = ?",
         [id],
       );
       const terminatedCount = Number((result as any).affectedRows ?? 0);

@@ -52,7 +52,7 @@ async function deleteCredentialRows(userId: string): Promise<void> {
 
 async function deleteSessionRows(userId: string): Promise<number> {
   const [result] = await getMySqlPool().execute<any>(
-    "DELETE FROM user_sessions WHERE userId = ?",
+    "DELETE FROM sessions WHERE userId = ?",
     [userId],
   );
   return Number(result?.affectedRows ?? 0);
