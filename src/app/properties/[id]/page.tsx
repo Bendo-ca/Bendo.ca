@@ -179,13 +179,18 @@ export default async function ListingDetailPage({
 
   // Amenities come from the property's own list plus whatever the available
   // units actually offer, rather than a hardcoded stand-in.
-  const amenities = [
-    ...new Set([
-      ...listing.amenities,
-      ...listing.units.flatMap((unit) => unit.features),
-    ]),
+  const rawAmenities = [
+    ...(listing.amenities || []).map((a: any) =>
+      typeof a === "string" ? a : a?.name || ""
+    ),
+    ...(listing.units || []).flatMap((unit) =>
+      (unit.features || []).map((f: any) =>
+        typeof f === "string" ? f : f?.name || ""
+      )
+    ),
     listing.petsOk ? "Pet friendly" : "No pets allowed",
   ];
+  const amenities = [...new Set(rawAmenities.filter(Boolean))];
 
   return (
     <div

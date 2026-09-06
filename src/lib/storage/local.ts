@@ -24,16 +24,23 @@ function sanitize(name: string): string {
     .toLowerCase();
 }
 
+import sharp from "sharp";
+
 export interface LocalSaveResult {
   /** Path relative to `public/`, e.g. `uploads/media/2026/07/173..-ab12-photo.png`. */
   objectKey: string;
   /** Public URL path, e.g. `/uploads/media/2026/07/173..-ab12-photo.png`. */
   url: string;
   size: number;
+  width?: number;
+  height?: number;
 }
 
 /** Persist a file to the local public/uploads directory. */
-export async function saveLocalFile(file: File): Promise<LocalSaveResult> {
+export async function saveLocalFile(
+  file: File,
+  customFolder?: string
+): Promise<LocalSaveResult> {
   const bytes = await file.arrayBuffer();
   const buffer = Buffer.from(bytes);
 
@@ -41,7 +48,20 @@ export async function saveLocalFile(file: File): Promise<LocalSaveResult> {
   const year = now.getFullYear();
   const month = String(now.getMonth() + 1).padStart(2, "0");
 
-  const dirRel = path.posix.join(MEDIA_ROOT, `${year}`, month);
+  let baseDir = MEDIA_ROOT;
+  if (customFolder) {
+    // Sanitize custom folder e.g. "PropertyPro/properties" -> "uploads/properties"
+    const cleaned = customFolder
+      .replace(/^PropertyPro\/?/i, "")
+      .replace(/[^a-zA-Z0-9_\-\/]/g, "")
+      .replace(/\/+/g, "/")
+      .replace(/^\/+|\/+$/g, "");
+    if (cleaned) {
+      baseDir = path.posix.join("uploads", cleaned);
+    }
+  }
+
+  const dirRel = path.posix.join(baseDir, `${year}`, month);
   const dirAbs = path.join(PUBLIC_DIR, dirRel);
   if (!existsSync(dirAbs)) {
     await mkdir(dirAbs, { recursive: true });
@@ -56,7 +76,25 @@ export async function saveLocalFile(file: File): Promise<LocalSaveResult> {
   const fileAbs = path.join(PUBLIC_DIR, objectKey);
   await writeFile(fileAbs, buffer);
 
-  return { objectKey, url: `/${objectKey}`, size: buffer.length };
+  let width: number | undefined;
+  let height: number | undefined;
+  if (file.type.startsWith("image/")) {
+    try {
+      const meta = await sharp(buffer).metadata();
+      width = meta.width;
+      height = meta.height;
+    } catch {
+      // Ignore sharp metadata extraction errors
+    }
+  }
+
+  return {
+    objectKey,
+    url: `/${objectKey}`,
+    size: buffer.length,
+    width,
+    height,
+  };
 }
 
 export interface LocalListedObject {

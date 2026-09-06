@@ -59,16 +59,59 @@ export const GET = withAccessAndDB({
         try {
           details = JSON.parse(row.detailsJson || "{}");
         } catch {}
+
+        const propertyImages: string[] = (
+          details.images?.length
+            ? details.images
+            : row.image
+              ? [row.image]
+              : details.image
+                ? [details.image]
+                : []
+        ).filter(Boolean);
+
+        const rawUnits = details.units || [];
+        const units = rawUnits.map((u: any, idx: number) => ({
+          ...u,
+          id: u.id || u._id || `${row.id}-${u.unitNumber || idx + 1}`,
+          status: (u.status || "available").toLowerCase(),
+          images: (u.images?.length ? u.images : propertyImages).filter(Boolean),
+        }));
+
+        const status = (row.status || "available").toLowerCase();
+        const primaryImage = propertyImages[0] ?? "/landing/listing-1.jpg";
+
         return createSuccessResponse(
           {
             ...row,
+            id: row.id,
             _id: row.id,
-            price: details.price ?? 1200,
-            bedrooms: details.bedrooms ?? 2,
-            bathrooms: details.bathrooms ?? 1,
-            squareFootage: details.squareFootage ?? 750,
-            images: details.images ?? ["/images/placeholder.jpg"],
+            name: row.name,
+            type: (row.type || details.type || "apartment").toLowerCase(),
+            description: row.description || details.description || "",
+            status,
+            address:
+              typeof details.address === "object" && details.address !== null
+                ? details.address
+                : {
+                    street: row.address,
+                    city: row.city,
+                    state: row.state,
+                    postalCode: row.postalCode,
+                    country: row.country,
+                  },
+            city: row.city,
+            images: propertyImages.length > 0 ? propertyImages : [primaryImage],
             amenities: details.amenities ?? [],
+            units,
+            totalUnits: units.length || 1,
+            isMultiUnit: details.isMultiUnit ?? (units.length > 1),
+            price: details.price ?? units[0]?.rentAmount ?? units[0]?.rent ?? 1200,
+            bedrooms: details.bedrooms ?? units[0]?.bedrooms ?? 1,
+            bathrooms: details.bathrooms ?? units[0]?.bathrooms ?? 1,
+            squareFootage: details.squareFootage ?? units[0]?.squareFootage ?? 0,
+            createdAt: row.createdAt,
+            updatedAt: row.updatedAt,
           },
           "Property retrieved successfully"
         );
@@ -161,6 +204,63 @@ export const PUT = withPermissionAndDB("property_edit")(
   ) => {
     try {
       const { id } = await params;
+
+      if (mongoose.connection.readyState !== 1 || !isValidObjectId(id)) {
+        const { mysqlQuery } = await import("@/lib/mysql");
+        const rows = await mysqlQuery<any[]>(
+          "SELECT * FROM properties WHERE id = ? LIMIT 1",
+          [id]
+        );
+        const row = rows?.[0];
+        if (!row) return createErrorResponse("Property not found", 404);
+
+        const { success, data: body, error } = await parseRequestBody(request);
+        if (!success) {
+          return createErrorResponse(error!, 400);
+        }
+
+        let details: any = {};
+        try {
+          details = JSON.parse(row.detailsJson || "{}");
+        } catch {}
+
+        const updateData: any = body || {};
+        const updatedDetails = {
+          ...details,
+          ...updateData,
+          updatedAt: new Date(),
+        };
+
+        const streetAddress =
+          typeof updatedDetails.address === "string"
+            ? updatedDetails.address
+            : (updatedDetails.address?.street || row.address);
+
+        await mysqlQuery(
+          `UPDATE properties SET
+            name = ?, type = ?, description = ?, address = ?, city = ?, state = ?, postalCode = ?, country = ?, status = ?, detailsJson = ?, updatedAt = ?
+           WHERE id = ?`,
+          [
+            updatedDetails.name ?? row.name,
+            updatedDetails.type ?? row.type,
+            updatedDetails.description ?? row.description,
+            streetAddress,
+            updatedDetails.address?.city || updatedDetails.city || row.city,
+            updatedDetails.address?.state || updatedDetails.state || row.state,
+            updatedDetails.address?.postalCode || updatedDetails.postalCode || row.postalCode,
+            updatedDetails.address?.country || updatedDetails.country || row.country,
+            updatedDetails.status || row.status,
+            JSON.stringify(updatedDetails),
+            new Date(),
+            id,
+          ]
+        );
+
+        return createSuccessResponse(
+          { ...row, ...updatedDetails, id, _id: id },
+          "Property updated successfully"
+        );
+      }
 
       if (!isValidObjectId(id)) {
         return createErrorResponse("Invalid property ID", 400);
@@ -352,6 +452,13 @@ export const DELETE = withPermissionAndDB("property_delete")(
     try {
       const { id } = await params;
 
+      if (mongoose.connection.readyState !== 1 || !isValidObjectId(id)) {
+        const { mysqlQuery } = await import("@/lib/mysql");
+        await mysqlQuery("DELETE FROM units WHERE propertyId = ?", [id]);
+        await mysqlQuery("DELETE FROM properties WHERE id = ?", [id]);
+        return createSuccessResponse(null, "Property deleted successfully");
+      }
+
       if (!isValidObjectId(id)) {
         return createErrorResponse("Invalid property ID", 400);
       }
@@ -453,6 +560,53 @@ export const PATCH = withPermissionAndDB("property_edit")(
   ) => {
     try {
       const { id } = await params;
+
+      if (mongoose.connection.readyState !== 1 || !isValidObjectId(id)) {
+        const { mysqlQuery } = await import("@/lib/mysql");
+        const rows = await mysqlQuery<any[]>(
+          "SELECT * FROM properties WHERE id = ? LIMIT 1",
+          [id]
+        );
+        const row = rows?.[0];
+        if (!row) return createErrorResponse("Property not found", 404);
+
+        const { success, data: body, error } = await parseRequestBody(request);
+        if (!success) {
+          return createErrorResponse(error!, 400);
+        }
+
+        let details: any = {};
+        try {
+          details = JSON.parse(row.detailsJson || "{}");
+        } catch {}
+
+        const { action, ...data } = body;
+        if (action === "addImages" && Array.isArray(data.images)) {
+          details.images = [...(details.images || []), ...data.images];
+        } else if (action === "removeImages" && Array.isArray(data.images)) {
+          details.images = (details.images || []).filter(
+            (img: string) => !data.images.includes(img)
+          );
+        } else if (action === "addAmenities" && Array.isArray(data.amenities)) {
+          details.amenities = [...(details.amenities || []), ...data.amenities];
+        } else if (action === "removeAmenities" && Array.isArray(data.amenityNames)) {
+          details.amenities = (details.amenities || []).filter(
+            (a: any) => !data.amenityNames.includes(typeof a === "string" ? a : a.name)
+          );
+        } else {
+          return createErrorResponse("Invalid action", 400);
+        }
+
+        await mysqlQuery(
+          "UPDATE properties SET detailsJson = ?, updatedAt = ? WHERE id = ?",
+          [JSON.stringify(details), new Date(), id]
+        );
+
+        return createSuccessResponse(
+          { ...row, ...details, id, _id: id },
+          `Property ${action} completed successfully`
+        );
+      }
 
       if (!isValidObjectId(id)) {
         return createErrorResponse("Invalid property ID", 400);

@@ -4,146 +4,138 @@
  */
 
 import { NextRequest, NextResponse } from "next/server";
-import {
-  uploadToR2,
-  uploadMultipleToR2,
-  type UploadOptions,
-} from "@/lib/r2-server";
+import { saveUpload } from "@/lib/storage";
 import { validateImageFile } from "@/lib/r2";
 import { getStorageConfig } from "@/lib/services/storage-config.service";
 import { withPermissionAndDB } from "@/lib/api-utils";
 
-export const POST = withPermissionAndDB("profile_management")(
-  async (user: any, request: NextRequest) => {
-    try {
-      // Resolve R2 credentials DB-first (Settings → Storage), falling back to
-      // env, instead of requiring the R2_* environment variables.
-      const storageConfig = await getStorageConfig();
-      if (!storageConfig.r2.configured) {
-        return NextResponse.json(
-          {
-            error: "Image storage is not configured",
-            details: [
-              "Add Cloudflare R2 credentials in Settings → Storage, or set the R2_* environment variables.",
-            ],
-          },
-          { status: 500 }
-        );
+export const POST = withPermissionAndDB([
+  "profile_management",
+  "property_create",
+  "property_edit",
+])(async (user: any, request: NextRequest) => {
+  try {
+    const storageConfig = await getStorageConfig();
+
+    // Parse form data
+    const formData = await request.formData();
+    const files = formData.getAll("files") as File[];
+    const requestedFolder =
+      (formData.get("folder") as string) || "PropertyPro/properties";
+    const folder =
+      user.isCompanyStaff &&
+      requestedFolder.startsWith("PropertyPro/") &&
+      !requestedFolder.includes("..")
+        ? requestedFolder
+        : `PropertyPro/users/${user.id}/images`;
+
+    if (!files || files.length === 0) {
+      return NextResponse.json({ error: "No files provided" }, { status: 400 });
+    }
+
+    // Validate files
+    const validationErrors: string[] = [];
+    files.forEach((file, index) => {
+      const validation = validateImageFile(file);
+      if (!validation.isValid) {
+        console.error(`File validation failed for file ${index + 1}:`, {
+          fileName: file.name,
+          fileType: file.type,
+          fileSize: file.size,
+          error: validation.error,
+        });
+        validationErrors.push(`File ${index + 1}: ${validation.error}`);
       }
+    });
 
-      // Parse form data
-      const formData = await request.formData();
-      const files = formData.getAll("files") as File[];
-      const requestedFolder =
-        (formData.get("folder") as string) || "PropertyPro/properties";
-      const folder =
-        user.isCompanyStaff &&
-        requestedFolder.startsWith("PropertyPro/") &&
-        !requestedFolder.includes("..")
-          ? requestedFolder
-          : `PropertyPro/users/${user.id}/images`;
-      const quality = (formData.get("quality") as string) || "auto";
-      const maxWidth = formData.get("maxWidth") as string;
-      const maxHeight = formData.get("maxHeight") as string;
-      const crop = (formData.get("crop") as string) || "preserve";
+    if (validationErrors.length > 0) {
+      return NextResponse.json(
+        { error: "Validation failed", details: validationErrors },
+        { status: 400 }
+      );
+    }
 
-      if (!files || files.length === 0) {
-        return NextResponse.json({ error: "No files provided" }, { status: 400 });
+    // Upload files through the storage service (routes to R2 if configured, else local disk)
+    const results: Array<{
+      success: boolean;
+      url?: string;
+      objectKey?: string;
+      width?: number;
+      height?: number;
+      format?: string;
+      bytes?: number;
+      error?: string;
+    }> = [];
+
+    for (const file of files) {
+      try {
+        const uploadResult = await saveUpload(file, storageConfig, {
+          r2Folder: folder,
+        });
+        results.push({
+          success: true,
+          url: uploadResult.url,
+          objectKey: uploadResult.objectKey,
+          width: uploadResult.width,
+          height: uploadResult.height,
+          format: uploadResult.mimeType?.split("/")[1] || "jpeg",
+          bytes: uploadResult.size,
+        });
+      } catch (err: any) {
+        console.error("Single image upload failed:", err);
+        results.push({
+          success: false,
+          error: err?.message || "Upload failed",
+        });
       }
+    }
 
-      // Validate files
-      const validationErrors: string[] = [];
-      files.forEach((file, index) => {
-        const validation = validateImageFile(file);
-        if (!validation.isValid) {
-          console.error(`File validation failed for file ${index + 1}:`, {
-            fileName: file.name,
-            fileType: file.type,
-            fileSize: file.size,
-            error: validation.error,
-          });
-          validationErrors.push(`File ${index + 1}: ${validation.error}`);
-        }
-      });
+    // Check for upload errors
+    const errors = results.filter((result) => !result.success);
+    if (errors.length > 0 && errors.length === files.length) {
+      return NextResponse.json(
+        {
+          error: "All uploads failed",
+          details: errors.map((e) => e.error),
+          partialResults: results,
+        },
+        { status: 500 }
+      );
+    }
 
-      if (validationErrors.length > 0) {
-        return NextResponse.json(
-          { error: "Validation failed", details: validationErrors },
-          { status: 400 }
-        );
-      }
-
-      // Prepare upload options
-      const uploadOptions: UploadOptions = {
-        folder,
-        quality,
-      };
-
-      // Add size constraints if provided
-      if (maxWidth || maxHeight) {
-        uploadOptions.width = maxWidth ? parseInt(maxWidth) : undefined;
-        uploadOptions.height = maxHeight ? parseInt(maxHeight) : undefined;
-        uploadOptions.crop = crop; // Use the crop mode from form data
-      }
-
-      // Upload files using the resolved (DB-first) R2 credentials.
-      let results;
-      if (files.length === 1) {
-        results = [await uploadToR2(files[0], uploadOptions, storageConfig.r2)];
-      } else {
-        results = await uploadMultipleToR2(
-          files,
-          uploadOptions,
-          storageConfig.r2
-        );
-      }
-
-      // Check for upload errors
-      const errors = results.filter((result) => !result.success);
-      if (errors.length > 0) {
-        console.error("Upload errors:", errors);
-        return NextResponse.json(
-          {
-            error: "Some uploads failed",
-            details: errors.map((e) => e.error),
-            partialResults: results,
-          },
-          { status: 207 } // Multi-status
-        );
-      }
-
-      // Return successful results
-      const successResults = results.map((result) => ({
-        url: result.url,
-        objectKey: result.objectKey,
+    // Return successful results
+    const successResults = results
+      .filter((result) => result.success)
+      .map((result) => ({
+        url: result.url!,
+        publicId: result.objectKey || `img-${Date.now()}`,
         width: result.width,
         height: result.height,
         format: result.format,
         bytes: result.bytes,
       }));
 
-      const response = NextResponse.json({
-        success: true,
-        images: successResults,
-        count: successResults.length,
-      });
+    const response = NextResponse.json({
+      success: true,
+      images: successResults,
+      count: successResults.length,
+    });
 
-      // Add CORS headers for production
-      response.headers.set("Access-Control-Allow-Credentials", "true");
+    // Add CORS headers for production
+    response.headers.set("Access-Control-Allow-Credentials", "true");
 
-      return response;
-    } catch (error) {
-      console.error("Upload error:", error);
-      return NextResponse.json(
-        {
-          error: "Internal server error",
-          details: error instanceof Error ? error.message : "Unknown error",
-        },
-        { status: 500 }
-      );
-    }
+    return response;
+  } catch (error) {
+    console.error("Upload error:", error);
+    return NextResponse.json(
+      {
+        error: "Internal server error",
+        details: error instanceof Error ? error.message : "Unknown error",
+      },
+      { status: 500 }
+    );
   }
-);
+});
 
 // Handle OPTIONS request for CORS
 export async function OPTIONS(request: NextRequest) {

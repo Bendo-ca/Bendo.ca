@@ -92,23 +92,47 @@ export const GET = withPermissionAndDB("property_view")(
           try {
             details = JSON.parse(row.detailsJson || "{}");
           } catch (e) {}
+          const rawUnits = details.units || [];
+          const status = (row.status || "available").toLowerCase();
+          const images = (details.images?.length
+            ? details.images
+            : row.image
+              ? [row.image]
+              : details.image
+                ? [details.image]
+                : []).filter(Boolean);
+
+          const units = rawUnits.map((u: any, idx: number) => ({
+            ...u,
+            id: u.id || u._id || `${row.id}-${u.unitNumber || idx + 1}`,
+            status: (u.status || "available").toLowerCase(),
+            images: (u.images?.length ? u.images : images).filter(Boolean),
+          }));
+
           return {
             id: row.id,
             _id: row.id,
             name: row.name,
-            type: row.type,
-            description: row.description,
-            address: {
-              street: row.address,
-              city: row.city,
-              state: row.state,
-              postalCode: row.postalCode,
-              country: row.country,
-            },
+            type: (row.type || details.type || "apartment").toLowerCase(),
+            description: row.description || details.description || "",
+            address:
+              typeof details.address === "object" && details.address !== null
+                ? details.address
+                : {
+                    street: row.address,
+                    city: row.city,
+                    state: row.state,
+                    postalCode: row.postalCode,
+                    country: row.country,
+                  },
             city: row.city,
-            status: row.status,
+            status,
             ownerId: row.ownerId,
-            units: details.units || [],
+            images,
+            amenities: details.amenities || [],
+            totalUnits: units.length || 1,
+            isMultiUnit: details.isMultiUnit ?? (units.length > 1),
+            units,
             createdAt: row.createdAt,
             updatedAt: row.updatedAt,
           };
@@ -404,6 +428,13 @@ export const POST = withPermissionAndDB("property_create")(
           ? newPropertyData.address
           : (newPropertyData.address?.street || "");
 
+        // Ensure all units have an ID assigned before saving to detailsJson
+        if (Array.isArray(newPropertyData.units)) {
+          for (const u of newPropertyData.units) {
+            u.id = u.id || u._id || `unit_${uuidv4().substring(0, 12)}`;
+          }
+        }
+
         await mysqlQuery(
           `INSERT INTO properties (
             id, name, type, description, address, city, state, postalCode, country,
@@ -430,7 +461,7 @@ export const POST = withPermissionAndDB("property_create")(
         // Also insert any defined units into the units table
         if (Array.isArray(newPropertyData.units) && newPropertyData.units.length > 0) {
           for (const u of newPropertyData.units) {
-            const uId = u.id || u._id || `unit_${uuidv4().substring(0, 12)}`;
+            const uId = u.id;
             await mysqlQuery(
               `INSERT INTO units (
                 id, propertyId, unitNumber, bedrooms, bathrooms, squareFootage,

@@ -13,6 +13,7 @@ import {
   handleApiError,
 } from "@/lib/api-utils";
 import { deleteFromR2, uploadToR2, validateR2Config } from "@/lib/r2-server";
+import { saveUpload } from "@/lib/storage";
 import { extractObjectKey } from "@/lib/r2";
 import { Document, User } from "@/models";
 
@@ -204,14 +205,6 @@ export const POST = withPermissionAndDB([
       return createErrorResponse(validation.error!, 400);
     }
 
-    const r2Validation = validateR2Config();
-    if (!r2Validation.isValid) {
-      return createErrorResponse(
-        `R2 storage is not configured. ${r2Validation.errors.join(", ")}`,
-        500
-      );
-    }
-
     const requestedFolder = folder.trim();
     const safeFolder =
       uploadType === "avatar"
@@ -227,13 +220,13 @@ export const POST = withPermissionAndDB([
           : `PropertyPro/uploads/documents/${user.id}`
           )
         : `PropertyPro/branding/${uploadType}s`;
-    const uploadResult = await uploadToR2(file, {
-      folder: safeFolder,
-      quality: 85,
+
+    const uploadResult = await saveUpload(file, undefined, {
+      r2Folder: safeFolder,
     });
 
-    if (!uploadResult.success || !uploadResult.url) {
-      return createErrorResponse(uploadResult.error || "R2 upload failed", 500);
+    if (!uploadResult.url) {
+      return createErrorResponse("Upload failed", 500);
     }
 
     if (oldFileUrl) {
@@ -245,7 +238,7 @@ export const POST = withPermissionAndDB([
       filename: uploadResult.objectKey?.split("/").pop() || "",
       objectKey: uploadResult.objectKey,
       originalName: file.name,
-      size: uploadResult.bytes ?? file.size,
+      size: uploadResult.size ?? file.size,
       type: file.type,
       uploadType,
       storage: "r2",

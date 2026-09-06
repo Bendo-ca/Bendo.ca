@@ -52,12 +52,27 @@ export function SpecsBar({
 }
 
 /** Two-column amenity checklist (5:4279). */
-export function AmenityList({ amenities }: { amenities: string[] }) {
-  if (amenities.length === 0) return null;
+export function AmenityList({
+  amenities,
+}: {
+  amenities: (string | { name?: string })[];
+}) {
+  if (!amenities || amenities.length === 0) return null;
+
+  const normalized = Array.from(
+    new Set(
+      amenities
+        .map((item) => (typeof item === "string" ? item : item?.name || ""))
+        .map((str) => str.trim())
+        .filter(Boolean)
+    )
+  );
+
+  if (normalized.length === 0) return null;
 
   const columns = [
-    amenities.filter((_, i) => i % 2 === 0),
-    amenities.filter((_, i) => i % 2 === 1),
+    normalized.filter((_, i) => i % 2 === 0),
+    normalized.filter((_, i) => i % 2 === 1),
   ];
 
   return (
@@ -68,8 +83,8 @@ export function AmenityList({ amenities }: { amenities: string[] }) {
       <div className="flex max-w-[825px] flex-col gap-3 sm:flex-row sm:gap-12">
         {columns.map((column, columnIndex) => (
           <div key={columnIndex} className="flex flex-1 flex-col gap-3">
-            {column.map((amenity) => (
-              <div key={amenity} className="flex items-center gap-3">
+            {column.map((amenity, idx) => (
+              <div key={`${columnIndex}-${idx}-${amenity}`} className="flex items-center gap-3">
                 <span className="size-4 shrink-0 rounded-[4px] border border-[#e2e8f0] bg-white dark:border-[#2d374b] dark:bg-[#1a2333]" />
                 <span className={cn(fontDM, "text-[14px] text-[#0f172a] dark:text-[#c9d3e2]")}>
                   {amenity}

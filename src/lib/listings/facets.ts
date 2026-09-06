@@ -75,15 +75,42 @@ async function loadFacets(): Promise<ListingFacets> {
     if (mongoose.connection.readyState !== 1) {
       try {
         const { mysqlQuery } = await import("@/lib/mysql");
-        const rows = await mysqlQuery<any[]>("SELECT COUNT(*) as count FROM properties");
-        const count = Number(rows?.[0]?.count ?? 0);
+        const countRows = await mysqlQuery<any[]>("SELECT COUNT(*) as count FROM properties");
+        const count = Number(countRows?.[0]?.count ?? 0);
+        if (count === 0) return EMPTY_LISTING_FACETS;
+
+        const cityRows = await mysqlQuery<any[]>(
+          "SELECT city, COUNT(*) as count FROM properties WHERE city IS NOT NULL AND city != '' GROUP BY city ORDER BY count DESC LIMIT ?",
+          [MAX_LOCATIONS]
+        );
+        const locations = (cityRows || []).map((r) => ({
+          label: r.city,
+          count: Number(r.count),
+        }));
+
+        const typeRows = await mysqlQuery<any[]>(
+          "SELECT type, COUNT(*) as count FROM properties WHERE type IS NOT NULL AND type != '' GROUP BY type ORDER BY count DESC LIMIT ?",
+          [MAX_HOME_TYPES]
+        );
+        const homeTypes = (typeRows || []).map((r) => ({
+          value: r.type,
+          label: typeLabel(r.type),
+          count: Number(r.count),
+        }));
+
+        const unitStats = await mysqlQuery<any[]>(
+          "SELECT MIN(rentAmount) as minRent, MAX(rentAmount) as maxRent FROM units"
+        );
+        const minRent = Number(unitStats?.[0]?.minRent) || 1000;
+        const maxRent = Number(unitStats?.[0]?.maxRent) || 5000;
+
         return {
           propertyCount: count,
-          locations: count > 0 ? [{ label: "Montréal", count }] : [],
-          homeTypes: count > 0 ? [{ value: "apartment", label: "Apartment", count }] : [],
+          locations,
+          homeTypes,
           bedCounts: [1, 2, 3],
-          rentMin: 1000,
-          rentMax: 5000,
+          rentMin: minRent,
+          rentMax: maxRent,
         };
       } catch (e) {}
       return EMPTY_LISTING_FACETS;

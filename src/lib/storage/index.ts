@@ -84,7 +84,7 @@ async function uploadToProvider(
     };
   }
 
-  const saved = await saveLocalFile(file);
+  const saved = await saveLocalFile(file, r2Folder);
   return {
     provider: "local",
     url: saved.url,
@@ -93,6 +93,8 @@ async function uploadToProvider(
     filename: saved.objectKey.split("/").pop() || file.name,
     mimeType,
     size: saved.size,
+    width: saved.width,
+    height: saved.height,
   };
 }
 

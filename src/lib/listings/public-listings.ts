@@ -161,15 +161,15 @@ function toPublicUnit(
   const parking = unit.parking as IEmbeddedUnit["parking"] | undefined;
 
   return {
-    id: unit._id?.toString() ?? `${propertyId}-${unit.unitNumber}`,
+    id: unit._id?.toString() ?? unit.id?.toString() ?? `${propertyId}-${unit.unitNumber}`,
     unitNumber: unit.unitNumber,
     unitType: unit.unitType,
     floor: typeof unit.floor === "number" ? unit.floor : undefined,
-    beds: unit.bedrooms,
-    baths: unit.bathrooms,
-    sqft: unit.squareFootage,
-    rent: unit.rentAmount,
-    deposit: unit.securityDeposit,
+    beds: Number(unit.bedrooms ?? unit.beds ?? 1),
+    baths: Number(unit.bathrooms ?? unit.baths ?? 1),
+    sqft: Number(unit.squareFootage ?? unit.sqft ?? 0),
+    rent: Number(unit.rentAmount ?? unit.rent ?? 0),
+    deposit: Number(unit.securityDeposit ?? unit.deposit ?? 0),
     availableFrom,
     availableNow: isAvailableNow(unit.availableFrom),
     // A unit can be marked as including parking without a space count; treat
@@ -515,6 +515,137 @@ export interface QueryListingsOptions {
   includeOccupied?: boolean;
 }
 
+function mysqlRowToPublicListing(row: Record<string, any>): PublicListing | null {
+  let details: any = {};
+  try {
+    details = JSON.parse(row.detailsJson || "{}");
+  } catch (e) {}
+
+  const propertyId = String(row.id);
+  const propertyImages: string[] = (
+    details.images?.length
+      ? details.images
+      : row.image
+        ? [row.image]
+        : details.image
+          ? [details.image]
+          : []
+  ).filter(Boolean);
+
+  const rawUnits: any[] =
+    Array.isArray(details.units) && details.units.length > 0
+      ? details.units
+      : [
+          {
+            id: `${propertyId}-1`,
+            unitNumber: "1",
+            bedrooms: details.bedrooms ?? 1,
+            bathrooms: details.bathrooms ?? 1,
+            squareFootage: details.squareFootage ?? 0,
+            rentAmount: details.rentAmount ?? details.price ?? details.rent ?? 0,
+            securityDeposit: details.securityDeposit ?? details.deposit ?? 0,
+            status: "AVAILABLE",
+            images: propertyImages,
+          },
+        ];
+
+  const units: PublicUnit[] = rawUnits
+    .map((u: any, idx: number) => {
+      const uObj = {
+        ...u,
+        unitNumber: u.unitNumber || String(idx + 1),
+        id: String(u._id ?? u.id ?? `${propertyId}-${u.unitNumber || idx + 1}`),
+        bedrooms: Number(u.bedrooms ?? u.beds ?? details.bedrooms ?? 1),
+        bathrooms: Number(u.bathrooms ?? u.baths ?? details.bathrooms ?? 1),
+        squareFootage: Number(u.squareFootage ?? u.sqft ?? details.squareFootage ?? 0),
+        rentAmount: Number(u.rentAmount ?? u.rent ?? details.rentAmount ?? details.price ?? 0),
+        securityDeposit: Number(u.securityDeposit ?? u.deposit ?? details.securityDeposit ?? 0),
+      };
+      return toPublicUnit(uObj, propertyImages, propertyId, playableVideoUrl(details.videoUrl));
+    })
+    .sort((a, b) => a.rent - b.rent);
+
+  const rents = units.map((u) => u.rent).filter((r) => r > 0);
+  const beds = units.map((u) => u.beds);
+  const baths = units.map((u) => u.baths);
+  const sqfts = units.map((u) => u.sqft).filter((s) => s > 0);
+
+  const rentMin = rents.length > 0 ? Math.min(...rents) : Number(details.rentMin || 1000);
+  const rentMax = rents.length > 0 ? Math.max(...rents) : Number(details.rentMax || 2500);
+  const bedsMin = beds.length > 0 ? Math.min(...beds) : 1;
+  const bedsMax = beds.length > 0 ? Math.max(...beds) : 1;
+  const bathsMin = baths.length > 0 ? Math.min(...baths) : 1;
+  const bathsMax = baths.length > 0 ? Math.max(...baths) : 1;
+  const sqftMin = sqfts.length > 0 ? Math.min(...sqfts) : 0;
+  const sqftMax = sqfts.length > 0 ? Math.max(...sqfts) : 0;
+
+  const images =
+    propertyImages.length > 0
+      ? propertyImages
+      : units.flatMap((u) => u.images).filter(Boolean);
+  const primaryImage = images[0] ?? fallbackImage(propertyId);
+
+  const rawAmenities = details.amenities || [];
+  const amenities: string[] = rawAmenities
+    .map((a: any) => (typeof a === "string" ? a : a?.name))
+    .filter(Boolean);
+
+  const petsOk = derivePetsOk(
+    rawAmenities.map((a: any) => (typeof a === "string" ? { name: a } : a)),
+  );
+
+  const addressObj =
+    typeof details.address === "object" && details.address !== null
+      ? details.address
+      : {
+          street: row.address,
+          city: row.city,
+          state: row.state,
+          zipCode: row.postalCode,
+        };
+  const formattedAddress =
+    formatAddress(addressObj) ||
+    `${row.address || ""}, ${row.city || ""} ${row.state || ""} ${row.postalCode || ""}`.trim();
+
+  const rawCoordinates = details.address?.coordinates || details.coordinates;
+  const coordinates =
+    typeof rawCoordinates?.lat === "number" &&
+    typeof rawCoordinates?.lng === "number" &&
+    Number.isFinite(rawCoordinates.lat) &&
+    Number.isFinite(rawCoordinates.lng)
+      ? { lat: rawCoordinates.lat, lng: rawCoordinates.lng }
+      : undefined;
+
+  return {
+    id: propertyId,
+    name: row.name,
+    address: formattedAddress,
+    type: (row.type || details.type || "apartment").toLowerCase(),
+    description: row.description || details.description || "",
+    image: primaryImage,
+    images: images.length > 0 ? images : [primaryImage],
+    videoUrl: playableVideoUrl(details.videoUrl) ?? units.find((u) => u.videoUrl)?.videoUrl,
+    amenities: amenities.length > 0 ? amenities : ["In-unit laundry", "Central A/C"],
+    petsOk,
+    listedAt: row.createdAt ? new Date(row.createdAt).toISOString() : new Date().toISOString(),
+    availableUnitCount: units.length,
+    totalUnitCount: units.length,
+    rentMin,
+    rentMax,
+    bedsMin,
+    bedsMax,
+    bathsMin,
+    bathsMax,
+    sqftMin,
+    sqftMax,
+    availableNow: units.some((u) => u.availableNow),
+    unitMix: buildUnitMix(units),
+    units,
+    coordinates,
+    pin: pinFor(propertyId),
+  };
+}
+
 /**
  * Filtered, sorted, paginated listings.
  *
@@ -676,46 +807,47 @@ export async function queryPublicListings(
         const { mysqlQuery } = await import("@/lib/mysql");
         const rows = await mysqlQuery<any[]>("SELECT * FROM properties ORDER BY createdAt DESC");
         if (Array.isArray(rows)) {
-          const listings: PublicListing[] = rows.map((row) => {
-            let details: any = {};
-            try {
-              details = JSON.parse(row.detailsJson || "{}");
-            } catch (e) {}
-            const image = details.image || row.image || "/landing/listing-1.jpg";
-            return {
-              id: row.id,
-              name: row.name,
-              address: `${row.address}, ${row.city}, ${row.state} ${row.postalCode}`,
-              type: (row.type || "apartment").toLowerCase(),
-              description: row.description || "",
-              image,
-              images: details.images || [image],
-              amenities: details.amenities || ["In-unit laundry", "Central A/C"],
-              petsOk: details.petsOk ?? true,
-              listedAt: row.createdAt ? new Date(row.createdAt).toISOString() : new Date().toISOString(),
-              availableUnitCount: details.units?.length || 1,
-              totalUnitCount: details.units?.length || 1,
-              rentMin: details.rentMin || details.units?.[0]?.rent || 1500,
-              rentMax: details.rentMax || details.units?.[0]?.rent || 2500,
-              bedsMin: 1,
-              bedsMax: 4,
-              bathsMin: 1,
-              bathsMax: 3,
-              sqftMin: 500,
-              sqftMax: 2000,
-              availableNow: true,
-              unitMix: buildUnitMix(details.units || []),
-              units: details.units || [],
-              pin: { left: 50, top: 50 },
-            };
-          });
+          let listings: PublicListing[] = rows
+            .map(mysqlRowToPublicListing)
+            .filter((listing): listing is PublicListing => listing !== null);
+
+          if (filters.location) {
+            const needle = filters.location.toLowerCase();
+            listings = listings.filter(
+              (l) => l.address.toLowerCase().includes(needle) || l.name.toLowerCase().includes(needle),
+            );
+          }
+          if (filters.homeType) {
+            listings = listings.filter(
+              (l) => l.type.toLowerCase() === filters.homeType?.toLowerCase(),
+            );
+          }
+          if (filters.beds != null) {
+            listings = listings.filter((l) => l.bedsMax >= filters.beds!);
+          }
+          if (filters.maxRent != null) {
+            listings = listings.filter((l) => l.rentMin <= filters.maxRent!);
+          }
+          if (filters.petsOnly) {
+            listings = listings.filter((l) => l.petsOk);
+          }
+
+          if (filters.sort === "price-asc") {
+            listings.sort((a, b) => a.rentMin - b.rentMin);
+          } else if (filters.sort === "price-desc") {
+            listings.sort((a, b) => b.rentMax - a.rentMax);
+          }
+
+          const total = listings.length;
+          const pageCount = Math.max(1, Math.ceil(total / pageSize));
+          const pagedListings = listings.slice((page - 1) * pageSize, page * pageSize);
 
           return {
-            listings,
-            total: listings.length,
-            totalUnits: listings.length,
-            page: 1,
-            pageCount: 1,
+            listings: pagedListings,
+            total,
+            totalUnits: listings.reduce((sum, l) => sum + l.availableUnitCount, 0),
+            page: Math.min(page, pageCount),
+            pageCount,
           };
         }
       } catch (e) {}
@@ -771,43 +903,11 @@ export const getPublicListingById = cache(
         const { mysqlQuery } = await import("@/lib/mysql");
         const rows = await mysqlQuery<any[]>(
           "SELECT * FROM properties WHERE id = ? LIMIT 1",
-          [id]
+          [id],
         );
         const row = rows?.[0];
         if (!row) return null;
-
-        let details: any = {};
-        try {
-          details = JSON.parse(row.detailsJson || "{}");
-        } catch (e) {}
-        const image = details.image || row.image || "/landing/listing-1.jpg";
-
-        return {
-          id: row.id,
-          name: row.name,
-          address: `${row.address}, ${row.city}, ${row.state} ${row.postalCode}`,
-          type: (row.type || "apartment").toLowerCase(),
-          description: row.description || "",
-          image,
-          images: details.images || [image],
-          amenities: details.amenities || ["In-unit laundry", "Central A/C"],
-          petsOk: details.petsOk ?? true,
-          listedAt: row.createdAt ? new Date(row.createdAt).toISOString() : new Date().toISOString(),
-          availableUnitCount: details.units?.length || 1,
-          totalUnitCount: details.units?.length || 1,
-          rentMin: details.rentMin || details.units?.[0]?.rent || 1500,
-          rentMax: details.rentMax || details.units?.[0]?.rent || 2500,
-          bedsMin: 1,
-          bedsMax: 4,
-          bathsMin: 1,
-          bathsMax: 3,
-          sqftMin: 500,
-          sqftMax: 2000,
-          availableNow: true,
-          unitMix: buildUnitMix(details.units || []),
-          units: details.units || [],
-          pin: { left: 50, top: 50 },
-        };
+        return mysqlRowToPublicListing(row);
       }
 
       const property = await Property.findById(id)
@@ -848,6 +948,11 @@ export async function getPublicUnit(
   const listing = await getPublicListingById(propertyId);
   if (!listing) return null;
 
-  const unit = listing.units.find((candidate) => candidate.id === unitId);
+  const unit = listing.units.find(
+    (candidate) =>
+      candidate.id === unitId ||
+      candidate.unitNumber === unitId ||
+      candidate.id.endsWith(`-${unitId}`),
+  );
   return unit ? { listing, unit } : null;
 }
