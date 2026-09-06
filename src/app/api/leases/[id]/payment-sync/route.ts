@@ -23,6 +23,7 @@ import {
 import { isLeaseTenantUser } from "@/lib/lease-access";
 import { autoInvoiceGenerationService } from "@/lib/services/auto-invoice-generation.service";
 import { Invoice, Lease, Payment } from "@/models";
+import mongoose from "mongoose";
 import { Types } from "mongoose";
 import { computeEffectiveInvoiceStatus } from "@/lib/invoice/invoice-shared";
 
@@ -49,6 +50,13 @@ export const POST = withPermissionAndDB([
 
       if (!Types.ObjectId.isValid(leaseId)) {
         return createErrorResponse("Invalid lease ID", 400);
+      }
+
+      if (!mongoose.connection.readyState) {
+        return createErrorResponse(
+          "Payment synchronization is unavailable in offline mode",
+          503
+        );
       }
 
       // Verify lease exists and user has access
@@ -150,6 +158,26 @@ export const GET = withAccessAndDB(PAYMENT_SYNC_READ_ACCESS)(
 
       if (!Types.ObjectId.isValid(leaseId)) {
         return createErrorResponse("Invalid lease ID", 400);
+      }
+
+      if (!mongoose.connection.readyState) {
+        return createSuccessResponse({
+          leaseId,
+          syncStatus: {
+            isSynchronized: true,
+            needsAttention: false,
+            syncStatus: "SYNCHRONIZED",
+          },
+          financialSummary: {
+            totalDue: 0,
+            totalPaid: 0,
+            totalOverdue: 0,
+            balanceRemaining: 0,
+            paymentRate: 100,
+          },
+          invoices: [],
+          payments: [],
+        });
       }
 
       // Verify lease exists and user has access. Lease.tenantId refs User

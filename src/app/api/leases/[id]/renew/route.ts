@@ -50,6 +50,63 @@ export const POST = withPermissionAndDB(["lease_renewal", "lease_management"])(
         notes?: string;
       };
 
+      const mongoose = (await import("mongoose")).default;
+      if (mongoose.connection.readyState !== 1) {
+        const { mysqlQuery, mysqlExecute } = await import("@/lib/auth-sql");
+        const leases = await mysqlQuery<any[]>(
+          "SELECT * FROM leases WHERE id = ? LIMIT 1",
+          [id]
+        );
+        if (!leases.length) {
+          return NextResponse.json(
+            { success: false, error: "Lease not found" },
+            { status: 404 }
+          );
+        }
+        const oldLease = leases[0];
+        const newLeaseId = crypto.randomUUID();
+        const startDate = renewalData.newStartDate
+          ? new Date(renewalData.newStartDate)
+          : new Date(oldLease.endDate);
+        const endDate = new Date(renewalData.newEndDate);
+        const rentAmount = renewalData.newTerms?.rentAmount
+          ? renewalData.newTerms.rentAmount
+          : oldLease.rentAmount;
+
+        await mysqlExecute(
+          "INSERT INTO leases (id, propertyId, unitId, tenantId, startDate, endDate, rentAmount, securityDeposit, status, terms, createdAt, updatedAt) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'ACTIVE', ?, NOW(), NOW())",
+          [
+            newLeaseId,
+            oldLease.propertyId,
+            oldLease.unitId,
+            oldLease.tenantId,
+            startDate,
+            endDate,
+            rentAmount,
+            oldLease.securityDeposit,
+            JSON.stringify(renewalData.newTerms || {}),
+          ]
+        );
+        await mysqlExecute(
+          "UPDATE leases SET status = 'RENEWED', updatedAt = NOW() WHERE id = ?",
+          [id]
+        );
+        const newLeaseRows = await mysqlQuery<any[]>(
+          "SELECT * FROM leases WHERE id = ? LIMIT 1",
+          [newLeaseId]
+        );
+        return NextResponse.json(
+          {
+            success: true,
+            data: {
+              renewedLease: newLeaseRows[0],
+              oldLeaseStatus: "RENEWED",
+            },
+          },
+          { status: 200 }
+        );
+      }
+
       let fallbackUsed = false;
       const result = await withOptionalTransaction(
         async (session) => {

@@ -6,9 +6,10 @@
 export const dynamic = "force-dynamic";
 
 import { NextRequest } from "next/server";
+import mongoose, { Types } from "mongoose";
 import { Document } from "@/models";
-import { Types } from "mongoose";
 import { toSafeDocumentView } from "@/lib/documents/document-view";
+import { mysqlQuery } from "@/lib/mysql";
 import {
   AuthenticatedAccessUser,
   createSuccessResponse,
@@ -29,6 +30,40 @@ export const GET = withPermissionAndDB("document_access")(
       // Parse pagination parameters
       const { page = 1, limit = 12 } = parsePaginationParams(searchParams);
 
+      if (mongoose.connection.readyState !== 1) {
+        const rows = await mysqlQuery<any[]>(
+          "SELECT * FROM documents WHERE uploadedBy = ? ORDER BY createdAt DESC LIMIT ? OFFSET ?",
+          [user.id, limit, (page - 1) * limit]
+        );
+        const countRows = await mysqlQuery<any[]>(
+          "SELECT COUNT(*) as count FROM documents WHERE uploadedBy = ?",
+          [user.id]
+        );
+        const total = countRows[0]?.count || 0;
+        return createSuccessResponse({
+          documents: rows.map((d: any) => ({
+            id: d.id,
+            _id: d.id,
+            name: d.name,
+            title: d.name,
+            url: d.fileUrl,
+            fileUrl: d.fileUrl,
+            fileType: d.fileType,
+            fileSize: d.fileSize,
+            category: "other",
+            status: "verified",
+            createdAt: d.createdAt,
+            updatedAt: d.updatedAt,
+          })),
+          pagination: {
+            page,
+            limit,
+            total,
+            pages: Math.ceil(total / limit) || 1,
+          },
+        });
+      }
+
       // Get filters
       const type = searchParams.get("type");
       const status = searchParams.get("status");
@@ -37,7 +72,7 @@ export const GET = withPermissionAndDB("document_access")(
 
       const tenantIds = context?.tenantIdentityIds?.length
         ? context.tenantIdentityIds
-        : [new Types.ObjectId(user.id)];
+        : (Types.ObjectId.isValid(user.id) ? [new Types.ObjectId(user.id)] : []);
 
       // Build query
       let query: any = {

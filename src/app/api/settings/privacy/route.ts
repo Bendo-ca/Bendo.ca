@@ -34,6 +34,29 @@ export const GET = withPermissionAndDB("profile_management")(async (
   try {
     const userId = user.id;
 
+    const mongoose = (await import("mongoose")).default;
+    if (mongoose.connection.readyState !== 1) {
+      const { mysqlQuery } = await import("@/lib/auth-sql");
+      const rows = await mysqlQuery<any[]>("SELECT privacyJson FROM user_settings WHERE userId = ?", [userId]);
+      let settings = null;
+      if (rows && rows[0]?.privacyJson) {
+        try { settings = JSON.parse(rows[0].privacyJson); } catch (e) {}
+      }
+      if (!settings) {
+        settings = {
+          profileVisibility: "public",
+          showEmail: true,
+          showPhone: false,
+          allowDirectMessages: true,
+        };
+      }
+      const response = createSuccessResponse({
+        settings,
+        message: "Privacy settings retrieved successfully",
+      });
+      return addSecurityHeaders(response);
+    }
+
     // Find existing privacy settings
     let privacySettings = await PrivacySettings.findByUserId(userId);
 
@@ -95,6 +118,21 @@ export const PUT = withPermissionAndDB("profile_management")(async (
     }
 
     const privacyData = validation.data;
+
+    const mongoose = (await import("mongoose")).default;
+    if (mongoose.connection.readyState !== 1) {
+      const { mysqlQuery } = await import("@/lib/auth-sql");
+      await mysqlQuery(
+        `INSERT INTO user_settings (userId, privacyJson, updatedAt) VALUES (?, ?, NOW())
+         ON DUPLICATE KEY UPDATE privacyJson = VALUES(privacyJson), updatedAt = NOW()`,
+        [userId, JSON.stringify(privacyData)]
+      );
+      const response = createSuccessResponse({
+        settings: privacyData,
+        message: "Privacy settings updated successfully",
+      });
+      return addSecurityHeaders(response);
+    }
 
     // Find existing settings
     let privacySettings = await PrivacySettings.findByUserId(userId);

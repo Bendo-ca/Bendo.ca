@@ -63,6 +63,19 @@ export const POST = withPermissionAndDB([
       return createErrorResponse("Invalid assignee ID", 400);
     }
 
+    const mongoose = (await import("mongoose")).default;
+    if (mongoose.connection.readyState !== 1) {
+      const { mysqlQuery } = await import("@/lib/mysql");
+      await mysqlQuery(
+        "UPDATE maintenance_requests SET assignedTo = ?, status = 'ASSIGNED', updatedAt = NOW() WHERE id IN (?)",
+        [assigneeId, requestIds]
+      );
+      return createSuccessResponse(
+        { modifiedCount: requestIds.length },
+        `Successfully assigned ${requestIds.length} maintenance request(s)`
+      );
+    }
+
     const assignee = await User.findById(assigneeId);
     if (!assignee) {
       return createErrorResponse("Assignee not found", 404);

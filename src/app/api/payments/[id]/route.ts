@@ -72,6 +72,21 @@ export const GET = withAccessAndDB(PAYMENT_READ_ACCESS)(
     try {
       const { id } = await params;
 
+      const mongoose = (await import("mongoose")).default;
+      if (mongoose.connection.readyState !== 1) {
+        const { mysqlQuery } = await import("@/lib/mysql");
+        const rows = await mysqlQuery<any[]>("SELECT * FROM payments WHERE id = ?", [id]);
+        if (!rows || rows.length === 0) {
+          return createErrorResponse("Payment not found", 404);
+        }
+        const pay = rows[0];
+        return createSuccessResponse({
+          ...pay,
+          _id: pay.id,
+          amount: Number(pay.amount) || 0,
+        }, "Payment retrieved successfully");
+      }
+
       if (!isValidObjectId(id)) {
         return createErrorResponse("Invalid payment ID", 400);
       }

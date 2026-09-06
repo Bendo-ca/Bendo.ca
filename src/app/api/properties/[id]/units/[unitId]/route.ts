@@ -10,6 +10,7 @@
  */
 
 import { NextRequest, NextResponse } from "next/server";
+import mongoose from "mongoose";
 import { Property, Lease } from "@/models";
 import { LeaseStatus } from "@/types";
 import { deleteFromR2 } from "@/lib/r2-server";
@@ -50,6 +51,34 @@ export const GET = withPermissionAndDB("property_view")(
       const invalidId = invalidIdResponse(id, unitId);
       if (invalidId) return invalidId;
 
+      if (mongoose.connection.readyState !== 1) {
+        const { mysqlQuery } = await import("@/lib/mysql");
+        const props = await mysqlQuery<any[]>("SELECT * FROM properties WHERE id = ?", [id]);
+        if (!props || props.length === 0) {
+          return NextResponse.json({ error: "Property not found" }, { status: 404 });
+        }
+        const prop = props[0];
+        let units: any[] = [];
+        try {
+          const details = JSON.parse(prop.detailsJson || "{}");
+          units = details.units || [];
+        } catch (e) {}
+
+        let unit = units.find((u: any) => u.id === unitId || u._id === unitId);
+        if (!unit) {
+          const dbUnits = await mysqlQuery<any[]>("SELECT * FROM units WHERE id = ? AND propertyId = ?", [unitId, id]);
+          if (dbUnits && dbUnits.length > 0) {
+            unit = { ...dbUnits[0], _id: dbUnits[0].id };
+          }
+        }
+
+        if (!unit) {
+          return NextResponse.json({ error: "Unit not found" }, { status: 404 });
+        }
+
+        return NextResponse.json(unit);
+      }
+
       const property = await Property.findById(id);
       if (!property) {
         return NextResponse.json(
@@ -89,6 +118,66 @@ export const PUT = withPermissionAndDB("property_edit")(
 
       const invalidId = invalidIdResponse(id, unitId);
       if (invalidId) return invalidId;
+
+      if (mongoose.connection.readyState !== 1) {
+        const { mysqlQuery } = await import("@/lib/mysql");
+        const props = await mysqlQuery<any[]>("SELECT * FROM properties WHERE id = ?", [id]);
+        if (!props || props.length === 0) {
+          return NextResponse.json({ error: "Property not found" }, { status: 404 });
+        }
+        const prop = props[0];
+        const body = await request.json();
+        const now = new Date();
+
+        let details: any = {};
+        try {
+          details = JSON.parse(prop.detailsJson || "{}");
+        } catch (e) {}
+        if (!Array.isArray(details.units)) details.units = [];
+
+        const unitIdx = details.units.findIndex((u: any) => u.id === unitId || u._id === unitId);
+        const existingUnit = unitIdx !== -1 ? details.units[unitIdx] : {};
+        const updatedUnit = {
+          ...existingUnit,
+          ...body,
+          id: unitId,
+          _id: unitId,
+          propertyId: id,
+          updatedAt: now,
+        };
+
+        if (unitIdx !== -1) {
+          details.units[unitIdx] = updatedUnit;
+        } else {
+          details.units.push(updatedUnit);
+        }
+
+        await mysqlQuery(
+          `UPDATE units SET unitNumber = COALESCE(?, unitNumber), bedrooms = COALESCE(?, bedrooms),
+           bathrooms = COALESCE(?, bathrooms), squareFootage = COALESCE(?, squareFootage),
+           rentAmount = COALESCE(?, rentAmount), securityDeposit = COALESCE(?, securityDeposit),
+           status = COALESCE(?, status), updatedAt = ? WHERE id = ?`,
+          [
+            body.unitNumber ?? null,
+            body.bedrooms ?? null,
+            body.bathrooms ?? null,
+            body.squareFootage ?? null,
+            body.rentAmount ?? null,
+            body.securityDeposit ?? null,
+            body.status ?? null,
+            now,
+            unitId,
+          ]
+        );
+
+        await mysqlQuery("UPDATE properties SET detailsJson = ?, updatedAt = ? WHERE id = ?", [
+          JSON.stringify(details),
+          now,
+          id,
+        ]);
+
+        return NextResponse.json(updatedUnit);
+      }
 
       const property = await Property.findById(id);
       if (!property) {
@@ -309,6 +398,31 @@ export const DELETE = withPermissionAndDB("property_edit")(
 
       const invalidId = invalidIdResponse(id, unitId);
       if (invalidId) return invalidId;
+
+      if (mongoose.connection.readyState !== 1) {
+        const { mysqlQuery } = await import("@/lib/mysql");
+        const props = await mysqlQuery<any[]>("SELECT * FROM properties WHERE id = ?", [id]);
+        if (!props || props.length === 0) {
+          return NextResponse.json({ error: "Property not found" }, { status: 404 });
+        }
+        const prop = props[0];
+        let details: any = {};
+        try {
+          details = JSON.parse(prop.detailsJson || "{}");
+        } catch (e) {}
+        if (Array.isArray(details.units)) {
+          details.units = details.units.filter((u: any) => u.id !== unitId && u._id !== unitId);
+        }
+
+        await mysqlQuery("DELETE FROM units WHERE id = ?", [unitId]);
+        await mysqlQuery("UPDATE properties SET detailsJson = ?, updatedAt = ? WHERE id = ?", [
+          JSON.stringify(details),
+          new Date(),
+          id,
+        ]);
+
+        return NextResponse.json({ message: "Unit deleted successfully" });
+      }
 
       const property = await Property.findById(id);
       if (!property) {

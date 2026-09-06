@@ -34,6 +34,14 @@ export const GET = withAccessAndDB({})(
         return createErrorResponse("Invalid message ID", 400);
       }
 
+      const mongoose = (await import("mongoose")).default;
+      if (mongoose.connection.readyState !== 1) {
+        const { mysqlQuery } = await import("@/lib/mysql");
+        const rows = await mysqlQuery<any[]>("SELECT * FROM messages WHERE id = ? LIMIT 1", [id]);
+        if (!rows || rows.length === 0) return createErrorResponse("Message not found", 404);
+        return createSuccessResponse({ message: rows[0] }, "Message retrieved successfully");
+      }
+
       // Find the message
       const message = (await Message.findById(id)
         .populate("senderId", "firstName lastName email")
@@ -93,6 +101,13 @@ export const PUT = withAccessAndDB({})(
       }
 
       const { action } = body;
+
+      const mongoose = (await import("mongoose")).default;
+      if (mongoose.connection.readyState !== 1) {
+        const { mysqlQuery } = await import("@/lib/mysql");
+        await mysqlQuery("UPDATE messages SET readAt = NOW() WHERE id = ?", [id]);
+        return createSuccessResponse({ message: { id, readAt: new Date() } }, "Message updated successfully");
+      }
 
       // Find the message
       const message = (await Message.findById(id)) as any;
@@ -170,6 +185,13 @@ export const DELETE = withAccessAndDB({})(
 
       if (!isValidObjectId(id)) {
         return createErrorResponse("Invalid message ID", 400);
+      }
+
+      const mongoose = (await import("mongoose")).default;
+      if (mongoose.connection.readyState !== 1) {
+        const { mysqlQuery } = await import("@/lib/mysql");
+        await mysqlQuery("DELETE FROM messages WHERE id = ?", [id]);
+        return createSuccessResponse(null, "Message deleted successfully");
       }
 
       // Find the message

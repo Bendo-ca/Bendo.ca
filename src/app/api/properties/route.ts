@@ -82,6 +82,50 @@ export const GET = withPermissionAndDB("property_view")(
 
       const filters = validation.data;
 
+      if (mongoose.connection.readyState !== 1) {
+        const { mysqlQuery } = await import("@/lib/mysql");
+        const rows = await mysqlQuery<any[]>(
+          "SELECT * FROM properties ORDER BY createdAt DESC"
+        );
+        const properties = (rows || []).map((row) => {
+          let details: any = {};
+          try {
+            details = JSON.parse(row.detailsJson || "{}");
+          } catch (e) {}
+          return {
+            id: row.id,
+            _id: row.id,
+            name: row.name,
+            type: row.type,
+            description: row.description,
+            address: {
+              street: row.address,
+              city: row.city,
+              state: row.state,
+              postalCode: row.postalCode,
+              country: row.country,
+            },
+            city: row.city,
+            status: row.status,
+            ownerId: row.ownerId,
+            units: details.units || [],
+            createdAt: row.createdAt,
+            updatedAt: row.updatedAt,
+          };
+        });
+
+        return createSuccessResponse(
+          properties,
+          "Properties retrieved successfully",
+          {
+            page: 1,
+            limit: properties.length,
+            total: properties.length,
+            totalPages: 1,
+          }
+        );
+      }
+
       // Build query based on user role and filters
       let query: any = {
         deletedAt: null, // Exclude soft-deleted properties
@@ -184,51 +228,7 @@ export const GET = withPermissionAndDB("property_view")(
         const skip = (page - 1) * limit;
 
         // Build sort object
-        if (mongoose.connection.readyState !== 1) {
-        const { mysqlQuery } = await import("@/lib/mysql");
-        const rows = await mysqlQuery<any[]>(
-          "SELECT * FROM properties ORDER BY createdAt DESC"
-        );
-        const properties = (rows || []).map((row) => {
-          let details: any = {};
-          try {
-            details = JSON.parse(row.detailsJson || "{}");
-          } catch (e) {}
-          return {
-            id: row.id,
-            _id: row.id,
-            name: row.name,
-            type: row.type,
-            description: row.description,
-            address: {
-              street: row.address,
-              city: row.city,
-              state: row.state,
-              postalCode: row.postalCode,
-              country: row.country,
-            },
-            city: row.city,
-            status: row.status,
-            ownerId: row.ownerId,
-            units: details.units || [],
-            createdAt: row.createdAt,
-            updatedAt: row.updatedAt,
-          };
-        });
-
-        return createSuccessResponse(
-          properties,
-          "Properties retrieved successfully",
-          {
-            page: 1,
-            limit: properties.length,
-            total: properties.length,
-            totalPages: 1,
-          }
-        );
-      }
-
-      const sort: any = {};
+        const sort: any = {};
         if (sortBy) {
           sort[sortBy] = sortOrder === "asc" ? 1 : -1;
         } else {

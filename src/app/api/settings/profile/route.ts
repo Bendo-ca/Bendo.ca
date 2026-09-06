@@ -34,6 +34,29 @@ export const GET = withPermissionAndDB("profile_management")(async (
   try {
     const userId = user.id;
 
+    const mongoose = (await import("mongoose")).default;
+    if (mongoose.connection.readyState !== 1) {
+      const { mysqlQuery } = await import("@/lib/mysql");
+      const rows = await mysqlQuery<any[]>("SELECT profileJson FROM user_settings WHERE userId = ?", [userId]);
+      let profile = null;
+      if (rows && rows.length > 0 && rows[0].profileJson) {
+        try { profile = JSON.parse(rows[0].profileJson); } catch (e) {}
+      }
+      if (!profile) {
+        profile = {
+          firstName: user.firstName || "",
+          lastName: user.lastName || "",
+          email: user.email || "",
+          phone: user.phone || "",
+        };
+      }
+      return createSuccessResponse({
+        settings: profile,
+        message: "Profile settings retrieved successfully",
+        hasSettings: true,
+      });
+    }
+
     // Find existing profile settings
     let profileSettings = await ProfileSettings.findByUserId(userId);
 
@@ -109,6 +132,28 @@ export const PUT = withPermissionAndDB("profile_management")(async (
     }
 
     const profileData = validation.data;
+
+    const mongoose = (await import("mongoose")).default;
+    if (mongoose.connection.readyState !== 1) {
+      const { mysqlQuery } = await import("@/lib/mysql");
+      const rows = await mysqlQuery<any[]>("SELECT profileJson FROM user_settings WHERE userId = ?", [userId]);
+      let current = {};
+      if (rows && rows.length > 0 && rows[0].profileJson) {
+        try { current = JSON.parse(rows[0].profileJson); } catch (e) {}
+      }
+      const updated = { ...current, ...profileData };
+      await mysqlQuery(
+        `INSERT INTO user_settings (userId, profileJson, updatedAt)
+         VALUES (?, ?, ?)
+         ON DUPLICATE KEY UPDATE profileJson = VALUES(profileJson), updatedAt = VALUES(updatedAt)`,
+        [userId, JSON.stringify(updated), new Date()]
+      );
+      const response = createSuccessResponse({
+        settings: updated,
+        message: "Profile settings updated successfully",
+      });
+      return addSecurityHeaders(response);
+    }
 
     // Update or create profile settings
     const updatedSettings = await ProfileSettings.updateByUserId(userId, {

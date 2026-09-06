@@ -70,6 +70,22 @@ function validateFile(
 }
 
 async function canDeleteOwnedUpload(user: any, fileUrl: string): Promise<boolean> {
+  const mongoose = (await import("mongoose")).default;
+  if (mongoose.connection.readyState !== 1) {
+    const { mysqlQuery } = await import("@/lib/auth-sql");
+    const userRows = await mysqlQuery<any[]>(
+      "SELECT avatar FROM users WHERE id = ? LIMIT 1",
+      [user.id]
+    );
+    if (userRows.length && userRows[0].avatar === fileUrl) return true;
+    const docRows = await mysqlQuery<any[]>(
+      "SELECT uploadedBy FROM documents WHERE fileUrl = ? LIMIT 1",
+      [fileUrl]
+    );
+    if (docRows.length && String(docRows[0].uploadedBy) === String(user.id)) return true;
+    return Boolean(user.isCompanyStaff && user.permissions?.includes("document_management"));
+  }
+
   const currentUser = await User.findById(user.id).select("avatar").lean();
   if (currentUser?.avatar === fileUrl) return true;
 

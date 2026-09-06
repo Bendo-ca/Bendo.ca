@@ -29,6 +29,98 @@ export const POST = withPermissionAndDB("data_export")(
         : new Date(now.getFullYear(), 0, 1);
       const endDate = dateRange?.end ? new Date(dateRange.end) : now;
 
+      const mongoose = (await import("mongoose")).default;
+      if (mongoose.connection.readyState !== 1) {
+        let propCount = 0;
+        let leaseCount = 0;
+        let tenantCount = 0;
+        let maintCount = 0;
+        let paymentCount = 0;
+        let totalRevenue = 0;
+        try {
+          const { mysqlQuery } = await import("@/lib/mysql");
+          const pRows: any = await mysqlQuery("SELECT COUNT(*) as count FROM properties WHERE deletedAt IS NULL");
+          propCount = Number(pRows?.[0]?.count) || 0;
+          const lRows: any = await mysqlQuery("SELECT COUNT(*) as count FROM leases WHERE deletedAt IS NULL");
+          leaseCount = Number(lRows?.[0]?.count) || 0;
+          const uRows: any = await mysqlQuery("SELECT COUNT(*) as count FROM users WHERE role = 'tenant' AND deletedAt IS NULL");
+          tenantCount = Number(uRows?.[0]?.count) || 0;
+          const mRows: any = await mysqlQuery("SELECT COUNT(*) as count FROM maintenance_requests");
+          maintCount = Number(mRows?.[0]?.count) || 0;
+          const payRows: any = await mysqlQuery("SELECT COUNT(*) as count, COALESCE(SUM(amount), 0) as total FROM payments WHERE status = 'PAID'");
+          paymentCount = Number(payRows?.[0]?.count) || 0;
+          totalRevenue = Number(payRows?.[0]?.total) || 0;
+        } catch (err) {
+          console.warn("MySQL dashboard export query failed:", err);
+        }
+
+        const summary = {
+          totalProperties: propCount,
+          totalUnits: propCount,
+          totalTenants: tenantCount,
+          activeTenants: tenantCount,
+          totalLeases: leaseCount,
+          activeLeases: leaseCount,
+          totalMaintenance: maintCount,
+          openMaintenance: maintCount,
+          totalPayments: paymentCount,
+          paidPayments: paymentCount,
+          totalRevenue,
+          totalMaintenanceCost: 0,
+        };
+
+        const exportData = {
+          generatedAt: now.toISOString(),
+          dateRange: {
+            start: startDate.toISOString(),
+            end: endDate.toISOString(),
+          },
+          summary,
+          data: {
+            propertyCount: propCount,
+            leaseCount,
+            tenantCount,
+            maintenanceCount: maintCount,
+            paymentCount,
+          },
+        };
+
+        if (format === "csv") {
+          const csvData = [
+            ["Metric", "Value"],
+            ["Total Properties", summary.totalProperties],
+            ["Total Units", summary.totalUnits],
+            ["Total Tenants", summary.totalTenants],
+            ["Active Tenants", summary.activeTenants],
+            ["Total Leases", summary.totalLeases],
+            ["Active Leases", summary.activeLeases],
+            ["Total Maintenance", summary.totalMaintenance],
+            ["Open Maintenance", summary.openMaintenance],
+            ["Total Payments", summary.totalPayments],
+            ["Paid Payments", summary.paidPayments],
+            ["Total Revenue", formatCurrency(summary.totalRevenue)],
+            ["Maintenance Cost", formatCurrency(summary.totalMaintenanceCost)],
+          ];
+
+          const csvContent = csvData.map((row) => row.join(",")).join("\n");
+
+          return new Response(csvContent, {
+            status: 200,
+            headers: {
+              "Content-Type": "text/csv",
+              "Content-Disposition": `attachment; filename="dashboard-export-${
+                now.toISOString().split("T")[0]
+              }.csv"`,
+            },
+          });
+        }
+
+        return createSuccessResponse(
+          exportData,
+          "Dashboard data exported successfully"
+        );
+      }
+
       // Fetch dashboard data
       const [properties, leases, tenants, maintenance, payments] =
         await Promise.all([

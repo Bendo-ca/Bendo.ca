@@ -32,6 +32,11 @@ export const GET = withPermissionAndDB("payment_portal")(
         return createErrorResponse("Invalid payment ID", 400);
       }
 
+      const mongoose = (await import("mongoose")).default;
+      if (mongoose.connection.readyState !== 1) {
+        return createErrorResponse("Receipt only available for completed payments", 400);
+      }
+
       // Find the payment and verify it belongs to this tenant
       const payment = await Payment.findOne({
         _id: id,

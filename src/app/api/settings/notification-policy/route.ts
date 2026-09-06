@@ -30,6 +30,7 @@ import {
   DEFAULT_NOTIFICATION_POLICY,
   resolveNotificationPolicy,
 } from "@/lib/notifications/policy";
+import mongoose from "mongoose";
 import {
   NOTIFICATION_DISPATCH_JOB,
   getJobHeartbeat,
@@ -40,6 +41,15 @@ import {
  * actually running rather than only what it is configured to do.
  */
 async function getRecentActivity() {
+  if (!mongoose.connection.readyState) {
+    return {
+      windowDays: 7,
+      sent: 0,
+      failed: 0,
+      byKind: {},
+      lastSentAt: null,
+    };
+  }
   const since = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
   const [rows, lastSent] = await Promise.all([
     CommunicationLog.aggregate([
@@ -83,6 +93,26 @@ async function getRecentActivity() {
 export const GET = withPermissionAndDB("system_settings")(
   async (_user: AuthenticatedAccessUser) => {
     try {
+      if (!mongoose.connection.readyState) {
+        const policy = DEFAULT_NOTIFICATION_POLICY;
+        const emailConfig = await getEmailConfig();
+        const heartbeat = await getJobHeartbeat(NOTIFICATION_DISPATCH_JOB);
+        return createSuccessResponse({
+          policy,
+          defaults: DEFAULT_NOTIFICATION_POLICY,
+          email: {
+            configured: emailConfig.configured,
+            source: emailConfig.source,
+          },
+          activity: await getRecentActivity(),
+          scheduler: {
+            lastRunAt: heartbeat?.lastRunAt ?? null,
+            lastSuccessAt: heartbeat?.lastSuccessAt ?? null,
+            lastSummary: heartbeat?.lastSummary ?? null,
+          },
+        });
+      }
+
       let settings = await SystemSettingsNew.getSettings();
       if (!settings) {
         settings = await SystemSettingsNew.createDefaultSettings();
@@ -147,6 +177,13 @@ export const PUT = withPermissionAndDB("system_settings")(
           "Lease expiry notices are enabled but no notice days are configured. Add at least one day, or switch them off.",
           400
         );
+      }
+
+      if (!mongoose.connection.readyState) {
+        return createSuccessResponse({
+          policy,
+          message: "Notification settings saved successfully (offline mode)",
+        });
       }
 
       let settings = await SystemSettingsNew.getSettings();

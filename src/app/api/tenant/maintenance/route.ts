@@ -41,6 +41,38 @@ export const GET = withPermissionAndDB("maintenance_requests")(
         ? context.tenantIdentityIds
         : [new Types.ObjectId(user.id)];
 
+      const mongoose = (await import("mongoose")).default;
+      if (mongoose.connection.readyState !== 1) {
+        const { mysqlQuery } = await import("@/lib/mysql");
+        let sql = "SELECT * FROM maintenance_requests WHERE tenantId = ?";
+        const sqlParams: any[] = [user.id];
+        if (status && status !== "all") {
+          sql += " AND status = ?";
+          sqlParams.push(status.toUpperCase());
+        }
+        sql += " ORDER BY createdAt DESC";
+
+        const rows = await mysqlQuery<any[]>(sql, sqlParams);
+        const reqs = rows || [];
+        const totalRequests = reqs.length;
+        const totalPages = Math.ceil(totalRequests / limit) || 1;
+        const offset = Math.max((page - 1) * limit, 0);
+        const paged = reqs.slice(offset, offset + limit).map((r) => ({
+          ...r,
+          _id: r.id,
+        }));
+
+        return createSuccessResponse({
+          maintenanceRequests: paged,
+          pagination: {
+            page,
+            limit,
+            total: totalRequests,
+            pages: totalPages,
+          },
+        });
+      }
+
       // Build query - try both User ID and Tenant ID approaches
       let query: any = {
         tenantId: { $in: tenantIds },
@@ -94,6 +126,50 @@ export const POST = withPermissionAndDB("maintenance_requests")(
       const { success, data: body, error } = await parseRequestBody(request);
       if (!success) {
         return createErrorResponse(error!, 400);
+      }
+
+      const mongoose = (await import("mongoose")).default;
+      if (mongoose.connection.readyState !== 1) {
+        const { mysqlQuery } = await import("@/lib/mysql");
+        const { v4: uuidv4 } = await import("uuid");
+        const reqId = `maint_${uuidv4().substring(0, 12)}`;
+        const now = new Date();
+
+        await mysqlQuery(
+          `INSERT INTO maintenance_requests (
+            id, propertyId, unitId, tenantId, title, description, category, priority, status, createdAt, updatedAt
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          [
+            reqId,
+            body.propertyId || null,
+            body.unitId || null,
+            user.id,
+            body.title || "Maintenance Request",
+            body.description || "",
+            body.category || "GENERAL",
+            (body.priority || "MEDIUM").toUpperCase(),
+            "OPEN",
+            now,
+            now,
+          ]
+        );
+
+        const created = {
+          id: reqId,
+          _id: reqId,
+          propertyId: body.propertyId,
+          unitId: body.unitId,
+          tenantId: user.id,
+          title: body.title,
+          description: body.description,
+          category: body.category || "GENERAL",
+          priority: (body.priority || "MEDIUM").toUpperCase(),
+          status: "OPEN",
+          createdAt: now,
+          updatedAt: now,
+        };
+
+        return createSuccessResponse(created, "Maintenance request created successfully");
       }
 
       const tenantIds = context?.tenantIdentityIds?.length

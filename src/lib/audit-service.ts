@@ -49,6 +49,29 @@ export class AuditService {
     context: AuditContext = {}
   ): Promise<IAuditLog> {
     try {
+      if (mongoose.connection.readyState !== 1) {
+        try {
+          const { mysqlExecute } = await import("@/lib/auth-sql");
+          const id = crypto.randomUUID();
+          await mysqlExecute(
+            "INSERT INTO audit_logs (id, userId, action, resource, resourceId, detailsJson, ipAddress, createdAt) VALUES (?, ?, ?, ?, ?, ?, ?, NOW())",
+            [
+              id,
+              context.userId || null,
+              event.action,
+              event.resourceType || event.category,
+              event.resourceId || null,
+              JSON.stringify(event.details || {}),
+              context.ipAddress || null,
+            ]
+          );
+          return { id, ...event, ...context, timestamp: new Date() } as any;
+        } catch (dbErr) {
+          console.warn("Audit log MySQL fallback warning:", dbErr);
+          return { id: "offline", ...event, ...context, timestamp: new Date() } as any;
+        }
+      }
+
       const auditData: Partial<IAuditLog> = {
         category: event.category,
         action: event.action,

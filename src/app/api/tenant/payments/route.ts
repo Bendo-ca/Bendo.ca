@@ -44,6 +44,40 @@ export const GET = withPermissionAndDB("payment_portal")(
         user.id
       );
 
+      const mongoose = (await import("mongoose")).default;
+      if (mongoose.connection.readyState !== 1) {
+        const { mysqlQuery } = await import("@/lib/mysql");
+        let sql = "SELECT * FROM payments WHERE tenantId = ? AND (deletedAt IS NULL)";
+        const sqlParams: any[] = [user.id];
+        if (status && status !== "all") {
+          sql += " AND status = ?";
+          sqlParams.push(status.toUpperCase());
+        }
+        sql += " ORDER BY createdAt DESC";
+
+        const rows = await mysqlQuery<any[]>(sql, sqlParams);
+        const payments = (rows || []).map((p) => ({
+          ...p,
+          _id: p.id,
+          amount: Number(p.amount) || 0,
+        }));
+
+        const totalPayments = payments.length;
+        const totalPages = Math.ceil(totalPayments / limit) || 1;
+        const offset = Math.max((page - 1) * limit, 0);
+        const paged = payments.slice(offset, offset + limit);
+
+        return createSuccessResponse({
+          payments: paged,
+          pagination: {
+            page,
+            limit,
+            total: totalPayments,
+            pages: totalPages,
+          },
+        });
+      }
+
       const query: any = {
         tenantId: { $in: possibleTenantIds },
         deletedAt: null,

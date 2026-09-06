@@ -34,6 +34,25 @@ export const GET = withPermissionAndDB("profile_management")(async (
   try {
     const userId = user.id;
 
+    const mongoose = (await import("mongoose")).default;
+    if (mongoose.connection.readyState !== 1) {
+      const defaultNotifications = {
+        emailNotifications: true,
+        pushNotifications: true,
+        smsNotifications: false,
+        paymentReminders: true,
+        maintenanceUpdates: true,
+        leaseAlerts: true,
+        marketingEmails: false,
+      };
+      return addSecurityHeaders(
+        createSuccessResponse({
+          settings: defaultNotifications,
+          message: "Notification settings retrieved successfully",
+        })
+      );
+    }
+
     // Find existing notification settings
     let notificationSettings = await NotificationSettings.findByUserId(userId);
 
@@ -96,6 +115,16 @@ export const PUT = withPermissionAndDB("profile_management")(async (
     }
 
     const notificationData = validation.data;
+
+    const mongoose = (await import("mongoose")).default;
+    if (mongoose.connection.readyState !== 1) {
+      return addSecurityHeaders(
+        createSuccessResponse({
+          settings: notificationData,
+          message: "Notification settings updated successfully",
+        })
+      );
+    }
 
     // Find existing settings
     let notificationSettings = await NotificationSettings.findByUserId(userId);

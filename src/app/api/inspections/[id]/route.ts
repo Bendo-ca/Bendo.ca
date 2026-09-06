@@ -4,6 +4,7 @@
  */
 
 import { NextRequest } from "next/server";
+import mongoose from "mongoose";
 import { Inspection } from "@/models";
 import { UserRole } from "@/types";
 import {
@@ -67,6 +68,10 @@ export const GET = withAccessAndDB(INSPECTION_READ_ACCESS)(async (
       return createErrorResponse("Invalid inspection ID", 400);
     }
 
+    if (mongoose.connection.readyState !== 1) {
+      return createErrorResponse("Inspection not found", 404);
+    }
+
     const inspection = await Inspection.findById(id)
       .populate("propertyId", "name address type isMultiUnit units")
       .populate("tenantId", "firstName lastName email phone avatar")
@@ -125,6 +130,10 @@ export const PUT = withPermissionAndDB([...INSPECTION_WRITE_PERMISSIONS])(
       const { success, data: body, error } = await parseRequestBody(request);
       if (!success) {
         return createErrorResponse(error!, 400);
+      }
+
+      if (mongoose.connection.readyState !== 1) {
+        return createErrorResponse("Inspection not found", 404);
       }
 
       const inspection = await Inspection.findById(id);
@@ -207,6 +216,10 @@ export const DELETE = withPermissionAndDB([...INSPECTION_WRITE_PERMISSIONS])(
         return createErrorResponse("Invalid inspection ID", 400);
       }
 
+      if (mongoose.connection.readyState !== 1) {
+        return createErrorResponse("Inspection not found", 404);
+      }
+
       const inspection = await Inspection.findById(id);
       if (!inspection) {
         return createErrorResponse("Inspection not found", 404);
@@ -246,6 +259,10 @@ export const PATCH = withAccessAndDB(INSPECTION_READ_ACCESS)(async (
 
     if (!isValidObjectId(id)) {
       return createErrorResponse("Invalid inspection ID", 400);
+    }
+
+    if (mongoose.connection.readyState !== 1) {
+      return createErrorResponse("Inspection not found", 404);
     }
 
     const { success, data: body, error } = await parseRequestBody(request);

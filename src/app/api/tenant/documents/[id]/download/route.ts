@@ -40,6 +40,21 @@ export const GET = withPermissionAndDB("document_access")(
         return createErrorResponse("Invalid document ID", 400);
       }
 
+      const mongoose = (await import("mongoose")).default;
+      if (mongoose.connection.readyState !== 1) {
+        const { mysqlQuery } = await import("@/lib/auth-sql");
+        const docs = await mysqlQuery<any[]>(
+          "SELECT * FROM documents WHERE id = ? LIMIT 1",
+          [id]
+        );
+        if (!docs.length) {
+          return createErrorResponse("Document not found", 404);
+        }
+        const doc = docs[0];
+        const { NextResponse } = await import("next/server");
+        return NextResponse.redirect(new URL(doc.fileUrl, request.url));
+      }
+
       // Find the document
       const document = await Document.findOne({ _id: id, deletedAt: null });
       if (!document) {

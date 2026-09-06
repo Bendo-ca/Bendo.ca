@@ -41,6 +41,24 @@ export const GET = withPermissionAndDB(["user_view", "user_management"])(
         return createErrorResponse("Invalid user ID", 400);
       }
 
+      if (mongoose.connection.readyState !== 1) {
+        const { mysqlQuery } = await import("@/lib/auth-sql");
+        const props = await mysqlQuery<any[]>("SELECT COUNT(*) as c FROM properties WHERE ownerId = ?", [id]);
+        const leases = await mysqlQuery<any[]>("SELECT COUNT(*) as c FROM leases WHERE tenantId = ?", [id]);
+        const maint = await mysqlQuery<any[]>("SELECT COUNT(*) as c FROM maintenance_requests WHERE tenantId = ?", [id]);
+        const pays = await mysqlQuery<any[]>("SELECT SUM(amount) as s FROM payments WHERE (tenantId = ? OR payerId = ?) AND status = 'PAID'", [id, id]);
+
+        return createSuccessResponse({
+          stats: {
+            propertiesCount: props[0]?.c || 0,
+            leasesCount: leases[0]?.c || 0,
+            totalPayments: Number(pays[0]?.s || 0),
+            maintenanceRequests: maint[0]?.c || 0,
+            properties: [],
+          },
+        });
+      }
+
       const targetUser = await User.findById(id).select("_id role").lean();
       if (!targetUser) {
         return createErrorResponse("User not found", 404);

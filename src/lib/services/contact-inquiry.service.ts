@@ -9,11 +9,12 @@
  * must behave identically no matter which entry point triggers it.
  */
 
-import { Types } from "mongoose";
+import mongoose, { Types } from "mongoose";
 import { ContactInquiry, User } from "@/models";
 import { InquiryStatus, InquiryTopic, UserRole } from "@/types";
 import type { IContactInquiry } from "@/types";
 import { emailService } from "@/lib/email-service";
+import { mysqlExecute } from "@/lib/auth-sql";
 import {
   notificationService,
   NotificationType,
@@ -181,6 +182,29 @@ export async function createContactInquiry(
   input: ContactInquiryInput,
   meta: ContactInquiryMeta = {}
 ): Promise<IContactInquiry> {
+  if (mongoose.connection.readyState !== 1) {
+    const inqId = "inq_" + Date.now();
+    const refNum = "INQ-" + Math.floor(100000 + Math.random() * 900000);
+    const fullName = `${input.firstName} ${input.lastName}`.trim();
+    await mysqlExecute(
+      "INSERT INTO inquiries (id, name, email, phone, subject, message, propertyId, status, createdAt, updatedAt) VALUES (?, ?, ?, ?, ?, ?, ?, 'NEW', NOW(), NOW())",
+      [inqId, fullName, input.email, input.phone || null, input.topic || null, input.message, input.propertyRef || null]
+    );
+    return {
+      _id: inqId as any,
+      id: inqId,
+      referenceNumber: refNum,
+      firstName: input.firstName,
+      lastName: input.lastName,
+      email: input.email,
+      topic: input.topic,
+      message: input.message,
+      status: InquiryStatus.NEW,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    } as any;
+  }
+
   const inquiry = await ContactInquiry.create({
     firstName: input.firstName,
     lastName: input.lastName,

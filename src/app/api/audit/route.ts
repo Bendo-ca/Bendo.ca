@@ -75,6 +75,60 @@ export const GET = withPermissionAndDB("audit_logs")(
       }
 
       // Execute query
+      const mongoose = (await import("mongoose")).default;
+      if (mongoose.connection.readyState !== 1) {
+        const { mysqlQuery } = await import("@/lib/auth-sql");
+        const rows = await mysqlQuery<any[]>(
+          "SELECT a.*, u.firstName, u.lastName, u.email FROM audit_logs a LEFT JOIN users u ON a.userId = u.id ORDER BY a.createdAt DESC LIMIT ? OFFSET ?",
+          [limit, skip]
+        );
+        const countRows = await mysqlQuery<any[]>(
+          "SELECT COUNT(*) as total FROM audit_logs"
+        );
+        const total = countRows?.[0]?.total || 0;
+        const logs = (rows || []).map((r) => ({
+          _id: r.id,
+          id: r.id,
+          action: r.action,
+          resourceType: r.resource,
+          resourceId: r.resourceId,
+          description: `${r.action} on ${r.resource || "resource"}`,
+          timestamp: r.createdAt,
+          createdAt: r.createdAt,
+          details: r.detailsJson ? JSON.parse(r.detailsJson) : {},
+          ipAddress: r.ipAddress,
+          userId: r.userId
+            ? {
+                id: r.userId,
+                firstName: r.firstName,
+                lastName: r.lastName,
+                email: r.email,
+              }
+            : null,
+        }));
+        return createSuccessResponse({
+          logs,
+          pagination: {
+            page,
+            limit,
+            total,
+            pages: Math.ceil(total / limit),
+          },
+          filters: {
+            category,
+            action,
+            severity,
+            userId,
+            resourceType,
+            resourceId,
+            startDate,
+            endDate,
+            search,
+            tags,
+          },
+        });
+      }
+
       const [logs, total] = await Promise.all([
         AuditLog.find(query)
           .sort({ timestamp: -1 })

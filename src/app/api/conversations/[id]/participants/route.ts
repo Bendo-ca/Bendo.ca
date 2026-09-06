@@ -6,6 +6,7 @@
 export const dynamic = "force-dynamic";
 
 import { NextRequest } from "next/server";
+import mongoose from "mongoose";
 import { Conversation, User } from "@/models";
 import {
   AuthenticatedAccessUser,
@@ -77,6 +78,13 @@ export const GET = withPermissionAndDB("profile_management")(
         return createErrorResponse("Invalid conversation ID", 400);
       }
 
+      if (!mongoose.connection.readyState) {
+        return createSuccessResponse({
+          participants: [],
+          totalCount: 0,
+        });
+      }
+
       const conversation = await Conversation.findById(conversationId).populate(
         "participants.userId",
         "firstName lastName email avatar role"
@@ -120,6 +128,13 @@ export const POST = withPermissionAndDB("profile_management")(
 
       if (!isValidObjectId(conversationId)) {
         return createErrorResponse("Invalid conversation ID", 400);
+      }
+
+      if (!mongoose.connection.readyState) {
+        return createErrorResponse(
+          "Conversations are unavailable in offline mode",
+          503
+        );
       }
 
       const { success, data: body, error } = await parseRequestBody(request);
@@ -255,6 +270,13 @@ export const PATCH = withPermissionAndDB("profile_management")(
         return createErrorResponse("Invalid conversation or user ID", 400);
       }
 
+      if (!mongoose.connection.readyState) {
+        return createErrorResponse(
+          "Conversations are unavailable in offline mode",
+          503
+        );
+      }
+
       const { success, data: body, error } = await parseRequestBody(request);
       if (!success) {
         return createErrorResponse(error!, 400);
@@ -379,6 +401,13 @@ export const DELETE = withPermissionAndDB("profile_management")(
         !isValidObjectId(targetUserId)
       ) {
         return createErrorResponse("Invalid conversation or user ID", 400);
+      }
+
+      if (!mongoose.connection.readyState) {
+        return createErrorResponse(
+          "Conversations are unavailable in offline mode",
+          503
+        );
       }
 
       const conversation = await Conversation.findById(conversationId);

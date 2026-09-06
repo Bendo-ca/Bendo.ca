@@ -4,6 +4,7 @@
  */
 
 import { NextRequest } from "next/server";
+import mongoose from "mongoose";
 import { Property } from "@/models";
 import {
   AuthenticatedAccessUser,
@@ -33,6 +34,37 @@ export const GET = withPermissionAndDB("property_view")(
 
       if (!isValidObjectId(id)) {
         return createErrorResponse("Invalid property ID", 400);
+      }
+
+      if (mongoose.connection.readyState !== 1) {
+        const { mysqlQuery } = await import("@/lib/mysql");
+        const props = await mysqlQuery<any[]>("SELECT * FROM properties WHERE id = ?", [id]);
+        if (!props || props.length === 0) {
+          return createErrorResponse("Property not found", 404);
+        }
+        const prop = props[0];
+        let units: any[] = [];
+        try {
+          const details = JSON.parse(prop.detailsJson || "{}");
+          units = details.units || [];
+        } catch (e) {}
+
+        const dbUnits = await mysqlQuery<any[]>("SELECT * FROM units WHERE propertyId = ?", [id]);
+        if (dbUnits && dbUnits.length > 0) {
+          for (const u of dbUnits) {
+            if (!units.some((existing: any) => existing.id === u.id || existing._id === u.id)) {
+              units.push({
+                ...u,
+                _id: u.id,
+              });
+            }
+          }
+        }
+
+        const availableUnits = units.filter(
+          (u: any) => (u.status || "AVAILABLE").toLowerCase() === "available"
+        );
+        return createSuccessResponse(availableUnits, "Available units retrieved successfully");
       }
 
       // Find the property

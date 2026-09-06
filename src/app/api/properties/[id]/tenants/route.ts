@@ -55,6 +55,105 @@ export const GET = withPermissionAndDB("property_view")(
         return createErrorResponse("Invalid unit ID", 400);
       }
 
+      const mongoose = (await import("mongoose")).default;
+      if (mongoose.connection.readyState !== 1) {
+        const { mysqlQuery } = await import("@/lib/auth-sql");
+        const props = await mysqlQuery<any[]>(
+          "SELECT id FROM properties WHERE id = ? LIMIT 1",
+          [propertyId]
+        );
+        if (!props.length) {
+          return createErrorResponse("Property not found", 404);
+        }
+
+        let sql = `
+          SELECT l.*, u.firstName, u.lastName, u.email, u.phone, u.avatar, u.tenantStatus,
+                 un.unitNumber, un.bedrooms, un.bathrooms
+          FROM leases l
+          LEFT JOIN users u ON l.tenantId = u.id
+          LEFT JOIN units un ON l.unitId = un.id
+          WHERE l.propertyId = ?
+        `;
+        const params: any[] = [propertyId];
+
+        if (unitId) {
+          sql += " AND l.unitId = ?";
+          params.push(unitId);
+        }
+
+        if (status === "active") {
+          sql += " AND l.status = 'ACTIVE'";
+        } else if (status === "expired") {
+          sql += " AND l.status = 'EXPIRED'";
+        } else if (status === "past") {
+          sql += " AND l.status IN ('EXPIRED', 'TERMINATED')";
+        } else if (status !== "all") {
+          sql += " AND l.status = ?";
+          params.push(status.toUpperCase());
+        }
+
+        sql += " ORDER BY l.startDate DESC";
+
+        const leaseRows = await mysqlQuery<any[]>(sql, params);
+        const tenantMap = new Map<string, any>();
+
+        for (const row of leaseRows) {
+          const tenantId = row.tenantId || row.id;
+          const unitInfo = row.unitId
+            ? {
+                id: row.unitId,
+                unitNumber: row.unitNumber ?? "",
+                type: "apartment",
+              }
+            : null;
+          const leaseInfo = {
+            id: row.id,
+            startDate: row.startDate,
+            endDate: row.endDate,
+            status: row.status,
+            monthlyRent: Number(row.rentAmount || 0),
+          };
+
+          const existing = tenantMap.get(tenantId);
+          if (existing) {
+            existing.leases.push({ ...leaseInfo, unit: unitInfo });
+            if (
+              leaseInfo.status === "ACTIVE" &&
+              existing.lease?.status !== "ACTIVE"
+            ) {
+              existing.lease = leaseInfo;
+              existing.unit = unitInfo;
+              existing.status = leaseInfo.status;
+            }
+            continue;
+          }
+
+          tenantMap.set(tenantId, {
+            id: tenantId,
+            userId: tenantId,
+            firstName: row.firstName ?? "",
+            lastName: row.lastName ?? "",
+            email: row.email ?? "",
+            phone: row.phone ?? "",
+            avatar: row.avatar,
+            unit: unitInfo,
+            lease: leaseInfo,
+            leases: [{ ...leaseInfo, unit: unitInfo }],
+            emergencyContact: null,
+            moveInDate: row.startDate ?? null,
+            moveOutDate: row.endDate ?? null,
+            status: leaseInfo.status,
+          });
+        }
+
+        const tenants = Array.from(tenantMap.values());
+        return createSuccessResponse({
+          tenants,
+          total: tenants.length,
+          status,
+        });
+      }
+
       // A missing property must be a 404, not an empty tenant list
       const property = await Property.findById(propertyId)
         .select("units._id units.unitNumber units.unitType")

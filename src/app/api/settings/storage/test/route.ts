@@ -19,6 +19,7 @@ import {
   createErrorResponse,
   handleApiError,
 } from "@/lib/api-utils";
+import mongoose from "mongoose";
 import SystemSettingsNew from "@/models/SystemSettingsNew";
 import { getEnvR2Config } from "@/lib/services/storage-config.service";
 
@@ -39,7 +40,9 @@ export const POST = withPermissionAndDB("system_settings")(
 
       // Fall back to the saved secret, then env, when the form field is blank.
       if (!secretAccessKey) {
-        const settings = await SystemSettingsNew.getSettings();
+        const settings = mongoose.connection.readyState
+          ? await SystemSettingsNew.getSettings()
+          : null;
         secretAccessKey =
           settings?.integrations?.r2?.secretAccessKey ||
           env.secretAccessKey ||

@@ -44,6 +44,37 @@ export async function GET(request: Request) {
     }
 
     await connectDB();
+    const mongoose = (await import("mongoose")).default;
+    if (mongoose.connection.readyState !== 1) {
+      try {
+        const { mysqlQuery } = await import("@/lib/mysql");
+        await mysqlQuery("UPDATE invoices SET status = 'ISSUED' WHERE status = 'SCHEDULED' AND issueDate <= NOW()");
+        await mysqlQuery("UPDATE invoices SET status = 'OVERDUE' WHERE status IN ('ISSUED', 'PARTIAL') AND dueDate < NOW()");
+      } catch (err) {
+        console.warn("MySQL invoice status sync skipped:", err);
+      }
+      return NextResponse.json({
+        success: true,
+        message: "Invoice status sync completed (offline MySQL mode)",
+        data: {
+          issued: 0,
+          invoicesEmailed: 0,
+          invoiceEmailErrors: [],
+          overdue: 0,
+          leasesSynced: 0,
+          leaseSyncErrors: [],
+          lateFees: {
+            dryRun: false,
+            considered: 0,
+            applied: 0,
+            skipped: 0,
+            totalFeeAmount: 0,
+            errors: [],
+          },
+        },
+      });
+    }
+
     const now = new Date();
 
     // SCHEDULED → ISSUED for invoices whose issueDate has arrived

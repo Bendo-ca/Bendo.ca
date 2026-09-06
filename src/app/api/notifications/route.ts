@@ -98,6 +98,44 @@ export const GET = withPermissionAndDB("profile_management")(async (
     );
     const skip = (page - 1) * limit;
 
+    const mongoose = (await import("mongoose")).default;
+    if (mongoose.connection.readyState !== 1) {
+      const { mysqlQuery } = await import("@/lib/mysql");
+      const rows = await mysqlQuery<any[]>(
+        "SELECT * FROM notifications WHERE userId = ? ORDER BY createdAt DESC",
+        [user.id]
+      );
+      const notifications = (rows || []).map((n) => ({
+        _id: n.id,
+        id: n.id,
+        title: n.title,
+        message: n.message,
+        type: n.type || "INFO",
+        priority: "normal",
+        read: Boolean(n.isRead),
+        readAt: n.readAt,
+        createdAt: n.createdAt,
+        updatedAt: n.updatedAt,
+      }));
+
+      const unreadCount = notifications.filter((n) => !n.read).length;
+      const total = notifications.length;
+      const offset = Math.max((page - 1) * limit, 0);
+      const paged = notifications.slice(offset, offset + limit);
+
+      return createSuccessResponse({
+        notifications: paged,
+        pagination: createPaginationInfo(page, limit, total),
+        unreadCount,
+        stats: {
+          total,
+          unread: unreadCount,
+          byCategory: { payments: 0, leases: 0, maintenance: 0, system: total },
+          byPriority: { low: 0, normal: total, high: 0, urgent: 0 },
+        },
+      });
+    }
+
     if (!Types.ObjectId.isValid(user.id)) {
       return createSuccessResponse({
         notifications: [],
@@ -309,6 +347,26 @@ export const PATCH = withPermissionAndDB("profile_management")(async (
     const { success, data: body, error } = await parseRequestBody(request);
     if (!success) {
       return createErrorResponse(error ?? "Invalid request body", 400);
+    }
+
+    const mongoose = (await import("mongoose")).default;
+    if (mongoose.connection.readyState !== 1) {
+      const { mysqlQuery } = await import("@/lib/mysql");
+      const { notificationIds, read = true, markAll = false } = body ?? {};
+      const now = new Date();
+      if (markAll) {
+        await mysqlQuery(
+          "UPDATE notifications SET isRead = ?, readAt = ? WHERE userId = ?",
+          [read ? 1 : 0, read ? now : null, user.id]
+        );
+      } else if (Array.isArray(notificationIds) && notificationIds.length > 0) {
+        const placeholders = notificationIds.map(() => "?").join(",");
+        await mysqlQuery(
+          `UPDATE notifications SET isRead = ?, readAt = ? WHERE userId = ? AND id IN (${placeholders})`,
+          [read ? 1 : 0, read ? now : null, user.id, ...notificationIds]
+        );
+      }
+      return createSuccessResponse({ updated: true });
     }
 
     if (!Types.ObjectId.isValid(user.id)) {

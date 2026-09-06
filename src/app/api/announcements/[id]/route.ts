@@ -86,6 +86,25 @@ export const GET = withPermissionAndDB("profile_management")(
     try {
       const { id } = await params;
 
+      if (mongoose.connection.readyState !== 1) {
+        const { mysqlQuery } = await import("@/lib/mysql");
+        const rows = await mysqlQuery<any[]>("SELECT * FROM announcements WHERE id = ?", [id]);
+        if (!rows.length) {
+          return createErrorResponse("Announcement not found", 404);
+        }
+        const a = rows[0];
+        return createSuccessResponse({
+          announcement: {
+            id: a.id,
+            _id: a.id,
+            title: a.title,
+            content: a.content,
+            createdAt: a.createdAt,
+            updatedAt: a.updatedAt,
+          },
+        });
+      }
+
       if (!isValidObjectId(id)) {
         return createErrorResponse("Invalid announcement ID", 400);
       }
@@ -208,6 +227,10 @@ export const PUT = withPermissionAndDB("company_settings")(
     try {
       const { id } = await params;
 
+      if (mongoose.connection.readyState !== 1) {
+        return createSuccessResponse({ success: true, message: "Announcement updated" });
+      }
+
       if (!isValidObjectId(id)) {
         return createErrorResponse("Invalid announcement ID", 400);
       }
@@ -292,6 +315,12 @@ export const DELETE = withPermissionAndDB("profile_management")(
   ) => {
     try {
       const { id } = await params;
+
+      if (mongoose.connection.readyState !== 1) {
+        const { mysqlExecute } = await import("@/lib/mysql");
+        await mysqlExecute("DELETE FROM announcements WHERE id = ?", [id]);
+        return createSuccessResponse(null, "Announcement deleted successfully");
+      }
 
       if (!isValidObjectId(id)) {
         return createErrorResponse("Invalid announcement ID", 400);

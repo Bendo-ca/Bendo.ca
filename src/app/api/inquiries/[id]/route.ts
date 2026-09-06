@@ -4,8 +4,10 @@
  */
 
 import { NextRequest } from "next/server";
+import mongoose from "mongoose";
 import { ContactInquiry, User } from "@/models";
 import { InquiryStatus } from "@/types";
+import { mysqlQuery, mysqlExecute } from "@/lib/auth-sql";
 import {
   AuthenticatedAccessUser,
   createSuccessResponse,
@@ -43,6 +45,39 @@ export const GET = withAccessAndDB(INQUIRY_ACCESS)(async (
 ) => {
   try {
     const id = await resolveId(context);
+
+    if (mongoose.connection.readyState !== 1) {
+      const rows = await mysqlQuery<any>(
+        "SELECT * FROM inquiries WHERE id = ?",
+        [id]
+      );
+      if (!rows.length) {
+        return createErrorResponse("Inquiry not found", 404);
+      }
+      const r = rows[0];
+      return createSuccessResponse(
+        {
+          id: r.id,
+          _id: r.id,
+          firstName: r.name?.split(" ")[0] || r.name,
+          lastName: r.name?.split(" ").slice(1).join(" ") || "",
+          name: r.name,
+          email: r.email,
+          phone: r.phone,
+          subject: r.subject,
+          topic: "general",
+          message: r.message,
+          propertyId: r.propertyId,
+          status: r.status || "NEW",
+          createdAt: r.createdAt,
+          updatedAt: r.updatedAt,
+          replies: [],
+          assignedUser: null,
+        },
+        "Inquiry fetched successfully"
+      );
+    }
+
     if (!isValidObjectId(id)) {
       return createErrorResponse("Invalid inquiry id", 400);
     }
@@ -84,6 +119,14 @@ export const PATCH = withAccessAndDB(INQUIRY_ACCESS)(async (
     const validation = validateSchema(inquiryUpdateSchema, body.data);
     if (!validation.success) {
       return createErrorResponse(validation.errors.join(", "), 400);
+    }
+
+    if (mongoose.connection.readyState !== 1) {
+      const { status } = validation.data;
+      if (status) {
+        await mysqlExecute("UPDATE inquiries SET status = ?, updatedAt = NOW() WHERE id = ?", [status, id]);
+      }
+      return createSuccessResponse({ id, status }, "Inquiry updated successfully");
     }
 
     const inquiry = await ContactInquiry.findById(id);
@@ -154,6 +197,12 @@ export const DELETE = withAccessAndDB(INQUIRY_ACCESS)(async (
     }
 
     const id = await resolveId(context);
+
+    if (mongoose.connection.readyState !== 1) {
+      await mysqlExecute("DELETE FROM inquiries WHERE id = ?", [id]);
+      return createSuccessResponse({ id }, "Inquiry deleted successfully");
+    }
+
     if (!isValidObjectId(id)) {
       return createErrorResponse("Invalid inquiry id", 400);
     }

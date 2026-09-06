@@ -14,6 +14,7 @@ import {
   parsePaginationParams,
   isValidObjectId,
 } from "@/lib/api-utils";
+import mongoose from "mongoose";
 import { auditService } from "@/lib/audit-service";
 import { AuditCategory, AuditAction, AuditSeverity } from "@/models/AuditLog";
 import { getAuthUserById } from "@/lib/auth-sql";
@@ -37,6 +38,7 @@ const ACTIVE_THRESHOLD_MS = 24 * 60 * 60 * 1000;
 export const GET = withPermissionAndDB("user_view")(
   async (user: AuthenticatedAccessUser, request: NextRequest) => {
     try {
+      const _isOffline = !mongoose.connection.readyState;
       const { searchParams } = new URL(request.url);
       const paginationParams = parsePaginationParams(searchParams);
       const page = paginationParams.page ?? 1;

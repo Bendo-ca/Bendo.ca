@@ -67,6 +67,49 @@ export const GET = withAccessAndDB(LEASE_READ_ACCESS)(
       query.$and = [await buildLeaseSearchClause(filters.search)];
     }
 
+    const mongoose = (await import("mongoose")).default;
+    if (mongoose.connection.readyState !== 1) {
+      try {
+        const { mysqlQuery } = await import("@/lib/mysql");
+        let sql = "SELECT * FROM leases WHERE (status = 'ACTIVE' OR status IS NULL) AND (deletedAt IS NULL)";
+        const sqlParams: any[] = [];
+        if (user.isTenant) {
+          sql += " AND tenantId = ?";
+          sqlParams.push(user.id);
+        } else if (filters.tenantId) {
+          sql += " AND tenantId = ?";
+          sqlParams.push(filters.tenantId);
+        }
+        if (filters.propertyId) {
+          sql += " AND propertyId = ?";
+          sqlParams.push(filters.propertyId);
+        }
+        sql += " ORDER BY createdAt DESC";
+        const rows = await mysqlQuery<any[]>(sql, sqlParams);
+        const leases = Array.isArray(rows) ? rows : [];
+        return createSuccessResponse(
+          {
+            data: leases,
+            pagination: {
+              page: 1,
+              limit: leases.length || 10,
+              total: leases.length,
+              totalPages: 1,
+            },
+          },
+          "Active leases retrieved successfully"
+        );
+      } catch (e) {
+        return createSuccessResponse(
+          {
+            data: [],
+            pagination: { page: 1, limit: 10, total: 0, totalPages: 1 },
+          },
+          "Active leases retrieved successfully"
+        );
+      }
+    }
+
     // Execute paginated query
     const result = await paginateQuery(Lease, query, filters);
 

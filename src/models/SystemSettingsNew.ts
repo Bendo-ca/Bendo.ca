@@ -955,15 +955,14 @@ systemSettingsNewSchema.methods.disableMaintenance = function () {
   return this.save();
 };
 
-// Static Methods
-systemSettingsNewSchema.statics.getSettings = function () {
-  return this.findOne({ isActive: true }).sort({ version: -1 });
-};
-
-systemSettingsNewSchema.statics.createDefaultSettings = function () {
-  return this.create({
+function getDefaultSettingsData() {
+  return {
+    _id: "default_system_settings",
+    id: "default_system_settings",
+    isActive: true,
+    version: 1,
     branding: {
-      companyName: "PropertyPro",
+      companyName: "Bendo",
       primaryColor: "#3b82f6",
       secondaryColor: "#64748b",
       accentColor: "#06b6d4",
@@ -971,12 +970,12 @@ systemSettingsNewSchema.statics.createDefaultSettings = function () {
     email: {
       enabled: false,
       smtpPort: 587,
-      encryption: "tls",
+      encryption: "tls" as const,
       testMode: true,
       dailyLimit: 1000,
     },
     payment: {
-      currency: "USD",
+      currency: "CAD",
       taxRate: 0,
       processingFee: 0,
       allowedPaymentMethods: ["card", "bank_transfer"],
@@ -1003,12 +1002,12 @@ systemSettingsNewSchema.statics.createDefaultSettings = function () {
       showCountdown: true,
     },
     application: {
-      siteName: "PropertyPro",
+      siteName: "Bendo",
       siteUrl: "http://localhost:3000",
-      timezone: "America/New_York",
-      language: "en",
-      dateFormat: "MM/DD/YYYY",
-      timeFormat: "12h",
+      timezone: "America/Montreal",
+      language: "fr",
+      dateFormat: "DD/MM/YYYY",
+      timeFormat: "24h",
       maxFileSize: 10,
       allowedFileTypes: ["jpg", "jpeg", "png", "gif", "pdf", "doc", "docx"],
       enableRegistration: true,
@@ -1035,7 +1034,7 @@ systemSettingsNewSchema.statics.createDefaultSettings = function () {
       maxEmailsPerRun: 200,
       backfillGraceHours: 24,
       quietHours: { enabled: true, start: "21:00", end: "08:00" },
-      defaultTimezone: "America/New_York",
+      defaultTimezone: "America/Montreal",
       rentReminders: { enabled: true, daysBefore: [7, 3, 1] },
       overdueNotices: {
         enabled: true,
@@ -1057,7 +1056,66 @@ systemSettingsNewSchema.statics.createDefaultSettings = function () {
       encryptBackups: true,
       storageProvider: "local",
     },
-  });
+    integrations: {
+      storage: { provider: "local", maxFileSizeMB: 10 },
+      r2: { enabled: false },
+      maps: { provider: "google_maps", enabled: false },
+    },
+    privacy: {
+      enableCookieConsent: false,
+      privacyPolicyUrl: "",
+      termsOfServiceUrl: "",
+    },
+  };
+}
+
+function makeSettingsWrapper(data: any) {
+  const obj = { ...data };
+  obj.save = async function () {
+    try {
+      const { mysqlExecute } = await import("@/lib/auth-sql");
+      const serialized = JSON.stringify(this);
+      await mysqlExecute(
+        "REPLACE INTO system_settings (id, `key`, valueJson, updatedAt) VALUES ('system_settings', 'system_settings', ?, NOW())",
+        [serialized]
+      );
+    } catch (err) {
+      console.warn("Error saving system_settings to MySQL:", err);
+    }
+    return this;
+  };
+  obj.markModified = function (_path: string) {};
+  obj.toObject = function () {
+    return { ...this };
+  };
+  return obj;
+}
+
+// Static Methods
+systemSettingsNewSchema.statics.getSettings = async function () {
+  if (mongoose.connection.readyState !== 1) {
+    try {
+      const { mysqlQuery } = await import("@/lib/auth-sql");
+      const rows = await mysqlQuery<any>(
+        "SELECT valueJson FROM system_settings WHERE `key` = 'system_settings' LIMIT 1"
+      );
+      if (rows.length && rows[0].valueJson) {
+        const parsed = JSON.parse(rows[0].valueJson);
+        return makeSettingsWrapper({ ...getDefaultSettingsData(), ...parsed });
+      }
+    } catch (err) {}
+    return makeSettingsWrapper(getDefaultSettingsData());
+  }
+  return this.findOne({ isActive: true }).sort({ version: -1 });
+};
+
+systemSettingsNewSchema.statics.createDefaultSettings = async function () {
+  if (mongoose.connection.readyState !== 1) {
+    const defaultObj = makeSettingsWrapper(getDefaultSettingsData());
+    await defaultObj.save();
+    return defaultObj;
+  }
+  return this.create(getDefaultSettingsData());
 };
 
 // Pre-save middleware

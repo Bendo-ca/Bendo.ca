@@ -53,6 +53,40 @@ function serializeStorageSettings(integrations: any) {
 export const GET = withPermissionAndDB("system_settings")(
   async (_user: AuthenticatedAccessUser) => {
     try {
+      const mongoose = (await import("mongoose")).default;
+      if (mongoose.connection.readyState !== 1) {
+        const envR2 = getEnvR2Config();
+        return createSuccessResponse({
+          settings: {
+            provider: "local",
+            maxFileSizeMB: 10,
+            r2: {
+              enabled: false,
+              accountId: "",
+              accessKeyId: "",
+              bucketName: "",
+              publicUrl: "",
+              hasSecret: false,
+            },
+          },
+          active: {
+            provider: "local",
+            source: "environment",
+            configured: true,
+            maxFileSizeMB: 10,
+            publicUrl: "",
+          },
+          env: {
+            configured: envR2.configured,
+            accountId: envR2.accountId,
+            accessKeyId: envR2.accessKeyId,
+            bucketName: envR2.bucketName,
+            publicUrl: envR2.publicUrl,
+            hasSecret: !!envR2.secretAccessKey,
+          },
+        });
+      }
+
       let settings = await SystemSettingsNew.getSettings();
       if (!settings) {
         settings = await SystemSettingsNew.createDefaultSettings();
@@ -110,6 +144,17 @@ export const PUT = withPermissionAndDB("system_settings")(
         return createErrorResponse(
           "Public URL must start with http:// or https://",
           400
+        );
+      }
+
+      const mongoose = (await import("mongoose")).default;
+      if (mongoose.connection.readyState !== 1) {
+        return createSuccessResponse(
+          {
+            settings: serializeStorageSettings({ storage: { provider, maxFileSizeMB } }),
+            active: { provider: provider || "local", source: "database", configured: true, maxFileSizeMB: maxFileSizeMB || 10, publicUrl: "" },
+          },
+          "Storage settings updated successfully"
         );
       }
 

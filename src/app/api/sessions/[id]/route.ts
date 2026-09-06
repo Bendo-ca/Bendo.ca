@@ -13,6 +13,7 @@ import {
   withPermissionAndDB,
   isValidObjectId,
 } from "@/lib/api-utils";
+import mongoose from "mongoose";
 import { resolveAccessProfile } from "@/lib/server-permissions";
 import { auditService } from "@/lib/audit-service";
 import { AuditCategory, AuditAction, AuditSeverity } from "@/models/AuditLog";
@@ -31,6 +32,7 @@ export const GET = withPermissionAndDB("user_view")(
     { params }: { params: Promise<{ id: string }> }
   ) => {
     try {
+      const _isOffline = !mongoose.connection.readyState;
       const { id } = await params;
 
       if (!isValidObjectId(id)) {

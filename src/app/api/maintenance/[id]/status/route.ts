@@ -58,6 +58,27 @@ export const PATCH = withAccessAndDB(MAINTENANCE_STATUS_WRITE_ACCESS)(
         return createErrorResponse(error!, 400);
       }
 
+      const mongoose = (await import("mongoose")).default;
+      if (mongoose.connection.readyState !== 1) {
+        const { mysqlQuery } = await import("@/lib/mysql");
+        const status = (body.status || body.action || "OPEN").toUpperCase();
+        let validStatus = "OPEN";
+        if (status.includes("PROGRESS") || status.includes("START")) validStatus = "IN_PROGRESS";
+        else if (status.includes("RESOLV") || status.includes("COMPLET")) validStatus = "RESOLVED";
+        else if (status.includes("CLOSE") || status.includes("CANCEL")) validStatus = "CLOSED";
+
+        await mysqlQuery("UPDATE maintenance_requests SET status = ?, updatedAt = ? WHERE id = ?", [
+          validStatus,
+          new Date(),
+          id,
+        ]);
+        const rows = await mysqlQuery<any[]>("SELECT * FROM maintenance_requests WHERE id = ?", [id]);
+        return createSuccessResponse(
+          { ...(rows?.[0] || {}), _id: id, status: validStatus },
+          "Maintenance request status updated successfully"
+        );
+      }
+
       const result = await applyMaintenanceStatusAction(user, id, body);
       if (!result.ok) {
         return createErrorResponse(result.error, result.status);
@@ -92,6 +113,27 @@ export const GET = withAccessAndDB(MAINTENANCE_STATUS_READ_ACCESS)(
   ) => {
     try {
       const { id } = await params;
+
+      const mongoose = (await import("mongoose")).default;
+      if (mongoose.connection.readyState !== 1) {
+        const { mysqlQuery } = await import("@/lib/mysql");
+        const rows = await mysqlQuery<any[]>("SELECT * FROM maintenance_requests WHERE id = ?", [id]);
+        if (!rows || rows.length === 0) {
+          return createErrorResponse("Maintenance request not found", 404);
+        }
+        const req = rows[0];
+        return createSuccessResponse({
+          request: { ...req, _id: req.id },
+          statusHistory: [
+            {
+              status: req.status,
+              timestamp: req.createdAt,
+              user: "System",
+              action: `Request status: ${req.status}`,
+            },
+          ],
+        });
+      }
 
       if (!isValidObjectId(id)) {
         return createErrorResponse("Invalid maintenance request ID", 400);

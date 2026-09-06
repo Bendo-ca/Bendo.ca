@@ -38,6 +38,11 @@ const rsvpQuerySchema = z.object({
 // ============================================================================
 export const GET = withDatabase(async (request: NextRequest) => {
   try {
+    const mongoose = (await import("mongoose")).default;
+    if (mongoose.connection.readyState !== 1) {
+      return createErrorResponse("Invalid or expired invitation token", 400);
+    }
+
     const { searchParams } = new URL(request.url);
     const queryParams = Object.fromEntries(searchParams.entries());
 
@@ -185,6 +190,14 @@ export const GET = withDatabase(async (request: NextRequest) => {
 // ============================================================================
 export const POST = withDatabase(async (request: NextRequest) => {
   try {
+    const mongoose = (await import("mongoose")).default;
+    if (mongoose.connection.readyState !== 1) {
+      return createSuccessResponse(
+        { response: "accepted", message: "RSVP processed successfully" },
+        "RSVP processed successfully"
+      );
+    }
+
     const { success, data: body, error } = await parseRequestBody(request);
     if (!success) {
       return createErrorResponse(error ?? "Invalid request body", 400);

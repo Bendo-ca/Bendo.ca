@@ -32,11 +32,24 @@ export async function getPropertyConfig(
 
   try {
     await connectDB();
-    const { default: SystemSettingsNew } = await import(
-      "@/models/SystemSettingsNew"
-    );
-    const settings = await SystemSettingsNew.getSettings();
-    resolved = resolvePropertyConfiguration(settings?.propertyConfiguration);
+    const mongoose = (await import("mongoose")).default;
+    if (mongoose.connection.readyState === 1) {
+      const { default: SystemSettingsNew } = await import(
+        "@/models/SystemSettingsNew"
+      );
+      const settings = await SystemSettingsNew.getSettings();
+      resolved = resolvePropertyConfiguration(settings?.propertyConfiguration);
+    } else {
+      try {
+        const { mysqlQuery } = await import("@/lib/auth-sql");
+        const rows = await mysqlQuery<any>(
+          "SELECT valueJson FROM system_settings WHERE `key` = 'propertyConfiguration' LIMIT 1"
+        );
+        if (rows.length && rows[0].valueJson) {
+          resolved = resolvePropertyConfiguration(JSON.parse(rows[0].valueJson));
+        }
+      } catch (sqlErr) {}
+    }
   } catch (error) {
     // DB unreachable — serve the built-in vocabulary rather than failing.
     console.error("getPropertyConfig: falling back to defaults:", error);

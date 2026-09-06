@@ -6,6 +6,7 @@
 export const dynamic = "force-dynamic";
 
 import { NextRequest } from "next/server";
+import mongoose from "mongoose";
 import { Document, Lease } from "@/models";
 import { UserRole } from "@/types";
 import {
@@ -42,6 +43,10 @@ export const DELETE = withPermissionAndDB("document_delete")(
 
       if (!isValidObjectId(id) || !isValidObjectId(documentId)) {
         return createErrorResponse("Invalid lease ID or document ID", 400);
+      }
+
+      if (!mongoose.connection.readyState) {
+        return createErrorResponse("Document not found", 404);
       }
 
       // Find the lease
@@ -135,6 +140,10 @@ export const GET = withAccessAndDB(LEASE_DOCUMENT_READ_ACCESS)(
 
       if (!isValidObjectId(id) || !isValidObjectId(documentId)) {
         return createErrorResponse("Invalid lease ID or document ID", 400);
+      }
+
+      if (!mongoose.connection.readyState) {
+        return createErrorResponse("Document not found", 404);
       }
 
       // Find the lease

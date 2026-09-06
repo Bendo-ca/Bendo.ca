@@ -20,7 +20,22 @@ import {
 // ============================================================================
 export const GET = withPermissionAndDB("profile_management")(
   async (user: any, request: NextRequest) => {
-  try {
+    try {
+      const mongoose = (await import("mongoose")).default;
+    if (mongoose.connection.readyState !== 1) {
+      return createSuccessResponse(
+        {
+          connected: false,
+          lastSync: null,
+          syncEnabled: false,
+          calendars: [],
+          selectedCalendarId: null,
+          syncDirection: "bidirectional",
+        },
+        "Google Calendar not connected"
+      );
+    }
+
     // Get user's Google Calendar integration data
     const currentUser = await User.findById(user.id);
     const integration = currentUser?.integrations?.googleCalendar;

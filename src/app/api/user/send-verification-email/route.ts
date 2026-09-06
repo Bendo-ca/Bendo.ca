@@ -29,14 +29,33 @@ export const POST = withPermissionAndDB("profile_management")(
       const userId = String(sessionUser?.id || "");
       const userEmail = String(sessionUser?.email || "").trim().toLowerCase();
 
-      let user = null;
-      if (userId && isValidObjectId(userId)) {
-        user = await User.findById(userId).select("email firstName lastName emailVerified isActive");
-      }
-      if (!user && userEmail) {
-        user = await User.findOne({ email: userEmail }).select(
-          "email firstName lastName emailVerified isActive"
+      let user: any = null;
+      const mongoose = (await import("mongoose")).default;
+      if (mongoose.connection.readyState !== 1) {
+        const { mysqlQuery } = await import("@/lib/auth-sql");
+        const rows = await mysqlQuery<any[]>(
+          "SELECT id, email, firstName, lastName, emailVerified, isActive FROM users WHERE id = ? OR email = ? LIMIT 1",
+          [userId, userEmail]
         );
+        if (rows && rows[0]) {
+          user = {
+            _id: rows[0].id,
+            email: rows[0].email,
+            firstName: rows[0].firstName,
+            lastName: rows[0].lastName,
+            emailVerified: !!rows[0].emailVerified,
+            isActive: !!rows[0].isActive,
+          };
+        }
+      } else {
+        if (userId && isValidObjectId(userId)) {
+          user = await User.findById(userId).select("email firstName lastName emailVerified isActive");
+        }
+        if (!user && userEmail) {
+          user = await User.findOne({ email: userEmail }).select(
+            "email firstName lastName emailVerified isActive"
+          );
+        }
       }
 
       if (!user) {

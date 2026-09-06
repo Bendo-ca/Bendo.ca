@@ -6,7 +6,9 @@
 export const dynamic = "force-dynamic";
 
 import { NextRequest } from "next/server";
+import mongoose from "mongoose";
 import { Conversation, Lease, User, Property } from "@/models";
+import { mysqlQuery, mysqlExecute } from "@/lib/auth-sql";
 import {
   AuthenticatedAccessUser,
   createSuccessResponse,
@@ -114,6 +116,86 @@ export const GET = withPermissionAndDB("profile_management")(async (
 
     if (propertyId && isValidObjectId(propertyId)) {
       options.propertyId = propertyId;
+    }
+
+    if (mongoose.connection.readyState !== 1) {
+      const convRows = await mysqlQuery<any>(
+        "SELECT * FROM conversations ORDER BY updatedAt DESC LIMIT ? OFFSET ?",
+        [limit, (page - 1) * limit]
+      );
+      const countRows = await mysqlQuery<any>(
+        "SELECT COUNT(*) as count FROM conversations"
+      );
+      const totalCount = countRows[0]?.count || 0;
+
+      const conversationsWithUnread = await Promise.all(
+        convRows.map(async (conv: any) => {
+          let participantIds: string[] = [];
+          try {
+            participantIds = typeof conv.participantIds === "string" ? JSON.parse(conv.participantIds) : (conv.participantIds || []);
+          } catch {
+            participantIds = (conv.participantIds || "").split(",").map((s: string) => s.trim()).filter(Boolean);
+          }
+
+          let participants: any[] = [];
+          if (participantIds.length > 0) {
+            const placeholders = participantIds.map(() => "?").join(",");
+            const uRows = await mysqlQuery<any>(
+              `SELECT id, firstName, lastName, email, avatar, image, role FROM users WHERE id IN (${placeholders})`,
+              participantIds
+            );
+            participants = uRows.map((u: any) => ({
+              userId: {
+                _id: u.id,
+                id: u.id,
+                firstName: u.firstName || u.email?.split("@")[0] || "User",
+                lastName: u.lastName || "",
+                email: u.email,
+                avatar: u.avatar || u.image,
+                role: u.role,
+              },
+              role: "member",
+              isActive: true,
+            }));
+          }
+
+          const unreadRows = await mysqlQuery<any>(
+            "SELECT COUNT(*) as count FROM messages WHERE conversationId = ? AND senderId != ? AND readAt IS NULL",
+            [conv.id, user.id]
+          );
+
+          return {
+            _id: conv.id,
+            id: conv.id,
+            type: "individual",
+            name: conv.lastMessage ? undefined : "Conversation",
+            participants,
+            lastMessage: conv.lastMessage
+              ? {
+                  content: conv.lastMessage,
+                  createdAt: conv.lastMessageAt || conv.updatedAt,
+                }
+              : undefined,
+            unreadCount: unreadRows[0]?.count || 0,
+            createdAt: conv.createdAt,
+            updatedAt: conv.updatedAt,
+          };
+        })
+      );
+
+      return createSuccessResponse({
+        conversations: conversationsWithUnread,
+        pagination: {
+          page,
+          limit,
+          total: totalCount,
+          pages: Math.ceil(totalCount / limit) || 1,
+        },
+        totalUnread: conversationsWithUnread.reduce(
+          (sum: number, c: any) => sum + (c.unreadCount || 0),
+          0
+        ),
+      });
     }
 
     // Get conversations - using direct query for now
@@ -278,6 +360,49 @@ export const POST = withPermissionAndDB("profile_management")(async (
       return createErrorResponse(
         "Tenants can only start direct conversations with company staff",
         403
+      );
+    }
+
+    if (mongoose.connection.readyState !== 1) {
+      const convId = "conv_" + Date.now();
+      const allParticipantIds = [user.id, ...participants];
+      await mysqlExecute(
+        "INSERT INTO conversations (id, participantIds, propertyId, lastMessage, lastMessageAt, createdAt, updatedAt) VALUES (?, ?, ?, ?, ?, NOW(), NOW())",
+        [convId, JSON.stringify(allParticipantIds), propertyId || null, null, null]
+      );
+
+      const placeholders = allParticipantIds.map(() => "?").join(",");
+      const uRows = await mysqlQuery<any>(
+        `SELECT id, firstName, lastName, email, avatar, image, role FROM users WHERE id IN (${placeholders})`,
+        allParticipantIds
+      );
+
+      return createSuccessResponse(
+        {
+          conversation: {
+            _id: convId,
+            id: convId,
+            type,
+            name,
+            participants: uRows.map((u: any) => ({
+              userId: {
+                _id: u.id,
+                id: u.id,
+                firstName: u.firstName || u.email?.split("@")[0] || "User",
+                lastName: u.lastName || "",
+                email: u.email,
+                avatar: u.avatar || u.image,
+              },
+              role: "member",
+              isActive: true,
+            })),
+            propertyId,
+            createdAt: new Date(),
+            updatedAt: new Date(),
+          },
+        },
+        "Conversation created successfully",
+        201
       );
     }
 

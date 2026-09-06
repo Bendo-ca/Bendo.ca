@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import type { Db } from "mongodb";
+import mongoose from "mongoose";
 import { auth } from "@/lib/auth";
 import { ApiResponse, PaginationParams, UserRole } from "@/types";
 import connectDB, { connectDBSafe } from "./mongodb";
@@ -499,7 +500,12 @@ export function formatDate(date: Date): string {
 }
 
 export function isValidObjectId(id: string): boolean {
-  if (!id) return false;
+  if (!id || typeof id !== "string") return false;
+
+  // In MySQL / Prisma mode, allow alphanumeric IDs, UUIDs, and prefixed IDs
+  if (mongoose.connection.readyState !== 1) {
+    return id.trim().length > 0;
+  }
 
   // Use MongoDB's ObjectId validation for more robust checking
   try {

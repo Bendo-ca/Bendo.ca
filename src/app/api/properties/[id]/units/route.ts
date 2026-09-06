@@ -4,6 +4,7 @@
  */
 
 import { NextRequest, NextResponse } from "next/server";
+import mongoose from "mongoose";
 import { Property } from "@/models";
 import { PropertyStatus } from "@/types";
 import {
@@ -34,6 +35,37 @@ export const GET = withPermissionAndDB("property_view")(
           { error: "Invalid property ID" },
           { status: 400 }
         );
+      }
+
+      if (mongoose.connection.readyState !== 1) {
+        const { mysqlQuery } = await import("@/lib/mysql");
+        const props = await mysqlQuery<any[]>("SELECT * FROM properties WHERE id = ?", [id]);
+        if (!props || props.length === 0) {
+          return NextResponse.json(
+            { error: "Property not found" },
+            { status: 404 }
+          );
+        }
+        const prop = props[0];
+        let units: any[] = [];
+        try {
+          const details = JSON.parse(prop.detailsJson || "{}");
+          units = details.units || [];
+        } catch (e) {}
+
+        const dbUnits = await mysqlQuery<any[]>("SELECT * FROM units WHERE propertyId = ?", [id]);
+        if (dbUnits && dbUnits.length > 0) {
+          for (const u of dbUnits) {
+            if (!units.some((existing: any) => existing.id === u.id || existing._id === u.id)) {
+              units.push({
+                ...u,
+                _id: u.id,
+              });
+            }
+          }
+        }
+
+        return NextResponse.json(units);
       }
 
       // Verify property exists and user has access
@@ -74,6 +106,73 @@ export const POST = withPermissionAndDB("property_edit")(
           { error: "Invalid property ID" },
           { status: 400 }
         );
+      }
+
+      if (mongoose.connection.readyState !== 1) {
+        const { mysqlQuery } = await import("@/lib/mysql");
+        const { v4: uuidv4 } = await import("uuid");
+        const props = await mysqlQuery<any[]>("SELECT * FROM properties WHERE id = ?", [id]);
+        if (!props || props.length === 0) {
+          return NextResponse.json(
+            { error: "Property not found" },
+            { status: 404 }
+          );
+        }
+        const prop = props[0];
+        const body = await _request.json();
+        const unitId = `unit_${uuidv4().substring(0, 12)}`;
+        const now = new Date();
+
+        const newUnit = {
+          id: unitId,
+          _id: unitId,
+          propertyId: id,
+          unitNumber: body.unitNumber,
+          unitType: body.unitType || "Apartment",
+          floor: body.floor || 1,
+          bedrooms: body.bedrooms || 1,
+          bathrooms: body.bathrooms || 1,
+          squareFootage: body.squareFootage || 500,
+          rentAmount: body.rentAmount || 1000,
+          securityDeposit: body.securityDeposit || 0,
+          status: PropertyStatus.AVAILABLE,
+          images: body.images || [],
+          createdAt: now,
+          updatedAt: now,
+        };
+
+        let details: any = {};
+        try {
+          details = JSON.parse(prop.detailsJson || "{}");
+        } catch (e) {}
+        if (!Array.isArray(details.units)) details.units = [];
+        details.units.push(newUnit);
+
+        await mysqlQuery(
+          `INSERT INTO units (id, propertyId, unitNumber, bedrooms, bathrooms, squareFootage, rentAmount, securityDeposit, status, createdAt, updatedAt)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          [
+            unitId,
+            id,
+            newUnit.unitNumber,
+            newUnit.bedrooms,
+            newUnit.bathrooms,
+            newUnit.squareFootage,
+            newUnit.rentAmount,
+            newUnit.securityDeposit,
+            newUnit.status,
+            now,
+            now,
+          ]
+        );
+
+        await mysqlQuery("UPDATE properties SET detailsJson = ?, updatedAt = ? WHERE id = ?", [
+          JSON.stringify(details),
+          now,
+          id,
+        ]);
+
+        return NextResponse.json(newUnit, { status: 201 });
       }
 
       // Verify property exists and user has access

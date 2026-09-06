@@ -4,6 +4,7 @@
  */
 
 import { NextRequest, NextResponse } from "next/server";
+import mongoose from "mongoose";
 import { Message, Conversation } from "@/models";
 import {
   AuthenticatedAccessUser,
@@ -22,6 +23,10 @@ export const GET = withPermissionAndDB("profile_management")(
   ) => {
   try {
     const { id: conversationId, messageId } = await params;
+
+    if (!mongoose.connection.readyState) {
+      return NextResponse.json({ error: "Message not found" }, { status: 404 });
+    }
 
     // Verify user has access to this conversation
     const conversation = await Conversation.findById(conversationId);
@@ -74,6 +79,10 @@ export const PUT = withPermissionAndDB("profile_management")(
         { error: "Message content is required" },
         { status: 400 }
       );
+    }
+
+    if (!mongoose.connection.readyState) {
+      return NextResponse.json({ error: "Message not found" }, { status: 404 });
     }
 
     const conversation = await Conversation.findById(conversationId);
@@ -136,6 +145,10 @@ export const DELETE = withPermissionAndDB("profile_management")(
   ) => {
   try {
     const { id: conversationId, messageId } = await params;
+
+    if (!mongoose.connection.readyState) {
+      return NextResponse.json({ error: "Message not found" }, { status: 404 });
+    }
 
     const conversation = await Conversation.findById(conversationId);
     if (!conversation) {

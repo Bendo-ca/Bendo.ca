@@ -6,8 +6,10 @@
 export const dynamic = "force-dynamic";
 
 import { NextRequest } from "next/server";
+import mongoose from "mongoose";
 import { Document, Lease } from "@/models";
 import { UserRole } from "@/types";
+import { mysqlQuery, mysqlExecute } from "@/lib/mysql";
 import {
   AuthenticatedAccessUser,
   createSuccessResponse,
@@ -38,6 +40,49 @@ export const GET = withAccessAndDB(LEASE_DOCUMENT_READ_ACCESS)(
   ) => {
     try {
       const { id } = await params;
+
+      if (mongoose.connection.readyState !== 1) {
+        const parsedLimit = 20;
+        const page = 1;
+        const rows = await mysqlQuery<any[]>(
+          "SELECT * FROM documents WHERE leaseId = ? ORDER BY createdAt DESC LIMIT ?",
+          [id, parsedLimit]
+        );
+        const countRows = await mysqlQuery<any[]>(
+          "SELECT COUNT(*) as count FROM documents WHERE leaseId = ?",
+          [id]
+        );
+        const total = countRows[0]?.count || 0;
+        const totalPages = Math.ceil(total / parsedLimit) || 1;
+        return createSuccessResponse({
+          documents: rows.map((d: any) => ({
+            id: d.id,
+            _id: d.id,
+            name: d.name,
+            title: d.name,
+            url: d.fileUrl,
+            fileUrl: d.fileUrl,
+            fileType: d.fileType,
+            fileSize: d.fileSize,
+            category: "lease",
+            status: "verified",
+            createdAt: d.createdAt,
+            updatedAt: d.updatedAt,
+          })),
+          pagination: {
+            page,
+            limit: parsedLimit,
+            total,
+            totalPages,
+            hasNextPage: page < totalPages,
+            hasPrevPage: page > 1,
+          },
+          lease: {
+            id,
+            documentsCount: total,
+          },
+        });
+      }
 
       if (!isValidObjectId(id)) {
         return createErrorResponse("Invalid lease ID", 400);
@@ -168,6 +213,30 @@ export const POST = withPermissionAndDB([
 
       if (!documentUrl) {
         return createErrorResponse("Document URL is required", 400);
+      }
+
+      if (mongoose.connection.readyState !== 1) {
+        const docId = "doc_" + Date.now();
+        await mysqlExecute(
+          "INSERT INTO documents (id, name, fileUrl, fileType, fileSize, uploadedBy, propertyId, leaseId, createdAt, updatedAt) VALUES (?, ?, ?, ?, ?, ?, NULL, ?, NOW(), NOW())",
+          [docId, name || "Document", documentUrl, type, 0, user.id, id]
+        );
+        return createSuccessResponse(
+          {
+            document: {
+              id: docId,
+              _id: docId,
+              name: name || "Document",
+              url: documentUrl,
+              fileUrl: documentUrl,
+              fileType: type,
+              createdAt: new Date(),
+            },
+            lease: { id },
+          },
+          "Document added to lease successfully",
+          201
+        );
       }
       if (!isR2Url(documentUrl)) {
         return createErrorResponse(

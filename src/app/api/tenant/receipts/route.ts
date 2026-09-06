@@ -27,6 +27,30 @@ export const GET = withPermissionAndDB("payment_history")(
       const startDate = searchParams.get("startDate");
       const endDate = searchParams.get("endDate");
 
+      const mongoose = (await import("mongoose")).default;
+      if (mongoose.connection.readyState !== 1) {
+        const { mysqlQuery } = await import("@/lib/auth-sql");
+        const rows = await mysqlQuery<any[]>(
+          "SELECT id, amount, status, type, paidDate, createdAt FROM payments WHERE (tenantId = ? OR payerId = ?) AND status = 'PAID' ORDER BY paidDate DESC",
+          [user.id, user.id]
+        );
+        const receipts = (rows || []).map((p) => ({
+          _id: p.id,
+          receiptNumber: `REC-${p.id.slice(0, 8).toUpperCase()}`,
+          generatedDate: p.paidDate || p.createdAt,
+          payment: {
+            amount: Number(p.amount),
+            type: p.type,
+            paidDate: p.paidDate || p.createdAt,
+          },
+        }));
+        return createApiSuccessResponse(
+          receipts,
+          "Payment receipts fetched successfully",
+          { page: 1, limit: 12, total: receipts.length, totalPages: 1 }
+        );
+      }
+
       const paymentQuery: any = { tenantId: user.id };
 
       if (startDate || endDate) {

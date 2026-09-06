@@ -6,6 +6,7 @@
 export const dynamic = "force-dynamic";
 
 import { NextRequest } from "next/server";
+import mongoose from "mongoose";
 import { Event, User } from "@/models";
 import {
   UserRole,
@@ -99,6 +100,11 @@ export const GET = withPermissionAndDB("property_management")(async (
     const { id } = await params;
     const eventId = id;
 
+    const mongoose = (await import("mongoose")).default;
+    if (mongoose.connection.readyState !== 1) {
+      return createErrorResponse("Event not found", 404);
+    }
+
     // Find the event
     const event = await Event.findById(eventId).populate([
       { path: "organizer", select: "firstName lastName email" },
@@ -173,6 +179,10 @@ export const PUT = withPermissionAndDB("property_management")(async (
     };
 
     // Check if event exists and user has permission
+    if (mongoose.connection.readyState !== 1) {
+      return createErrorResponse("Event not found", 404);
+    }
+
     const existingEvent = await Event.findById(eventId);
     if (!existingEvent) {
       return createErrorResponse("Event not found", 404);
@@ -284,6 +294,13 @@ export const DELETE = withPermissionAndDB("property_management")(async (
     }
 
     // Check if event exists and user has permission
+    if (mongoose.connection.readyState !== 1) {
+      return createSuccessResponse(
+        { eventId, deleted: true },
+        "Event deleted successfully",
+      );
+    }
+
     const existingEvent = await Event.findById(eventId);
     if (!existingEvent) {
       return createErrorResponse("Event not found", 404);

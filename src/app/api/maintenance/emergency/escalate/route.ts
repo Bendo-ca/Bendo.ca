@@ -73,6 +73,19 @@ export const POST = withPermissionAndDB("maintenance_management")(async (user: A
     const { requestId, escalationReason, escalateTo, urgencyLevel, notes } =
       validation.data;
 
+    const mongoose = (await import("mongoose")).default;
+    if (mongoose.connection.readyState !== 1) {
+      const { mysqlQuery } = await import("@/lib/mysql");
+      await mysqlQuery(
+        "UPDATE maintenance_requests SET priority = 'EMERGENCY', updatedAt = NOW() WHERE id = ?",
+        [requestId]
+      );
+      return createSuccessResponse(
+        { id: requestId, priority: "EMERGENCY" },
+        "Emergency request escalated successfully"
+      );
+    }
+
     // Find the emergency request
     const emergencyRequest = await MaintenanceRequest.findById(requestId);
     if (!emergencyRequest) {

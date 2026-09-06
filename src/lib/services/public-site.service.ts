@@ -52,6 +52,19 @@ async function readPublicSiteConfig(): Promise<PublicSiteConfig> {
       const resolved = resolvePublicSiteConfig(settings?.publicSite);
       lastGood = resolved;
       return resolved;
+    } else {
+      try {
+        const { mysqlQuery } = await import("@/lib/auth-sql");
+        const rows = await mysqlQuery<any>("SELECT valueJson FROM system_settings WHERE `key` = 'publicSite' LIMIT 1");
+        if (rows.length && rows[0].valueJson) {
+          const parsed = JSON.parse(rows[0].valueJson);
+          const resolved = resolvePublicSiteConfig(parsed);
+          lastGood = resolved;
+          return resolved;
+        }
+      } catch (sqlErr) {
+        // Degrade silently
+      }
     }
   } catch (error) {
     // Degrade silently

@@ -4,6 +4,7 @@
  */
 
 import { NextRequest } from "next/server";
+import mongoose from "mongoose";
 import { MaintenanceRequest, Property, Tenant, User } from "@/models";
 import { UserRole, MaintenancePriority, MaintenanceStatus } from "@/types";
 import {
@@ -17,6 +18,12 @@ import {
 export const POST = withPermissionAndDB("system_settings")(
   async (_user: AuthenticatedAccessUser, _request: NextRequest) => {
     try {
+      if (!mongoose.connection.readyState) {
+        return createSuccessResponse(
+          { created: 0, requests: [] },
+          "Database seeding is disabled in offline mode"
+        );
+      }
       // First, let's check if we have any properties and tenant users
       const properties = await Property.find().limit(5);
       const tenants = await User.find({ role: UserRole.TENANT }).limit(5);
@@ -96,6 +103,21 @@ export const POST = withPermissionAndDB("system_settings")(
 export const GET = withPermissionAndDB("system_settings")(
   async (_user: AuthenticatedAccessUser, _request: NextRequest) => {
     try {
+      if (!mongoose.connection.readyState) {
+        return createSuccessResponse(
+          {
+            properties: 0,
+            tenants: 0,
+            maintenanceRequests: 0,
+            sampleData: {
+              properties: [],
+              tenants: [],
+              maintenanceRequests: [],
+            },
+          },
+          "Seed status (offline mode)"
+        );
+      }
       const properties = await Property.find().select("name address").limit(5);
       const tenants = await User.find({ role: UserRole.TENANT })
         .select("firstName lastName email")

@@ -12,6 +12,7 @@
 export const dynamic = "force-dynamic";
 
 import { NextRequest } from "next/server";
+import mongoose from "mongoose";
 import { Types } from "mongoose";
 import {
   AuthenticatedAccessUser,
@@ -84,6 +85,14 @@ export const GET = withPermissionAndDB("tenant_view")(async (
       Number.parseInt(searchParams.get("limit") || "20", 10) || 20,
       100,
     );
+
+    if (!mongoose.connection.readyState) {
+      return createSuccessResponse(
+        { communications: [] },
+        undefined,
+        createPaginationInfo(page, limit, 0),
+      );
+    }
 
     const [rows, total] = await Promise.all([
       CommunicationLog.find(filter)

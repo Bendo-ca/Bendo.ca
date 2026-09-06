@@ -53,9 +53,27 @@ export const POST = withPermissionAndDB("tenant_create")(
       }
 
       // No account may already exist for this email.
-      const existing = await User.findOne({ email: normalizedEmail }).select(
-        "_id"
-      );
+      const mongoose = (await import("mongoose")).default;
+      let existing: any = null;
+      let inviter: any = null;
+
+      if (mongoose.connection.readyState !== 1) {
+        const { mysqlQuery } = await import("@/lib/auth-sql");
+        const existingUsers = await mysqlQuery<any[]>(
+          "SELECT id FROM users WHERE email = ? LIMIT 1",
+          [normalizedEmail]
+        );
+        if (existingUsers.length) existing = existingUsers[0];
+        const inviters = await mysqlQuery<any[]>(
+          "SELECT firstName, lastName FROM users WHERE id = ? LIMIT 1",
+          [user.id]
+        );
+        if (inviters.length) inviter = inviters[0];
+      } else {
+        existing = await User.findOne({ email: normalizedEmail }).select("_id");
+        inviter = await User.findById(user.id).select("firstName lastName");
+      }
+
       if (existing) {
         return createErrorResponse(
           "A user with this email already exists",
@@ -83,7 +101,6 @@ export const POST = withPermissionAndDB("tenant_create")(
 
       // Send the invitation email. The token is already valid, so a failed send
       // is surfaced but not treated as a hard error (the admin can resend).
-      const inviter = await User.findById(user.id).select("firstName lastName");
       const inviterName =
         inviter && (inviter.firstName || inviter.lastName)
           ? `${inviter.firstName ?? ""} ${inviter.lastName ?? ""}`.trim()

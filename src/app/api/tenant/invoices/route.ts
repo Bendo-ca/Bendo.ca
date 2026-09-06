@@ -47,6 +47,66 @@ export const GET = withPermissionAndDB("payment_history", {
       const sortBy = searchParams.get("sortBy") || "dueDate";
       const sortOrder = searchParams.get("sortOrder") || "desc";
 
+      const mongoose = (await import("mongoose")).default;
+      if (mongoose.connection.readyState !== 1) {
+        const { mysqlQuery } = await import("@/lib/mysql");
+        let sql = "SELECT * FROM invoices WHERE tenantId = ? AND (deletedAt IS NULL)";
+        const sqlParams: any[] = [user.id];
+        if (leaseId) {
+          sql += " AND leaseId = ?";
+          sqlParams.push(leaseId);
+        }
+        if (status === "unpaid") {
+          sql += " AND (status = 'PENDING' OR status = 'OVERDUE' OR status = 'ISSUED' OR status = 'PARTIAL')";
+        } else if (status === "overdue") {
+          sql += " AND status = 'OVERDUE'";
+        } else if (status && status !== "all") {
+          sql += " AND status = ?";
+          sqlParams.push(status.toUpperCase());
+        }
+        sql += " ORDER BY dueDate DESC";
+
+        const rows = await mysqlQuery<any[]>(sql, sqlParams);
+        const invs = (rows || []).map((inv) => ({
+          ...inv,
+          _id: inv.id,
+          amount: Number(inv.amount) || Number(inv.totalAmount) || 0,
+          totalAmount: Number(inv.amount) || Number(inv.totalAmount) || 0,
+          amountPaid: Number(inv.amountPaid) || 0,
+          balanceRemaining: Number(inv.balanceRemaining) || Number(inv.amount) || 0,
+          status: (inv.status || "PENDING").toLowerCase(),
+        }));
+
+        const total = invs.length;
+        const pages = Math.ceil(total / limit) || 1;
+        const offset = Math.max((page - 1) * limit, 0);
+        const paged = invs.slice(offset, offset + limit);
+
+        const summary = {
+          total,
+          totalAmount: invs.reduce((sum, i) => sum + (i.totalAmount || 0), 0),
+          amountPaid: invs.reduce((sum, i) => sum + (i.amountPaid || 0), 0),
+          balanceRemaining: invs.reduce((sum, i) => sum + (i.balanceRemaining || 0), 0),
+          byStatus: {
+            scheduled: invs.filter((i) => i.status === "scheduled").length,
+            issued: invs.filter((i) => i.status === "issued" || i.status === "pending").length,
+            partial: invs.filter((i) => i.status === "partial").length,
+            paid: invs.filter((i) => i.status === "paid").length,
+            overdue: invs.filter((i) => i.status === "overdue").length,
+            cancelled: invs.filter((i) => i.status === "cancelled").length,
+          },
+        };
+
+        return createSuccessResponse(
+          {
+            invoices: paged,
+            pagination: { page, limit, total, pages, hasNext: page < pages, hasPrev: page > 1 },
+            summary,
+          },
+          "Invoices retrieved successfully"
+        );
+      }
+
       // Match every identity id (User _id + Tenant-profile _id) so a tenant's
       // drifted Invoice.tenantId records still appear — the same rule the
       // payment summary and dashboard use, so the Pay Rent list can't disagree

@@ -60,6 +60,27 @@ export const PUT = withPermissionAndDB("profile_management")(
       const userId = String(user?.id || "");
       const userEmail = String(user?.email || "").trim().toLowerCase();
 
+      const mongoose = (await import("mongoose")).default;
+      if (mongoose.connection.readyState !== 1) {
+        const { mysqlQuery, mysqlExecute } = await import("@/lib/auth-sql");
+        const existingUsers = await mysqlQuery<any[]>(
+          "SELECT id, avatar, firstName, lastName, email, role FROM users WHERE id = ? OR email = ? LIMIT 1",
+          [userId, userEmail]
+        );
+        if (!existingUsers.length) {
+          return createErrorResponse("User not found", 404);
+        }
+        const current = existingUsers[0];
+        await mysqlExecute("UPDATE users SET avatar = ?, updatedAt = NOW() WHERE id = ?", [
+          avatar,
+          current.id,
+        ]);
+        return createSuccessResponse({
+          user: { ...current, avatar },
+          message: "Avatar updated successfully",
+        });
+      }
+
       let currentUser = null;
 
       if (userId && isValidObjectId(userId)) {

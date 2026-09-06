@@ -17,6 +17,7 @@ import {
   createErrorResponse,
   handleApiError,
 } from "@/lib/api-utils";
+import mongoose from "mongoose";
 import SystemSettingsNew from "@/models/SystemSettingsNew";
 import {
   getEmailConfig,
@@ -69,7 +70,9 @@ export const POST = withPermissionAndDB("system_settings")(
       // Active resolved config + saved DB record act as fallbacks for any
       // field the admin left blank in the form.
       const resolved = await getEmailConfig(true);
-      const saved = await SystemSettingsNew.getSettings();
+      const saved = mongoose.connection.readyState
+        ? await SystemSettingsNew.getSettings()
+        : null;
       const savedEmail = saved?.email;
 
       const host = (body.smtpHost || "").trim() || resolved.host;

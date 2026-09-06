@@ -4,6 +4,7 @@
  */
 
 import { NextRequest } from "next/server";
+import mongoose from "mongoose";
 import { Invoice, Property, User, Lease } from "@/models";
 import { UserRole, InvoiceStatus, InvoiceType } from "@/types";
 import {
@@ -17,6 +18,12 @@ import {
 export const POST = withPermissionAndDB("system_settings")(
   async (_user: AuthenticatedAccessUser, _request: NextRequest) => {
     try {
+      if (!mongoose.connection.readyState) {
+        return createSuccessResponse(
+          { created: 0, invoices: [] },
+          "Database seeding is disabled in offline mode"
+        );
+      }
       // First, let's check if we have any properties, tenants, and leases
       const properties = await Property.find().limit(5);
       const tenants = await User.find({ role: UserRole.TENANT }).limit(5);

@@ -20,6 +20,7 @@ import {
   createErrorResponse,
   handleApiError,
 } from "@/lib/api-utils";
+import mongoose from "mongoose";
 import SystemSettingsNew from "@/models/SystemSettingsNew";
 import { getGatewayDef, type GatewayId } from "@/lib/payments/gateway-registry";
 import {
@@ -59,7 +60,7 @@ export const POST = withPermissionAndDB("system_settings")(
         : "environment";
 
       if (provider === "stripe") {
-        const saved = await SystemSettingsNew.getSettings();
+        const saved = mongoose.connection.readyState ? await SystemSettingsNew.getSettings() : null;
         const savedSecret =
           saved?.paymentGateways?.stripe?.secretKey || "";
         const envSecret = getEnvCredentials("stripe").secretKey || "";
@@ -109,7 +110,7 @@ export const POST = withPermissionAndDB("system_settings")(
       }
 
       if (provider === "paypal") {
-        const saved = await SystemSettingsNew.getSettings();
+        const saved = mongoose.connection.readyState ? await SystemSettingsNew.getSettings() : null;
         const savedPaypal = saved?.paymentGateways?.paypal;
         const envCreds = getEnvCredentials("paypal");
 
@@ -162,7 +163,7 @@ export const POST = withPermissionAndDB("system_settings")(
       }
 
       if (provider === "razorpay") {
-        const saved = await SystemSettingsNew.getSettings();
+        const saved = mongoose.connection.readyState ? await SystemSettingsNew.getSettings() : null;
         const savedRzp = saved?.paymentGateways?.razorpay;
         const envCreds = getEnvCredentials("razorpay");
 
@@ -207,7 +208,7 @@ export const POST = withPermissionAndDB("system_settings")(
       }
 
       if (provider === "paystack") {
-        const saved = await SystemSettingsNew.getSettings();
+        const saved = mongoose.connection.readyState ? await SystemSettingsNew.getSettings() : null;
         const savedSecret = saved?.paymentGateways?.paystack?.secretKey || "";
         const envSecret = getEnvCredentials("paystack").secretKey || "";
 

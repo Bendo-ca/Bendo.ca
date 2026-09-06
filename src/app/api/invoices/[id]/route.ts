@@ -73,6 +73,24 @@ export const GET = withPermissionAndDB([
   try {
     const { id } = await params;
 
+    const mongoose = (await import("mongoose")).default;
+    if (mongoose.connection.readyState !== 1) {
+      const { mysqlQuery } = await import("@/lib/mysql");
+      const rows = await mysqlQuery<any[]>("SELECT * FROM invoices WHERE id = ?", [id]);
+      if (!rows || rows.length === 0) {
+        return createErrorResponse("Invoice not found", 404);
+      }
+      const inv = rows[0];
+      return createSuccessResponse({
+        ...inv,
+        _id: inv.id,
+        amount: Number(inv.amount) || Number(inv.totalAmount) || 0,
+        totalAmount: Number(inv.amount) || Number(inv.totalAmount) || 0,
+        amountPaid: Number(inv.amountPaid) || 0,
+        balanceRemaining: Number(inv.balanceRemaining) || Number(inv.amount) || 0,
+      }, "Invoice retrieved successfully");
+    }
+
     if (!Types.ObjectId.isValid(id)) {
       return createErrorResponse("Invalid invoice ID", 400);
     }
@@ -132,6 +150,22 @@ export const PUT = withPermissionAndDB("financial_management")(
   try {
     const { id } = await params;
     const body = await request.json();
+
+    const mongoose = (await import("mongoose")).default;
+    if (mongoose.connection.readyState !== 1) {
+      const { mysqlQuery } = await import("@/lib/mysql");
+      const rows = await mysqlQuery<any[]>("SELECT * FROM invoices WHERE id = ?", [id]);
+      if (!rows || rows.length === 0) {
+        return createErrorResponse("Invoice not found", 404);
+      }
+      const now = new Date();
+      await mysqlQuery(
+        `UPDATE invoices SET amount = COALESCE(?, amount), status = COALESCE(?, status),
+         dueDate = COALESCE(?, dueDate), updatedAt = ? WHERE id = ?`,
+        [body.amount ?? body.totalAmount ?? null, body.status ?? null, body.dueDate ?? null, now, id]
+      );
+      return createSuccessResponse({ id, ...body }, "Invoice updated successfully");
+    }
 
     if (!Types.ObjectId.isValid(id)) {
       return createErrorResponse("Invalid invoice ID", 400);
@@ -275,6 +309,13 @@ export const DELETE = withPermissionAndDB("financial_management")(
   ) => {
   try {
     const { id } = await params;
+
+    const mongoose = (await import("mongoose")).default;
+    if (mongoose.connection.readyState !== 1) {
+      const { mysqlQuery } = await import("@/lib/mysql");
+      await mysqlQuery("UPDATE invoices SET deletedAt = ?, status = 'CANCELLED' WHERE id = ?", [new Date(), id]);
+      return createSuccessResponse({ id }, "Invoice deleted successfully");
+    }
 
     if (!Types.ObjectId.isValid(id)) {
       return createErrorResponse("Invalid invoice ID", 400);

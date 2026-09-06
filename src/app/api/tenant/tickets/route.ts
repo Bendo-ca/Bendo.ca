@@ -67,11 +67,36 @@ export const GET = withPermissionAndDB("maintenance_requests")(
       };
 
       const status = searchParams.get("status");
-      if (status) {
-        query.status = status;
-      }
-
       const category = searchParams.get("category");
+
+      const mongoose = (await import("mongoose")).default;
+      if (mongoose.connection.readyState !== 1) {
+        const { mysqlQuery } = await import("@/lib/mysql");
+        let sql = "SELECT * FROM tickets WHERE tenantId = ?";
+        const sqlParams: any[] = [user.id];
+        if (status) {
+          sql += " AND status = ?";
+          sqlParams.push(status);
+        }
+        if (category) {
+          sql += " AND category = ?";
+          sqlParams.push(category);
+        }
+        sql += " ORDER BY createdAt DESC";
+
+        const rows = await mysqlQuery<any[]>(sql, sqlParams);
+        const tickets = (rows || []).map((t) => ({ ...t, _id: t.id }));
+        const total = tickets.length;
+        const { page = 1, limit = 12 } = paginationParams;
+        const offset = Math.max((page - 1) * limit, 0);
+        const paged = tickets.slice(offset, offset + limit);
+
+        return createSuccessResponse(
+          paged,
+          "Tickets fetched successfully",
+          createPaginationInfo(page, limit, total)
+        );
+      }
       if (category) {
         query.category = category;
       }
@@ -135,6 +160,53 @@ export const POST = withPermissionAndDB("maintenance_requests")(
       const validation = validateSchema(ticketSchema, ticketData);
       if (!validation.success) {
         return createErrorResponse(validation.errors.join(", "), 400);
+      }
+
+      const mongoose = (await import("mongoose")).default;
+      if (mongoose.connection.readyState !== 1) {
+        const { mysqlQuery } = await import("@/lib/mysql");
+        const { v4: uuidv4 } = await import("uuid");
+        const ticketId = `tkt_${uuidv4().substring(0, 12)}`;
+        const ticketNum = `TKT-${Math.floor(1000 + Math.random() * 9000)}`;
+        const now = new Date();
+
+        await mysqlQuery(
+          `INSERT INTO tickets (id, ticketNumber, tenantId, propertyId, unitId, title, description, category, priority, status, createdAt, updatedAt)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          [
+            ticketId,
+            ticketNum,
+            user.id,
+            body.data.propertyId || null,
+            body.data.unitId || null,
+            body.data.title || "Ticket",
+            body.data.description || "",
+            body.data.category || "GENERAL",
+            body.data.priority || "MEDIUM",
+            "OPEN",
+            now,
+            now,
+          ]
+        );
+
+        return createSuccessResponse(
+          {
+            id: ticketId,
+            _id: ticketId,
+            ticketNumber: ticketNum,
+            tenantId: user.id,
+            propertyId: body.data.propertyId,
+            unitId: body.data.unitId,
+            title: body.data.title,
+            description: body.data.description,
+            category: body.data.category,
+            priority: body.data.priority,
+            status: "OPEN",
+            createdAt: now,
+            updatedAt: now,
+          },
+          "Ticket created successfully"
+        );
       }
 
       const attachments = validation.data.attachments ?? [];

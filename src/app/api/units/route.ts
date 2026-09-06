@@ -1,6 +1,7 @@
 export const dynamic = "force-dynamic";
 
 import { NextRequest } from "next/server";
+import mongoose from "mongoose";
 import { Property } from "@/models";
 import {
   createSuccessResponse,
@@ -37,6 +38,129 @@ export const GET = withPermissionAndDB("property_view")(
       const type = searchParams.get("type") || undefined;
       const state = searchParams.get("state") || undefined;
       const city = searchParams.get("city") || undefined;
+
+      if (mongoose.connection.readyState !== 1) {
+        const { mysqlQuery } = await import("@/lib/mysql");
+        const propRows = await mysqlQuery<any[]>("SELECT * FROM properties");
+        const unitRows = await mysqlQuery<any[]>("SELECT * FROM units");
+
+        const allUnits: any[] = [];
+        for (const p of propRows || []) {
+          let details: any = {};
+          try {
+            details = JSON.parse(p.detailsJson || "{}");
+          } catch (e) {}
+
+          const embeddedUnits = Array.isArray(details.units) ? details.units : [];
+          for (const u of embeddedUnits) {
+            allUnits.push({
+              _id: u.id || u._id,
+              unitId: u.id || u._id,
+              propertyId: p.id,
+              name: p.name,
+              description: p.description,
+              type: p.type,
+              status: p.status,
+              address: {
+                street: p.address,
+                city: p.city,
+                state: p.state,
+                postalCode: p.postalCode,
+                country: p.country,
+              },
+              images: details.images || [],
+              unitNumber: u.unitNumber,
+              unitType: u.unitType || "Apartment",
+              floor: u.floor || 1,
+              bedrooms: u.bedrooms,
+              bathrooms: u.bathrooms,
+              squareFootage: u.squareFootage,
+              rentAmount: u.rentAmount,
+              securityDeposit: u.securityDeposit,
+              unitStatus: u.status || "AVAILABLE",
+              unitImages: u.images || [],
+              createdAt: u.createdAt || p.createdAt,
+              updatedAt: u.updatedAt || p.updatedAt,
+            });
+          }
+        }
+
+        for (const u of unitRows || []) {
+          if (!allUnits.some((item) => item.unitId === u.id)) {
+            const prop = (propRows || []).find((p) => p.id === u.propertyId);
+            allUnits.push({
+              _id: u.id,
+              unitId: u.id,
+              propertyId: u.propertyId,
+              name: prop?.name || "Property",
+              description: prop?.description || "",
+              type: prop?.type || "RESIDENTIAL",
+              status: prop?.status || "AVAILABLE",
+              address: {
+                street: prop?.address || "",
+                city: prop?.city || "",
+                state: prop?.state || "",
+                postalCode: prop?.postalCode || "",
+                country: prop?.country || "",
+              },
+              images: [],
+              unitNumber: u.unitNumber,
+              unitType: "Apartment",
+              floor: 1,
+              bedrooms: u.bedrooms,
+              bathrooms: u.bathrooms,
+              squareFootage: u.squareFootage,
+              rentAmount: Number(u.rentAmount) || 0,
+              securityDeposit: Number(u.securityDeposit) || 0,
+              unitStatus: u.status || "AVAILABLE",
+              unitImages: [],
+              createdAt: u.createdAt,
+              updatedAt: u.updatedAt,
+            });
+          }
+        }
+
+        let filtered = allUnits;
+        if (search) {
+          const s = search.toLowerCase();
+          filtered = filtered.filter(
+            (u) =>
+              u.name?.toLowerCase().includes(s) ||
+              u.unitNumber?.toLowerCase().includes(s)
+          );
+        }
+        if (status) {
+          filtered = filtered.filter(
+            (u) => u.unitStatus?.toLowerCase() === status.toLowerCase()
+          );
+        }
+
+        const total = filtered.length;
+        const totalPages = Math.ceil(total / limit) || 1;
+        const offset = Math.max((page - 1) * limit, 0);
+        const pagedData = filtered.slice(offset, offset + limit);
+
+        const statusCounts = {
+          available: filtered.filter((u) => u.unitStatus?.toUpperCase() === "AVAILABLE").length,
+          occupied: filtered.filter((u) => u.unitStatus?.toUpperCase() === "OCCUPIED").length,
+          maintenance: filtered.filter((u) => u.unitStatus?.toUpperCase() === "MAINTENANCE").length,
+          unavailable: filtered.filter((u) => u.unitStatus?.toUpperCase() === "INACTIVE" || u.unitStatus?.toUpperCase() === "UNAVAILABLE").length,
+        };
+
+        const pagination = {
+          page,
+          limit,
+          total,
+          totalProperties: (propRows || []).length,
+          totalPages,
+          pages: totalPages,
+          hasNext: page < totalPages,
+          hasPrev: page > 1,
+          statusCounts,
+        };
+
+        return createSuccessResponse(pagedData, "Units retrieved", pagination as any);
+      }
 
       const match: any = { deletedAt: null };
 

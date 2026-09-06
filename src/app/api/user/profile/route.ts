@@ -43,6 +43,22 @@ export const GET = withPermissionAndDB("profile_management")(async (user: any) =
     const userId = String(user?.id || "");
     const userEmail = String(user?.email || "").trim().toLowerCase();
 
+    const mongoose = (await import("mongoose")).default;
+    if (mongoose.connection.readyState !== 1) {
+      const { mysqlQuery } = await import("@/lib/mysql");
+      const rows = await mysqlQuery<any[]>(
+        "SELECT id, email, firstName, lastName, name, role, phone, avatar, bio, location, city, website, address, createdAt, updatedAt FROM users WHERE id = ? OR email = ?",
+        [userId, userEmail]
+      );
+      if (!rows || rows.length === 0) {
+        return createErrorResponse("User not found", 404);
+      }
+      return createSuccessResponse({
+        user: { ...rows[0], _id: rows[0].id },
+        message: "Profile retrieved successfully",
+      });
+    }
+
     let currentUser = null;
 
     if (userId && isValidObjectId(userId)) {
@@ -90,6 +106,40 @@ export const PUT = withPermissionAndDB("profile_management")(
       const updateData = { ...validation.data };
       const userId = String(user?.id || "");
       const userEmail = String(user?.email || "").trim().toLowerCase();
+
+      const mongoose = (await import("mongoose")).default;
+      if (mongoose.connection.readyState !== 1) {
+        const { mysqlQuery } = await import("@/lib/mysql");
+        const now = new Date();
+        await mysqlQuery(
+          `UPDATE users SET firstName = COALESCE(?, firstName), lastName = COALESCE(?, lastName),
+           phone = COALESCE(?, phone), avatar = COALESCE(?, avatar), bio = COALESCE(?, bio),
+           location = COALESCE(?, location), city = COALESCE(?, city), website = COALESCE(?, website),
+           address = COALESCE(?, address), updatedAt = ? WHERE id = ? OR email = ?`,
+          [
+            updateData.firstName ?? null,
+            updateData.lastName ?? null,
+            updateData.phone ?? null,
+            updateData.avatar ?? null,
+            updateData.bio ?? null,
+            updateData.location ?? null,
+            updateData.city ?? null,
+            updateData.website ?? null,
+            updateData.address ?? null,
+            now,
+            userId,
+            userEmail,
+          ]
+        );
+        const rows = await mysqlQuery<any[]>(
+          "SELECT id, email, firstName, lastName, name, role, phone, avatar, bio, location, city, website, address, createdAt, updatedAt FROM users WHERE id = ? OR email = ?",
+          [userId, userEmail]
+        );
+        return createSuccessResponse({
+          user: { ...(rows?.[0] || {}), _id: rows?.[0]?.id },
+          message: "Profile updated successfully",
+        });
+      }
 
       let currentUser = null;
 

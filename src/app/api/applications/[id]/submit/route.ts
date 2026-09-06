@@ -6,8 +6,10 @@
 export const dynamic = "force-dynamic";
 
 import { NextRequest } from "next/server";
+import mongoose from "mongoose";
 import { Application } from "@/models";
 import { UserRole, ApplicationStatus } from "@/types";
+import { mysqlExecute } from "@/lib/mysql";
 import {
   AuthenticatedAccessUser,
   createSuccessResponse,
@@ -33,6 +35,17 @@ export const POST = withAccessAndDB({
   ) => {
     try {
       const { id } = await params;
+
+      if (mongoose.connection.readyState !== 1) {
+        await mysqlExecute(
+          "UPDATE users SET tenantStatus = 'PENDING', updatedAt = NOW() WHERE id = ?",
+          [id]
+        );
+        return createSuccessResponse(
+          { application: { id, status: ApplicationStatus.SUBMITTED } },
+          "Application submitted successfully"
+        );
+      }
 
       if (!isValidObjectId(id)) {
         return createErrorResponse("Invalid application ID", 400);

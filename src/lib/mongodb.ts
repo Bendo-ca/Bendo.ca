@@ -1,5 +1,8 @@
 import mongoose from "mongoose";
 
+// Disable buffering globally so queries fail immediately or switch to MySQL when MongoDB is offline
+mongoose.set("bufferCommands", false);
+
 const MONGODB_URI =
   process.env.MONGODB_URI ||
   (process.env.MONGODB_DB

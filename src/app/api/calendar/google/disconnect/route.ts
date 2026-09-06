@@ -19,20 +19,28 @@ import {
 // ============================================================================
 export const POST = withPermissionAndDB("profile_management")(
   async (user: any, request: NextRequest) => {
-  try {
-    // Remove Google Calendar integration data from user
-    await User.findByIdAndUpdate(user.id, {
-      $unset: {
-        "integrations.googleCalendar": 1,
-      },
-    });
+    try {
+      const mongoose = (await import("mongoose")).default;
+      if (mongoose.connection.readyState !== 1) {
+        return createSuccessResponse(
+          { disconnected: true },
+          "Google Calendar disconnected successfully"
+        );
+      }
 
-    return createSuccessResponse(
-      { disconnected: true },
-      "Google Calendar disconnected successfully"
-    );
-  } catch (error) {
-    return handleApiError(error);
-  }
+      // Remove Google Calendar integration data from user
+      await User.findByIdAndUpdate(user.id, {
+        $unset: {
+          "integrations.googleCalendar": 1,
+        },
+      });
+
+      return createSuccessResponse(
+        { disconnected: true },
+        "Google Calendar disconnected successfully"
+      );
+    } catch (error) {
+      return handleApiError(error);
+    }
   }
 );

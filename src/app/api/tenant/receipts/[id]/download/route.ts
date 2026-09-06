@@ -10,6 +10,13 @@ export const GET = withPermissionAndDB("payment_history")(
   ) => {
     try {
       const { id } = await params;
+      const mongoose = (await import("mongoose")).default;
+      if (mongoose.connection.readyState !== 1) {
+        return NextResponse.json(
+          { error: "PDF generation not yet implemented" },
+          { status: 501 }
+        );
+      }
       const receipt = await PaymentReceipt.findOne({
         _id: id,
       }).populate({

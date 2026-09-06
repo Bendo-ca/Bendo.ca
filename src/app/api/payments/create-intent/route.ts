@@ -4,6 +4,7 @@
  */
 
 import { NextRequest } from "next/server";
+import mongoose from "mongoose";
 import { auth } from "@/lib/auth";
 import connectDB from "@/lib/mongodb";
 import { Payment, User } from "@/models";
@@ -128,6 +129,12 @@ async function markPaymentAsCompleted(
 
 export async function POST(request: NextRequest) {
   try {
+    if (!mongoose.connection.readyState) {
+      return createErrorResponse(
+        "Payment gateway is unavailable in offline mode",
+        503
+      );
+    }
     // Connect to database
     await connectDB();
 

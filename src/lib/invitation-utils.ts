@@ -4,9 +4,11 @@
  */
 
 import crypto from "crypto";
+import mongoose from "mongoose";
 import InvitationToken, { IInvitationToken } from "@/models/InvitationToken";
 import connectDB from "@/lib/mongodb";
 import { emailService } from "@/lib/email-service";
+import { mysqlQuery, mysqlExecute } from "@/lib/auth-sql";
 
 // Generate secure random token
 export function generateSecureToken(): string {
@@ -20,6 +22,21 @@ export async function createPasswordResetToken(
 ): Promise<{ success: boolean; token?: string; error?: string }> {
   try {
     await connectDB();
+
+    if (mongoose.connection.readyState !== 1) {
+      await mysqlExecute(
+        "DELETE FROM invitation_tokens WHERE userId = ? AND type = 'password_reset'",
+        [userId]
+      );
+      const token = generateSecureToken();
+      const expiresAt = new Date(Date.now() + 60 * 60 * 1000);
+      const id = crypto.randomUUID();
+      await mysqlExecute(
+        "INSERT INTO invitation_tokens (id, email, token, type, userId, invitedBy, expiresAt, isUsed) VALUES (?, ?, ?, 'password_reset', ?, ?, ?, 0)",
+        [id, email.toLowerCase(), token, userId, userId, expiresAt]
+      );
+      return { success: true, token };
+    }
 
     // Remove any existing password reset tokens for this user
     await InvitationToken.deleteMany({
@@ -65,6 +82,25 @@ export async function sendPasswordResetEmail(
 ): Promise<{ success: boolean; error?: string }> {
   try {
     await connectDB();
+
+    if (mongoose.connection.readyState !== 1) {
+      const rows = await mysqlQuery<any[]>(
+        "SELECT * FROM invitation_tokens WHERE token = ? AND type = 'password_reset' AND isUsed = 0 AND expiresAt > NOW() LIMIT 1",
+        [token]
+      );
+      if (!rows.length) {
+        return { success: false, error: "Invalid or expired reset token" };
+      }
+      const emailSent = await emailService.sendPasswordReset(
+        rows[0].email,
+        userName,
+        token
+      );
+      if (!emailSent) {
+        return { success: false, error: "Failed to send password reset email" };
+      }
+      return { success: true };
+    }
 
     // Find the reset token
     const resetToken = await InvitationToken.findOne({
@@ -115,6 +151,21 @@ export async function createEmailChangeToken(
   try {
     await connectDB();
 
+    if (mongoose.connection.readyState !== 1) {
+      await mysqlExecute(
+        "DELETE FROM invitation_tokens WHERE userId = ? AND type = 'email_change'",
+        [userId]
+      );
+      const token = generateSecureToken();
+      const expiresAt = new Date(Date.now() + 60 * 60 * 1000);
+      const id = crypto.randomUUID();
+      await mysqlExecute(
+        "INSERT INTO invitation_tokens (id, email, token, type, userId, invitedBy, newEmail, expiresAt, isUsed) VALUES (?, ?, ?, 'email_change', ?, ?, ?, ?, 0)",
+        [id, newEmail.toLowerCase(), token, userId, userId, newEmail.toLowerCase(), expiresAt]
+      );
+      return { success: true, token };
+    }
+
     // Remove any existing email change tokens for this user
     await InvitationToken.deleteMany({
       userId,
@@ -159,6 +210,25 @@ export async function sendEmailChangeVerification(
 ): Promise<{ success: boolean; error?: string }> {
   try {
     await connectDB();
+
+    if (mongoose.connection.readyState !== 1) {
+      const rows = await mysqlQuery<any[]>(
+        "SELECT * FROM invitation_tokens WHERE token = ? AND type = 'email_change' AND isUsed = 0 AND expiresAt > NOW() LIMIT 1",
+        [token]
+      );
+      if (!rows.length) {
+        return { success: false, error: "Invalid or expired email change token" };
+      }
+      const emailSent = await emailService.sendEmailChangeVerification(
+        rows[0].newEmail || rows[0].email,
+        userName,
+        token
+      );
+      if (!emailSent) {
+        return { success: false, error: "Failed to send verification email" };
+      }
+      return { success: true };
+    }
 
     const changeToken = await InvitationToken.findOne({
       token,
@@ -205,6 +275,21 @@ export async function createEmailVerificationToken(
   try {
     await connectDB();
 
+    if (mongoose.connection.readyState !== 1) {
+      await mysqlExecute(
+        "DELETE FROM invitation_tokens WHERE userId = ? AND type = 'email_verification'",
+        [userId]
+      );
+      const token = generateSecureToken();
+      const expiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000);
+      const id = crypto.randomUUID();
+      await mysqlExecute(
+        "INSERT INTO invitation_tokens (id, email, token, type, userId, invitedBy, expiresAt, isUsed) VALUES (?, ?, ?, 'email_verification', ?, ?, ?, 0)",
+        [id, email.toLowerCase(), token, userId, userId, expiresAt]
+      );
+      return { success: true, token };
+    }
+
     // Remove any existing verification tokens for this user
     await InvitationToken.deleteMany({
       userId,
@@ -245,6 +330,25 @@ export async function sendEmailVerificationLink(
 ): Promise<{ success: boolean; error?: string }> {
   try {
     await connectDB();
+
+    if (mongoose.connection.readyState !== 1) {
+      const rows = await mysqlQuery<any[]>(
+        "SELECT * FROM invitation_tokens WHERE token = ? AND type = 'email_verification' AND isUsed = 0 AND expiresAt > NOW() LIMIT 1",
+        [token]
+      );
+      if (!rows.length) {
+        return { success: false, error: "Invalid or expired verification token" };
+      }
+      const emailSent = await emailService.sendEmailVerification(
+        rows[0].email,
+        userName,
+        token
+      );
+      if (!emailSent) {
+        return { success: false, error: "Failed to send verification email" };
+      }
+      return { success: true };
+    }
 
     const verificationToken = await InvitationToken.findOne({
       token,
@@ -298,6 +402,21 @@ export async function createTenantInvitation(
   try {
     await connectDB();
 
+    if (mongoose.connection.readyState !== 1) {
+      await mysqlExecute(
+        "DELETE FROM invitation_tokens WHERE email = ? AND type = 'tenant_invitation'",
+        [email.toLowerCase()]
+      );
+      const token = generateSecureToken();
+      const expiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000); // 24 hours
+      const id = crypto.randomUUID();
+      await mysqlExecute(
+        "INSERT INTO invitation_tokens (id, email, token, type, userId, invitedBy, tenantDataJson, expiresAt, isUsed) VALUES (?, ?, ?, 'tenant_invitation', NULL, ?, ?, ?, 0)",
+        [id, email.toLowerCase(), token, invitedByUserId, JSON.stringify(tenantData), expiresAt]
+      );
+      return { success: true, token };
+    }
+
     // Replace any pending invitation for this email so only one link is live.
     await InvitationToken.deleteMany({
       email: email.toLowerCase(),
@@ -342,6 +461,40 @@ export async function validateInvitationToken(
   try {
     await connectDB();
 
+    if (mongoose.connection.readyState !== 1) {
+      let query = "SELECT * FROM invitation_tokens WHERE token = ? AND isUsed = 0 AND expiresAt > NOW()";
+      const params: any[] = [token];
+      if (type) {
+        query += " AND type = ?";
+        params.push(type);
+      }
+      query += " LIMIT 1";
+      const rows = await mysqlQuery<any[]>(query, params);
+      if (!rows.length) {
+        return {
+          success: false,
+          error: "Invalid or expired token",
+        };
+      }
+      const row = rows[0];
+      let tenantData: any = undefined;
+      if (row.tenantDataJson) {
+        try {
+          tenantData = JSON.parse(row.tenantDataJson);
+        } catch {}
+      }
+      return {
+        success: true,
+        invitation: {
+          ...row,
+          tenantData,
+          markAsUsed: async () => {
+            await mysqlExecute("UPDATE invitation_tokens SET isUsed = 1, usedAt = NOW() WHERE id = ?", [row.id]);
+          },
+        } as any,
+      };
+    }
+
     const invitation = await InvitationToken.findValidToken(token, type);
 
     if (!invitation) {
@@ -370,6 +523,11 @@ export async function markTokenAsUsed(
 ): Promise<{ success: boolean; error?: string }> {
   try {
     await connectDB();
+
+    if (mongoose.connection.readyState !== 1) {
+      await mysqlExecute("UPDATE invitation_tokens SET isUsed = 1, usedAt = NOW() WHERE token = ?", [token]);
+      return { success: true };
+    }
 
     const invitation = await InvitationToken.findOne({
       token,
@@ -402,6 +560,10 @@ export async function markTokenAsUsed(
 export async function cleanupExpiredTokens(): Promise<void> {
   try {
     await connectDB();
+    if (mongoose.connection.readyState !== 1) {
+      await mysqlExecute("DELETE FROM invitation_tokens WHERE expiresAt < NOW() OR isUsed = 1");
+      return;
+    }
     await InvitationToken.cleanupExpired();
   } catch (error) {
     console.error("Error cleaning up expired tokens:", error);

@@ -34,6 +34,43 @@ export const GET = withPermissionAndDB("payment_portal")(
       const type = searchParams.get("type");
       const status = searchParams.get("status");
 
+      const mongoose = (await import("mongoose")).default;
+      if (mongoose.connection.readyState !== 1) {
+        const { mysqlQuery } = await import("@/lib/auth-sql");
+        const rows = await mysqlQuery<any[]>(
+          "SELECT * FROM notifications WHERE userId = ? ORDER BY createdAt DESC LIMIT ? OFFSET ?",
+          [user.id, limit, (page - 1) * limit]
+        );
+        const countRows = await mysqlQuery<any[]>(
+          "SELECT COUNT(*) as total FROM notifications WHERE userId = ?",
+          [user.id]
+        );
+        const total = countRows?.[0]?.total || 0;
+        const notifications = (rows || []).map((r) => ({
+          _id: r.id,
+          id: r.id,
+          title: r.title,
+          message: r.message,
+          type: r.type,
+          isRead: Boolean(r.isRead),
+          readAt: r.readAt,
+          createdAt: r.createdAt,
+          updatedAt: r.updatedAt,
+        }));
+        return createApiSuccessResponse(
+          {
+            notifications,
+            pagination: {
+              page,
+              limit,
+              total,
+              totalPages: Math.ceil(total / limit),
+            },
+          },
+          "Notifications fetched successfully"
+        );
+      }
+
       const tenantIds = context?.tenantIdentityIds ?? [new Types.ObjectId(user.id)];
       const query: any = { tenantId: { $in: tenantIds } };
 
@@ -202,6 +239,23 @@ export const PUT = withPermissionAndDB("payment_portal")(
         );
       }
 
+      const mongoose = (await import("mongoose")).default;
+      if (mongoose.connection.readyState !== 1) {
+        const { mysqlExecute } = await import("@/lib/auth-sql");
+        let modifiedCount = 0;
+        for (const id of notificationIds) {
+          await mysqlExecute(
+            "UPDATE notifications SET isRead = ?, readAt = ? WHERE id = ? AND userId = ?",
+            [markAsRead ? 1 : 0, markAsRead ? new Date() : null, id, user.id]
+          );
+          modifiedCount++;
+        }
+        return createApiSuccessResponse<{ modifiedCount: number }>(
+          { modifiedCount },
+          `${modifiedCount} notifications updated successfully`
+        );
+      }
+
       const tenantIds = context?.tenantIdentityIds ?? [new Types.ObjectId(user.id)];
       const result = await PaymentNotification.updateMany(
         {
@@ -245,6 +299,25 @@ export const DELETE = withPermissionAndDB("payment_portal")(
       const { searchParams } = new URL(request.url);
       const notificationIds = searchParams.get("ids")?.split(",");
       const deleteAll = searchParams.get("all") === "true";
+
+      const mongoose = (await import("mongoose")).default;
+      if (mongoose.connection.readyState !== 1) {
+        const { mysqlExecute } = await import("@/lib/auth-sql");
+        let deletedCount = 0;
+        if (deleteAll) {
+          await mysqlExecute("DELETE FROM notifications WHERE userId = ?", [user.id]);
+          deletedCount = 1;
+        } else if ((notificationIds?.length ?? 0) > 0) {
+          for (const id of notificationIds!) {
+            await mysqlExecute("DELETE FROM notifications WHERE id = ? AND userId = ?", [id, user.id]);
+            deletedCount++;
+          }
+        }
+        return createApiSuccessResponse<{ deletedCount: number }>(
+          { deletedCount },
+          `${deletedCount} notifications deleted successfully`
+        );
+      }
 
       let result;
       const tenantIds = context?.tenantIdentityIds ?? [new Types.ObjectId(user.id)];

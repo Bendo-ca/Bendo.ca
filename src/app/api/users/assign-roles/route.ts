@@ -69,6 +69,22 @@ export const POST = withPermissionAndDB("role_management")(
 
       const { userIds, targetRole, reason, notifyUsers } = validation.data;
 
+      if (mongoose.connection.readyState !== 1) {
+        const { mysqlQuery } = await import("@/lib/auth-sql");
+        await mysqlQuery(
+          "UPDATE users SET role = ?, updatedAt = NOW() WHERE id IN (?)",
+          [targetRole, userIds]
+        );
+        return createSuccessResponse(
+          {
+            assignedCount: userIds.length,
+            targetRole,
+            affectedUsers: userIds.map((id) => ({ id, role: targetRole })),
+          },
+          `Successfully assigned role ${targetRole} to ${userIds.length} user(s)`
+        );
+      }
+
       // Validate user IDs
       const invalidUserIds = userIds.filter((id) => !isValidObjectId(id));
       if (invalidUserIds.length > 0) {

@@ -45,6 +45,83 @@ export const POST = withAccessAndDB(LEASE_DOCUMENT_UPLOAD_ACCESS)(
       return createErrorResponse("Invalid lease ID", 400);
     }
 
+    const mongoose = (await import("mongoose")).default;
+    if (mongoose.connection.readyState !== 1) {
+      const { mysqlQuery, mysqlExecute } = await import("@/lib/auth-sql");
+      const leases = await mysqlQuery<any[]>(
+        "SELECT * FROM leases WHERE id = ? LIMIT 1",
+        [id]
+      );
+      if (!leases.length) {
+        return createErrorResponse("Lease not found", 404);
+      }
+      const lease = leases[0];
+      const formData = await request.formData();
+      const files = formData.getAll("files") as File[];
+      if (files.length === 0) {
+        return createErrorResponse("No files provided", 400);
+      }
+
+      const fs = await import("fs/promises");
+      const path = await import("path");
+      const uploadDir = path.join(
+        process.cwd(),
+        "public",
+        "uploads",
+        "documents"
+      );
+      await fs.mkdir(uploadDir, { recursive: true });
+
+      const uploadedDocuments = [];
+      for (const file of files) {
+        const docId = crypto.randomUUID();
+        const ext = path.extname(file.name) || ".dat";
+        const filename = `${docId}-${file.name.replace(/[^a-zA-Z0-9.-]/g, "_")}`;
+        const filepath = path.join(uploadDir, filename);
+        const bytes = await file.arrayBuffer();
+        await fs.writeFile(filepath, Buffer.from(bytes));
+        const fileUrl = `/uploads/documents/${filename}`;
+
+        await mysqlExecute(
+          "INSERT INTO documents (id, name, fileUrl, fileType, fileSize, uploadedBy, propertyId, leaseId, createdAt, updatedAt) VALUES (?, ?, ?, ?, ?, ?, ?, ?, NOW(), NOW())",
+          [
+            docId,
+            file.name,
+            fileUrl,
+            file.type,
+            file.size,
+            user.id,
+            lease.propertyId,
+            id,
+          ]
+        );
+
+        uploadedDocuments.push({
+          id: docId,
+          _id: docId,
+          name: file.name,
+          fileUrl,
+          fileType: file.type,
+          fileSize: file.size,
+          uploadedBy: user.id,
+          propertyId: lease.propertyId,
+          leaseId: id,
+          status: "active",
+          createdAt: new Date(),
+        });
+      }
+
+      return createSuccessResponse(
+        {
+          documents: uploadedDocuments,
+          uploaded: uploadedDocuments.length,
+          total: files.length,
+          failed: [],
+        },
+        `Successfully uploaded ${uploadedDocuments.length} documents`
+      );
+    }
+
     // Ensure R2 is configured
     if (!r2ConfigValidation.isValid) {
       return createErrorResponse(

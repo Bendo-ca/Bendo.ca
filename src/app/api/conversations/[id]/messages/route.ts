@@ -4,11 +4,12 @@
  */
 
 import { NextRequest, NextResponse } from "next/server";
+import mongoose, { Types } from "mongoose";
 import { Message, Conversation } from "@/models";
-import { Types } from "mongoose";
 import { withPermissionAndDB } from "@/lib/api-utils";
 import { publish } from "@/lib/realtime/bus";
 import { sendPushToUsers } from "@/lib/push/send";
+import { mysqlQuery, mysqlExecute } from "@/lib/auth-sql";
 
 // GET /api/conversations/[id]/messages - Get messages for a conversation
 export const GET = withPermissionAndDB("profile_management")(
@@ -19,7 +20,8 @@ export const GET = withPermissionAndDB("profile_management")(
   ) => {
     try {
       const { id: conversationId } = await params;
-      if (!conversationId || !Types.ObjectId.isValid(conversationId)) {
+      const isMongo = mongoose.connection.readyState === 1;
+      if (!conversationId || (isMongo && !Types.ObjectId.isValid(conversationId))) {
         return NextResponse.json(
           { error: "Invalid conversation ID" },
           { status: 400 }
@@ -29,6 +31,62 @@ export const GET = withPermissionAndDB("profile_management")(
       const page = parseInt(searchParams.get("page") || "1");
       const limit = parseInt(searchParams.get("limit") || "50");
       const skip = (page - 1) * limit;
+
+      if (!isMongo) {
+        const rows = await mysqlQuery<any>(
+          "SELECT * FROM messages WHERE conversationId = ? ORDER BY createdAt DESC LIMIT ? OFFSET ?",
+          [conversationId, limit, skip]
+        );
+        const countRows = await mysqlQuery<any>(
+          "SELECT COUNT(*) as count FROM messages WHERE conversationId = ?",
+          [conversationId]
+        );
+        const total = countRows[0]?.count || 0;
+
+        const senderIds = [...new Set(rows.map((r: any) => r.senderId))];
+        let usersMap: Record<string, any> = {};
+        if (senderIds.length > 0) {
+          const placeholders = senderIds.map(() => "?").join(",");
+          const uRows = await mysqlQuery<any>(
+            `SELECT id, firstName, lastName, email, avatar, image FROM users WHERE id IN (${placeholders})`,
+            senderIds
+          );
+          uRows.forEach((u: any) => {
+            usersMap[u.id] = {
+              _id: u.id,
+              id: u.id,
+              firstName: u.firstName || u.email?.split("@")[0] || "User",
+              lastName: u.lastName || "",
+              email: u.email,
+              avatar: u.avatar || u.image || null,
+            };
+          });
+        }
+
+        const formattedMessages = rows
+          .map((m: any) => ({
+            _id: m.id,
+            id: m.id,
+            conversationId: m.conversationId,
+            senderId: usersMap[m.senderId] || { id: m.senderId, firstName: "User" },
+            content: m.content,
+            createdAt: m.createdAt,
+            updatedAt: m.updatedAt,
+          }))
+          .reverse();
+
+        return NextResponse.json({
+          messages: formattedMessages,
+          pagination: {
+            page,
+            limit,
+            total,
+            pages: Math.ceil(total / limit) || 1,
+            hasNext: page * limit < total,
+            hasPrev: page > 1,
+          },
+        });
+      }
 
       // Verify user has access to this conversation
       const conversation = await Conversation.findById(conversationId);
@@ -88,7 +146,8 @@ export const POST = withPermissionAndDB("profile_management")(
   ) => {
     try {
       const { id: conversationId } = await params;
-      if (!conversationId || !Types.ObjectId.isValid(conversationId)) {
+      const isMongo = mongoose.connection.readyState === 1;
+      if (!conversationId || (isMongo && !Types.ObjectId.isValid(conversationId))) {
         return NextResponse.json(
           { error: "Invalid conversation ID" },
           { status: 400 }
@@ -107,6 +166,38 @@ export const POST = withPermissionAndDB("profile_management")(
         return NextResponse.json(
           { error: "Message content is required" },
           { status: 400 }
+        );
+      }
+
+      if (!isMongo) {
+        const msgId = "msg_" + Date.now();
+        await mysqlExecute(
+          "INSERT INTO messages (id, conversationId, senderId, receiverId, content, readAt, createdAt, updatedAt) VALUES (?, ?, ?, ?, ?, NULL, NOW(), NOW())",
+          [msgId, conversationId, user.id, null, content.trim()]
+        );
+        await mysqlExecute(
+          "UPDATE conversations SET lastMessage = ?, lastMessageAt = NOW(), updatedAt = NOW() WHERE id = ?",
+          [content.trim(), conversationId]
+        );
+        return NextResponse.json(
+          {
+            message: {
+              _id: msgId,
+              id: msgId,
+              conversationId,
+              senderId: {
+                _id: user.id,
+                id: user.id,
+                firstName: user.firstName || user.email?.split("@")[0] || "User",
+                lastName: user.lastName || "",
+                email: user.email,
+              },
+              content: content.trim(),
+              createdAt: new Date(),
+              updatedAt: new Date(),
+            },
+          },
+          { status: 201 }
         );
       }
 

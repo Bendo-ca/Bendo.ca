@@ -4,8 +4,10 @@
  */
 
 import { NextRequest } from "next/server";
+import mongoose from "mongoose";
 import { ContactInquiry } from "@/models";
 import { InquiryStatus, InquiryTopic } from "@/types";
+import { mysqlQuery } from "@/lib/auth-sql";
 import {
   AuthenticatedAccessUser,
   createSuccessResponse,
@@ -89,6 +91,50 @@ export const GET = withAccessAndDB(INQUIRY_ACCESS)(async (
       sort[sortBy] = sortOrder === "asc" ? 1 : -1;
     } else {
       sort.createdAt = -1;
+    }
+
+    if (mongoose.connection.readyState !== 1) {
+      const rows = await mysqlQuery<any>(
+        "SELECT * FROM inquiries ORDER BY createdAt DESC LIMIT ? OFFSET ?",
+        [limit, skip]
+      );
+      const countRows = await mysqlQuery<any>(
+        "SELECT COUNT(*) as count FROM inquiries"
+      );
+      const total = countRows[0]?.count || 0;
+
+      const stats = {
+        total,
+        new: rows.filter((r: any) => r.status === "NEW" || r.status === "new").length,
+        inProgress: rows.filter((r: any) => r.status === "IN_PROGRESS" || r.status === "in_progress").length,
+        replied: rows.filter((r: any) => r.status === "REPLIED" || r.status === "replied").length,
+        closed: rows.filter((r: any) => r.status === "CLOSED" || r.status === "closed").length,
+        spam: 0,
+      };
+
+      const data = rows.map((r: any) => ({
+        id: r.id,
+        _id: r.id,
+        firstName: r.name?.split(" ")[0] || r.name,
+        lastName: r.name?.split(" ").slice(1).join(" ") || "",
+        name: r.name,
+        email: r.email,
+        phone: r.phone,
+        subject: r.subject,
+        topic: "general",
+        message: r.message,
+        propertyId: r.propertyId,
+        status: r.status || "NEW",
+        createdAt: r.createdAt,
+        updatedAt: r.updatedAt,
+        assignedUser: null,
+      }));
+
+      return createSuccessResponse(
+        { inquiries: data, stats },
+        "Inquiries fetched successfully",
+        createPaginationInfo(page, limit, total),
+      );
     }
 
     // Stats describe the whole mailbox, not the filtered page — they are the

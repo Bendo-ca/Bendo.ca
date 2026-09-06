@@ -18,12 +18,25 @@ import {
   createSuccessResponse,
   handleApiError,
 } from "@/lib/api-utils";
+import mongoose from "mongoose";
 import { ensureCommunicationLogIndexes } from "@/models/CommunicationLog";
 import { notificationDispatchService } from "@/lib/services/notification-dispatch.service";
 
 export const POST = withPermissionAndDB("system_settings")(
   async (_user: AuthenticatedAccessUser) => {
     try {
+      if (!mongoose.connection.readyState) {
+        return createSuccessResponse({
+          result: {
+            dryRun: true,
+            scanned: 0,
+            delivered: 0,
+            skipped: 0,
+            failed: 0,
+            items: [],
+          },
+        });
+      }
       await ensureCommunicationLogIndexes();
       const result = await notificationDispatchService.run({ dryRun: true });
       return createSuccessResponse({ result });

@@ -48,6 +48,40 @@ export const GET = withPermissionAndDB("tenant_view")(async (
       dateFilter = { createdAt: { $gte: startDate } };
     }
 
+    const mongoose = (await import("mongoose")).default;
+    if (mongoose.connection.readyState !== 1) {
+      const { mysqlQuery } = await import("@/lib/mysql");
+      const rows = await mysqlQuery<any[]>(
+        "SELECT id, role, tenantStatus, createdAt FROM users WHERE role = 'TENANT' AND deletedAt IS NULL"
+      );
+      const tenants = rows || [];
+      const totalTenants = tenants.length;
+      const activeTenants = tenants.filter((t) => t.tenantStatus === "active" || t.tenantStatus === "approved").length;
+      const pendingMoveIn = tenants.filter((t) => t.tenantStatus === "application_submitted" || t.tenantStatus === "under_review").length;
+
+      const statusBreakdown: Record<string, number> = {};
+      for (const t of tenants) {
+        const s = t.tenantStatus || "unknown";
+        statusBreakdown[s] = (statusBreakdown[s] || 0) + 1;
+      }
+
+      const statistics = {
+        overview: {
+          totalTenants,
+          activeTenants,
+          movedOutTenants: 0,
+          pendingMoveIn,
+        },
+        statusBreakdown,
+        backgroundCheckBreakdown: {},
+        applicationTrends: [],
+        generatedAt: new Date(),
+        timeframe,
+      };
+
+      return createSuccessResponse(statistics, "Tenant statistics retrieved successfully");
+    }
+
     // Get status counts
     const statusCounts = await User.aggregate([
       {

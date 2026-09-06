@@ -247,15 +247,24 @@ export const POST = withPermissionAndDB("property_management")(async (
           .map((email) => email.trim())
           .filter((email) => email.length > 0);
 
-        if (emails.length > 0) {
           // Look up users by email
-          const attendeeUsers = await User.find({
-            email: { $in: emails },
-            isActive: true,
-          });
+          const mongoose = (await import("mongoose")).default;
+          let attendeeUsers: any[] = [];
+          if (mongoose.connection.readyState !== 1) {
+            const { mysqlQuery } = await import("@/lib/auth-sql");
+            attendeeUsers = await mysqlQuery<any[]>(
+              "SELECT id as _id, email FROM users WHERE email IN (?) AND isActive = 1",
+              [emails]
+            );
+          } else {
+            attendeeUsers = await User.find({
+              email: { $in: emails },
+              isActive: true,
+            });
+          }
 
           // Add found user IDs to attendeeIds
-          const foundUserIds = attendeeUsers.map((user) => user._id.toString());
+          const foundUserIds = attendeeUsers.map((user) => (user._id || user.id).toString());
           finalAttendeeIds = [...finalAttendeeIds, ...foundUserIds];
 
           // Log which emails were found/not found
@@ -266,7 +275,6 @@ export const POST = withPermissionAndDB("property_management")(async (
 
           // Store external emails for later processing
           externalAttendeeEmails = notFoundEmails;
-        }
       } catch (emailProcessingError) {
         console.error(
           "Error processing attendee emails:",

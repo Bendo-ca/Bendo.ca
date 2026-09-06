@@ -33,6 +33,49 @@ export const GET = withPermissionAndDB("financial_reports")(async (
     const tenantId = searchParams.get("tenantId");
     const leaseId = searchParams.get("leaseId");
 
+    const mongoose = (await import("mongoose")).default;
+    if (mongoose.connection.readyState !== 1) {
+      const { mysqlQuery } = await import("@/lib/mysql");
+      let sql = "SELECT * FROM invoices WHERE (deletedAt IS NULL)";
+      const sqlParams: any[] = [];
+      if (user.isTenant) {
+        sql += " AND tenantId = ?";
+        sqlParams.push(user.id);
+      } else if (tenantId) {
+        sql += " AND tenantId = ?";
+        sqlParams.push(tenantId);
+      }
+      if (propertyId) {
+        sql += " AND propertyId = ?";
+        sqlParams.push(propertyId);
+      }
+      if (leaseId) {
+        sql += " AND leaseId = ?";
+        sqlParams.push(leaseId);
+      }
+
+      const rows = await mysqlQuery<any[]>(sql, sqlParams);
+      const invoices = rows || [];
+
+      const stats = {
+        total: invoices.length,
+        scheduled: invoices.filter((i) => (i.status || "").toLowerCase() === "scheduled").length,
+        issued: invoices.filter((i) => (i.status || "").toLowerCase() === "issued" || (i.status || "").toLowerCase() === "pending").length,
+        paid: invoices.filter((i) => (i.status || "").toLowerCase() === "paid").length,
+        partial: invoices.filter((i) => (i.status || "").toLowerCase() === "partially_paid").length,
+        overdue: invoices.filter((i) => (i.status || "").toLowerCase() === "overdue").length,
+        cancelled: invoices.filter((i) => (i.status || "").toLowerCase() === "cancelled" || (i.status || "").toLowerCase() === "void").length,
+        totalAmount: invoices.reduce((acc, i) => acc + (Number(i.amount) || Number(i.totalAmount) || 0), 0),
+        paidAmount: invoices.filter((i) => (i.status || "").toLowerCase() === "paid").reduce((acc, i) => acc + (Number(i.amount) || Number(i.totalAmount) || 0), 0),
+        overdueAmount: invoices.filter((i) => (i.status || "").toLowerCase() === "overdue").reduce((acc, i) => acc + (Number(i.amount) || Number(i.totalAmount) || 0), 0),
+        overdueCritical: 0,
+        overdueSevere: 0,
+        overdueAvgDays: 0,
+      };
+
+      return createSuccessResponse(stats, "Invoice statistics retrieved successfully");
+    }
+
     // Build base query. aggregate() bypasses both the model's pre(/^find/)
     // soft-delete filter and Mongoose's string→ObjectId casting, so exclude
     // deleted docs explicitly and cast every id filter.

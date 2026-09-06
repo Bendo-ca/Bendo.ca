@@ -53,6 +53,11 @@ export async function mysqlQuery<
   return rows;
 }
 
+export async function mysqlExecute(sql: string, params: any[] = []) {
+  const [result] = await getMySqlPool().execute(sql, params as any);
+  return result;
+}
+
 export async function withMySqlTransaction<T>(
   work: (connection: PoolConnection) => Promise<T>,
 ): Promise<T> {

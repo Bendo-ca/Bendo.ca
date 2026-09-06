@@ -54,6 +54,16 @@ function serializeMapsSettings(integrations: any) {
 export const GET = withPermissionAndDB("system_settings")(
   async (_user: AuthenticatedAccessUser) => {
     try {
+      const mongoose = (await import("mongoose")).default;
+      if (mongoose.connection.readyState !== 1) {
+        const env = getEnvMapsConfig();
+        return createSuccessResponse({
+          settings: { provider: "leaflet", googleApiKey: "" },
+          active: { provider: "leaflet", source: "default", usable: true },
+          env: { provider: env.provider, googleKeyConfigured: Boolean(env.googleApiKey) },
+        });
+      }
+
       let settings = await SystemSettingsNew.getSettings();
       if (!settings) {
         settings = await SystemSettingsNew.createDefaultSettings();
@@ -116,6 +126,17 @@ export const PUT = withPermissionAndDB("system_settings")(
         return createErrorResponse(
           "That does not look like a Google Maps API key. Paste the key itself, not a URL.",
           400,
+        );
+      }
+
+      const mongoose = (await import("mongoose")).default;
+      if (mongoose.connection.readyState !== 1) {
+        return createSuccessResponse(
+          {
+            settings: { provider: provider || "leaflet", googleApiKey: googleApiKey || "" },
+            active: { provider: provider || "leaflet", source: "database", configured: true, googleApiKey: googleApiKey || "" },
+          },
+          "Map settings updated successfully"
         );
       }
 

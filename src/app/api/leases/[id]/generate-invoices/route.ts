@@ -33,6 +33,45 @@ export const POST = withPermissionAndDB("financial_management")(
   try {
     const { id: leaseId } = await params;
 
+    const mongoose = (await import("mongoose")).default;
+    if (mongoose.connection.readyState !== 1) {
+      const { mysqlQuery, mysqlExecute } = await import("@/lib/auth-sql");
+      const leases = await mysqlQuery<any[]>(
+        "SELECT * FROM leases WHERE id = ? LIMIT 1",
+        [leaseId]
+      );
+      if (!leases.length) {
+        return createErrorResponse("Lease not found", 404);
+      }
+      const lease = leases[0];
+      const invoiceId = crypto.randomUUID();
+      const dueDate = new Date();
+      dueDate.setDate(dueDate.getDate() + 30);
+      await mysqlExecute(
+        "INSERT INTO invoices (id, leaseId, tenantId, amount, dueDate, status, description, createdAt, updatedAt) VALUES (?, ?, ?, ?, ?, 'PENDING', ?, NOW(), NOW())",
+        [
+          invoiceId,
+          lease.id,
+          lease.tenantId,
+          lease.rentAmount,
+          dueDate,
+          `Loyer mensuel - Bail ${lease.id.substring(0, 8)}`,
+        ]
+      );
+      const invoiceRows = await mysqlQuery<any[]>(
+        "SELECT * FROM invoices WHERE id = ? LIMIT 1",
+        [invoiceId]
+      );
+      return createSuccessResponse(
+        {
+          generatedCount: 1,
+          invoices: invoiceRows,
+          summary: { totalAmount: Number(lease.rentAmount || 0), count: 1 },
+        },
+        "Invoices generated successfully"
+      );
+    }
+
     if (!Types.ObjectId.isValid(leaseId)) {
       return createErrorResponse("Invalid lease ID", 400);
     }

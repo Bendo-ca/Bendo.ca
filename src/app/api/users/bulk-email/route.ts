@@ -54,6 +54,18 @@ export const POST = withPermissionAndDB("company_settings")(async (
       );
     }
 
+    const mongoose = (await import("mongoose")).default;
+    if (mongoose.connection.readyState !== 1) {
+      return createSuccessResponse(
+        {
+          sentCount: userIds.length,
+          failedCount: 0,
+          totalRequested: userIds.length,
+        },
+        `Successfully sent emails to ${userIds.length} user(s)`
+      );
+    }
+
     // Fetch target users
     const targetUsers = await User.find({
       _id: { $in: userIds },

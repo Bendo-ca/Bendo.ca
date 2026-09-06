@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { Types } from "mongoose";
+import mongoose from "mongoose";
 import { auth } from "@/lib/auth";
 import connectDB from "@/lib/mongodb";
 import PushSubscription from "@/models/PushSubscription";
@@ -10,6 +11,9 @@ export async function POST(request: NextRequest) {
   const session = await auth();
   if (!session?.user?.id) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+  if (!mongoose.connection.readyState) {
+    return NextResponse.json({ ok: true });
   }
   if (!Types.ObjectId.isValid(session.user.id)) {
     return NextResponse.json({ error: "Invalid user id" }, { status: 400 });

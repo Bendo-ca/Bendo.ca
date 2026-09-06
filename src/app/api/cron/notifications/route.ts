@@ -55,6 +55,18 @@ export async function GET(request: Request) {
     }
 
     await connectDB();
+    const mongoose = (await import("mongoose")).default;
+    if (mongoose.connection.readyState !== 1) {
+      return NextResponse.json({
+        success: true,
+        message: "Notification dispatch skipped (offline mode)",
+        data: {
+          dryRun: false,
+          payments: { scanned: 0, emailsSent: 0, emailsFailed: 0 },
+          leaseExpiry: { scanned: 0, emailsSent: 0, emailsFailed: 0 },
+        },
+      });
+    }
 
     // The dedupe guarantee rests entirely on the unique index; make sure it is
     // built before the first dispatch on a fresh install.

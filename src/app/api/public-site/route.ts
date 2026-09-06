@@ -16,6 +16,8 @@ export const dynamic = "force-dynamic";
 
 import { NextRequest } from "next/server";
 import { revalidatePath } from "next/cache";
+import mongoose from "mongoose";
+import { mysqlQuery, mysqlExecute } from "@/lib/auth-sql";
 import {
   AuthenticatedAccessUser,
   withPermissionAndDB,
@@ -95,6 +97,22 @@ function mergeStoredConfig(base: unknown, patch: unknown): unknown {
 export const GET = withPermissionAndDB(PUBLIC_SITE_PERMISSIONS)(
   async (_user: AuthenticatedAccessUser) => {
     try {
+      if (mongoose.connection.readyState !== 1) {
+        try {
+          const rows = await mysqlQuery<any>(
+            "SELECT valueJson FROM system_settings WHERE `key` = 'publicSite' LIMIT 1"
+          );
+          if (rows.length && rows[0].valueJson) {
+            return createSuccessResponse({
+              config: resolvePublicSiteConfig(JSON.parse(rows[0].valueJson)),
+            });
+          }
+        } catch (sqlErr) {}
+        return createSuccessResponse({
+          config: resolvePublicSiteConfig(undefined),
+        });
+      }
+
       let settings = await SystemSettingsNew.getSettings();
       if (!settings) {
         settings = await SystemSettingsNew.createDefaultSettings();
@@ -124,6 +142,33 @@ export const PUT = withPermissionAndDB(PUBLIC_SITE_PERMISSIONS)(
       const validation = validateSchema(publicSiteConfigSchema, body);
       if (!validation.success) {
         return createErrorResponse(validation.errors.join(", "), 400);
+      }
+
+      if (mongoose.connection.readyState !== 1) {
+        let currentData = {};
+        try {
+          const rows = await mysqlQuery<any>(
+            "SELECT valueJson FROM system_settings WHERE `key` = 'publicSite' LIMIT 1"
+          );
+          if (rows.length && rows[0].valueJson) {
+            currentData = JSON.parse(rows[0].valueJson);
+          }
+        } catch (e) {}
+
+        const merged = mergeStoredConfig(currentData, validation.data);
+        const normalized = resolvePublicSiteConfig(merged);
+
+        await mysqlExecute(
+          "REPLACE INTO system_settings (id, `key`, valueJson, updatedAt) VALUES ('publicSite', 'publicSite', ?, NOW())",
+          [JSON.stringify(normalized)]
+        );
+
+        revalidatePath("/", "layout");
+
+        return createSuccessResponse(
+          { config: normalized },
+          "Public site settings saved successfully"
+        );
       }
 
       let settings = await SystemSettingsNew.getSettings();

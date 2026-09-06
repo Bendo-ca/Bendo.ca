@@ -1,6 +1,8 @@
 import { type RowDataPacket } from "mysql2/promise";
 
-import { getMySqlPool } from "./mysql";
+import { getMySqlPool, mysqlQuery, mysqlExecute } from "./mysql";
+
+export { mysqlQuery, mysqlExecute };
 
 export interface AuthSqlUserRow extends RowDataPacket {
   id: string;

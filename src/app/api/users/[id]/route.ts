@@ -4,6 +4,8 @@
  */
 
 import { NextRequest } from "next/server";
+import mongoose from "mongoose";
+import { mysqlQuery, mysqlExecute } from "@/lib/mysql";
 import {
   Lease,
   User,
@@ -60,6 +62,23 @@ export const GET = withPermissionAndDB(["user_view", "user_management"])(
     try {
       const { id } = await params;
 
+      if (mongoose.connection.readyState !== 1) {
+        const rows = await mysqlQuery<any[]>(
+          "SELECT id, id as _id, name, firstName, lastName, email, phone, role, tenantStatus, status, isActive, avatar, image, bio, location, city, website, address, createdAt, updatedAt FROM users WHERE id = ?",
+          [id]
+        );
+        if (!rows.length) {
+          return createErrorResponse("User not found", 404);
+        }
+        const u = rows[0];
+        return createSuccessResponse({
+          ...u,
+          _id: u.id,
+          avatar: u.avatar || u.image,
+          isActive: Boolean(u.isActive ?? true),
+        });
+      }
+
       if (!isValidObjectId(id)) {
         return createErrorResponse("Invalid user ID", 400);
       }
@@ -106,6 +125,24 @@ export const PUT = withPermissionAndDB("user_management")(
       const body = await request.json();
       if (!body || typeof body !== "object" || Array.isArray(body)) {
         return createErrorResponse("Invalid request body", 400);
+      }
+
+      if (mongoose.connection.readyState !== 1) {
+        const updates: string[] = [];
+        const params: any[] = [];
+        if (body.firstName !== undefined) { updates.push("firstName = ?"); params.push(body.firstName); }
+        if (body.lastName !== undefined) { updates.push("lastName = ?"); params.push(body.lastName); }
+        if (body.phone !== undefined) { updates.push("phone = ?"); params.push(body.phone); }
+        if (body.role !== undefined) { updates.push("role = ?"); params.push(body.role); }
+        if (body.status !== undefined) { updates.push("status = ?"); params.push(body.status); }
+        if (body.tenantStatus !== undefined) { updates.push("tenantStatus = ?"); params.push(body.tenantStatus); }
+        if (body.isActive !== undefined) { updates.push("isActive = ?"); params.push(body.isActive ? 1 : 0); }
+        if (updates.length > 0) {
+          updates.push("updatedAt = NOW()");
+          params.push(id);
+          await mysqlExecute(`UPDATE users SET ${updates.join(", ")} WHERE id = ?`, params);
+        }
+        return createSuccessResponse({ id, ...body }, "User updated successfully");
       }
 
       const hasLockChange = Object.prototype.hasOwnProperty.call(

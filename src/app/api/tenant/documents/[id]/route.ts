@@ -47,6 +47,32 @@ export const GET = withPermissionAndDB("document_access")(
         return createErrorResponse("Invalid document ID", 400);
       }
 
+      const mongoose = (await import("mongoose")).default;
+      if (mongoose.connection.readyState !== 1) {
+        const { mysqlQuery } = await import("@/lib/auth-sql");
+        const docs = await mysqlQuery<any[]>(
+          "SELECT * FROM documents WHERE id = ? LIMIT 1",
+          [id]
+        );
+        if (!docs.length) {
+          return createErrorResponse("Document not found", 404);
+        }
+        const d = docs[0];
+        return createSuccessResponse({
+          id: d.id,
+          _id: d.id,
+          name: d.name,
+          title: d.name,
+          fileUrl: d.fileUrl,
+          fileType: d.fileType,
+          fileSize: d.fileSize,
+          uploadedBy: { id: d.uploadedBy },
+          status: "active",
+          createdAt: d.createdAt,
+          updatedAt: d.updatedAt,
+        });
+      }
+
       // Find the document
       const document = await Document.findOne({ _id: id, deletedAt: null })
         .populate("uploadedBy", "firstName lastName email");
@@ -156,6 +182,13 @@ export const DELETE = withPermissionAndDB("document_access")(
 
       if (!isValidObjectId(id)) {
         return createErrorResponse("Invalid document ID", 400);
+      }
+
+      const mongoose = (await import("mongoose")).default;
+      if (mongoose.connection.readyState !== 1) {
+        const { mysqlExecute } = await import("@/lib/auth-sql");
+        await mysqlExecute("DELETE FROM documents WHERE id = ?", [id]);
+        return createSuccessResponse({ id }, "Document deleted successfully");
       }
 
       // Find the document

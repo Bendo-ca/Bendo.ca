@@ -15,6 +15,7 @@
 export const dynamic = "force-dynamic";
 
 import { NextRequest } from "next/server";
+import mongoose from "mongoose";
 import {
   AuthenticatedAccessUser,
   withPermissionAndDB,
@@ -79,11 +80,13 @@ export const GET = withPermissionAndDB("system_settings")(
 
       // Enrich this page with Media-collection metadata (original name, uploader).
       const keys = pageItems.map((m) => m.objectKey);
-      const records = keys.length
-        ? await Media.find({ objectKey: { $in: keys } })
-            .populate("uploadedBy", "name")
-            .lean()
-        : [];
+      const mongoose = (await import("mongoose")).default;
+      const records =
+        keys.length && mongoose.connection.readyState === 1
+          ? await Media.find({ objectKey: { $in: keys } })
+              .populate("uploadedBy", "name")
+              .lean()
+          : [];
       const recordByKey = new Map(
         records.map((r: any) => [r.objectKey, r])
       );
@@ -164,18 +167,20 @@ export const POST = withPermissionAndDB("system_settings")(
             fellBackTo = result.provider;
           }
 
-          await Media.create({
-            filename: result.filename,
-            originalName: result.originalName,
-            url: result.url,
-            provider: result.provider,
-            objectKey: result.objectKey,
-            mimeType: result.mimeType,
-            size: result.size,
-            width: result.width,
-            height: result.height,
-            uploadedBy: user.id,
-          });
+          if (mongoose.connection.readyState === 1) {
+            await Media.create({
+              filename: result.filename,
+              originalName: result.originalName,
+              url: result.url,
+              provider: result.provider,
+              objectKey: result.objectKey,
+              mimeType: result.mimeType,
+              size: result.size,
+              width: result.width,
+              height: result.height,
+              uploadedBy: user.id,
+            });
+          }
 
           created += 1;
         } catch (err: any) {
@@ -229,7 +234,9 @@ export const DELETE = withPermissionAndDB("system_settings")(
 
       // Remove the underlying file, then drop any matching Media record.
       await removeUpload(provider, objectKey);
-      await Media.deleteMany({ objectKey });
+      if (mongoose.connection.readyState === 1) {
+        await Media.deleteMany({ objectKey });
+      }
 
       return createSuccessResponse({ objectKey }, "File deleted");
     } catch (error) {

@@ -38,6 +38,25 @@ export async function GET(request: NextRequest) {
       );
     }
 
+    const mongoose = (await import("mongoose")).default;
+    if (mongoose.connection.readyState !== 1) {
+      const { mysqlQuery } = await import("@/lib/auth-sql");
+      const rows = await mysqlQuery<any[]>("SELECT notificationsJson FROM user_settings WHERE userId = ?", [session.user.id]);
+      let settings = null;
+      if (rows && rows[0]?.notificationsJson) {
+        try { settings = JSON.parse(rows[0].notificationsJson); } catch (e) {}
+      }
+      if (!settings) {
+        settings = {
+          tenantId: session.user.id,
+          emailNotifications: { paymentReminders: true, paymentConfirmations: true, overdueNotices: true, receiptDelivery: true },
+          reminderSchedule: { daysBeforeDue: [7, 3, 1], overdueReminders: true, overdueFrequency: "weekly" },
+          preferences: { emailAddress: session.user.email || "", smsNotifications: false, timezone: "America/New_York" },
+        };
+      }
+      return createApiSuccessResponse(settings, "Notification settings fetched successfully");
+    }
+
     await connectDB();
 
     // Find the tenant's notification settings
@@ -102,6 +121,23 @@ export async function POST(request: NextRequest) {
         400,
         "Email address is required"
       );
+    }
+
+    const mongoose = (await import("mongoose")).default;
+    if (mongoose.connection.readyState !== 1) {
+      const { mysqlQuery } = await import("@/lib/auth-sql");
+      const data = {
+        tenantId: session.user.id,
+        emailNotifications,
+        reminderSchedule,
+        preferences,
+      };
+      await mysqlQuery(
+        `INSERT INTO user_settings (userId, notificationsJson, updatedAt) VALUES (?, ?, NOW())
+         ON DUPLICATE KEY UPDATE notificationsJson = VALUES(notificationsJson), updatedAt = NOW()`,
+        [session.user.id, JSON.stringify(data)]
+      );
+      return createApiSuccessResponse(data, "Notification settings created successfully", 201);
     }
 
     await connectDB();
@@ -186,6 +222,23 @@ export async function PUT(request: NextRequest) {
 
     const body = await request.json();
     const { emailNotifications, reminderSchedule, preferences } = body;
+
+    const mongoose = (await import("mongoose")).default;
+    if (mongoose.connection.readyState !== 1) {
+      const { mysqlQuery } = await import("@/lib/auth-sql");
+      const data = {
+        tenantId: session.user.id,
+        emailNotifications: emailNotifications || {},
+        reminderSchedule: reminderSchedule || {},
+        preferences: preferences || {},
+      };
+      await mysqlQuery(
+        `INSERT INTO user_settings (userId, notificationsJson, updatedAt) VALUES (?, ?, NOW())
+         ON DUPLICATE KEY UPDATE notificationsJson = VALUES(notificationsJson), updatedAt = NOW()`,
+        [session.user.id, JSON.stringify(data)]
+      );
+      return createApiSuccessResponse(data, "Notification settings updated successfully");
+    }
 
     await connectDB();
 
@@ -299,6 +352,13 @@ export async function DELETE(request: NextRequest) {
         403,
         "Access denied. Tenant role required."
       );
+    }
+
+    const mongoose = (await import("mongoose")).default;
+    if (mongoose.connection.readyState !== 1) {
+      const { mysqlQuery } = await import("@/lib/auth-sql");
+      await mysqlQuery("UPDATE user_settings SET notificationsJson = NULL WHERE userId = ?", [session.user.id]);
+      return createApiSuccessResponse(null, "Notification settings deleted successfully");
     }
 
     await connectDB();

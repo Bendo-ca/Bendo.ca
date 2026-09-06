@@ -4,6 +4,8 @@
  */
 
 import { NextRequest } from "next/server";
+import mongoose from "mongoose";
+import { mysqlQuery } from "@/lib/auth-sql";
 import {
   AuthenticatedAccessUser,
   withPermissionAndDB,
@@ -56,6 +58,34 @@ export const GET = withPermissionAndDB("profile_management")(
             .map((role) => role.trim())
             .filter(Boolean)
         : undefined;
+
+      if (mongoose.connection.readyState !== 1) {
+        let query = "SELECT id, firstName, lastName, email, role, avatar, image, isActive FROM users WHERE id != ?";
+        const params: any[] = [user.id];
+        if (search) {
+          query += " AND (firstName LIKE ? OR lastName LIKE ? OR email LIKE ?)";
+          const term = `%${search}%`;
+          params.push(term, term, term);
+        }
+        query += " ORDER BY firstName ASC, lastName ASC LIMIT ?";
+        params.push(limit);
+
+        const rows = await mysqlQuery<any>(query, params);
+        const formatted = rows.map((u: any) => ({
+          id: u.id,
+          firstName: u.firstName || u.email?.split("@")[0] || "User",
+          lastName: u.lastName || "",
+          email: u.email,
+          role: u.role,
+          avatar: u.avatar || u.image || null,
+          isActive: Boolean(u.isActive ?? true),
+        }));
+
+        return createSuccessResponse({
+          users: formatted,
+          total: formatted.length,
+        });
+      }
 
       const filter: Record<string, unknown> = {
         _id: { $ne: user.id },

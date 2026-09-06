@@ -60,6 +60,43 @@ export const GET = withAccessAndDB(TICKET_READ_ACCESS)(async (
       return createErrorResponse("Invalid ticket ID", 400);
     }
 
+    const mongoose = (await import("mongoose")).default;
+    if (mongoose.connection.readyState !== 1) {
+      const { mysqlQuery } = await import("@/lib/auth-sql");
+      const tickets = await mysqlQuery<any[]>(
+        "SELECT * FROM tickets WHERE id = ? LIMIT 1",
+        [id]
+      );
+      if (!tickets.length) {
+        return createErrorResponse("Ticket not found", 404);
+      }
+      const ticket = tickets[0];
+      if (user.isTenant && ticket.tenantId !== user.id) {
+        return createErrorResponse("Forbidden", 403);
+      }
+      let comments: any[] = [];
+      if (ticket.commentsJson) {
+        try {
+          comments = JSON.parse(ticket.commentsJson);
+        } catch {}
+      }
+      for (const comment of comments) {
+        if (comment.userId && typeof comment.userId === "string") {
+          const userRows = await mysqlQuery<any[]>(
+            "SELECT id, firstName, lastName, email, avatar, role FROM users WHERE id = ? LIMIT 1",
+            [comment.userId]
+          );
+          if (userRows.length) {
+            comment.userId = userRows[0];
+          }
+        }
+      }
+      if (user.isTenant) {
+        comments = comments.filter((comment: any) => !comment.isInternal);
+      }
+      return createSuccessResponse(comments, "Comments fetched successfully");
+    }
+
     const ticket = await Ticket.findById(id)
       .select("comments tenantId")
       .populate("comments.userId", "firstName lastName email avatar role");
@@ -106,6 +143,73 @@ export const POST = withAccessAndDB(TICKET_WRITE_ACCESS)(async (
 
     if (!isValidObjectId(id)) {
       return createErrorResponse("Invalid ticket ID", 400);
+    }
+
+    const mongoose = (await import("mongoose")).default;
+    if (mongoose.connection.readyState !== 1) {
+      const { mysqlQuery, mysqlExecute } = await import("@/lib/auth-sql");
+      const tickets = await mysqlQuery<any[]>(
+        "SELECT * FROM tickets WHERE id = ? LIMIT 1",
+        [id]
+      );
+      if (!tickets.length) {
+        return createErrorResponse("Ticket not found", 404);
+      }
+      const ticket = tickets[0];
+      if (user.isTenant && ticket.tenantId !== user.id) {
+        return createErrorResponse("Forbidden", 403);
+      }
+
+      const body = await parseRequestBody(request);
+      if (!body.success) {
+        return createErrorResponse(body.error ?? "Invalid request body", 400);
+      }
+
+      const validation = validateSchema(ticketCommentSchema, body.data);
+      if (!validation.success) {
+        return createErrorResponse(validation.errors.join(", "), 400);
+      }
+
+      const commentData = validation.data;
+      if (user.isTenant) {
+        commentData.isInternal = false;
+      }
+
+      let comments: any[] = [];
+      if (ticket.commentsJson) {
+        try {
+          comments = JSON.parse(ticket.commentsJson);
+        } catch {}
+      }
+
+      const newComment = {
+        id: crypto.randomUUID(),
+        userId: user.id,
+        message: commentData.message,
+        attachments: commentData.attachments ?? [],
+        isInternal: commentData.isInternal ?? false,
+        createdAt: new Date(),
+      };
+
+      comments.push(newComment);
+      await mysqlExecute(
+        "UPDATE tickets SET commentsJson = ?, updatedAt = NOW() WHERE id = ?",
+        [JSON.stringify(comments), id]
+      );
+
+      const latestComment = {
+        ...newComment,
+        userId: {
+          id: user.id,
+          firstName: user.firstName,
+          lastName: user.lastName,
+          email: user.email,
+          avatar: (user as any).avatar,
+          role: user.role,
+        },
+      };
+
+      return createSuccessResponse(latestComment, "Comment added successfully");
     }
 
     const ticket = await Ticket.findById(id);

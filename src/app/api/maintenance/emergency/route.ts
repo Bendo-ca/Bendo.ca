@@ -49,6 +49,33 @@ function canHandleEmergencyMaintenance(profile: {
 
 export const GET = withPermissionAndDB("maintenance_management")(async (user: AuthenticatedAccessUser, request: NextRequest) => {
   try {
+    const mongoose = (await import("mongoose")).default;
+    if (mongoose.connection.readyState !== 1) {
+      const { mysqlQuery } = await import("@/lib/mysql");
+      const rows = await mysqlQuery<any[]>(
+        "SELECT * FROM maintenance_requests WHERE priority = 'EMERGENCY' ORDER BY createdAt DESC"
+      );
+      return createSuccessResponse(
+        {
+          requests: rows || [],
+          pagination: { page: 1, limit: 12, total: rows?.length || 0, pages: 1 },
+          statistics: {
+            total: rows?.length || 0,
+            active: rows?.length || 0,
+            critical: 0,
+            overdue: 0,
+            completed: 0,
+            unassigned: 0,
+            avgResponseTime: 0,
+            escalated: 0,
+            todayCreated: 0,
+            weekCreated: 0,
+          },
+        },
+        "Emergency maintenance requests retrieved successfully",
+      );
+    }
+
     const { searchParams } = new URL(request.url);
     const paginationParams = parsePaginationParams(searchParams);
 
@@ -578,6 +605,30 @@ export const POST = withPermissionAndDB("maintenance_management")(async (user: A
     }
 
     const emergencyData = validation.data;
+
+    const mongoose = (await import("mongoose")).default;
+    if (mongoose.connection.readyState !== 1) {
+      const { mysqlQuery } = await import("@/lib/mysql");
+      const { randomUUID } = await import("crypto");
+      const id = randomUUID();
+      await mysqlQuery(
+        `INSERT INTO maintenance_requests (id, propertyId, unitId, tenantId, title, description, priority, status, createdAt, updatedAt)
+         VALUES (?, ?, ?, ?, ?, ?, 'EMERGENCY', 'SUBMITTED', NOW(), NOW())`,
+        [
+          id,
+          emergencyData.propertyId || null,
+          emergencyData.unitId || null,
+          emergencyData.tenantId || user.id,
+          emergencyData.title,
+          emergencyData.description,
+        ]
+      );
+      return createSuccessResponse(
+        { id, ...emergencyData, priority: "EMERGENCY", status: "SUBMITTED" },
+        "Emergency maintenance request created successfully",
+        201
+      );
+    }
 
     // Verify property exists
     const property = await Property.findById(emergencyData.propertyId);

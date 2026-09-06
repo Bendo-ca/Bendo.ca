@@ -30,6 +30,24 @@ export const GET = withPermissionAndDB("audit_logs")(
         },
       };
 
+      const mongoose = (await import("mongoose")).default;
+      if (mongoose.connection.readyState !== 1) {
+        const { mysqlQuery } = await import("@/lib/auth-sql");
+        const countRows = await mysqlQuery<any[]>(
+          "SELECT COUNT(*) as total FROM audit_logs"
+        );
+        const total = countRows?.[0]?.total || 0;
+        return createSuccessResponse({
+          totalLogs: total,
+          categoryStats: [],
+          actionStats: [],
+          severityStats: [],
+          dailyStats: [],
+          topUsers: [],
+          securityEvents: 0,
+        });
+      }
+
       const [
         totalLogs,
         categoryStats,

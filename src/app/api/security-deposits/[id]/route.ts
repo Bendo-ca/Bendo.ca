@@ -244,6 +244,11 @@ export const GET = withPermissionAndDB("financial_management")(async (
   try {
     const { id } = await context.params;
 
+    const mongoose = (await import("mongoose")).default;
+    if (mongoose.connection.readyState !== 1) {
+      return createErrorResponse("Security deposit not found", 404);
+    }
+
     const deposit = await SecurityDeposit.findOne({
       _id: id,
       deletedAt: null,
@@ -288,6 +293,11 @@ export const PUT = withPermissionAndDB("financial_management")(async (
     const { id } = await context.params;
     const body = await request.json();
     const { action } = body;
+
+    const mongoose = (await import("mongoose")).default;
+    if (mongoose.connection.readyState !== 1) {
+      return createErrorResponse("Security deposit not found", 404);
+    }
 
     const deposit = await SecurityDeposit.findOne({
       _id: id,
@@ -487,6 +497,11 @@ export const DELETE = withPermissionAndDB("financial_management")(async (
 ) => {
   try {
     const { id } = await context.params;
+
+    const mongoose = (await import("mongoose")).default;
+    if (mongoose.connection.readyState !== 1) {
+      return createErrorResponse("Security deposit not found", 404);
+    }
 
     const deposit = await SecurityDeposit.findOne({
       _id: id,

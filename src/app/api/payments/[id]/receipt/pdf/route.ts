@@ -10,6 +10,7 @@
 export const dynamic = "force-dynamic";
 
 import { NextRequest } from "next/server";
+import mongoose from "mongoose";
 import { Payment } from "@/models";
 import { UserRole, PaymentStatus } from "@/types";
 import {
@@ -65,6 +66,13 @@ export const GET = withAccessAndDB(PAYMENT_READ_ACCESS)(
 
       if (!isValidObjectId(id)) {
         return createErrorResponse("Invalid payment ID", 400);
+      }
+
+      if (!mongoose.connection.readyState) {
+        return createErrorResponse(
+          "Payment not found or receipt generation unavailable in offline mode",
+          404
+        );
       }
 
       const payment = await Payment.findById(id)

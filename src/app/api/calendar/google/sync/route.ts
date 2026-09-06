@@ -6,6 +6,7 @@
 export const dynamic = "force-dynamic";
 
 import { NextRequest } from "next/server";
+import mongoose from "mongoose";
 import { User } from "@/models";
 import {
   createSuccessResponse,
@@ -36,6 +37,12 @@ export const POST = withPermissionAndDB("profile_management")(async (
   request: NextRequest,
 ) => {
   try {
+    if (!mongoose.connection.readyState) {
+      return createErrorResponse(
+        "Google Calendar integration is disabled in offline mode",
+        503,
+      );
+    }
     const { success, data: body, error } = await parseRequestBody(request);
     if (!success) {
       return createErrorResponse(error ?? "Invalid request body", 400);
@@ -134,6 +141,16 @@ export const GET = withPermissionAndDB("profile_management")(async (
   request: NextRequest,
 ) => {
   try {
+    if (!mongoose.connection.readyState) {
+      return createSuccessResponse(
+        {
+          connected: false,
+          lastSync: null,
+          calendars: [],
+        },
+        "Google Calendar not connected (offline mode)",
+      );
+    }
     // Get user's Google Calendar integration status
     const currentUser = await User.findById(user.id);
     const integration = currentUser?.integrations?.googleCalendar;

@@ -32,6 +32,28 @@ export const GET = withPermissionAndDB("profile_management")(async (
   try {
     const { id } = await params;
 
+    const mongoose = (await import("mongoose")).default;
+    if (mongoose.connection.readyState !== 1) {
+      const { mysqlQuery } = await import("@/lib/mysql");
+      const rows = await mysqlQuery<any[]>("SELECT * FROM notifications WHERE id = ?", [id]);
+      if (!rows || rows.length === 0) {
+        return createErrorResponse("Notification not found", 404);
+      }
+      const doc = rows[0];
+      return createSuccessResponse({
+        id: doc.id,
+        _id: doc.id,
+        title: doc.title,
+        message: doc.message,
+        type: doc.type,
+        priority: "normal",
+        read: Boolean(doc.isRead),
+        readAt: doc.readAt ?? null,
+        createdAt: doc.createdAt,
+        updatedAt: doc.updatedAt,
+      });
+    }
+
     if (!isValidObjectId(id)) {
       return createErrorResponse("Invalid notification ID", 400);
     }
@@ -80,6 +102,13 @@ export const DELETE = withPermissionAndDB("profile_management")(async (
 ) => {
   try {
     const { id } = await params;
+
+    const mongoose = (await import("mongoose")).default;
+    if (mongoose.connection.readyState !== 1) {
+      const { mysqlQuery } = await import("@/lib/mysql");
+      await mysqlQuery("DELETE FROM notifications WHERE id = ?", [id]);
+      return createSuccessResponse({ message: "Notification deleted", id });
+    }
 
     if (!isValidObjectId(id)) {
       return createErrorResponse("Invalid notification ID", 400);

@@ -56,6 +56,24 @@ export const GET = withAccessAndDB(TICKET_READ_ACCESS)(async (
   try {
     const { id } = await params;
 
+    const mongoose = (await import("mongoose")).default;
+    if (mongoose.connection.readyState !== 1) {
+      const { mysqlQuery } = await import("@/lib/mysql");
+      const rows = await mysqlQuery<any[]>("SELECT * FROM tickets WHERE id = ?", [id]);
+      if (!rows || rows.length === 0) {
+        return createErrorResponse("Ticket not found", 404);
+      }
+      const t = rows[0];
+      return createSuccessResponse({
+        ...t,
+        _id: t.id,
+        tenant: { firstName: user.firstName, lastName: user.lastName, email: user.email },
+        property: null,
+        assignedUser: null,
+        comments: [],
+      }, "Ticket fetched successfully");
+    }
+
     if (!isValidObjectId(id)) {
       return createErrorResponse("Invalid ticket ID", 400);
     }
@@ -114,6 +132,21 @@ export const PUT = withAccessAndDB(TICKET_WRITE_ACCESS)(async (
 ) => {
   try {
     const { id } = await params;
+
+    const mongoose = (await import("mongoose")).default;
+    if (mongoose.connection.readyState !== 1) {
+      const { mysqlQuery } = await import("@/lib/mysql");
+      const body = await parseRequestBody(request);
+      const data = body.success ? body.data : {};
+      await mysqlQuery(
+        `UPDATE tickets SET status = COALESCE(?, status), priority = COALESCE(?, priority),
+         category = COALESCE(?, category), title = COALESCE(?, title), description = COALESCE(?, description),
+         updatedAt = ? WHERE id = ?`,
+        [data.status ?? null, data.priority ?? null, data.category ?? null, data.title ?? null, data.description ?? null, new Date(), id]
+      );
+      const rows = await mysqlQuery<any[]>("SELECT * FROM tickets WHERE id = ?", [id]);
+      return createSuccessResponse({ ...(rows?.[0] || {}), _id: id }, "Ticket updated successfully");
+    }
 
     if (!isValidObjectId(id)) {
       return createErrorResponse("Invalid ticket ID", 400);

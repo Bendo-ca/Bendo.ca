@@ -4,6 +4,7 @@
  */
 
 import { NextRequest } from "next/server";
+import mongoose from "mongoose";
 import { getStripeClient, handlePaymentSucceeded } from "@/lib/stripe";
 import { Payment } from "@/models";
 import { PaymentStatus } from "@/types";
@@ -32,6 +33,10 @@ export const GET = withPermissionAndDB("payment_processing")(
 
       if (!paymentIntentId) {
         return createErrorResponse("Payment intent ID is required", 400);
+      }
+
+      if (!mongoose.connection.readyState) {
+        return createErrorResponse("Payment record not found", 404);
       }
 
       // Retrieve payment intent from Stripe

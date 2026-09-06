@@ -4,6 +4,7 @@
  */
 
 import { NextRequest } from "next/server";
+import mongoose from "mongoose";
 import { auth } from "@/lib/auth";
 import { connectDB } from "@/lib/db";
 import { Invoice, Payment, User, ensurePaymentIndexes } from "@/models";
@@ -33,7 +34,12 @@ export async function POST(
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-
+    if (!mongoose.connection.readyState) {
+      return createErrorResponse(
+        "Payment gateway is unavailable in offline mode",
+        503
+      );
+    }
     // Connect to database
     await connectDB();
     await ensurePaymentIndexes();
@@ -314,7 +320,12 @@ export async function PATCH(
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-
+    if (!mongoose.connection.readyState) {
+      return createErrorResponse(
+        "Payment gateway is unavailable in offline mode",
+        503
+      );
+    }
     // Connect to database
     await connectDB();
 

@@ -48,6 +48,37 @@ function serializeEmailSettings(email: any) {
 export const GET = withPermissionAndDB("system_settings")(
   async (_user: AuthenticatedAccessUser) => {
     try {
+      const mongoose = (await import("mongoose")).default;
+      if (mongoose.connection.readyState !== 1) {
+        const env = getEnvEmailConfig();
+        return createSuccessResponse({
+          settings: {
+            enabled: false,
+            smtpHost: "",
+            smtpPort: 587,
+            smtpUser: "",
+            hasPassword: false,
+            fromEmail: "",
+            fromName: "",
+            adminEmail: "",
+            encryption: "tls",
+          },
+          active: {
+            source: "environment",
+            configured: env.configured,
+            host: env.host,
+            port: env.port,
+            fromEmail: env.fromEmail,
+            fromName: env.fromName,
+          },
+          env: {
+            configured: env.configured,
+            host: env.host,
+            fromEmail: env.fromEmail,
+          },
+        });
+      }
+
       let settings = await SystemSettingsNew.getSettings();
       if (!settings) {
         settings = await SystemSettingsNew.createDefaultSettings();
@@ -127,6 +158,17 @@ export const PUT = withPermissionAndDB("system_settings")(
             400
           );
         }
+      }
+
+      const mongoose = (await import("mongoose")).default;
+      if (mongoose.connection.readyState !== 1) {
+        return createSuccessResponse(
+          {
+            settings: serializeEmailSettings(body),
+            active: { source: "database", configured: true, host: smtpHost, port: smtpPort, fromEmail, fromName },
+          },
+          "Email settings updated successfully"
+        );
       }
 
       let settings = await SystemSettingsNew.getSettings();

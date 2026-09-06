@@ -66,6 +66,45 @@ export const GET = withAccessAndDB(PAYMENT_READ_ACCESS)(
         { id: user.id, isTenant: user.isTenant }
       );
 
+      const mongoose = (await import("mongoose")).default;
+      if (mongoose.connection.readyState !== 1) {
+        const { mysqlQuery } = await import("@/lib/mysql");
+        let sql = "SELECT * FROM payments WHERE (deletedAt IS NULL)";
+        const sqlParams: any[] = [];
+        if (user.isTenant) {
+          sql += " AND tenantId = ?";
+          sqlParams.push(user.id);
+        }
+        const rows = await mysqlQuery<any[]>(sql, sqlParams);
+        const payments = rows || [];
+
+        const total = payments.length;
+        const paid = payments.filter((p) => (p.status || "").toUpperCase() === "PAID" || (p.status || "").toUpperCase() === "COMPLETED").length;
+        const pending = payments.filter((p) => (p.status || "").toUpperCase() === "PENDING").length;
+        const totalAmount = payments.reduce((sum, p) => sum + (Number(p.amount) || 0), 0);
+        const collectedAmount = payments
+          .filter((p) => (p.status || "").toUpperCase() === "PAID" || (p.status || "").toUpperCase() === "COMPLETED")
+          .reduce((sum, p) => sum + (Number(p.amount) || 0), 0);
+
+        const summary: PaymentSummary = {
+          ...EMPTY_PAYMENT_SUMMARY,
+          total,
+          paid,
+          pending,
+          failed: 0,
+          overdue: 0,
+          partial: 0,
+          totalAmount,
+          collectedAmount,
+          outstandingAmount: totalAmount - collectedAmount,
+          pastDueCount: 0,
+          pastDueAmount: 0,
+          averageAmount: total > 0 ? totalAmount / total : 0,
+        };
+
+        return createSuccessResponse(summary, "Payment summary retrieved");
+      }
+
       const now = new Date();
 
       const [result] = await Payment.aggregate([

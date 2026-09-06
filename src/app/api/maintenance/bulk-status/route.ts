@@ -87,6 +87,19 @@ export const POST = withPermissionAndDB([
       );
     }
 
+    const mongoose = (await import("mongoose")).default;
+    if (mongoose.connection.readyState !== 1) {
+      const { mysqlQuery } = await import("@/lib/mysql");
+      await mysqlQuery(
+        "UPDATE maintenance_requests SET status = ?, updatedAt = NOW() WHERE id IN (?)",
+        [status.toUpperCase(), requestIds]
+      );
+      return createSuccessResponse(
+        { modifiedCount: requestIds.length },
+        `Successfully updated ${requestIds.length} maintenance request(s)`
+      );
+    }
+
     const requests = await MaintenanceRequest.find({
       _id: { $in: requestIds },
       deletedAt: null,

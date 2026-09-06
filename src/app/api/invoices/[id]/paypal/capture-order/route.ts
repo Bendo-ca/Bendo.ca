@@ -6,6 +6,7 @@
  */
 
 import { NextRequest } from "next/server";
+import mongoose from "mongoose";
 import { Types } from "mongoose";
 import { auth } from "@/lib/auth";
 import { connectDB } from "@/lib/db";
@@ -25,6 +26,12 @@ export async function POST(
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    if (!mongoose.connection.readyState) {
+      return createErrorResponse(
+        "Payment gateway is unavailable in offline mode",
+        503
+      );
+    }
     await connectDB();
 
     const session = await auth();

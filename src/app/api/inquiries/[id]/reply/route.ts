@@ -52,6 +52,16 @@ export const POST = withAccessAndDB(INQUIRY_ACCESS)(async (
       return createErrorResponse(validation.errors.join(", "), 400);
     }
 
+    const mongoose = (await import("mongoose")).default;
+    if (mongoose.connection.readyState !== 1) {
+      const { mysqlQuery } = await import("@/lib/mysql");
+      await mysqlQuery("UPDATE inquiries SET status = 'RESOLVED', updatedAt = NOW() WHERE id = ?", [id]);
+      return createSuccessResponse(
+        { inquiryId: id, status: "RESOLVED" },
+        "Reply sent successfully"
+      );
+    }
+
     const inquiry = await ContactInquiry.findById(id);
     if (!inquiry) {
       return createErrorResponse("Inquiry not found", 404);

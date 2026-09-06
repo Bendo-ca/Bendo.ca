@@ -76,6 +76,50 @@ export const GET = withAccessAndDB(TICKET_READ_ACCESS)(async (
       return createErrorResponse(validation.errors.join(", "), 400);
     }
 
+    const mongoose = (await import("mongoose")).default;
+    if (mongoose.connection.readyState !== 1) {
+      const { mysqlQuery } = await import("@/lib/mysql");
+      let sql = "SELECT * FROM tickets WHERE 1=1";
+      const sqlParams: any[] = [];
+      if (user.isTenant) {
+        sql += " AND tenantId = ?";
+        sqlParams.push(user.id);
+      }
+      if (filterParams.status) {
+        sql += " AND status = ?";
+        sqlParams.push(filterParams.status);
+      }
+      if (filterParams.priority) {
+        sql += " AND priority = ?";
+        sqlParams.push(filterParams.priority);
+      }
+      if (filterParams.category) {
+        sql += " AND category = ?";
+        sqlParams.push(filterParams.category);
+      }
+      sql += " ORDER BY createdAt DESC";
+
+      const rows = await mysqlQuery<any[]>(sql, sqlParams);
+      const tickets = (rows || []).map((t) => ({
+        ...t,
+        _id: t.id,
+        tenant: { firstName: user.firstName, lastName: user.lastName, email: user.email },
+        property: null,
+        assignedUser: null,
+      }));
+
+      const total = tickets.length;
+      const { page = 1, limit = 12 } = paginationParams;
+      const offset = Math.max((page - 1) * limit, 0);
+      const paged = tickets.slice(offset, offset + limit);
+
+      return createSuccessResponse(
+        paged,
+        "Tickets fetched successfully",
+        createPaginationInfo(page, limit, total)
+      );
+    }
+
     const query: Record<string, unknown> = {};
 
     if (user.isTenant) {
@@ -175,6 +219,54 @@ export const POST = withAccessAndDB(TICKET_WRITE_ACCESS)(async (
 
     if (user.isTenant) {
       data.tenantId = user.id;
+    }
+
+    const mongoose = (await import("mongoose")).default;
+    if (mongoose.connection.readyState !== 1) {
+      const { mysqlQuery } = await import("@/lib/mysql");
+      const { v4: uuidv4 } = await import("uuid");
+      const ticketId = `tkt_${uuidv4().substring(0, 12)}`;
+      const ticketNum = `TKT-${Math.floor(1000 + Math.random() * 9000)}`;
+      const now = new Date();
+
+      await mysqlQuery(
+        `INSERT INTO tickets (id, ticketNumber, tenantId, propertyId, unitId, title, description, category, priority, status, createdAt, updatedAt)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        [
+          ticketId,
+          ticketNum,
+          user.isTenant ? user.id : data.tenantId || user.id,
+          data.propertyId || null,
+          data.unitId || null,
+          data.title || "Ticket",
+          data.description || "",
+          data.category || "GENERAL",
+          data.priority || "MEDIUM",
+          (data as any).status || "OPEN",
+          now,
+          now,
+        ]
+      );
+
+      return createSuccessResponse(
+        {
+          id: ticketId,
+          _id: ticketId,
+          ticketNumber: ticketNum,
+          tenantId: user.isTenant ? user.id : data.tenantId || user.id,
+          propertyId: data.propertyId,
+          unitId: data.unitId,
+          title: data.title,
+          description: data.description,
+          category: data.category,
+          priority: data.priority,
+          status: (data as any).status || "OPEN",
+          createdAt: now,
+          updatedAt: now,
+        },
+        "Ticket created successfully",
+        201
+      );
     }
 
     data.createdBy = {

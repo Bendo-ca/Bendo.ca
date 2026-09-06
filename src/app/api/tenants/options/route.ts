@@ -61,6 +61,49 @@ export const GET = withPermissionAndDB("tenant_view")(async (
       MAX_LIMIT
     );
 
+    const mongoose = (await import("mongoose")).default;
+    if (mongoose.connection.readyState !== 1) {
+      const { mysqlQuery } = await import("@/lib/mysql");
+      if (ids) {
+        const idList = ids.split(",").map((i) => i.trim()).filter(Boolean).slice(0, MAX_IDS);
+        if (idList.length > 0) {
+          const placeholders = idList.map(() => "?").join(",");
+          const rows = await mysqlQuery<any[]>(
+            `SELECT id, email, firstName, lastName, name FROM users WHERE id IN (${placeholders})`,
+            idList
+          );
+          return createSuccessResponse(
+            (rows || []).map((r) => ({
+              id: r.id,
+              name: `${r.firstName || ""} ${r.lastName || ""}`.trim() || r.name || r.email,
+              email: r.email || "",
+            })),
+            "Tenant options"
+          );
+        }
+        return createSuccessResponse([], "No valid ids");
+      }
+
+      let sql = "SELECT id, email, firstName, lastName, name FROM users WHERE role = 'TENANT' OR tenantStatus IS NOT NULL";
+      const sqlParams: any[] = [];
+      if (search) {
+        sql += " AND (firstName LIKE ? OR lastName LIKE ? OR email LIKE ? OR name LIKE ?)";
+        const term = `%${search}%`;
+        sqlParams.push(term, term, term, term);
+      }
+      sql += ` ORDER BY firstName ASC, lastName ASC LIMIT ${limit}`;
+
+      const rows = await mysqlQuery<any[]>(sql, sqlParams);
+      return createSuccessResponse(
+        (rows || []).map((r) => ({
+          id: r.id,
+          name: `${r.firstName || ""} ${r.lastName || ""}`.trim() || r.name || r.email,
+          email: r.email || "",
+        })),
+        "Tenant options"
+      );
+    }
+
     const tenantBaseQuery = await buildTenantServerBaseQuery();
 
     // Projection: three fields, nothing else. A tenant document carries

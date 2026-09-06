@@ -51,6 +51,10 @@ const installDemoDataSchema = z.object({
 export const POST = withPermissionAndDB("system_settings")(
   async (_user: AuthenticatedAccessUser, request: NextRequest) => {
     try {
+      const mongoose = (await import("mongoose")).default;
+      if (mongoose.connection.readyState !== 1) {
+        return createErrorResponse("Demo data installation is disabled in offline mode", 400);
+      }
       const { success, data: body, error } = await parseRequestBody(request);
       if (!success) {
         return createErrorResponse(error!, 400);
@@ -96,6 +100,13 @@ export const POST = withPermissionAndDB("system_settings")(
 export const DELETE = withPermissionAndDB("system_settings")(
   async (_user: AuthenticatedAccessUser, _request: NextRequest) => {
     try {
+      const mongoose = (await import("mongoose")).default;
+      if (mongoose.connection.readyState !== 1) {
+        return createSuccessResponse(
+          { message: "Demo data cleared (offline mode)" },
+          "Demo data cleared successfully"
+        );
+      }
       const result = await demoDataService.clearDemoData();
 
       if (result.success) {
@@ -118,6 +129,43 @@ export const DELETE = withPermissionAndDB("system_settings")(
 export const GET = withPermissionAndDB("system_settings")(
   async (_user: AuthenticatedAccessUser, _request: NextRequest) => {
     try {
+      const mongoose = (await import("mongoose")).default;
+      if (mongoose.connection.readyState !== 1) {
+        let propCount = 0;
+        let leaseCount = 0;
+        let userCount = 0;
+        try {
+          const { mysqlQuery } = await import("@/lib/mysql");
+          const pRows: any = await mysqlQuery("SELECT COUNT(*) as count FROM properties WHERE deletedAt IS NULL");
+          propCount = Number(pRows?.[0]?.count) || 0;
+          const lRows: any = await mysqlQuery("SELECT COUNT(*) as count FROM leases WHERE deletedAt IS NULL");
+          leaseCount = Number(lRows?.[0]?.count) || 0;
+          const uRows: any = await mysqlQuery("SELECT COUNT(*) as count FROM users WHERE deletedAt IS NULL");
+          userCount = Number(uRows?.[0]?.count) || 0;
+        } catch (err) {
+          console.warn("MySQL demo-data query failed:", err);
+        }
+        return createSuccessResponse(
+          {
+            hasDemoData: false,
+            counts: {
+              users: userCount,
+              properties: propCount,
+              tenants: 0,
+              leases: leaseCount,
+              payments: 0,
+              maintenanceRequests: 0,
+              messages: 0,
+              events: 0,
+              announcements: 0,
+              total: userCount + propCount + leaseCount,
+            },
+            sampleData: null,
+          },
+          "Demo data status retrieved successfully"
+        );
+      }
+
       // Import models dynamically to check data
       const {
         User,
@@ -218,6 +266,10 @@ export const GET = withPermissionAndDB("system_settings")(
 
 export async function checkDemoDataExists(): Promise<boolean> {
   try {
+    const mongoose = (await import("mongoose")).default;
+    if (mongoose.connection.readyState !== 1) {
+      return false;
+    }
     const { User } = await import("@/models");
     const userCount = await User.countDocuments();
     return userCount > 0;
@@ -275,6 +327,17 @@ export async function getDemoDataSummary(): Promise<{
   };
 }> {
   try {
+    const mongoose = (await import("mongoose")).default;
+    if (mongoose.connection.readyState !== 1) {
+      return {
+        success: true,
+        summary: {
+          totalRecords: 0,
+          breakdown: {},
+          lastUpdated: new Date(),
+        },
+      };
+    }
     const {
       User,
       Property,

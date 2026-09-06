@@ -12,6 +12,7 @@
  */
 
 import { NextRequest, NextResponse } from "next/server";
+import mongoose from "mongoose";
 import { Payment } from "@/models";
 import { PaymentStatus } from "@/types";
 import { Types } from "mongoose";
@@ -54,6 +55,13 @@ export const GET = withPermissionAndDB([
         return NextResponse.json(
           { error: "Invalid payment ID" },
           { status: 400 }
+        );
+      }
+
+      if (!mongoose.connection.readyState) {
+        return NextResponse.json(
+          { error: "Payment not found" },
+          { status: 404 }
         );
       }
 

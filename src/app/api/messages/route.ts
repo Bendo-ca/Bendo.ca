@@ -6,7 +6,9 @@
 export const dynamic = "force-dynamic";
 
 import { NextRequest } from "next/server";
+import mongoose from "mongoose";
 import { Message, User, Property, Conversation, MessageStatus } from "@/models";
+import { mysqlQuery, mysqlExecute } from "@/lib/auth-sql";
 import {
   AuthenticatedAccessUser,
   createSuccessResponse,
@@ -34,6 +36,62 @@ export const GET = withAccessAndDB({})(async (
     const messageType = searchParams.get("messageType");
     const beforeDate = searchParams.get("beforeDate");
     const afterDate = searchParams.get("afterDate");
+
+    if (mongoose.connection.readyState !== 1) {
+      if (!conversationId) {
+        return createErrorResponse("conversationId is required", 400);
+      }
+      const { page = 1, limit = 50 } = parsePaginationParams(searchParams);
+      const rows = await mysqlQuery<any>(
+        "SELECT * FROM messages WHERE conversationId = ? ORDER BY createdAt ASC LIMIT ? OFFSET ?",
+        [conversationId, limit, (page - 1) * limit]
+      );
+      const countRows = await mysqlQuery<any>(
+        "SELECT COUNT(*) as count FROM messages WHERE conversationId = ?",
+        [conversationId]
+      );
+      const total = countRows[0]?.count || 0;
+
+      const senderIds = [...new Set(rows.map((r: any) => r.senderId))];
+      let usersMap: Record<string, any> = {};
+      if (senderIds.length > 0) {
+        const placeholders = senderIds.map(() => "?").join(",");
+        const uRows = await mysqlQuery<any>(
+          `SELECT id, firstName, lastName, email, avatar, image FROM users WHERE id IN (${placeholders})`,
+          senderIds
+        );
+        uRows.forEach((u: any) => {
+          usersMap[u.id] = {
+            _id: u.id,
+            id: u.id,
+            firstName: u.firstName || u.email?.split("@")[0] || "User",
+            lastName: u.lastName || "",
+            email: u.email,
+            avatar: u.avatar || u.image || null,
+          };
+        });
+      }
+
+      const messages = rows.map((m: any) => ({
+        _id: m.id,
+        id: m.id,
+        conversationId: m.conversationId,
+        senderId: usersMap[m.senderId] || { id: m.senderId, firstName: "User" },
+        content: m.content,
+        createdAt: m.createdAt,
+        updatedAt: m.updatedAt,
+      }));
+
+      return createSuccessResponse({
+        messages,
+        conversationId,
+        pagination: {
+          page,
+          limit,
+          total,
+        },
+      });
+    }
 
     if (type === "search" && search) {
       // Search messages
@@ -149,6 +207,29 @@ export const POST = withAccessAndDB({})(async (
         "Conversation ID and content are required",
         400,
       );
+    }
+
+    if (mongoose.connection.readyState !== 1) {
+      const msgId = "msg_" + Date.now();
+      await mysqlExecute(
+        "INSERT INTO messages (id, conversationId, senderId, receiverId, content, readAt, createdAt, updatedAt) VALUES (?, ?, ?, ?, ?, NULL, NOW(), NOW())",
+        [msgId, conversationId, user.id, null, content.trim()]
+      );
+      await mysqlExecute(
+        "UPDATE conversations SET lastMessage = ?, lastMessageAt = NOW(), updatedAt = NOW() WHERE id = ?",
+        [content.trim(), conversationId]
+      );
+      return createSuccessResponse({
+        message: {
+          _id: msgId,
+          id: msgId,
+          conversationId,
+          senderId: user.id,
+          content: content.trim(),
+          createdAt: new Date(),
+          updatedAt: new Date(),
+        },
+      }, "Message sent successfully", 201);
     }
 
     // Validate conversation exists and user is a participant

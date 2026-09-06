@@ -45,6 +45,33 @@ export const POST = withAccessAndDB(LEASE_PATCH_ACCESS)(
       const { success, data: body } = await parseRequestBody(request);
       const signatureData = success ? body : {};
 
+      const mongoose = (await import("mongoose")).default;
+      if (mongoose.connection.readyState !== 1) {
+        const { mysqlQuery, mysqlExecute } = await import("@/lib/auth-sql");
+        const leases = await mysqlQuery<any[]>(
+          "SELECT * FROM leases WHERE id = ? LIMIT 1",
+          [id]
+        );
+        if (!leases.length) {
+          return createErrorResponse("Lease not found", 404);
+        }
+        await mysqlExecute(
+          "UPDATE leases SET status = 'ACTIVE', updatedAt = NOW() WHERE id = ?",
+          [id]
+        );
+        if (leases[0].unitId) {
+          await mysqlExecute(
+            "UPDATE units SET status = 'OCCUPIED', updatedAt = NOW() WHERE id = ?",
+            [leases[0].unitId]
+          );
+        }
+        const updated = await mysqlQuery<any[]>(
+          "SELECT * FROM leases WHERE id = ? LIMIT 1",
+          [id]
+        );
+        return createSuccessResponse(updated[0], "Lease signed successfully");
+      }
+
       // Find the lease
       const lease = (await Lease.findOne({ _id: id, deletedAt: null })
         .populate("tenantId")

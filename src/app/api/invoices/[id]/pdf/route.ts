@@ -14,6 +14,7 @@ import {
   handleApiError,
   withPermissionAndDB,
 } from "@/lib/api-utils";
+import mongoose from "mongoose";
 import { Types } from "mongoose";
 import { generateInvoicePdfBuffer } from "@/lib/services/invoice-pdf.service";
 import { getInvoicePdfFileName } from "@/lib/invoice/invoice-shared";
@@ -57,6 +58,13 @@ export const GET = withPermissionAndDB(INVOICE_PDF_ACCESS)(
 
       if (!Types.ObjectId.isValid(id)) {
         return createErrorResponse("Invalid invoice ID", 400);
+      }
+
+      if (!mongoose.connection.readyState) {
+        return createErrorResponse(
+          "Invoice not found or PDF generation unavailable in offline mode",
+          404
+        );
       }
 
       const invoice = await Invoice.findById(id)

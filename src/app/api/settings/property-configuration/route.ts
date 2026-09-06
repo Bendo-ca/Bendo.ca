@@ -11,6 +11,8 @@
 export const dynamic = "force-dynamic";
 
 import { NextRequest } from "next/server";
+import mongoose from "mongoose";
+import { mysqlQuery, mysqlExecute } from "@/lib/auth-sql";
 import {
   AuthenticatedAccessUser,
   withPermissionAndDB,
@@ -39,6 +41,22 @@ import { auditSystemSettingsChange } from "@/lib/services/settings-change-audit.
 export const GET = withPermissionAndDB("system_settings")(
   async (_user: AuthenticatedAccessUser) => {
     try {
+      if (mongoose.connection.readyState !== 1) {
+        try {
+          const rows = await mysqlQuery<any>(
+            "SELECT valueJson FROM system_settings WHERE `key` = 'propertyConfiguration' LIMIT 1"
+          );
+          if (rows.length && rows[0].valueJson) {
+            return createSuccessResponse({
+              settings: resolvePropertyConfiguration(JSON.parse(rows[0].valueJson)),
+            });
+          }
+        } catch (sqlErr) {}
+        return createSuccessResponse({
+          settings: resolvePropertyConfiguration(undefined),
+        });
+      }
+
       let settings = await SystemSettingsNew.getSettings();
       if (!settings) {
         settings = await SystemSettingsNew.createDefaultSettings();
@@ -92,6 +110,18 @@ export const PUT = withPermissionAndDB("system_settings")(
         return createErrorResponse(
           "The default unit type must be one of the enabled unit types",
           400
+        );
+      }
+
+      if (mongoose.connection.readyState !== 1) {
+        await mysqlExecute(
+          "REPLACE INTO system_settings (id, `key`, valueJson, updatedAt) VALUES ('propertyConfiguration', 'propertyConfiguration', ?, NOW())",
+          [JSON.stringify(normalized)]
+        );
+        clearPropertyConfigCache();
+        return createSuccessResponse(
+          { settings: normalized },
+          "Property configuration saved successfully"
         );
       }
 
