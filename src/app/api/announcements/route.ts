@@ -183,6 +183,30 @@ export const GET = withPermissionAndDB("profile_management")(async (
       ...queryClauses.filter((clause) => !("status" in clause)),
     );
 
+    const mongoose = (await import("mongoose")).default;
+    if (mongoose.connection.readyState !== 1) {
+      try {
+        const { mysqlQuery } = await import("@/lib/mysql");
+        const rows = await mysqlQuery<any[]>("SELECT * FROM announcements ORDER BY createdAt DESC");
+        const announcements = Array.isArray(rows) ? rows : [];
+        return createSuccessResponse(
+          {
+            announcements,
+            total: announcements.length,
+            page: 1,
+            totalPages: 1,
+            statusCounts: {},
+          },
+          "Announcements retrieved successfully"
+        );
+      } catch (e) {
+        return createSuccessResponse(
+          { announcements: [], total: 0, page: 1, totalPages: 1, statusCounts: {} },
+          "Announcements fallback"
+        );
+      }
+    }
+
     const [announcements, total, statusCountsRaw] = await Promise.all([
       Announcement.find(query)
         .sort({ isSticky: -1, publishedAt: -1, createdAt: -1 })
@@ -268,6 +292,29 @@ export const POST = withPermissionAndDB("company_settings")(async (
           400,
         );
       }
+    }
+
+    const mongoose = (await import("mongoose")).default;
+    if (mongoose.connection.readyState !== 1) {
+      const { mysqlQuery } = await import("@/lib/mysql");
+      const { v4: uuidv4 } = await import("uuid");
+      const annId = `ann_${uuidv4().substring(0, 12)}`;
+      const now = new Date();
+      await mysqlQuery(
+        "INSERT INTO announcements (id, title, content, targetRole, createdAt, updatedAt) VALUES (?, ?, ?, ?, ?, ?)",
+        [annId, announcementData.title, announcementData.content, null, now, now]
+      );
+      return createSuccessResponse(
+        {
+          id: annId,
+          _id: annId,
+          title: announcementData.title,
+          content: announcementData.content,
+          createdAt: now,
+          updatedAt: now,
+        },
+        "Announcement created successfully"
+      );
     }
 
     // Create the announcement

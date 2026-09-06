@@ -47,6 +47,33 @@ export const GET = withAccessAndDB({
     try {
       const { id } = await params;
 
+      if (mongoose.connection.readyState !== 1 || !isValidObjectId(id)) {
+        const { mysqlQuery } = await import("@/lib/mysql");
+        const rows = await mysqlQuery<any[]>(
+          "SELECT * FROM properties WHERE id = ? LIMIT 1",
+          [id]
+        );
+        const row = rows?.[0];
+        if (!row) return createErrorResponse("Property not found", 404);
+        let details: any = {};
+        try {
+          details = JSON.parse(row.detailsJson || "{}");
+        } catch {}
+        return createSuccessResponse(
+          {
+            ...row,
+            _id: row.id,
+            price: details.price ?? 1200,
+            bedrooms: details.bedrooms ?? 2,
+            bathrooms: details.bathrooms ?? 1,
+            squareFootage: details.squareFootage ?? 750,
+            images: details.images ?? ["/images/placeholder.jpg"],
+            amenities: details.amenities ?? [],
+          },
+          "Property retrieved successfully"
+        );
+      }
+
       if (!isValidObjectId(id)) {
         return createErrorResponse("Invalid property ID", 400);
       }

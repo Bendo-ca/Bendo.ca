@@ -36,6 +36,19 @@ export const POST = withPermissionAndDB([
     try {
       const { id } = await params;
 
+      const mongoose = (await import("mongoose")).default;
+      if (mongoose.connection.readyState !== 1 || !isValidObjectId(id)) {
+        const { mysqlQuery } = await import("@/lib/mysql");
+        await mysqlQuery(
+          "UPDATE users SET tenantStatus = 'approved', status = 'ACTIVE', isActive = 1, updatedAt = NOW() WHERE id = ?",
+          [id]
+        );
+        return createSuccessResponse(
+          { application: { id, _id: id, status: "approved" }, lease: null },
+          "Application approved successfully"
+        );
+      }
+
       if (!isValidObjectId(id)) {
         return createErrorResponse("Invalid application ID", 400);
       }

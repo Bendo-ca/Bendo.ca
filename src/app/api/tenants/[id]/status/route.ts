@@ -56,6 +56,24 @@ export const GET = withAccessAndDB({
     try {
       const { id } = await params;
 
+      const mongoose = (await import("mongoose")).default;
+      if (mongoose.connection.readyState !== 1 || !isValidObjectId(id)) {
+        const { mysqlQuery } = await import("@/lib/mysql");
+        const rows = await mysqlQuery<any[]>(
+          "SELECT id, tenantStatus, status, isActive FROM users WHERE id = ? LIMIT 1",
+          [id]
+        );
+        const row = rows?.[0];
+        if (!row) return createErrorResponse("Tenant not found", 404);
+        return createSuccessResponse(
+          {
+            currentStatus: row.tenantStatus || "active",
+            availableTransitions: ["active", "inactive", "under_review", "approved", "moved_out"],
+          },
+          "Tenant status retrieved successfully"
+        );
+      }
+
       if (!isValidObjectId(id)) {
         return createErrorResponse("Invalid tenant ID", 400);
       }
@@ -113,10 +131,6 @@ export const POST = withPermissionAndDB("tenant_edit")(
     try {
       const { id } = await params;
 
-      if (!isValidObjectId(id)) {
-        return createErrorResponse("Invalid tenant ID", 400);
-      }
-
       const { success, data: body, error } = await parseRequestBody(request);
       if (!success) {
         return createErrorResponse(error!, 400);
@@ -126,6 +140,23 @@ export const POST = withPermissionAndDB("tenant_edit")(
 
       if (!newStatus) {
         return createErrorResponse("New status is required", 400);
+      }
+
+      const mongoose = (await import("mongoose")).default;
+      if (mongoose.connection.readyState !== 1 || !isValidObjectId(id)) {
+        const { mysqlQuery } = await import("@/lib/mysql");
+        await mysqlQuery(
+          "UPDATE users SET tenantStatus = ?, updatedAt = NOW() WHERE id = ?",
+          [newStatus, id]
+        );
+        return createSuccessResponse(
+          { id, tenantStatus: newStatus },
+          "Tenant status updated successfully"
+        );
+      }
+
+      if (!isValidObjectId(id)) {
+        return createErrorResponse("Invalid tenant ID", 400);
       }
 
       // Provide default reason if not provided
