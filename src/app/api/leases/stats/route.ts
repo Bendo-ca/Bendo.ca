@@ -56,10 +56,15 @@ export const GET = withAccessAndDB(LEASE_READ_ACCESS)(
     if (mongoose.connection.readyState !== 1) {
       try {
         const { mysqlQuery } = await import("@/lib/mysql");
-        const totalRows = await mysqlQuery<any[]>("SELECT COUNT(*) as c FROM leases");
-        const activeRows = await mysqlQuery<any[]>("SELECT COUNT(*) as c FROM leases WHERE status = 'ACTIVE'");
+        const totalRows = await mysqlQuery<any[]>("SELECT COUNT(*) as c FROM leases WHERE deletedAt IS NULL");
+        const activeRows = await mysqlQuery<any[]>("SELECT COUNT(*) as c FROM leases WHERE status = 'ACTIVE' AND deletedAt IS NULL");
+        const revRows = await mysqlQuery<any[]>(
+          "SELECT COALESCE(SUM(rentAmount), 0) as totalRent, COALESCE(SUM(securityDeposit), 0) as totalDeposit FROM leases WHERE status = 'ACTIVE' AND deletedAt IS NULL"
+        );
         const total = Number(totalRows?.[0]?.c ?? 0);
         const active = Number(activeRows?.[0]?.c ?? 0);
+        const totalMonthlyRent = Number(revRows?.[0]?.totalRent ?? 0);
+        const totalSecurityDeposits = Number(revRows?.[0]?.totalDeposit ?? 0);
 
         return createSuccessResponse(
           {
@@ -75,8 +80,8 @@ export const GET = withAccessAndDB(LEASE_READ_ACCESS)(
             expiring60: 0,
             expiring90: 0,
             renewalReady: 0,
-            totalMonthlyRent: active * 1500,
-            totalSecurityDeposits: active * 1500,
+            totalMonthlyRent,
+            totalSecurityDeposits,
           },
           "Lease statistics retrieved successfully"
         );

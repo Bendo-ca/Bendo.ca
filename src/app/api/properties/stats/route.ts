@@ -33,10 +33,13 @@ export const GET = withPermissionAndDB("property_view")(
       if (mongoose.connection.readyState !== 1) {
         try {
           const { mysqlQuery } = await import("@/lib/mysql");
-          const totalRows = await mysqlQuery<any[]>("SELECT COUNT(*) as c FROM properties");
-          const availRows = await mysqlQuery<any[]>("SELECT COUNT(*) as c FROM properties WHERE status = 'AVAILABLE'");
+          const totalRows = await mysqlQuery<any[]>("SELECT COUNT(*) as c FROM properties WHERE deletedAt IS NULL");
+          const availRows = await mysqlQuery<any[]>("SELECT COUNT(*) as c FROM properties WHERE status = 'AVAILABLE' AND deletedAt IS NULL");
+          const totalUnitsRows = await mysqlQuery<any[]>("SELECT COUNT(*) as c, COALESCE(SUM(rentAmount), 0) as totalRent FROM units WHERE deletedAt IS NULL");
           const total = Number(totalRows?.[0]?.c ?? 0);
           const available = Number(availRows?.[0]?.c ?? 0);
+          const totalUnits = Number(totalUnitsRows?.[0]?.c ?? total);
+          const totalRentRoll = Number(totalUnitsRows?.[0]?.totalRent ?? 0);
 
           return createSuccessResponse(
             {
@@ -45,10 +48,10 @@ export const GET = withPermissionAndDB("property_view")(
               occupied: Math.max(0, total - available),
               maintenance: 0,
               unavailable: 0,
-              totalUnits: total,
+              totalUnits,
               occupiedUnits: Math.max(0, total - available),
               availableUnits: available,
-              totalRentRoll: total * 1500,
+              totalRentRoll,
             },
             "Property portfolio statistics retrieved successfully"
           );

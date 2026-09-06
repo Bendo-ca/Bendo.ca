@@ -54,7 +54,20 @@ const handleRegister = withDatabase(async (request: NextRequest) => {
       emergencyContact,
     } = body;
 
-    const role = UserRole.TENANT;
+    const requestedRole = (body.role || "").toUpperCase();
+    let isLandlord = requestedRole === "ADMIN" || requestedRole === "LANDLORD";
+
+    try {
+      const { mysqlQuery } = await import("@/lib/mysql");
+      const countRows = await mysqlQuery<any[]>("SELECT COUNT(*) as c FROM users WHERE deletedAt IS NULL");
+      if (Number(countRows?.[0]?.c ?? 0) === 0) {
+        isLandlord = true;
+      }
+    } catch {
+      // Ignore
+    }
+
+    const role = isLandlord ? UserRole.ADMIN : UserRole.TENANT;
 
     if (!firstName || !lastName || !email || !password) {
       return createErrorResponse("Missing required fields", 400);
@@ -75,18 +88,20 @@ const handleRegister = withDatabase(async (request: NextRequest) => {
     }
 
     const dob = parseOptionalDate(dateOfBirth);
-    if (dob === undefined) {
-      return createErrorResponse("Date of birth is required", 400);
-    }
-    if (dob === null) {
-      return createErrorResponse("Invalid date of birth", 400);
-    }
-    const age = yearsSince(dob);
-    if (age < 18 || age > 120) {
-      return createErrorResponse(
-        "Applicant must be between 18 and 120 years old",
-        400,
-      );
+    if (!isLandlord) {
+      if (dob === undefined) {
+        return createErrorResponse("Date of birth is required", 400);
+      }
+      if (dob === null) {
+        return createErrorResponse("Invalid date of birth", 400);
+      }
+      const age = yearsSince(dob);
+      if (age < 18 || age > 120) {
+        return createErrorResponse(
+          "Applicant must be between 18 and 120 years old",
+          400,
+        );
+      }
     }
 
     let employment:
@@ -187,12 +202,12 @@ const handleRegister = withDatabase(async (request: NextRequest) => {
         id: userId,
         name: `${firstName.trim()} ${lastName.trim()}`.trim(),
         email: normalizedEmail,
-        emailVerifiedFlag: false,
+        emailVerifiedFlag: isLandlord ? true : false,
         avatar: avatar || null,
         role,
         isActive: true,
         isLocked: false,
-        tenantStatus: "application_submitted",
+        tenantStatus: isLandlord ? "approved" : "application_submitted",
         deletedAt: null,
         passwordChangedAt: null,
         lastLogin: null,
@@ -224,10 +239,12 @@ const handleRegister = withDatabase(async (request: NextRequest) => {
       return createSuccessResponse(
         {
           user: userResponse,
-          pendingApproval: true,
-          message: "Your application has been submitted and is pending approval.",
+          pendingApproval: !isLandlord,
+          message: isLandlord
+            ? "Votre compte Administrateur / Propriétaire a été créé avec succès ! Vous pouvez vous connecter dès maintenant."
+            : "Your application has been submitted and is pending approval.",
         },
-        "Application submitted successfully",
+        "Compte créé avec succès",
       );
     } catch (error: any) {
       if (

@@ -114,44 +114,90 @@ export const GET = withPermissionAndDB("profile_management", {
     if (mongoose.connection.readyState !== 1) {
       try {
         const { mysqlQuery } = await import("@/lib/mysql");
-        const propRows = await mysqlQuery<any[]>("SELECT COUNT(*) as c FROM properties");
+        const propRows = await mysqlQuery<any[]>("SELECT COUNT(*) as c FROM properties WHERE deletedAt IS NULL");
         const totalProperties = Number(propRows?.[0]?.c ?? 0);
-        const unitRows = await mysqlQuery<any[]>("SELECT COUNT(*) as c FROM units");
-        const totalUnits = Number(unitRows?.[0]?.c ?? totalProperties);
-        const tenantRows = await mysqlQuery<any[]>("SELECT COUNT(*) as c FROM users WHERE role = 'TENANT'");
-        const totalTenants = Number(tenantRows?.[0]?.c ?? 0);
-        const leaseRows = await mysqlQuery<any[]>("SELECT COUNT(*) as c FROM leases WHERE status = 'ACTIVE'");
+
+        const unitRows = await mysqlQuery<any[]>("SELECT COUNT(*) as c, COALESCE(AVG(rentAmount), 0) as avgRent FROM units WHERE deletedAt IS NULL");
+        const totalUnits = Number(unitRows?.[0]?.c ?? 0);
+        const avgRentUnits = Number(unitRows?.[0]?.avgRent ?? 0);
+
+        const leaseRows = await mysqlQuery<any[]>(
+          "SELECT COUNT(*) as c, COALESCE(AVG(rentAmount), 0) as avgRent, COALESCE(SUM(rentAmount), 0) as monthlyRev FROM leases WHERE status = 'ACTIVE' AND deletedAt IS NULL"
+        );
         const activeLeases = Number(leaseRows?.[0]?.c ?? 0);
+        const avgRentLeases = Number(leaseRows?.[0]?.avgRent ?? 0);
+        const monthlyRevenue = Number(leaseRows?.[0]?.monthlyRev ?? 0);
+
+        const averageRent = avgRentUnits > 0 ? avgRentUnits : (avgRentLeases > 0 ? avgRentLeases : 0);
+
+        const tenantRows = await mysqlQuery<any[]>(
+          "SELECT COUNT(DISTINCT tenantId) as activeCount FROM leases WHERE status = 'ACTIVE' AND deletedAt IS NULL"
+        );
+        const activeTenants = Number(tenantRows?.[0]?.activeCount ?? 0);
+
+        const allTenantsRows = await mysqlQuery<any[]>(
+          "SELECT COUNT(*) as c FROM users WHERE role = 'TENANT' AND deletedAt IS NULL"
+        );
+        const totalTenants = Number(allTenantsRows?.[0]?.c ?? 0);
+
+        const appRows = await mysqlQuery<any[]>(
+          "SELECT COUNT(*) as c FROM users WHERE role = 'TENANT' AND tenantStatus = 'application_submitted' AND deletedAt IS NULL"
+        );
+        const pendingApplications = Number(appRows?.[0]?.c ?? 0);
+
+        const payRows = await mysqlQuery<any[]>(
+          "SELECT COALESCE(SUM(amount), 0) as collected FROM payments WHERE (status = 'PAID' OR status = 'COMPLETED') AND deletedAt IS NULL"
+        );
+        const collectedRevenue = Number(payRows?.[0]?.collected ?? 0);
+
+        const invPendingRows = await mysqlQuery<any[]>(
+          "SELECT COALESCE(SUM(amount), 0) as pending FROM invoices WHERE (status = 'PENDING' OR status = 'ISSUED') AND deletedAt IS NULL"
+        );
+        const pendingRevenue = Number(invPendingRows?.[0]?.pending ?? 0);
+
+        const invOverdueRows = await mysqlQuery<any[]>(
+          "SELECT COALESCE(SUM(amount), 0) as overdue FROM invoices WHERE status = 'OVERDUE' AND deletedAt IS NULL"
+        );
+        const overdueRevenue = Number(invOverdueRows?.[0]?.overdue ?? 0);
+
+        const collectionRate = monthlyRevenue > 0 ? Math.min(100, Math.round((collectedRevenue / monthlyRevenue) * 100)) : 0;
+
+        const maintRows = await mysqlQuery<any[]>(
+          "SELECT COUNT(*) as total, SUM(CASE WHEN status != 'COMPLETED' AND status != 'CANCELLED' THEN 1 ELSE 0 END) as openReq, SUM(CASE WHEN priority = 'EMERGENCY' AND status != 'COMPLETED' THEN 1 ELSE 0 END) as emergencyReq FROM maintenance_requests WHERE deletedAt IS NULL"
+        );
+        const totalRequests = Number(maintRows?.[0]?.total ?? 0);
+        const openRequests = Number(maintRows?.[0]?.openReq ?? 0);
+        const emergencyRequests = Number(maintRows?.[0]?.emergencyReq ?? 0);
 
         const overviewData: any = {
           overview: {
             totalProperties,
             totalUnits,
             occupiedUnits: activeLeases,
-            occupancyRate: totalUnits > 0 ? (activeLeases / totalUnits) * 100 : 0,
-            averageRent: 1500,
+            occupancyRate: totalUnits > 0 ? Math.round((activeLeases / totalUnits) * 1000) / 10 : 0,
+            averageRent,
             totalTenants,
-            activeTenants: totalTenants,
-            pendingApplications: 0,
+            activeTenants,
+            pendingApplications,
             expiringLeases: 0,
             propertyTypes: [{ type: "Apartment", count: totalProperties, percentage: 100 }],
           },
           financials: {
-            monthlyRevenue: 0,
-            collectedRevenue: 0,
-            pendingRevenue: 0,
-            overdueRevenue: 0,
-            collectionRate: 100,
-            netOperatingIncome: 0,
+            monthlyRevenue,
+            collectedRevenue,
+            pendingRevenue,
+            overdueRevenue,
+            collectionRate,
+            netOperatingIncome: collectedRevenue,
             totalExpenses: 0,
             revenueTrend: [],
           },
           maintenance: {
-            totalRequests: 0,
-            openRequests: 0,
+            totalRequests,
+            openRequests,
             inProgressRequests: 0,
-            completedRequests: 0,
-            emergencyRequests: 0,
+            completedRequests: totalRequests - openRequests,
+            emergencyRequests,
             averageResolutionTime: 0,
             requestsByCategory: [],
             requestsByPriority: [],

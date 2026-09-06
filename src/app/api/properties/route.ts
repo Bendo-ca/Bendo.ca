@@ -400,6 +400,10 @@ export const POST = withPermissionAndDB("property_create")(
         const propId = `prop_${uuidv4().substring(0, 12)}`;
         const now = new Date();
 
+        const streetAddress = typeof newPropertyData.address === "string"
+          ? newPropertyData.address
+          : (newPropertyData.address?.street || "");
+
         await mysqlQuery(
           `INSERT INTO properties (
             id, name, type, description, address, city, state, postalCode, country,
@@ -410,7 +414,7 @@ export const POST = withPermissionAndDB("property_create")(
             newPropertyData.name,
             newPropertyData.type,
             newPropertyData.description || "",
-            newPropertyData.address?.street || typeof newPropertyData.address === "string" ? newPropertyData.address : "",
+            streetAddress,
             newPropertyData.address?.city || newPropertyData.city || "Montréal",
             newPropertyData.address?.state || newPropertyData.state || "QC",
             newPropertyData.address?.postalCode || newPropertyData.postalCode || "",
@@ -422,6 +426,33 @@ export const POST = withPermissionAndDB("property_create")(
             now,
           ]
         );
+
+        // Also insert any defined units into the units table
+        if (Array.isArray(newPropertyData.units) && newPropertyData.units.length > 0) {
+          for (const u of newPropertyData.units) {
+            const uId = u.id || u._id || `unit_${uuidv4().substring(0, 12)}`;
+            await mysqlQuery(
+              `INSERT INTO units (
+                id, propertyId, unitNumber, bedrooms, bathrooms, squareFootage,
+                rentAmount, securityDeposit, status, createdAt, updatedAt
+              ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+              ON DUPLICATE KEY UPDATE unitNumber=VALUES(unitNumber), rentAmount=VALUES(rentAmount)`,
+              [
+                uId,
+                propId,
+                String(u.unitNumber || u.name || "1"),
+                Number(u.bedrooms) || 1,
+                Number(u.bathrooms) || 1,
+                Number(u.squareFootage) || 0,
+                Number(u.rentAmount) || Number(u.rent) || 0,
+                Number(u.securityDeposit) || Number(u.deposit) || 0,
+                u.status || "AVAILABLE",
+                now,
+                now,
+              ]
+            );
+          }
+        }
 
         const responseData = {
           id: propId,
