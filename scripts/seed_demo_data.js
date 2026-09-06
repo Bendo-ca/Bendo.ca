@@ -82,6 +82,85 @@ async function seedDemoData() {
       'AVAILABLE', landlordId, now, now
     ]);
 
+    // 4. Create Demo Unit
+    const unit1Id = 'unit_101';
+    await connection.execute(`
+      INSERT INTO units (
+        id, propertyId, unitNumber, bedrooms, bathrooms, squareFootage,
+        rentAmount, securityDeposit, status, createdAt, updatedAt
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      ON DUPLICATE KEY UPDATE rentAmount=VALUES(rentAmount), status=VALUES(status)
+    `, [
+      unit1Id, prop1Id, '101', 2, 1, 850,
+      1450.00, 1450.00, 'OCCUPIED', now, now
+    ]);
+
+    // 4b. Create Demo Tenant Profile
+    await connection.execute(`
+      INSERT INTO tenants (
+        id, userId, unitId, emergencyContact, notes, createdAt, updatedAt
+      ) VALUES (?, ?, ?, ?, ?, ?, ?)
+      ON DUPLICATE KEY UPDATE unitId=VALUES(unitId), emergencyContact=VALUES(emergencyContact)
+    `, [
+      tenantId, tenantId, unit1Id, '+15145550199', 'Profil locataire actif', now, now
+    ]);
+
+    // 5. Create Demo Lease for Tenant
+    const lease1Id = 'lease_001';
+    const startDate = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+    const endDate = new Date(now.getFullYear() + 1, now.getMonth() - 1, 1);
+    await connection.execute(`
+      INSERT INTO leases (
+        id, propertyId, unitId, tenantId, startDate, endDate,
+        rentAmount, securityDeposit, status, terms, createdAt, updatedAt
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      ON DUPLICATE KEY UPDATE status=VALUES(status), rentAmount=VALUES(rentAmount)
+    `, [
+      lease1Id, prop1Id, unit1Id, tenantId, startDate, endDate,
+      1450.00, 1450.00, 'ACTIVE', 'Bail standard résidentiel de 12 mois.', now, now
+    ]);
+
+    // 6. Create Paid Invoice from previous month
+    const inv0Id = 'inv_000_paid';
+    const prevDueDate = new Date(now.getFullYear(), now.getMonth(), 1);
+    await connection.execute(`
+      INSERT INTO invoices (
+        id, leaseId, tenantId, propertyId, unitId, amount, totalAmount, amountPaid,
+        balanceRemaining, dueDate, paidDate, status, description, createdAt, updatedAt
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      ON DUPLICATE KEY UPDATE status=VALUES(status), amountPaid=VALUES(amountPaid)
+    `, [
+      inv0Id, lease1Id, tenantId, prop1Id, unit1Id, 1450.00, 1450.00, 1450.00,
+      0.00, prevDueDate, prevDueDate, 'PAID', 'Loyer mois précédent - Unité 101', now, now
+    ]);
+
+    // Create matching payment for the paid invoice
+    const pay0Id = 'pay_000_paid';
+    await connection.execute(`
+      INSERT INTO payments (
+        id, invoiceId, tenantId, propertyId, leaseId, amount, paymentMethod,
+        status, transactionId, createdAt, updatedAt
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      ON DUPLICATE KEY UPDATE status=VALUES(status), amount=VALUES(amount)
+    `, [
+      pay0Id, inv0Id, tenantId, prop1Id, lease1Id, 1450.00, 'INTERAC',
+      'COMPLETED', 'TXN_DEMO_001', prevDueDate, prevDueDate
+    ]);
+
+    // 7. Create Current Pending Invoice to Pay
+    const inv1Id = 'inv_001_pending';
+    const nextDueDate = new Date(now.getFullYear(), now.getMonth() + 1, 1);
+    await connection.execute(`
+      INSERT INTO invoices (
+        id, leaseId, tenantId, propertyId, unitId, amount, totalAmount, amountPaid,
+        balanceRemaining, dueDate, status, description, createdAt, updatedAt
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      ON DUPLICATE KEY UPDATE status=VALUES(status), balanceRemaining=VALUES(balanceRemaining)
+    `, [
+      inv1Id, lease1Id, tenantId, prop1Id, unit1Id, 1450.00, 1450.00, 0.00,
+      1450.00, nextDueDate, 'PENDING', 'Loyer mensuel courant - Unité 101', now, now
+    ]);
+
     await connection.end();
     console.log("==================================================================");
     console.log("🎉 SEED REUSSI AVEC SUCCES DANS LA BASE MYSQL `bendo_db` !");

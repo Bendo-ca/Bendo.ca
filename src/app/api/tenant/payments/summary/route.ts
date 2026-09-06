@@ -40,12 +40,12 @@ export const GET = withPermissionAndDB("payment_portal")(
       if (mongoose.connection.readyState !== 1) {
         const { mysqlQuery } = await import("@/lib/mysql");
         const invRows = await mysqlQuery<any[]>(
-          "SELECT * FROM invoices WHERE tenantId = ? AND (deletedAt IS NULL)",
-          [user.id]
+          "SELECT i.* FROM invoices i LEFT JOIN tenants t ON i.tenantId = t.id WHERE (i.tenantId = ? OR t.userId = ?) AND (i.deletedAt IS NULL)",
+          [user.id, user.id]
         );
         const payRows = await mysqlQuery<any[]>(
-          "SELECT * FROM payments WHERE tenantId = ? AND (deletedAt IS NULL)",
-          [user.id]
+          "SELECT p.* FROM payments p LEFT JOIN tenants t ON p.tenantId = t.id WHERE (p.tenantId = ? OR t.userId = ?) AND (p.deletedAt IS NULL)",
+          [user.id, user.id]
         );
 
         const invoices = invRows || [];

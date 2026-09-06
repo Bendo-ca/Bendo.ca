@@ -47,13 +47,13 @@ export const GET = withPermissionAndDB("payment_portal")(
       const mongoose = (await import("mongoose")).default;
       if (mongoose.connection.readyState !== 1) {
         const { mysqlQuery } = await import("@/lib/mysql");
-        let sql = "SELECT * FROM payments WHERE tenantId = ? AND (deletedAt IS NULL)";
-        const sqlParams: any[] = [user.id];
+        let sql = "SELECT p.* FROM payments p LEFT JOIN tenants t ON p.tenantId = t.id WHERE (p.tenantId = ? OR t.userId = ?) AND (p.deletedAt IS NULL)";
+        const sqlParams: any[] = [user.id, user.id];
         if (status && status !== "all") {
-          sql += " AND status = ?";
+          sql += " AND p.status = ?";
           sqlParams.push(status.toUpperCase());
         }
-        sql += " ORDER BY createdAt DESC";
+        sql += " ORDER BY p.createdAt DESC";
 
         const rows = await mysqlQuery<any[]>(sql, sqlParams);
         const payments = (rows || []).map((p) => ({

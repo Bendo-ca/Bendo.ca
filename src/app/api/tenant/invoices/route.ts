@@ -50,32 +50,58 @@ export const GET = withPermissionAndDB("payment_history", {
       const mongoose = (await import("mongoose")).default;
       if (mongoose.connection.readyState !== 1) {
         const { mysqlQuery } = await import("@/lib/mysql");
-        let sql = "SELECT * FROM invoices WHERE tenantId = ? AND (deletedAt IS NULL)";
-        const sqlParams: any[] = [user.id];
+        let sql = `
+          SELECT i.*, p.name as propertyName, p.address as propertyAddress, u.unitNumber
+          FROM invoices i
+          LEFT JOIN properties p ON i.propertyId = p.id
+          LEFT JOIN units u ON i.unitId = u.id
+          LEFT JOIN tenants t ON i.tenantId = t.id
+          WHERE (i.tenantId = ? OR t.userId = ?) AND (i.deletedAt IS NULL)
+        `;
+        const sqlParams: any[] = [user.id, user.id];
         if (leaseId) {
-          sql += " AND leaseId = ?";
+          sql += " AND i.leaseId = ?";
           sqlParams.push(leaseId);
         }
         if (status === "unpaid") {
-          sql += " AND (status = 'PENDING' OR status = 'OVERDUE' OR status = 'ISSUED' OR status = 'PARTIAL')";
+          sql += " AND (i.status = 'PENDING' OR i.status = 'OVERDUE' OR i.status = 'ISSUED' OR i.status = 'PARTIAL')";
         } else if (status === "overdue") {
-          sql += " AND status = 'OVERDUE'";
+          sql += " AND i.status = 'OVERDUE'";
         } else if (status && status !== "all") {
-          sql += " AND status = ?";
+          sql += " AND i.status = ?";
           sqlParams.push(status.toUpperCase());
         }
-        sql += " ORDER BY dueDate DESC";
+        sql += " ORDER BY i.dueDate DESC";
 
         const rows = await mysqlQuery<any[]>(sql, sqlParams);
-        const invs = (rows || []).map((inv) => ({
-          ...inv,
-          _id: inv.id,
-          amount: Number(inv.amount) || Number(inv.totalAmount) || 0,
-          totalAmount: Number(inv.amount) || Number(inv.totalAmount) || 0,
-          amountPaid: Number(inv.amountPaid) || 0,
-          balanceRemaining: Number(inv.balanceRemaining) || Number(inv.amount) || 0,
-          status: (inv.status || "PENDING").toLowerCase(),
-        }));
+        const invs = (rows || []).map((inv) => {
+          const amt = Number(inv.amount) || Number(inv.totalAmount) || 0;
+          const paid = Number(inv.amountPaid) || 0;
+          const rem =
+            inv.balanceRemaining !== null && inv.balanceRemaining !== undefined
+              ? Number(inv.balanceRemaining)
+              : (inv.status || "").toLowerCase() === "paid"
+              ? 0
+              : Math.max(0, amt - paid);
+          return {
+            ...inv,
+            _id: inv.id,
+            amount: amt,
+            totalAmount: amt,
+            amountPaid: paid,
+            balanceRemaining: rem,
+            status: (inv.status || "PENDING").toLowerCase(),
+            propertyId: inv.propertyId
+              ? {
+                  _id: inv.propertyId,
+                  id: inv.propertyId,
+                  name: inv.propertyName || "Propriété",
+                  address: inv.propertyAddress || "",
+                }
+              : null,
+            unitNumber: inv.unitNumber || undefined,
+          };
+        });
 
         const total = invs.length;
         const pages = Math.ceil(total / limit) || 1;

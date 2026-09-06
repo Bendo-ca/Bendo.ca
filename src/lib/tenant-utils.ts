@@ -31,6 +31,26 @@ export async function findTenantProfile(
     return null;
   }
 
+  const mongoose = (await import("mongoose")).default;
+  if (mongoose.connection.readyState !== 1) {
+    try {
+      const { mysqlQuery } = await import("@/lib/mysql");
+      const rows = await mysqlQuery<any[]>(
+        "SELECT * FROM tenants WHERE userId = ? OR id = ? LIMIT 1",
+        [userId, userId]
+      );
+      if (rows && rows.length > 0) {
+        return {
+          ...rows[0],
+          _id: rows[0].id,
+        } as any;
+      }
+      return null;
+    } catch {
+      return null;
+    }
+  }
+
   const { populate } = options;
   const tenant = await Tenant.findOne({ userId });
 
@@ -57,11 +77,24 @@ export async function resolveTenantIdentityContext(
 ): Promise<TenantIdentityContext | null> {
   const syntheticId = new Types.ObjectId("000000000000000000000000");
   if (!Types.ObjectId.isValid(userId)) {
-    return {
-      tenantProfile: null,
-      tenantUserId: syntheticId,
-      tenantIdentityIds: [syntheticId],
-    };
+    try {
+      const { mysqlQuery } = await import("@/lib/mysql");
+      const rows = await mysqlQuery<any[]>(
+        "SELECT * FROM tenants WHERE userId = ? OR id = ? LIMIT 1",
+        [userId, userId]
+      );
+      return {
+        tenantProfile: rows?.[0] ? ({ ...rows[0], _id: rows[0].id } as any) : null,
+        tenantUserId: syntheticId,
+        tenantIdentityIds: [syntheticId],
+      };
+    } catch {
+      return {
+        tenantProfile: null,
+        tenantUserId: syntheticId,
+        tenantIdentityIds: [syntheticId],
+      };
+    }
   }
 
   const tenantUserId = new Types.ObjectId(userId);
