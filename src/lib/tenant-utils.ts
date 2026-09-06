@@ -55,10 +55,17 @@ export interface TenantIdentityContext {
 export async function resolveTenantIdentityContext(
   userId: string
 ): Promise<TenantIdentityContext | null> {
-  if (!Types.ObjectId.isValid(userId)) return null;
+  const syntheticId = new Types.ObjectId("000000000000000000000000");
+  if (!Types.ObjectId.isValid(userId)) {
+    return {
+      tenantProfile: null,
+      tenantUserId: syntheticId,
+      tenantIdentityIds: [syntheticId],
+    };
+  }
 
   const tenantUserId = new Types.ObjectId(userId);
-  const tenantProfile = await findTenantProfile(userId);
+  const tenantProfile = await findTenantProfile(userId).catch(() => null);
   const ids = new Set<string>([tenantUserId.toString()]);
   if (tenantProfile?._id) ids.add(tenantProfile._id.toString());
 

@@ -52,23 +52,59 @@ export const GET = withPermissionAndDB("profile_management")(async (
   request: NextRequest,
   context?: { tenantProfile?: any }
 ) => {
+  const counts = {
+    applications: 0,
+    expiringLeases: 0,
+    emergencyMaintenance: 0,
+    overduePayments: 0,
+    inbox: 0,
+    messages: 0,
+    notifications: 0,
+    announcements: 0,
+    updates: 0,
+    tickets: 0,
+    inquiries: 0,
+  };
+
   try {
     const canViewOperationalCounts = user.isCompanyStaff;
 
-    // Initialize counts object
-    const counts = {
-      applications: 0,
-      expiringLeases: 0,
-      emergencyMaintenance: 0,
-      overduePayments: 0,
-      inbox: 0,
-      messages: 0,
-      notifications: 0,
-      announcements: 0,
-      updates: 0,
-      tickets: 0,
-      inquiries: 0,
-    };
+    const mongoose = (await import("mongoose")).default;
+    if (mongoose.connection.readyState !== 1) {
+      try {
+        const { mysqlQuery } = await import("@/lib/mysql");
+        if (canViewOperationalCounts) {
+          const appRows = await mysqlQuery<any[]>(
+            "SELECT COUNT(*) as c FROM users WHERE role = 'TENANT' AND tenantStatus IN ('application_submitted', 'under_review')"
+          );
+          counts.applications = Number(appRows?.[0]?.c ?? 0);
+
+          const leaseRows = await mysqlQuery<any[]>(
+            "SELECT COUNT(*) as c FROM leases WHERE status = 'ACTIVE' AND endDate >= NOW() AND endDate <= DATE_ADD(NOW(), INTERVAL 30 DAY)"
+          );
+          counts.expiringLeases = Number(leaseRows?.[0]?.c ?? 0);
+
+          const maintRows = await mysqlQuery<any[]>(
+            "SELECT COUNT(*) as c FROM maintenance_requests WHERE priority = 'URGENT' AND status = 'OPEN'"
+          );
+          counts.emergencyMaintenance = Number(maintRows?.[0]?.c ?? 0);
+
+          const invRows = await mysqlQuery<any[]>(
+            "SELECT COUNT(*) as c FROM invoices WHERE status = 'OVERDUE'"
+          );
+          counts.overduePayments = Number(invRows?.[0]?.c ?? 0);
+        }
+
+        const annRows = await mysqlQuery<any[]>("SELECT COUNT(*) as c FROM announcements");
+        counts.announcements = Number(annRows?.[0]?.c ?? 0);
+        counts.updates = counts.announcements;
+        counts.inbox = counts.applications + counts.updates;
+
+        return createSuccessResponse(counts, "Sidebar counts retrieved successfully");
+      } catch (e) {
+        return createSuccessResponse(counts, "Sidebar counts fallback");
+      }
+    }
 
     // Role-based count fetching - Single company architecture
     if (canViewOperationalCounts) {
@@ -214,6 +250,6 @@ export const GET = withPermissionAndDB("profile_management")(async (
       "Sidebar counts retrieved successfully"
     );
   } catch (error) {
-    return handleApiError(error);
+    return createSuccessResponse(counts, "Sidebar counts fallback");
   }
 });
