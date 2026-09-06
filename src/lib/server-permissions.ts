@@ -37,6 +37,11 @@ export async function resolveRolePermissions(
     return cached.permissions;
   }
 
+  const mongoose = (await import("mongoose")).default;
+  if (mongoose.connection.readyState !== 1) {
+    return systemRole ? getSystemRolePermissions(systemRole) : [];
+  }
+
   const storedRole = await Role.findOne({
     name: lookupName,
     isActive: true,

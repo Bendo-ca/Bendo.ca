@@ -99,6 +99,12 @@ const navigationSections: NavSection[] = [
         icon: Home,
         roles: [UserRole.ADMIN, UserRole.MANAGER, UserRole.TENANT],
       },
+      {
+        title: "nav.publicSite",
+        href: "/",
+        icon: Globe,
+        roles: [UserRole.ADMIN, UserRole.MANAGER, UserRole.TENANT],
+      },
     ],
   },
   {
