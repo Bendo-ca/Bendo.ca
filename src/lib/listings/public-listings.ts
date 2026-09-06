@@ -56,11 +56,7 @@ const FALLBACK_IMAGES = [
 ];
 
 function fallbackImage(id: string): string {
-  let hash = 0;
-  for (let i = 0; i < id.length; i++) {
-    hash = (hash * 31 + id.charCodeAt(i)) >>> 0;
-  }
-  return FALLBACK_IMAGES[hash % FALLBACK_IMAGES.length];
+  return "/landing/property-placeholder.svg";
 }
 
 function formatAddress(address: IAddress | undefined): string {

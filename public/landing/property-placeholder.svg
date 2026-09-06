@@ -1,0 +1,14 @@
+﻿<svg xmlns=http://www.w3.org/2000/svg width=800 height=600 viewBox=0 0 800 600 fill=none>
+  <rect width=800 height=600 fill=#F1F5F9/>
+  <g transform=translate(320, 200)>
+    <path d=M80 30L20 85V170H60V115H100V170H140V85L80 30Z fill=#CBD5E1/>
+    <path d=M115 45V25H135V65L115 45Z fill=#94A3B8/>
+    <path d=M80 20L5 90H25L80 38L135 90H155L80 20Z fill=#94A3B8/>
+  </g>
+  <text x=400 y=420 text-anchor=middle font-family=system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif font-size=20 font-weight=600 fill=#64748B>
+    Aucune photo disponible
+  </text>
+  <text x=400 y=450 text-anchor=middle font-family=system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif font-size=14 fill=#94A3B8>
+    No photo uploaded yet
+  </text>
+</svg>
