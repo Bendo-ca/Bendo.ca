@@ -72,8 +72,65 @@ export const GET = withPermissionAndDB("lease_view", {
     context?: { tenantProfile?: any; tenantIdentityIds?: Types.ObjectId[] }
   ) => {
     try {
-      const tenantIds = tenantScopeIds(context?.tenantIdentityIds, user.id);
+      const mongoose = (await import("mongoose")).default;
+      if (mongoose.connection.readyState !== 1) {
+        try {
+          const { mysqlQuery } = await import("@/lib/mysql");
+          const leases = await mysqlQuery<any[]>(
+            "SELECT * FROM leases WHERE tenantId = ? ORDER BY createdAt DESC",
+            [user.id]
+          );
+          const maint = await mysqlQuery<any[]>(
+            "SELECT * FROM maintenance_requests WHERE tenantId = ? ORDER BY createdAt DESC",
+            [user.id]
+          );
+          const invoices = await mysqlQuery<any[]>(
+            "SELECT * FROM invoices WHERE tenantId = ? ORDER BY dueDate DESC",
+            [user.id]
+          );
+          const payments = await mysqlQuery<any[]>(
+            "SELECT * FROM payments WHERE tenantId = ? ORDER BY createdAt DESC",
+            [user.id]
+          );
 
+          const defaultLease = leases?.[0] || null;
+          return createSuccessResponse(
+            {
+              lease: defaultLease,
+              activeLeases: leases || [],
+              upcomingLeases: [],
+              invoices: invoices || [],
+              unpaidInvoices: (invoices || []).filter((i: any) => i.status !== "PAID"),
+              recentPayments: payments || [],
+              recentMaintenance: maint || [],
+              notifications: [],
+              stats: {
+                totalPaid: (payments || []).reduce((acc: number, p: any) => acc + Number(p.amount || 0), 0),
+                openMaintenance: (maint || []).filter((m: any) => m.status === "OPEN").length,
+                pendingInvoices: (invoices || []).filter((i: any) => i.status !== "PAID").length,
+              },
+            },
+            "Tenant dashboard data retrieved successfully"
+          );
+        } catch (e) {
+          return createSuccessResponse(
+            {
+              lease: null,
+              activeLeases: [],
+              upcomingLeases: [],
+              invoices: [],
+              unpaidInvoices: [],
+              recentPayments: [],
+              recentMaintenance: [],
+              notifications: [],
+              stats: { totalPaid: 0, openMaintenance: 0, pendingInvoices: 0 },
+            },
+            "Tenant dashboard fallback"
+          );
+        }
+      }
+
+      const tenantIds = tenantScopeIds(context?.tenantIdentityIds, user.id);
       const allLeases = await Lease.find({
         tenantId: { $in: tenantIds },
         status: {

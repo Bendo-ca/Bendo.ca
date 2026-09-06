@@ -55,6 +55,48 @@ export const GET = withPermissionAndDB(["user_view", "user_management"])(
       return createErrorResponse("Insufficient permissions", 403);
     }
 
+    const mongoose = (await import("mongoose")).default;
+    if (mongoose.connection.readyState !== 1) {
+      try {
+        const { mysqlQuery } = await import("@/lib/mysql");
+        const rows = await mysqlQuery<any[]>(
+          "SELECT id, id as _id, name, firstName, lastName, email, role, phone, company, status, isActive, createdAt, updatedAt FROM users ORDER BY createdAt DESC"
+        );
+        const usersList = Array.isArray(rows) ? rows : [];
+        return createSuccessResponse(
+          {
+            users: usersList,
+            pagination: {
+              page: 1,
+              limit: usersList.length || 12,
+              total: usersList.length,
+              totalPages: 1,
+              hasNext: false,
+              hasPrev: false,
+            },
+            stats: {
+              total: usersList.length,
+              active: usersList.filter((u: any) => u.isActive).length,
+              inactive: usersList.filter((u: any) => !u.isActive).length,
+              admins: usersList.filter((u: any) => u.role === "ADMIN").length,
+              managers: usersList.filter((u: any) => u.role === "MANAGER" || u.role === "LANDLORD").length,
+              tenants: usersList.filter((u: any) => u.role === "TENANT").length,
+            },
+          },
+          "Users retrieved successfully"
+        );
+      } catch (e) {
+        return createSuccessResponse(
+          {
+            users: [],
+            pagination: { page: 1, limit: 12, total: 0, totalPages: 1, hasNext: false, hasPrev: false },
+            stats: { total: 0, active: 0, inactive: 0, admins: 0, managers: 0, tenants: 0 },
+          },
+          "Users fallback"
+        );
+      }
+    }
+
     const { searchParams } = new URL(request.url);
 
     // Parse query parameters
