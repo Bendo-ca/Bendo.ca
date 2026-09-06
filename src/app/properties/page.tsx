@@ -3,7 +3,6 @@ import { redirect } from "next/navigation";
 import { cn } from "@/lib/utils";
 import { landingFontVariables } from "@/components/landing/fonts-extra";
 import { ListingsBrowser } from "@/components/landing/ListingsBrowser";
-import { demoPublicListings } from "@/components/landing/listings-data";
 import {
   MarketingFooter,
   MarketingHeader,
@@ -11,7 +10,6 @@ import {
 import { getListingFacets } from "@/lib/listings/facets";
 import { queryPublicListings } from "@/lib/listings/public-listings";
 import {
-  facetsFromListings,
   LISTINGS_PAGE_SIZE,
   listingFiltersToQuery,
   parseListingFilters,
@@ -47,55 +45,6 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
-/**
- * Falls back to the bundled demo portfolio only when the Property collection
- * has nothing publicly listable — a fresh install should not show an empty
- * marketing site. Filters are applied in memory here since there is no
- * database to push them to.
- */
-function demoPage(filters: ListingFilters): ListingPage {
-  const location = filters.location?.toLowerCase() ?? null;
-
-  const matches = demoPublicListings.filter((listing) => {
-    if (filters.beds != null) {
-      const hit =
-        filters.beds === 3
-          ? listing.bedsMax >= 3
-          : listing.bedsMin <= filters.beds && listing.bedsMax >= filters.beds;
-      if (!hit) return false;
-    }
-    // The demo portfolio's address is one preformatted string, so the parts
-    // the database matches separately are matched together here — near enough
-    // for six placeholder homes, and it keeps the control honest.
-    if (location && !`${listing.address} ${listing.name}`.toLowerCase().includes(location)) {
-      return false;
-    }
-    if (filters.maxRent != null && listing.rentMin > filters.maxRent) return false;
-    if (filters.homeType && listing.type !== filters.homeType) return false;
-    if (filters.petsOnly && !listing.petsOk) return false;
-    if (filters.availableOnly && !listing.availableNow) return false;
-    if (filters.ids && !filters.ids.includes(listing.id)) return false;
-    return true;
-  });
-
-  const sorted = [...matches].sort((a, b) => {
-    if (filters.sort === "price-asc") return a.rentMin - b.rentMin;
-    if (filters.sort === "price-desc") return b.rentMax - a.rentMax;
-    return b.listedAt.localeCompare(a.listedAt);
-  });
-
-  const pageCount = Math.max(1, Math.ceil(sorted.length / LISTINGS_PAGE_SIZE));
-  const page = Math.min(Math.max(1, filters.page), pageCount);
-
-  return {
-    listings: sorted.slice((page - 1) * LISTINGS_PAGE_SIZE, page * LISTINGS_PAGE_SIZE),
-    total: sorted.length,
-    totalUnits: sorted.reduce((sum, l) => sum + l.availableUnitCount, 0),
-    page,
-    pageCount,
-  };
-}
-
 export default async function ListingsPage({
   searchParams,
 }: {
@@ -110,7 +59,7 @@ export default async function ListingsPage({
   //
   // The facets are what the filter bar's pickers offer; they are cached and
   // independent of the search, so they ride along with it rather than after it.
-  let [result, facets] = await Promise.all([
+  const [result, facets] = await Promise.all([
     queryPublicListings(filters, { includeOccupied: true }),
     getListingFacets(),
   ]);
@@ -123,15 +72,6 @@ export default async function ListingsPage({
       savedOnly,
     );
     redirect(query ? `/properties?${query}` : "/properties");
-  }
-  // Keyed off the portfolio being empty rather than the *result* being empty:
-  // filtering used to drop a fresh install straight to "no homes match your
-  // filters", so every search from the hero on a new install looked broken.
-  // The demo portfolio supplies the filter bar's options too, so the controls
-  // are complete instead of half of them hiding for want of data.
-  if (facets.propertyCount === 0) {
-    result = demoPage(filters);
-    facets = facetsFromListings(demoPublicListings);
   }
 
   return (

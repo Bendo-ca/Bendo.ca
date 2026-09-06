@@ -359,6 +359,7 @@ export default function UserListPage() {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
+          kycAction: "approve",
           isActive: true,
           status: "ACTIVE",
           tenantStatus: "approved",

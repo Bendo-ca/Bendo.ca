@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowRight, ChevronDown, Search } from "lucide-react";
+import { ArrowRight, ChevronDown, Search, Home as HomeIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 import {
   fontDM,
@@ -9,13 +9,11 @@ import {
   fontMono,
   homeFontVariables,
 } from "@/components/landing/fonts";
-import { demoPublicListings } from "@/components/landing/listings-data";
 import { ListingCard } from "@/components/landing/ListingCard";
 import { getListingFacets } from "@/lib/listings/facets";
 import { getPublicListings } from "@/lib/listings/public-listings";
 import {
   availableBedOptions,
-  facetsFromListings,
   formatPrice,
   MAX_LOCATION_LENGTH,
   priceLadder,
@@ -111,18 +109,9 @@ export default async function Home() {
     getPublicListings(listingRail.count),
     getListingFacets(),
   ]);
-  // A fresh install shows the demo portfolio, so the search bar has to offer
-  // the demo portfolio's prices — otherwise the hero sends visitors to
-  // /properties carrying a filter nothing there can satisfy.
-  const facets =
-    dbFacets.propertyCount > 0 ? dbFacets : facetsFromListings(demoPublicListings);
+  const facets = dbFacets;
   const priceOptions = priceLadder(facets.rentMin, facets.rentMax);
-  // The bundled demo portfolio only stands in while the Property collection has
-  // nothing publicly listable — a fresh install still gets a populated homepage.
-  const cardListings =
-    dbListings.length > 0
-      ? dbListings
-      : demoPublicListings.slice(0, listingRail.count);
+  const cardListings = dbListings;
 
   return (
     <div
@@ -306,11 +295,25 @@ export default async function Home() {
             </h2>
           </div>
 
-          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-            {cardListings.map((listing) => (
-              <ListingCard key={listing.id} listing={listing} />
-            ))}
-          </div>
+          {cardListings.length > 0 ? (
+            <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+              {cardListings.map((listing) => (
+                <ListingCard key={listing.id} listing={listing} />
+              ))}
+            </div>
+          ) : (
+            <div className="flex flex-col items-center justify-center rounded-3xl border border-dashed border-mk-line-strong bg-mk-surface/50 px-8 py-16 text-center">
+              <div className="mb-4 flex size-14 items-center justify-center rounded-full bg-mk-brand/10 text-mk-brand">
+                <HomeIcon className="size-7" />
+              </div>
+              <h3 className="mb-2 text-xl font-bold text-mk-ink">
+                Aucun logement disponible pour le moment
+              </h3>
+              <p className="max-w-md text-[14px] text-mk-muted">
+                De nouveaux logements vérifiés seront bientôt publiés par nos propriétaires partenaires. Revenez nous visiter très bientôt !
+              </p>
+            </div>
+          )}
 
           {/* One call to action, not two. This used to be an "Explore All ›"
               chip in the header plus a "View All" pill here, both pointing at

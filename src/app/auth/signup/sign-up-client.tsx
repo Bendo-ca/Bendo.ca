@@ -21,6 +21,11 @@ import {
   User as UserIcon,
   Briefcase,
   Phone,
+  ShieldCheck,
+  FileText,
+  Camera,
+  UploadCloud,
+  X,
 } from "lucide-react";
 
 interface Branding {
@@ -102,8 +107,22 @@ export function SignUpClient({
 }: SignUpClientProps) {
   const [accountType, setAccountType] = useState<"LANDLORD" | "TENANT">("LANDLORD");
   const [form, setForm] = useState<FormState>(INITIAL_FORM);
-  const [idDocumentUrl, setIdDocumentUrl] = useState<string>("");
-  const [isUploadingDoc, setIsUploadingDoc] = useState<boolean>(false);
+
+  // Advanced KYC states
+  const [docType, setDocType] = useState<"driver_license" | "passport" | "national_id" | "residence_permit">("driver_license");
+  const [docNumber, setDocNumber] = useState<string>("");
+  const [docExpiry, setDocExpiry] = useState<string>("");
+  const [issuingCountry, setIssuingCountry] = useState<string>("Canada");
+  const [idFrontUrl, setIdFrontUrl] = useState<string>("");
+  const [idBackUrl, setIdBackUrl] = useState<string>("");
+  const [selfieUrl, setSelfieUrl] = useState<string>("");
+  const [proofOfOwnershipUrl, setProofOfOwnershipUrl] = useState<string>("");
+
+  const [uploadingFront, setUploadingFront] = useState<boolean>(false);
+  const [uploadingBack, setUploadingBack] = useState<boolean>(false);
+  const [uploadingSelfie, setUploadingSelfie] = useState<boolean>(false);
+  const [uploadingProof, setUploadingProof] = useState<boolean>(false);
+
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState("");
   const [submitted, setSubmitted] = useState(false);
@@ -115,23 +134,33 @@ export function SignUpClient({
     (e: React.ChangeEvent<HTMLInputElement>): void =>
       setForm((prev) => ({ ...prev, [field]: e.target.value }));
 
-  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    setIsUploadingDoc(true);
+  const uploadKycFile = async (
+    file: File,
+    role: "id_front" | "id_back" | "selfie" | "proof_of_ownership",
+    setLoading: (l: boolean) => void,
+    setUrl: (url: string) => void,
+  ) => {
+    setLoading(true);
+    setError("");
     const fd = new FormData();
     fd.append("file", file);
+    fd.append("role", role);
+
     try {
-      const res = await fetch("/api/upload", { method: "POST", body: fd });
+      const res = await fetch("/api/upload/kyc", {
+        method: "POST",
+        body: fd,
+      });
       const data = await res.json();
-      const uploadedUrl = data?.url || data?.data?.url;
-      if (uploadedUrl) {
-        setIdDocumentUrl(uploadedUrl);
+      if (!res.ok || !data.success || !data.url) {
+        throw new Error(data.error || "Échec du téléversement du fichier.");
       }
-    } catch (err) {
-      console.error("Erreur lors de l'upload du document:", err);
+      setUrl(data.url);
+    } catch (err: any) {
+      console.error(`Upload error for ${role}:`, err);
+      setError(err.message || "Erreur lors du téléversement du document.");
     } finally {
-      setIsUploadingDoc(false);
+      setLoading(false);
     }
   };
 
@@ -175,6 +204,27 @@ export function SignUpClient({
       }
     }
 
+    // KYC Verification Validations
+    if (!docNumber.trim()) {
+      return "Veuillez renseigner le numéro de votre pièce d'identité.";
+    }
+    if (!docExpiry) {
+      return "Veuillez renseigner la date d'expiration de votre pièce d'identité.";
+    }
+    const expiry = new Date(docExpiry);
+    if (isNaN(expiry.getTime()) || expiry <= new Date()) {
+      return "Votre pièce d'identité semble expirée. Veuillez renseigner une date d'expiration valide.";
+    }
+    if (!idFrontUrl) {
+      return "Veuillez téléverser la photo recto de votre pièce d'identité.";
+    }
+    if (docType !== "passport" && !idBackUrl) {
+      return "Veuillez téléverser la photo verso de votre pièce d'identité.";
+    }
+    if (!selfieUrl) {
+      return "Veuillez téléverser un selfie de votre visage pour vérification faciale avec votre document.";
+    }
+
     return null;
   };
 
@@ -200,7 +250,17 @@ export function SignUpClient({
           email: form.email.trim(),
           phone: form.phone.trim() || undefined,
           password: form.password,
-          avatar: idDocumentUrl || undefined,
+          avatar: selfieUrl || idFrontUrl || undefined,
+          kyc: {
+            documentType: docType,
+            documentNumber: docNumber.trim(),
+            issuingCountry: issuingCountry.trim() || "Canada",
+            expiryDate: docExpiry,
+            idFrontUrl,
+            idBackUrl: docType === "passport" ? null : (idBackUrl || null),
+            selfieUrl,
+            proofOfOwnershipUrl: proofOfOwnershipUrl || null,
+          },
           ...(accountType === "TENANT"
             ? {
                 dateOfBirth: form.dateOfBirth,
@@ -304,17 +364,23 @@ export function SignUpClient({
                 <CheckCircle2 className="h-12 w-12 text-green-500" />
               </div>
               <CardTitle>
-                Compte créé — En attente de validation
+                Dossier KYC Transmis — En attente de validation
               </CardTitle>
               <CardDescription>
-                Merci, {form.firstName.trim() || ""} ! Votre compte {accountType === "LANDLORD" ? "Propriétaire" : "Locataire"} a été créé avec succès et est en attente de vérification.
+                Merci, {form.firstName.trim() || ""} ! Votre compte {accountType === "LANDLORD" ? "Propriétaire" : "Locataire"} et vos pièces d&apos;identité KYC ont été soumis avec succès.
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
-              <div className="rounded-lg bg-amber-50 dark:bg-amber-950/40 p-4 border border-amber-200 dark:border-amber-800 text-sm text-amber-800 dark:text-amber-200">
-                <p className="font-semibold mb-1">Validation requise par l&apos;administrateur</p>
-                <p>
-                  Pour garantir la sécurité de la plateforme, notre administrateur valide manuellement les nouveaux profils avant d&apos;activer l&apos;accès. Vous pourrez vous connecter dès que votre compte sera approuvé.
+              <div className="rounded-lg bg-blue-50 dark:bg-blue-950/40 p-4 border border-blue-200 dark:border-blue-800 text-sm text-blue-900 dark:text-blue-200 space-y-2">
+                <p className="font-semibold flex items-center gap-1.5">
+                  <ShieldCheck className="h-4 w-4 text-blue-600 dark:text-blue-400" />
+                  Vérification par l&apos;Administrateur
+                </p>
+                <p className="text-xs leading-relaxed text-blue-800 dark:text-blue-300">
+                  Un courriel d&apos;alerte avec vos pièces justificatives et votre selfie a été expédié à l&apos;administrateur (<strong>sifmarchane02@gmail.com</strong>).
+                </p>
+                <p className="text-xs leading-relaxed text-blue-800 dark:text-blue-300">
+                  Dès que votre dossier sera examiné et approuvé, vous recevrez un courriel de confirmation et votre accès sera immédiatement actif.
                 </p>
               </div>
               <Button asChild className="w-full">
@@ -585,36 +651,252 @@ export function SignUpClient({
                   </div>
                 </>
               )}
-              {/* Document de vérification d'identité */}
-              <div className="space-y-3 border-t border-gray-200 dark:border-gray-700 pt-6">
-                <Label htmlFor="idDocument" className="text-sm font-semibold flex items-center justify-between">
-                  <span>Pièce d&apos;identité / Document de vérification</span>
-                  <span className="text-xs font-normal text-muted-foreground">(Recommandé pour validation rapide)</span>
-                </Label>
-                <div className="flex items-center gap-3">
-                  <Input
-                    id="idDocument"
-                    type="file"
-                    accept="image/*,.pdf"
-                    onChange={handleFileUpload}
-                    disabled={isUploadingDoc}
-                    className="cursor-pointer file:cursor-pointer"
-                  />
-                  {isUploadingDoc && <Loader2 className="h-4 w-4 animate-spin text-primary shrink-0" />}
+              {/* KYC Verification Module */}
+              <div className="space-y-6 border-t border-gray-200 dark:border-gray-700 pt-6">
+                <div className="rounded-xl border border-blue-200 bg-blue-50/70 p-4 dark:border-blue-900/50 dark:bg-blue-950/30">
+                  <div className="flex items-start gap-3">
+                    <ShieldCheck className="h-6 w-6 text-blue-600 dark:text-blue-400 shrink-0 mt-0.5" />
+                    <div>
+                      <h4 className="text-sm font-bold text-blue-950 dark:text-blue-200">
+                        Vérification d&apos;Identité Obligatoire (KYC)
+                      </h4>
+                      <p className="text-xs text-blue-800 dark:text-blue-300 mt-1 leading-relaxed">
+                        Pour sécuriser la communauté Bendo.ca, un administrateur vérifie vos pièces justificatives et votre selfie avant d&apos;activer votre compte.
+                      </p>
+                    </div>
+                  </div>
                 </div>
-                {idDocumentUrl ? (
-                  <p className="text-xs text-green-600 dark:text-green-400 flex items-center gap-1">
-                    <CheckCircle2 className="h-3.5 w-3.5" />
-                    Document téléversé avec succès
+
+                {/* Document Type Selector */}
+                <div className="space-y-2">
+                  <Label htmlFor="docType" className="text-sm font-semibold">
+                    Type de pièce d&apos;identité officielle *
+                  </Label>
+                  <select
+                    id="docType"
+                    value={docType}
+                    onChange={(e) => setDocType(e.target.value as any)}
+                    className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                  >
+                    <option value="driver_license">Permis de conduire (Canada / International)</option>
+                    <option value="passport">Passeport</option>
+                    <option value="national_id">Carte nationale d&apos;identité</option>
+                    <option value="residence_permit">Carte de résident permanent</option>
+                  </select>
+                </div>
+
+                {/* Doc Number & Expiry */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="docNumber" className="text-sm font-semibold">
+                      Numéro du document *
+                    </Label>
+                    <Input
+                      id="docNumber"
+                      value={docNumber}
+                      onChange={(e) => setDocNumber(e.target.value)}
+                      placeholder="ex: M1234-56789-01"
+                      required
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="docExpiry" className="text-sm font-semibold">
+                      Date d&apos;expiration *
+                    </Label>
+                    <Input
+                      id="docExpiry"
+                      type="date"
+                      value={docExpiry}
+                      onChange={(e) => setDocExpiry(e.target.value)}
+                      required
+                    />
+                  </div>
+                </div>
+
+                {/* Upload Cards Grid */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  {/* Front */}
+                  <div className="space-y-2 rounded-xl border border-gray-200 dark:border-gray-700 p-4 bg-gray-50/50 dark:bg-gray-800/50">
+                    <Label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground flex items-center justify-between">
+                      <span>Pièce — Recto *</span>
+                      {idFrontUrl && <CheckCircle2 className="h-4 w-4 text-green-500" />}
+                    </Label>
+                    {idFrontUrl ? (
+                      <div className="relative aspect-[3/2] w-full overflow-hidden rounded-lg border border-gray-300 dark:border-gray-600 bg-black/5">
+                        <img src={idFrontUrl} alt="Recto pièce" className="h-full w-full object-cover" />
+                        <button
+                          type="button"
+                          onClick={() => setIdFrontUrl("")}
+                          className="absolute top-2 right-2 rounded-full bg-black/60 p-1 text-white hover:bg-black"
+                        >
+                          <X className="h-4 w-4" />
+                        </button>
+                      </div>
+                    ) : (
+                      <label className="flex flex-col items-center justify-center aspect-[3/2] w-full rounded-lg border-2 border-dashed border-gray-300 dark:border-gray-600 hover:border-primary cursor-pointer p-4 transition-colors">
+                        <input
+                          type="file"
+                          accept="image/*"
+                          className="hidden"
+                          onChange={(e) => {
+                            const f = e.target.files?.[0];
+                            if (f) uploadKycFile(f, "id_front", setUploadingFront, setIdFrontUrl);
+                          }}
+                          disabled={uploadingFront}
+                        />
+                        {uploadingFront ? (
+                          <Loader2 className="h-6 w-6 animate-spin text-primary" />
+                        ) : (
+                          <>
+                            <FileText className="h-7 w-7 text-muted-foreground mb-1.5" />
+                            <span className="text-xs font-medium text-center">Téléverser le Recto</span>
+                            <span className="text-[10px] text-muted-foreground mt-0.5">Photo ou Scan clair</span>
+                          </>
+                        )}
+                      </label>
+                    )}
+                  </div>
+
+                  {/* Back (unless passport) */}
+                  {docType !== "passport" ? (
+                    <div className="space-y-2 rounded-xl border border-gray-200 dark:border-gray-700 p-4 bg-gray-50/50 dark:bg-gray-800/50">
+                      <Label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground flex items-center justify-between">
+                        <span>Pièce — Verso *</span>
+                        {idBackUrl && <CheckCircle2 className="h-4 w-4 text-green-500" />}
+                      </Label>
+                      {idBackUrl ? (
+                        <div className="relative aspect-[3/2] w-full overflow-hidden rounded-lg border border-gray-300 dark:border-gray-600 bg-black/5">
+                          <img src={idBackUrl} alt="Verso pièce" className="h-full w-full object-cover" />
+                          <button
+                            type="button"
+                            onClick={() => setIdBackUrl("")}
+                            className="absolute top-2 right-2 rounded-full bg-black/60 p-1 text-white hover:bg-black"
+                          >
+                            <X className="h-4 w-4" />
+                          </button>
+                        </div>
+                      ) : (
+                        <label className="flex flex-col items-center justify-center aspect-[3/2] w-full rounded-lg border-2 border-dashed border-gray-300 dark:border-gray-600 hover:border-primary cursor-pointer p-4 transition-colors">
+                          <input
+                            type="file"
+                            accept="image/*"
+                            className="hidden"
+                            onChange={(e) => {
+                              const f = e.target.files?.[0];
+                              if (f) uploadKycFile(f, "id_back", setUploadingBack, setIdBackUrl);
+                            }}
+                            disabled={uploadingBack}
+                          />
+                          {uploadingBack ? (
+                            <Loader2 className="h-6 w-6 animate-spin text-primary" />
+                          ) : (
+                            <>
+                              <FileText className="h-7 w-7 text-muted-foreground mb-1.5" />
+                              <span className="text-xs font-medium text-center">Téléverser le Verso</span>
+                              <span className="text-[10px] text-muted-foreground mt-0.5">Obligatoire pour cette pièce</span>
+                            </>
+                          )}
+                        </label>
+                      )}
+                    </div>
+                  ) : (
+                    <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-gray-200 dark:border-gray-700 p-4 bg-gray-50/20 text-center">
+                      <p className="text-xs text-muted-foreground">
+                        Passeport sélectionné : le verso n&apos;est pas requis.
+                      </p>
+                    </div>
+                  )}
+                </div>
+
+                {/* Face Selfie Box */}
+                <div className="space-y-2 rounded-xl border-2 border-primary/30 p-4 bg-primary/5 dark:bg-primary/10">
+                  <Label className="text-sm font-semibold flex items-center justify-between">
+                    <span className="flex items-center gap-1.5 text-primary font-bold">
+                      <Camera className="h-4 w-4" />
+                      Selfie du visage (Vérification faciale biométrique) *
+                    </span>
+                    {selfieUrl && <CheckCircle2 className="h-4 w-4 text-green-500" />}
+                  </Label>
+                  <p className="text-xs text-muted-foreground leading-relaxed">
+                    Prenez une photo de votre visage de face, bien éclairée, sans lunettes de soleil ni filtre, afin que l&apos;administrateur puisse confirmer votre identité par rapport à votre document.
                   </p>
-                ) : (
-                  <p className="text-xs text-muted-foreground">
-                    Format image (JPG, PNG) ou PDF. Ce document sera transmis à l&apos;administrateur pour la validation de votre compte.
-                  </p>
+                  {selfieUrl ? (
+                    <div className="relative max-w-xs mx-auto aspect-square overflow-hidden rounded-xl border border-primary/40 bg-black/5 mt-2">
+                      <img src={selfieUrl} alt="Selfie visage" className="h-full w-full object-cover" />
+                      <button
+                        type="button"
+                        onClick={() => setSelfieUrl("")}
+                        className="absolute top-2 right-2 rounded-full bg-black/60 p-1 text-white hover:bg-black"
+                      >
+                        <X className="h-4 w-4" />
+                      </button>
+                    </div>
+                  ) : (
+                    <label className="flex flex-col items-center justify-center h-32 w-full rounded-lg border-2 border-dashed border-primary/40 hover:border-primary cursor-pointer p-4 transition-colors mt-2 bg-background/60">
+                      <input
+                        type="file"
+                        accept="image/*"
+                        capture="user"
+                        className="hidden"
+                        onChange={(e) => {
+                          const f = e.target.files?.[0];
+                          if (f) uploadKycFile(f, "selfie", setUploadingSelfie, setSelfieUrl);
+                        }}
+                        disabled={uploadingSelfie}
+                      />
+                      {uploadingSelfie ? (
+                        <Loader2 className="h-6 w-6 animate-spin text-primary" />
+                      ) : (
+                        <>
+                          <Camera className="h-7 w-7 text-primary mb-1.5" />
+                          <span className="text-xs font-semibold text-primary">Prendre un selfie / Téléverser une photo du visage</span>
+                          <span className="text-[11px] text-muted-foreground mt-0.5">JPG, PNG (visage bien visible)</span>
+                        </>
+                      )}
+                    </label>
+                  )}
+                </div>
+
+                {/* Proof of ownership for landlord */}
+                {accountType === "LANDLORD" && (
+                  <div className="space-y-2 rounded-xl border border-gray-200 dark:border-gray-700 p-4 bg-gray-50/50 dark:bg-gray-800/50">
+                    <Label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground flex items-center justify-between">
+                      <span>Justificatif de propriété (Optionnel mais recommandé)</span>
+                      {proofOfOwnershipUrl && <CheckCircle2 className="h-4 w-4 text-green-500" />}
+                    </Label>
+                    <p className="text-xs text-muted-foreground">
+                      Titre de propriété, compte de taxes municipales ou acte notarié pour accélérer la validation.
+                    </p>
+                    {proofOfOwnershipUrl ? (
+                      <div className="flex items-center justify-between p-2 rounded-md bg-green-50 dark:bg-green-950/30 border border-green-200 dark:border-green-800 text-xs text-green-700 dark:text-green-300">
+                        <span className="truncate">Justificatif téléversé avec succès</span>
+                        <button type="button" onClick={() => setProofOfOwnershipUrl("")} className="text-red-500 hover:underline ml-2">Supprimer</button>
+                      </div>
+                    ) : (
+                      <label className="flex items-center justify-center gap-2 h-10 w-full rounded-md border border-dashed border-gray-300 dark:border-gray-600 hover:border-primary cursor-pointer text-xs font-medium transition-colors">
+                        <input
+                          type="file"
+                          accept="image/*,.pdf"
+                          className="hidden"
+                          onChange={(e) => {
+                            const f = e.target.files?.[0];
+                            if (f) uploadKycFile(f, "proof_of_ownership", setUploadingProof, setProofOfOwnershipUrl);
+                          }}
+                          disabled={uploadingProof}
+                        />
+                        {uploadingProof ? <Loader2 className="h-4 w-4 animate-spin text-primary" /> : <UploadCloud className="h-4 w-4" />}
+                        <span>Téléverser un justificatif (PDF ou Image)</span>
+                      </label>
+                    )}
+                  </div>
                 )}
               </div>
 
-              <Button type="submit" className="w-full" disabled={isLoading || isUploadingDoc}>
+              <Button
+                type="submit"
+                className="w-full"
+                disabled={isLoading || uploadingFront || uploadingBack || uploadingSelfie || uploadingProof}
+              >
                 {isLoading ? (
                   <>
                     <Loader2 className="mr-2 h-4 w-4 animate-spin" />

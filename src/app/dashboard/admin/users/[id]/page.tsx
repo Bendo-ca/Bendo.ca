@@ -19,6 +19,15 @@ import { Separator } from "@/components/ui/separator";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
 import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Textarea } from "@/components/ui/textarea";
+import {
   ArrowLeft,
   Edit,
   Shield,
@@ -32,6 +41,11 @@ import {
   XCircle,
   Clock,
   DollarSign,
+  ShieldCheck,
+  Camera,
+  Eye,
+  ExternalLink,
+  AlertTriangle,
 } from "lucide-react";
 import { UserRole, IUser } from "@/types";
 import { formatDate } from "@/lib/utils";
@@ -82,6 +96,12 @@ export default function UserDetailPage({ params }: UserDetailPageProps) {
   // const [isDeleting, setIsDeleting] = useState(false);
   const [userId, setUserId] = useState<string>("");
   const [activeTab, setActiveTab] = useState("overview");
+
+  // KYC Review & Preview States
+  const [rejectDialogOpen, setRejectDialogOpen] = useState(false);
+  const [rejectionReason, setRejectionReason] = useState("");
+  const [isRejecting, setIsRejecting] = useState(false);
+  const [previewImage, setPreviewImage] = useState<{ url: string; title: string } | null>(null);
 
   // Check permissions for single company architecture
   // Fetch user details
@@ -238,7 +258,7 @@ export default function UserDetailPage({ params }: UserDetailPageProps) {
     }
   };
 
-  // Admin action: approve and activate account
+  // Admin action: approve and activate account with KYC
   const handleApproveUser = async () => {
     if (!userId) return;
     try {
@@ -247,6 +267,7 @@ export default function UserDetailPage({ params }: UserDetailPageProps) {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
+          kycAction: "approve",
           isActive: true,
           status: "ACTIVE",
           tenantStatus: "approved",
@@ -255,12 +276,43 @@ export default function UserDetailPage({ params }: UserDetailPageProps) {
       if (!response.ok) {
         throw new Error("Failed to activate user");
       }
-      toast.success("Compte validé avec succès ! L'utilisateur peut désormais se connecter.");
+      toast.success("Dossier KYC validé et compte activé ! Un courriel de confirmation a été envoyé à l'utilisateur.");
       await fetchUser(userId);
     } catch (err) {
       toast.error("Erreur lors de la validation du compte");
     } finally {
       setActionLoading(null);
+    }
+  };
+
+  // Admin action: reject KYC with documented reason
+  const handleRejectKyc = async () => {
+    if (!userId) return;
+    if (!rejectionReason.trim()) {
+      toast.error("Veuillez indiquer un motif de refus pour informer l'utilisateur.");
+      return;
+    }
+    try {
+      setIsRejecting(true);
+      const response = await fetch(`/api/users/${userId}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          kycAction: "reject",
+          rejectionReason: rejectionReason.trim(),
+        }),
+      });
+      if (!response.ok) {
+        throw new Error("Failed to reject KYC");
+      }
+      toast.success("Dossier KYC refusé. Un courriel explicatif a été expédié à l'utilisateur.");
+      setRejectDialogOpen(false);
+      setRejectionReason("");
+      await fetchUser(userId);
+    } catch (err) {
+      toast.error("Erreur lors du refus du dossier KYC");
+    } finally {
+      setIsRejecting(false);
     }
   };
 
@@ -590,8 +642,238 @@ export default function UserDetailPage({ params }: UserDetailPageProps) {
           </Card>
         </div>
 
-        {/* User Details Tabs */}
-        <div className="lg:col-span-2">
+        {/* User Details Tabs & KYC Module */}
+        <div className="lg:col-span-2 space-y-6">
+          {/* KYC Inspection Card */}
+          {Boolean((user as any)?.kyc || user?.avatar || (user as any)?.image) && (
+            <Card className="border-2 border-primary/20 shadow-sm overflow-hidden">
+              <CardHeader className="bg-muted/30 pb-4">
+                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                  <div className="flex items-center gap-2.5">
+                    <ShieldCheck className="h-6 w-6 text-primary shrink-0" />
+                    <div>
+                      <CardTitle className="text-lg font-bold">
+                        Dossier de Vérification d&apos;Identité (KYC)
+                      </CardTitle>
+                      <CardDescription className="text-xs">
+                        Inspectez les pièces officielles et comparez le selfie biométrique pour valider ou refuser l&apos;identité du titulaire.
+                      </CardDescription>
+                    </div>
+                  </div>
+                  <div>
+                    {(user as any)?.kyc?.status === "APPROVED" || (user?.isActive && !(user as any)?.kyc?.status) ? (
+                      <Badge className="bg-emerald-600 text-white font-semibold">
+                        <CheckCircle className="h-3.5 w-3.5 mr-1" />
+                        KYC VALIDÉ & ACTIF
+                      </Badge>
+                    ) : (user as any)?.kyc?.status === "REJECTED" ? (
+                      <Badge className="bg-red-600 text-white font-semibold">
+                        <XCircle className="h-3.5 w-3.5 mr-1" />
+                        KYC REFUSÉ
+                      </Badge>
+                    ) : (
+                      <Badge className="bg-amber-500 text-white font-semibold animate-pulse">
+                        <Clock className="h-3.5 w-3.5 mr-1" />
+                        EN ATTENTE DE VALIDATION
+                      </Badge>
+                    )}
+                  </div>
+                </div>
+              </CardHeader>
+              <CardContent className="space-y-6 pt-5">
+                {/* Document Metadata */}
+                {(user as any)?.kyc && (
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 p-4 rounded-xl bg-muted/40 text-xs">
+                    <div>
+                      <span className="text-muted-foreground block font-medium">Type de document :</span>
+                      <span className="font-semibold text-foreground text-sm">
+                        {(user as any).kyc.documentType === "driver_license"
+                          ? "Permis de conduire"
+                          : (user as any).kyc.documentType === "passport"
+                          ? "Passeport"
+                          : (user as any).kyc.documentType === "national_id"
+                          ? "Carte d'identité"
+                          : (user as any).kyc.documentType === "residence_permit"
+                          ? "Résidence permanente"
+                          : (user as any).kyc.documentType || "Non spécifié"}
+                      </span>
+                    </div>
+                    <div>
+                      <span className="text-muted-foreground block font-medium">Numéro de document :</span>
+                      <span className="font-mono font-bold text-foreground text-sm">
+                        {(user as any).kyc.documentNumber || "N/A"}
+                      </span>
+                    </div>
+                    <div>
+                      <span className="text-muted-foreground block font-medium">Date d&apos;expiration :</span>
+                      <span className="font-semibold text-foreground text-sm">
+                        {(user as any).kyc.expiryDate || "N/A"}
+                      </span>
+                    </div>
+                    <div>
+                      <span className="text-muted-foreground block font-medium">Pays émetteur :</span>
+                      <span className="font-semibold text-foreground text-sm">
+                        {(user as any).kyc.issuingCountry || "Canada"}
+                      </span>
+                    </div>
+                    {(user as any).kyc.rejectionReason && (
+                      <div className="col-span-2 sm:col-span-4 mt-2 p-3 rounded-lg bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-800 text-red-800 dark:text-red-300">
+                        <strong>Motif du refus enregistré :</strong> {(user as any).kyc.rejectionReason}
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {/* Side-by-Side Face Comparison */}
+                <div className="space-y-2.5">
+                  <div className="flex items-center justify-between text-xs font-bold text-muted-foreground uppercase tracking-wider">
+                    <span>Comparaison Faciale Biométrique (Pièce vs Selfie)</span>
+                    <span className="text-[11px] font-normal text-muted-foreground">Cliquez sur une image pour l&apos;agrandir</span>
+                  </div>
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    {/* ID Front */}
+                    <div className="space-y-1.5 rounded-xl border border-muted p-3 bg-card shadow-xs">
+                      <div className="text-xs font-semibold flex items-center justify-between">
+                        <span>Pièce — Recto</span>
+                        <Badge variant="outline" className="text-[10px]">Officiel</Badge>
+                      </div>
+                      {((user as any)?.kyc?.idFrontUrl || user?.avatar || (user as any)?.image) ? (
+                        <div
+                          className="relative aspect-[4/3] w-full overflow-hidden rounded-lg bg-black/5 cursor-pointer group border hover:border-primary transition-all"
+                          onClick={() =>
+                            setPreviewImage({
+                              url: (user as any)?.kyc?.idFrontUrl || user?.avatar || (user as any)?.image,
+                              title: "Pièce d'identité — Recto",
+                            })
+                          }
+                        >
+                          <img
+                            src={(user as any)?.kyc?.idFrontUrl || user?.avatar || (user as any)?.image}
+                            alt="Pièce Recto"
+                            className="h-full w-full object-cover transition-transform group-hover:scale-105"
+                          />
+                          <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity text-white text-xs font-medium gap-1.5">
+                            <Eye className="h-4 w-4" /> Agrandir
+                          </div>
+                        </div>
+                      ) : (
+                        <div className="flex items-center justify-center aspect-[4/3] rounded-lg bg-muted/20 text-xs text-muted-foreground">
+                          Non fourni
+                        </div>
+                      )}
+                    </div>
+
+                    {/* ID Back */}
+                    <div className="space-y-1.5 rounded-xl border border-muted p-3 bg-card shadow-xs">
+                      <div className="text-xs font-semibold flex items-center justify-between">
+                        <span>Pièce — Verso</span>
+                        <Badge variant="outline" className="text-[10px]">Officiel</Badge>
+                      </div>
+                      {(user as any)?.kyc?.idBackUrl ? (
+                        <div
+                          className="relative aspect-[4/3] w-full overflow-hidden rounded-lg bg-black/5 cursor-pointer group border hover:border-primary transition-all"
+                          onClick={() =>
+                            setPreviewImage({
+                              url: (user as any)?.kyc?.idBackUrl,
+                              title: "Pièce d'identité — Verso",
+                            })
+                          }
+                        >
+                          <img
+                            src={(user as any)?.kyc?.idBackUrl}
+                            alt="Pièce Verso"
+                            className="h-full w-full object-cover transition-transform group-hover:scale-105"
+                          />
+                          <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity text-white text-xs font-medium gap-1.5">
+                            <Eye className="h-4 w-4" /> Agrandir
+                          </div>
+                        </div>
+                      ) : (
+                        <div className="flex items-center justify-center aspect-[4/3] rounded-lg bg-muted/20 text-xs text-muted-foreground text-center p-2">
+                          {(user as any)?.kyc?.documentType === "passport" ? "Non requis (Passeport)" : "Non fourni"}
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Face Selfie */}
+                    <div className="space-y-1.5 rounded-xl border-2 border-primary/40 p-3 bg-primary/5 dark:bg-primary/10 shadow-xs">
+                      <div className="text-xs font-bold text-primary flex items-center justify-between">
+                        <span className="flex items-center gap-1.5">
+                          <Camera className="h-3.5 w-3.5" />
+                          Selfie du Visage
+                        </span>
+                        <Badge className="text-[10px] bg-primary text-primary-foreground font-bold">Biométrie</Badge>
+                      </div>
+                      {(user as any)?.kyc?.selfieUrl ? (
+                        <div
+                          className="relative aspect-[4/3] w-full overflow-hidden rounded-lg bg-black/5 cursor-pointer group border border-primary/40 hover:border-primary transition-all"
+                          onClick={() =>
+                            setPreviewImage({
+                              url: (user as any)?.kyc?.selfieUrl,
+                              title: "Selfie du visage (Vérification Biométrique)",
+                            })
+                          }
+                        >
+                          <img
+                            src={(user as any)?.kyc?.selfieUrl}
+                            alt="Selfie visage"
+                            className="h-full w-full object-cover transition-transform group-hover:scale-105"
+                          />
+                          <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity text-white text-xs font-medium gap-1.5">
+                            <Eye className="h-4 w-4" /> Agrandir
+                          </div>
+                        </div>
+                      ) : (
+                        <div className="flex items-center justify-center aspect-[4/3] rounded-lg bg-muted/20 text-xs text-muted-foreground">
+                          Selfie non fourni
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                </div>
+
+                {/* Proof of ownership if landlord */}
+                {(user as any)?.kyc?.proofOfOwnershipUrl && (
+                  <div className="p-3.5 rounded-xl border bg-muted/20 flex items-center justify-between text-xs">
+                    <span className="font-semibold flex items-center gap-2">
+                      <FileText className="h-4 w-4 text-primary" /> Justificatif de propriété du bailleur
+                    </span>
+                    <a
+                      href={(user as any).kyc.proofOfOwnershipUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 text-primary hover:underline font-bold"
+                    >
+                      <ExternalLink className="h-3.5 w-3.5" /> Ouvrir le document
+                    </a>
+                  </div>
+                )}
+
+                {/* Action Bar */}
+                <div className="flex flex-wrap items-center justify-end gap-3 pt-4 border-t border-muted">
+                  <Button
+                    variant="destructive"
+                    size="sm"
+                    onClick={() => setRejectDialogOpen(true)}
+                    disabled={actionLoading !== null || isRejecting}
+                  >
+                    <XCircle className="h-4 w-4 mr-1.5" />
+                    Refuser le KYC...
+                  </Button>
+                  <Button
+                    className="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold"
+                    size="sm"
+                    onClick={handleApproveUser}
+                    disabled={actionLoading !== null || isRejecting}
+                  >
+                    <CheckCircle className="h-4 w-4 mr-1.5" />
+                    Valider le KYC & Activer le compte
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
+          )}
+
           <Tabs
             value={activeTab}
             onValueChange={setActiveTab}
@@ -1144,6 +1426,85 @@ export default function UserDetailPage({ params }: UserDetailPageProps) {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog> */}
+      {/* Image Preview Lightbox Dialog */}
+      <Dialog open={Boolean(previewImage)} onOpenChange={(open) => !open && setPreviewImage(null)}>
+        <DialogContent className="max-w-4xl p-2 bg-black/95 text-white border-zinc-800">
+          <DialogHeader className="p-4 pb-2 text-white">
+            <DialogTitle className="text-white text-base font-bold">{previewImage?.title}</DialogTitle>
+          </DialogHeader>
+          <div className="relative w-full h-[70vh] flex items-center justify-center overflow-hidden p-2">
+            {previewImage && (
+              <img
+                src={previewImage.url}
+                alt={previewImage.title}
+                className="max-h-full max-w-full object-contain rounded-lg shadow-2xl"
+              />
+            )}
+          </div>
+          <DialogFooter className="p-3 pt-0">
+            <Button variant="outline" className="text-black bg-white hover:bg-zinc-200" onClick={() => setPreviewImage(null)}>
+              Fermer
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Rejection Reason Dialog */}
+      <Dialog open={rejectDialogOpen} onOpenChange={setRejectDialogOpen}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2 text-destructive">
+              <AlertTriangle className="h-5 w-5" />
+              Refuser le KYC de l&apos;utilisateur
+            </DialogTitle>
+            <DialogDescription>
+              Veuillez indiquer le motif du refus. Un courriel explicatif sera automatiquement envoyé à l&apos;utilisateur ({user?.email}).
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4 py-2">
+            <Textarea
+              placeholder="ex: Le selfie est flou et ne permet pas d'identifier le titulaire. Veuillez soumettre une nouvelle photo bien éclairée."
+              value={rejectionReason}
+              onChange={(e) => setRejectionReason(e.target.value)}
+              rows={4}
+            />
+            <div className="flex flex-wrap gap-1.5 text-xs text-muted-foreground">
+              <span className="font-semibold">Motifs rapides :</span>
+              <button
+                type="button"
+                className="underline hover:text-foreground"
+                onClick={() => setRejectionReason("La photo de la pièce d'identité est floue, coupée ou illisible.")}
+              >
+                Pièce illisible
+              </button>
+              <span>•</span>
+              <button
+                type="button"
+                className="underline hover:text-foreground"
+                onClick={() => setRejectionReason("Le selfie du visage ne concorde pas avec la photo du document officiel fourni.")}
+              >
+                Visage non concordant
+              </button>
+              <span>•</span>
+              <button
+                type="button"
+                className="underline hover:text-foreground"
+                onClick={() => setRejectionReason("Le document d'identité présenté est expiré.")}
+              >
+                Document expiré
+              </button>
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setRejectDialogOpen(false)} disabled={isRejecting}>
+              Annuler
+            </Button>
+            <Button variant="destructive" onClick={handleRejectKyc} disabled={isRejecting || !rejectionReason.trim()}>
+              {isRejecting ? "Envoi en cours..." : "Confirmer le refus"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

@@ -9,11 +9,7 @@ import {
   fontOutfit,
   landingFontVariables,
 } from "@/components/landing/fonts-extra";
-import {
-  demoPublicListings,
-  demoToPublicListing,
-  demoListings,
-} from "@/components/landing/listings-data";
+
 import {
   AmenityList,
   BookingCard,
@@ -58,14 +54,12 @@ import { getPublicSiteConfig } from "@/lib/services/public-site.service";
  */
 
 async function resolveListing(id: string): Promise<PublicListing | null> {
-  const demo = demoListings.find((entry) => entry.id === id);
-  if (demo) return demoToPublicListing(demo);
   return getPublicListingById(id);
 }
 
 async function resolveNearby(currentId: string) {
   const listings = await getPublicListings(6);
-  const pool = listings.length > 0 ? listings : demoPublicListings;
+  const pool = listings;
 
   return pool
     .filter((listing) => listing.id !== currentId)

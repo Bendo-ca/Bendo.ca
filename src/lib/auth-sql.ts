@@ -30,6 +30,7 @@ export interface AuthSqlUserRow extends RowDataPacket {
   address?: string | null;
   createdAt?: Date | string;
   updatedAt?: Date | string;
+  kycJson?: string | null;
 }
 
 export interface AuthSqlUserInput {
@@ -58,6 +59,7 @@ export interface AuthSqlUserInput {
   address?: string | null;
   createdAt?: Date | string;
   updatedAt?: Date | string;
+  kycJson?: string | null;
 }
 
 function toBoolean(value: unknown): boolean {
@@ -105,9 +107,9 @@ export async function upsertAuthUser(
         id, name, email, emailVerified, avatar, role, isActive, isLocked,
         status, tenantStatus, deletedAt, passwordChangedAt, lastLogin,
         failedLoginAttempts, lockedUntil, firstName, lastName, phone,
-        bio, location, city, website, address, createdAt, updatedAt
+        bio, location, city, website, address, createdAt, updatedAt, kycJson
       ) VALUES (
-        ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
+        ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
       )
       ON DUPLICATE KEY UPDATE
         name = VALUES(name),
@@ -132,7 +134,8 @@ export async function upsertAuthUser(
         city = VALUES(city),
         website = VALUES(website),
         address = VALUES(address),
-        updatedAt = VALUES(updatedAt)
+        updatedAt = VALUES(updatedAt),
+        kycJson = COALESCE(VALUES(kycJson), users.kycJson)
     `,
     [
       user.id,
@@ -160,6 +163,7 @@ export async function upsertAuthUser(
       user.address ?? null,
       user.createdAt ?? new Date(),
       user.updatedAt ?? new Date(),
+      user.kycJson ?? null,
     ],
   );
 }

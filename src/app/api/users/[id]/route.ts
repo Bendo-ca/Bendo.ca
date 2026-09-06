@@ -48,6 +48,7 @@ import {
   setUserPassword,
   validatePasswordStrength,
 } from "@/lib/auth-credentials";
+import { notifyUserKycDecision } from "@/lib/kyc/kyc-notification.service";
 
 // ============================================================================
 // GET /api/users/[id] - Get a specific user
@@ -64,18 +65,31 @@ export const GET = withPermissionAndDB(["user_view", "user_management"])(
 
       if (mongoose.connection.readyState !== 1) {
         const rows = await mysqlQuery<any[]>(
-          "SELECT id, id as _id, name, firstName, lastName, email, phone, role, tenantStatus, status, isActive, avatar, image, bio, location, city, website, address, createdAt, updatedAt FROM users WHERE id = ?",
+          "SELECT id, id as _id, name, firstName, lastName, email, phone, role, tenantStatus, status, isActive, isLocked, avatar, image, bio, location, city, website, address, createdAt, updatedAt, kycJson FROM users WHERE id = ?",
           [id]
         );
         if (!rows.length) {
           return createErrorResponse("User not found", 404);
         }
         const u = rows[0];
+        let kyc = null;
+        if (u.kycJson) {
+          try {
+            kyc = typeof u.kycJson === "string" ? JSON.parse(u.kycJson) : u.kycJson;
+          } catch {}
+        }
+        const docs = await mysqlQuery<any[]>(
+          "SELECT id, name, fileUrl, fileType, createdAt FROM documents WHERE uploadedBy = ? ORDER BY createdAt DESC",
+          [id]
+        );
         return createSuccessResponse({
           ...u,
           _id: u.id,
           avatar: u.avatar || u.image,
           isActive: Boolean(u.isActive ?? true),
+          isLocked: Boolean(u.isLocked ?? false),
+          kyc,
+          documents: docs || [],
         });
       }
 
@@ -126,16 +140,81 @@ export const PUT = withPermissionAndDB("user_management")(
       if (mongoose.connection.readyState !== 1) {
         const updates: string[] = [];
         const params: any[] = [];
+
+        if (body.kycAction === "approve") {
+          updates.push("isActive = 1");
+          updates.push("status = 'ACTIVE'");
+          updates.push("tenantStatus = 'approved'");
+
+          const userRows = await mysqlQuery<any[]>("SELECT name, email, kycJson FROM users WHERE id = ?", [id]);
+          if (userRows.length) {
+            const u = userRows[0];
+            let kyc: any = {};
+            try {
+              if (u.kycJson) kyc = typeof u.kycJson === "string" ? JSON.parse(u.kycJson) : u.kycJson;
+            } catch {}
+            const updatedKyc = {
+              ...kyc,
+              status: "APPROVED",
+              reviewedAt: new Date().toISOString(),
+              reviewedBy: user.id,
+              rejectionReason: null,
+            };
+            updates.push("kycJson = ?");
+            params.push(JSON.stringify(updatedKyc));
+
+            notifyUserKycDecision({
+              id,
+              name: u.name || "Utilisateur",
+              email: u.email,
+              approved: true,
+            }).catch((err) => console.error("[KYC User Notify Error]:", err));
+          }
+        } else if (body.kycAction === "reject") {
+          updates.push("isActive = 0");
+          updates.push("status = 'REJECTED'");
+
+          const userRows = await mysqlQuery<any[]>("SELECT name, email, kycJson FROM users WHERE id = ?", [id]);
+          if (userRows.length) {
+            const u = userRows[0];
+            let kyc: any = {};
+            try {
+              if (u.kycJson) kyc = typeof u.kycJson === "string" ? JSON.parse(u.kycJson) : u.kycJson;
+            } catch {}
+            const reason = body.rejectionReason || "Pièces d'identité non conformes ou illisibles.";
+            const updatedKyc = {
+              ...kyc,
+              status: "REJECTED",
+              rejectionReason: reason,
+              reviewedAt: new Date().toISOString(),
+              reviewedBy: user.id,
+            };
+            updates.push("kycJson = ?");
+            params.push(JSON.stringify(updatedKyc));
+
+            notifyUserKycDecision({
+              id,
+              name: u.name || "Utilisateur",
+              email: u.email,
+              approved: false,
+              reason,
+            }).catch((err) => console.error("[KYC User Notify Error]:", err));
+          }
+        }
+
+        if (body.name !== undefined) { updates.push("name = ?"); params.push(body.name); }
         if (body.firstName !== undefined) { updates.push("firstName = ?"); params.push(body.firstName); }
         if (body.lastName !== undefined) { updates.push("lastName = ?"); params.push(body.lastName); }
         if (body.phone !== undefined) { updates.push("phone = ?"); params.push(body.phone); }
         if (body.role !== undefined) { updates.push("role = ?"); params.push(body.role); }
-        if (body.status !== undefined) { updates.push("status = ?"); params.push(body.status); }
-        if (body.tenantStatus !== undefined) { updates.push("tenantStatus = ?"); params.push(body.tenantStatus); }
-        if (body.isActive !== undefined) { updates.push("isActive = ?"); params.push(body.isActive ? 1 : 0); }
+        if (body.status !== undefined && !body.kycAction) { updates.push("status = ?"); params.push(body.status); }
+        if (body.tenantStatus !== undefined && !body.kycAction) { updates.push("tenantStatus = ?"); params.push(body.tenantStatus); }
+        if (body.isActive !== undefined && !body.kycAction) { updates.push("isActive = ?"); params.push(body.isActive ? 1 : 0); }
         if (body.isLocked !== undefined) { updates.push("isLocked = ?"); params.push(body.isLocked ? 1 : 0); }
+        if (body.avatar !== undefined) { updates.push("avatar = ?"); params.push(body.avatar); }
+
         if (updates.length > 0) {
-          updates.push("updatedAt = NOW()");
+          updates.push("updatedAt = NOW(3)");
           params.push(id);
           await mysqlExecute(`UPDATE users SET ${updates.join(", ")} WHERE id = ?`, params);
         }

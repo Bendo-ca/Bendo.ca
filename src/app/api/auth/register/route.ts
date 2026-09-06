@@ -24,6 +24,8 @@ import {
   validatePasswordStrength,
 } from "@/lib/auth-credentials";
 import { getAuthUserByEmail, upsertAuthUser } from "@/lib/auth-sql";
+import { notifyAdminKycSubmission } from "@/lib/kyc/kyc-notification.service";
+import { mysqlExecute } from "@/lib/mysql";
 
 const parseOptionalDate = (value: unknown): Date | null | undefined => {
   if (value === undefined || value === null || value === "") return undefined;
@@ -52,6 +54,7 @@ const handleRegister = withDatabase(async (request: NextRequest) => {
       dateOfBirth,
       employmentInfo,
       emergencyContact,
+      kyc,
     } = body;
 
     const requestedRole = (body.role || "").toUpperCase();
@@ -152,6 +155,44 @@ const handleRegister = withDatabase(async (request: NextRequest) => {
       ];
     }
 
+    // KYC verification validation
+    let kycPayload: any = null;
+    if (kyc) {
+      if (
+        !kyc.documentType ||
+        !kyc.documentNumber ||
+        !kyc.expiryDate ||
+        !kyc.idFrontUrl ||
+        !kyc.selfieUrl
+      ) {
+        return createErrorResponse(
+          "Le dossier KYC est incomplet. Le type de document, le numéro, la date d'expiration, le recto et le selfie sont obligatoires.",
+          400,
+        );
+      }
+      if (kyc.documentType !== "passport" && !kyc.idBackUrl) {
+        return createErrorResponse(
+          "Le verso de la pièce d'identité est obligatoire pour ce type de document.",
+          400,
+        );
+      }
+      kycPayload = {
+        documentType: kyc.documentType,
+        documentNumber: String(kyc.documentNumber).trim(),
+        issuingCountry: kyc.issuingCountry ? String(kyc.issuingCountry).trim() : "Canada",
+        expiryDate: String(kyc.expiryDate).trim(),
+        idFrontUrl: kyc.idFrontUrl,
+        idBackUrl: kyc.idBackUrl || null,
+        selfieUrl: kyc.selfieUrl,
+        proofOfOwnershipUrl: kyc.proofOfOwnershipUrl || null,
+        status: "PENDING_VERIFICATION",
+        submittedAt: new Date().toISOString(),
+        reviewedAt: null,
+        reviewedBy: null,
+        rejectionReason: null,
+      };
+    }
+
     try {
       const normalizedEmail = email.toLowerCase().trim();
       const mongoose = (await import("mongoose")).default;
@@ -214,7 +255,49 @@ const handleRegister = withDatabase(async (request: NextRequest) => {
         address: null,
         createdAt: now,
         updatedAt: now,
+        kycJson: kycPayload ? JSON.stringify(kycPayload) : null,
       });
+
+      // Save uploaded KYC documents in documents table
+      if (kycPayload) {
+        try {
+          if (kycPayload.idFrontUrl) {
+            await mysqlExecute(
+              "INSERT INTO documents (id, name, fileUrl, fileType, uploadedBy, createdAt, updatedAt) VALUES (?, ?, ?, ?, ?, NOW(3), NOW(3))",
+              [new ObjectId().toString(), "KYC - Pièce d'identité (Recto)", kycPayload.idFrontUrl, "image/jpeg", userId],
+            );
+          }
+          if (kycPayload.idBackUrl) {
+            await mysqlExecute(
+              "INSERT INTO documents (id, name, fileUrl, fileType, uploadedBy, createdAt, updatedAt) VALUES (?, ?, ?, ?, ?, NOW(3), NOW(3))",
+              [new ObjectId().toString(), "KYC - Pièce d'identité (Verso)", kycPayload.idBackUrl, "image/jpeg", userId],
+            );
+          }
+          if (kycPayload.selfieUrl) {
+            await mysqlExecute(
+              "INSERT INTO documents (id, name, fileUrl, fileType, uploadedBy, createdAt, updatedAt) VALUES (?, ?, ?, ?, ?, NOW(3), NOW(3))",
+              [new ObjectId().toString(), "KYC - Selfie Visage", kycPayload.selfieUrl, "image/jpeg", userId],
+            );
+          }
+          if (kycPayload.proofOfOwnershipUrl) {
+            await mysqlExecute(
+              "INSERT INTO documents (id, name, fileUrl, fileType, uploadedBy, createdAt, updatedAt) VALUES (?, ?, ?, ?, ?, NOW(3), NOW(3))",
+              [new ObjectId().toString(), "KYC - Justificatif de Propriété", kycPayload.proofOfOwnershipUrl, "application/pdf", userId],
+            );
+          }
+        } catch (docErr: any) {
+          console.error("Failed to save KYC documents in table:", docErr.message);
+        }
+
+        // Notify Super Admin by email and in-app notification
+        notifyAdminKycSubmission({
+          id: userId,
+          name: `${firstName.trim()} ${lastName.trim()}`.trim(),
+          email: normalizedEmail,
+          role,
+          kyc: kycPayload,
+        }).catch((err) => console.error("[KYC Notification Error]:", err));
+      }
 
       await setUserPassword(userId, password, { revokeSessions: false });
 
