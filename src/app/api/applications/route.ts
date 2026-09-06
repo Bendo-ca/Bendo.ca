@@ -98,41 +98,111 @@ export const GET = withAccessAndDB(APPLICATION_ACCESS)(
       if (mongoose.connection.readyState !== 1) {
         try {
           const { mysqlQuery } = await import("@/lib/mysql");
-          let sql = "SELECT id, id as _id, name, firstName, lastName, email, phone, role, tenantStatus, status, isActive, createdAt, updatedAt FROM users WHERE role = 'TENANT'";
+          let sql = `
+            SELECT 
+              a.*,
+              p.name as propertyName, p.address as propertyAddress, p.city as propertyCity, p.type as propertyType, p.ownerId as propertyOwnerId,
+              u.unitNumber, u.rentAmount, u.securityDeposit,
+              usr.firstName as applicantFirstName, usr.lastName as applicantLastName, usr.email as applicantEmail, usr.phone as applicantPhone, usr.avatar as applicantAvatar
+            FROM applications a
+            LEFT JOIN properties p ON a.propertyId = p.id
+            LEFT JOIN units u ON a.unitId = u.id
+            LEFT JOIN users usr ON a.applicantId = usr.id
+            WHERE a.deletedAt IS NULL
+          `;
           const params: any[] = [];
           if (user.isTenant) {
-            sql += " AND id = ?";
+            sql += " AND a.applicantId = ?";
+            params.push(user.id);
+          } else if (!user.isAdmin) {
+            // Landlord / Manager sees ONLY applications for their own properties!
+            sql += " AND a.ownerId = ?";
             params.push(user.id);
           }
-          sql += " ORDER BY createdAt DESC";
-          const rows = await mysqlQuery<any[]>(sql, params);
-          const propRows = await mysqlQuery<any[]>("SELECT id, name, address, city, type FROM properties LIMIT 1");
-          const defaultProp = propRows?.[0] || { id: "prop_demo", name: "Appartement Bendo", address: "123 Rue Principale", city: "Montréal", type: "apartment" };
 
-          const applications = (Array.isArray(rows) ? rows : []).map((u) => ({
-            id: u.id,
-            _id: u.id,
-            applicantId: u.id,
-            propertyId: defaultProp,
-            property: defaultProp,
-            applicant: {
-              _id: u.id,
-              firstName: u.firstName || u.name?.split(" ")[0] || "Jane",
-              lastName: u.lastName || u.name?.split(" ").slice(1).join(" ") || "Doe",
-              email: u.email,
-              phone: u.phone || "",
-            },
-            personalInfo: {
-              firstName: u.firstName || u.name?.split(" ")[0] || "Jane",
-              lastName: u.lastName || u.name?.split(" ").slice(1).join(" ") || "Doe",
-              email: u.email,
-              phone: u.phone || "",
-            },
-            status: u.tenantStatus === "approved" ? "approved" : "submitted",
-            submittedAt: u.createdAt,
-            createdAt: u.createdAt,
-            updatedAt: u.updatedAt,
-          }));
+          if (propertyId) {
+            sql += " AND a.propertyId = ?";
+            params.push(propertyId);
+          }
+          if (applicantId && !user.isTenant) {
+            sql += " AND a.applicantId = ?";
+            params.push(applicantId);
+          }
+          if (status && status !== "all") {
+            sql += " AND a.status = ?";
+            params.push(status);
+          }
+
+          sql += " ORDER BY a.createdAt DESC";
+          const rows = await mysqlQuery<any[]>(sql, params);
+
+          const applications = (Array.isArray(rows) ? rows : []).map((row) => {
+            let details: any = {};
+            try {
+              if (row.detailsJson) details = JSON.parse(row.detailsJson);
+            } catch {}
+
+            const firstName = row.applicantFirstName || row.applicantName?.split(" ")[0] || "Locataire";
+            const lastName = row.applicantLastName || row.applicantName?.split(" ").slice(1).join(" ") || "";
+            const email = row.applicantEmail || "";
+            const phone = row.applicantPhone || "";
+
+            return {
+              id: row.id,
+              _id: row.id,
+              applicantId: row.applicantId,
+              propertyId: {
+                id: row.propertyId,
+                _id: row.propertyId,
+                name: row.propertyName || "Propriété",
+                address: row.propertyAddress || "",
+                city: row.propertyCity || "",
+                rentAmount: Number(row.rentAmount || 0),
+              },
+              property: {
+                id: row.propertyId,
+                _id: row.propertyId,
+                name: row.propertyName || "Propriété",
+                address: row.propertyAddress || "",
+                city: row.propertyCity || "",
+                rentAmount: Number(row.rentAmount || 0),
+              },
+              unit: {
+                id: row.unitId,
+                _id: row.unitId,
+                unitNumber: row.unitNumber || "1",
+                rentAmount: Number(row.rentAmount || 0),
+                securityDeposit: Number(row.securityDeposit || 0),
+              },
+              applicant: {
+                _id: row.applicantId,
+                firstName,
+                lastName,
+                email,
+                phone,
+                avatar: row.applicantAvatar || row.idDocumentUrl || null,
+              },
+              personalInfo: {
+                firstName,
+                lastName,
+                email,
+                phone,
+              },
+              employmentInfo: {
+                employer: row.employer || details?.employmentInfo?.employer || "Non spécifié",
+                position: row.jobTitle || details?.employmentInfo?.position || "Non spécifié",
+                income: row.monthlyIncome ? Number(row.monthlyIncome) * 12 : details?.employmentInfo?.income || 0,
+              },
+              moveInDate: row.moveInDate,
+              leaseTermMonths: row.leaseTermMonths || 12,
+              notes: row.notes,
+              reviewNotes: row.reviewNotes,
+              status: row.status || "submitted",
+              submittedAt: row.createdAt,
+              createdAt: row.createdAt,
+              updatedAt: row.updatedAt,
+            };
+          });
 
           return createSuccessResponse(
             applications,
@@ -145,6 +215,7 @@ export const GET = withAccessAndDB(APPLICATION_ACCESS)(
             }
           );
         } catch (e) {
+          console.error("Failed to query MySQL applications:", e);
           return createSuccessResponse([], "Applications fallback", {
             page: 1,
             limit: 10,
@@ -212,6 +283,51 @@ export const POST = withAccessAndDB(APPLICATION_ACCESS)(
       const applicationData = validation.data;
       if (user.isTenant) {
         applicationData.applicantId = user.id;
+      }
+
+      const mongoose = (await import("mongoose")).default;
+      if (mongoose.connection.readyState !== 1) {
+        const { mysqlQuery, mysqlExecute } = await import("@/lib/mysql");
+        const propRows = await mysqlQuery<any[]>("SELECT * FROM properties WHERE id = ? LIMIT 1", [applicationData.propertyId]);
+        if (!propRows.length) {
+          return createErrorResponse("Property not found", 404);
+        }
+        const prop = propRows[0];
+        const crypto = await import("crypto");
+        const appId = crypto.randomUUID();
+        const applicantId = user.id;
+        const applicantName = `${user.firstName || ""} ${user.lastName || ""}`.trim() || user.email;
+        const appPayload = applicationData as any;
+
+        await mysqlExecute(
+          `INSERT INTO applications (
+            id, propertyId, unitId, applicantId, ownerId, status, moveInDate, leaseTermMonths, monthlyIncome, employer, jobTitle, applicantName, applicantEmail, applicantPhone, detailsJson, createdAt, updatedAt
+          ) VALUES (?, ?, ?, ?, ?, 'submitted', ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW(), NOW())`,
+          [
+            appId,
+            applicationData.propertyId,
+            appPayload.unitId || null,
+            applicantId,
+            prop.ownerId,
+            appPayload.moveInDate ? new Date(appPayload.moveInDate) : null,
+            appPayload.leaseTermMonths || 12,
+            appPayload.employmentInfo?.income ? Number(appPayload.employmentInfo.income) / 12 : null,
+            appPayload.employmentInfo?.employer || null,
+            appPayload.employmentInfo?.position || null,
+            applicantName,
+            user.email,
+            (user as any).phone || null,
+            JSON.stringify(applicationData),
+          ]
+        );
+
+        return createSuccessResponse(
+          { application: { id: appId, _id: appId, ...applicationData, status: "submitted" } },
+          "Application created successfully"
+        );
+      }
+
+      if (user.isTenant) {
         applicationData.documents = (applicationData.documents ?? []).map(
           (document) => ({
             ...document,

@@ -45,30 +45,45 @@ import { Button } from "@/components/ui/button";
 import { useState, useEffect, useCallback } from "react";
 import { GlobalSearch } from "@/components/ui/global-search";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { toast } from "sonner";
 
 interface Application {
   _id: string;
+  id?: string;
   status: string;
   personalInfo: {
     firstName: string;
     lastName: string;
     email: string;
-    phone: string;
+    phone?: string;
   };
-  propertyId: {
-    _id: string;
-    name: string;
-    address: {
-      street: string;
-      city: string;
-      state: string;
-    };
-    rentAmount: number;
+  propertyId?: {
+    _id?: string;
+    id?: string;
+    name?: string;
+    address?: any;
+    city?: string;
+    rentAmount?: number;
   };
-  applicationFee: {
-    amount: number;
-    status: string;
+  property?: {
+    _id?: string;
+    id?: string;
+    name?: string;
+    address?: any;
+    city?: string;
+    rentAmount?: number;
   };
+  unit?: {
+    unitNumber?: string;
+    rentAmount?: number;
+    securityDeposit?: number;
+  };
+  applicationFee?: {
+    amount?: number;
+    status?: string;
+  };
+  moveInDate?: string;
+  leaseTermMonths?: number;
   submittedAt?: string;
   createdAt: string;
 }
@@ -146,19 +161,28 @@ export default function ApplicationsPage() {
             "Content-Type": "application/json",
           },
           body: JSON.stringify({
-            notes: `Application ${action}d by ${session?.user?.firstName} ${session?.user?.lastName}`,
+            notes: action === "approve"
+              ? `Candidature approuvée par le propriétaire ${session?.user?.name || ""}`
+              : `Candidature refusée par le propriétaire ${session?.user?.name || ""}`,
           }),
         },
       );
 
       if (!response.ok) {
-        throw new Error(`Failed to ${action} application`);
+        const errData = await response.json().catch(() => null);
+        throw new Error(errData?.error || `Erreur lors de l'action (${action})`);
       }
+
+      toast.success(
+        action === "approve"
+          ? "Candidature acceptée ! Le contrat de bail et la facture ont été générés."
+          : "Candidature refusée.",
+      );
 
       // Refresh the applications list
       fetchApplications();
-    } catch (err) {
-      alert(`Failed to ${action} application`);
+    } catch (err: any) {
+      toast.error(err?.message || `Échec de l'opération`);
     }
   };
 
@@ -218,75 +242,22 @@ export default function ApplicationsPage() {
             <div className="text-2xl font-bold">{applications.length}</div>
           </CardContent>
         </Card>
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">
-              Pending Review
-            </CardTitle>
-            <Clock className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">
-              {
-                applications.filter((app) =>
-                  ["submitted", "under_review"].includes(app.status),
-                ).length
-              }
-            </div>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Approved</CardTitle>
-            <Check className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">
-              {applications.filter((app) => app.status === "approved").length}
-            </div>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">This Month</CardTitle>
-            <Calendar className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">
-              {
-                applications.filter((app) => {
-                  const appDate = new Date(app.createdAt);
-                  const now = new Date();
-                  return (
-                    appDate.getMonth() === now.getMonth() &&
-                    appDate.getFullYear() === now.getFullYear()
-                  );
-                }).length
-              }
-            </div>
-          </CardContent>
-        </Card>
       </div>
 
-      {/* Filters */}
+      {/* Filter and Search */}
       <Card>
-        <CardHeader>
-          <CardTitle>Filter Applications</CardTitle>
-        </CardHeader>
-        <CardContent>
+        <CardContent className="pt-6">
           <div className="flex flex-col sm:flex-row gap-4">
-            {/* Global Search Component with 300ms debounce */}
-            <GlobalSearch
-              placeholder="Search by applicant name or email..."
-              initialValue={searchTerm}
-              debounceDelay={300}
-              onSearch={handleSearch}
-              isLoading={isSearching}
-              className="flex-1"
-              ariaLabel="Search applications"
-            />
+            <div className="flex-1">
+              <GlobalSearch
+                placeholder="Rechercher par locataire, courriel..."
+                onSearch={handleSearch}
+                isLoading={isSearching}
+                debounceDelay={300}
+              />
+            </div>
             <Select value={statusFilter} onValueChange={setStatusFilter}>
-              <SelectTrigger className="w-full sm:w-48">
+              <SelectTrigger className="w-full sm:w-[180px]">
                 <SelectValue placeholder="Filter by status" />
               </SelectTrigger>
               <SelectContent>
@@ -332,91 +303,105 @@ export default function ApplicationsPage() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {applications.map((application) => (
-                <TableRow key={application._id}>
-                  <TableCell>
-                    <div className="space-y-1">
-                      <div className="font-medium">
-                        {application.personalInfo.firstName}{" "}
-                        {application.personalInfo.lastName}
+              {applications.map((application) => {
+                const prop = application.propertyId || application.property;
+                const propName = prop?.name || "Logement Bendo";
+                const propCity = typeof prop?.address === "object"
+                  ? `${prop?.address?.city || ""}, ${prop?.address?.state || ""}`
+                  : (prop?.city || prop?.address || "Montréal, QC");
+                const rentVal = prop?.rentAmount || application.unit?.rentAmount || 0;
+                const appId = application._id || application.id || "";
+                const canAct = ["submitted", "under_review", "screening_in_progress"].includes(application.status);
+
+                return (
+                  <TableRow key={appId}>
+                    <TableCell>
+                      <div className="space-y-1">
+                        <div className="font-medium">
+                          {application.personalInfo?.firstName}{" "}
+                          {application.personalInfo?.lastName}
+                        </div>
+                        <div className="text-sm text-muted-foreground">
+                          {application.personalInfo?.email}
+                        </div>
+                        {application.personalInfo?.phone && (
+                          <div className="text-xs text-muted-foreground">
+                            {application.personalInfo.phone}
+                          </div>
+                        )}
                       </div>
-                      <div className="text-sm text-muted-foreground">
-                        {application.personalInfo.email}
+                    </TableCell>
+                    <TableCell>
+                      <div className="space-y-1">
+                        <div className="font-medium">{propName}</div>
+                        <div className="text-sm text-muted-foreground">{propCity}</div>
                       </div>
-                    </div>
-                  </TableCell>
-                  <TableCell>
-                    <div className="space-y-1">
-                      <div className="font-medium">
-                        {application.propertyId.name}
-                      </div>
-                      <div className="text-sm text-muted-foreground">
-                        {application.propertyId.address.city},{" "}
-                        {application.propertyId.address.state}
-                      </div>
-                    </div>
-                  </TableCell>
-                  <TableCell>{getStatusBadge(application.status)}</TableCell>
-                  <TableCell>
-                    ${application.propertyId.rentAmount.toLocaleString()}
-                  </TableCell>
-                  <TableCell>
-                    <StatusBadge
-                      status={application.applicationFee.status}
-                      label={application.applicationFee.status.toUpperCase()}
-                    />
-                  </TableCell>
-                  <TableCell>
-                    {application.submittedAt
-                      ? formatDate(application.submittedAt)
-                      : "Not submitted"}
-                  </TableCell>
-                  <TableCell className="text-right">
-                    <DropdownMenu>
-                      <DropdownMenuTrigger asChild>
-                        <Button variant="ghost" className="h-8 w-8 p-0">
-                          <MoreHorizontal className="h-4 w-4" />
-                        </Button>
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent align="end">
-                        <DropdownMenuLabel>Actions</DropdownMenuLabel>
-                        <DropdownMenuItem asChild>
-                          <Link
-                            href={`/dashboard/applications/${application._id}`}
-                          >
-                            <Eye className="mr-2 h-4 w-4" />
-                            View Details
-                          </Link>
-                        </DropdownMenuItem>
-                        {[
-                          "submitted",
-                          "under_review",
-                          "screening_in_progress",
-                        ].includes(application.status) && (
+                    </TableCell>
+                    <TableCell>{getStatusBadge(application.status)}</TableCell>
+                    <TableCell>
+                      ${Number(rentVal).toLocaleString()}
+                    </TableCell>
+                    <TableCell>
+                      {application.applicationFee?.status ? (
+                        <StatusBadge
+                          status={application.applicationFee.status}
+                          label={application.applicationFee.status.toUpperCase()}
+                        />
+                      ) : (
+                        <span className="text-xs text-muted-foreground">Sans frais</span>
+                      )}
+                    </TableCell>
+                    <TableCell>
+                      {application.submittedAt
+                        ? formatDate(application.submittedAt)
+                        : application.createdAt
+                          ? formatDate(application.createdAt)
+                          : "—"}
+                    </TableCell>
+                    <TableCell className="text-right">
+                      <div className="flex items-center justify-end gap-2">
+                        {canAct && (
                           <>
-                            <DropdownMenuItem
-                              onClick={() =>
-                                handleStatusChange(application._id, "approve")
-                              }
+                            <Button
+                              size="sm"
+                              className="h-8 bg-emerald-600 hover:bg-emerald-700 text-white text-xs px-2.5 font-medium"
+                              onClick={() => handleStatusChange(appId, "approve")}
                             >
-                              <Check className="mr-2 h-4 w-4" />
-                              Approve
-                            </DropdownMenuItem>
-                            <DropdownMenuItem
-                              onClick={() =>
-                                handleStatusChange(application._id, "reject")
-                              }
+                              <Check className="h-3.5 w-3.5 mr-1" />
+                              Accepter
+                            </Button>
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              className="h-8 text-rose-600 border-rose-300 hover:bg-rose-50 dark:border-rose-800 dark:hover:bg-rose-950/40 text-xs px-2.5 font-medium"
+                              onClick={() => handleStatusChange(appId, "reject")}
                             >
-                              <X className="mr-2 h-4 w-4" />
-                              Reject
-                            </DropdownMenuItem>
+                              <X className="h-3.5 w-3.5 mr-1" />
+                              Refuser
+                            </Button>
                           </>
                         )}
-                      </DropdownMenuContent>
-                    </DropdownMenu>
-                  </TableCell>
-                </TableRow>
-              ))}
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <Button variant="ghost" size="icon" className="h-8 w-8">
+                              <MoreHorizontal className="h-4 w-4" />
+                            </Button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="end">
+                            <DropdownMenuLabel>Actions</DropdownMenuLabel>
+                            <DropdownMenuItem asChild>
+                              <Link href={`/dashboard/applications/${appId}`}>
+                                <Eye className="h-4 w-4 mr-2" />
+                                Détails
+                              </Link>
+                            </DropdownMenuItem>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                );
+              })}
             </TableBody>
           </Table>
         </CardContent>

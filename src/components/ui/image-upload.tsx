@@ -5,7 +5,7 @@
 
 "use client";
 
-import React, { useState, useCallback, useRef } from "react";
+import React, { useState, useEffect, useCallback, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import {
@@ -60,6 +60,11 @@ export function ImageUpload({
 }: ImageUploadProps) {
   const { t } = useLocalization();
   const [images, setImages] = useState<UploadedImage[]>(existingImages);
+
+  useEffect(() => {
+    setImages(existingImages);
+  }, [existingImages]);
+
   const [uploading, setUploading] = useState(false);
   const [uploadProgress, setUploadProgress] = useState(0);
   const [dragActive, setDragActive] = useState(false);

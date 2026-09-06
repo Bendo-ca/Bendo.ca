@@ -39,13 +39,22 @@ export const POST = withPermissionAndDB([
       const mongoose = (await import("mongoose")).default;
       if (mongoose.connection.readyState !== 1 || !isValidObjectId(id)) {
         const { mysqlQuery } = await import("@/lib/mysql");
+        const { success, data: body } = await parseRequestBody(request);
+        const notes = success ? body?.notes : "Candidature non retenue par le propriétaire";
         await mysqlQuery(
-          "UPDATE users SET tenantStatus = 'rejected', status = 'INACTIVE', updatedAt = NOW() WHERE id = ?",
-          [id]
+          "UPDATE applications SET status = 'rejected', reviewNotes = ?, updatedAt = NOW() WHERE id = ?",
+          [notes, id]
         );
+        const appRows = await mysqlQuery<any[]>("SELECT applicantId FROM applications WHERE id = ?", [id]);
+        if (appRows?.length) {
+          await mysqlQuery(
+            "UPDATE users SET tenantStatus = 'rejected', updatedAt = NOW() WHERE id = ?",
+            [appRows[0].applicantId]
+          );
+        }
         return createSuccessResponse(
           { application: { id, _id: id, status: "rejected" } },
-          "Application rejected successfully"
+          "Candidature refusée avec succès"
         );
       }
 

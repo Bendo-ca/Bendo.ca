@@ -118,10 +118,6 @@ export const PUT = withPermissionAndDB("user_management")(
     try {
       const { id } = await params;
 
-      if (!isValidObjectId(id)) {
-        return createErrorResponse("Invalid user ID", 400);
-      }
-
       const body = await request.json();
       if (!body || typeof body !== "object" || Array.isArray(body)) {
         return createErrorResponse("Invalid request body", 400);
@@ -137,12 +133,17 @@ export const PUT = withPermissionAndDB("user_management")(
         if (body.status !== undefined) { updates.push("status = ?"); params.push(body.status); }
         if (body.tenantStatus !== undefined) { updates.push("tenantStatus = ?"); params.push(body.tenantStatus); }
         if (body.isActive !== undefined) { updates.push("isActive = ?"); params.push(body.isActive ? 1 : 0); }
+        if (body.isLocked !== undefined) { updates.push("isLocked = ?"); params.push(body.isLocked ? 1 : 0); }
         if (updates.length > 0) {
           updates.push("updatedAt = NOW()");
           params.push(id);
           await mysqlExecute(`UPDATE users SET ${updates.join(", ")} WHERE id = ?`, params);
         }
         return createSuccessResponse({ id, ...body }, "User updated successfully");
+      }
+
+      if (!isValidObjectId(id)) {
+        return createErrorResponse("Invalid user ID", 400);
       }
 
       const hasLockChange = Object.prototype.hasOwnProperty.call(
@@ -423,6 +424,19 @@ export const DELETE = withPermissionAndDB("user_delete")(
         request.nextUrl.searchParams.get("permanent") === "true";
       const verb = permanent ? "delete" : "deactivate";
 
+      if (mongoose.connection.readyState !== 1) {
+        if (id === user.id) {
+          return createErrorResponse(`You cannot ${verb} yourself`, 400);
+        }
+        await mysqlExecute(
+          permanent
+            ? "UPDATE users SET deletedAt = NOW(), isActive = 0, status = 'INACTIVE' WHERE id = ?"
+            : "UPDATE users SET isActive = 0, status = 'INACTIVE', updatedAt = NOW() WHERE id = ?",
+          [id]
+        );
+        return createSuccessResponse({ id }, `User ${verb}d successfully`);
+      }
+
       if (!isValidObjectId(id)) {
         return createErrorResponse("Invalid user ID", 400);
       }
@@ -573,3 +587,5 @@ export const DELETE = withPermissionAndDB("user_delete")(
     }
   }
 );
+
+export const PATCH = PUT;

@@ -238,6 +238,32 @@ export default function UserDetailPage({ params }: UserDetailPageProps) {
     }
   };
 
+  // Admin action: approve and activate account
+  const handleApproveUser = async () => {
+    if (!userId) return;
+    try {
+      setActionLoading("verify");
+      const response = await fetch(`/api/users/${userId}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          isActive: true,
+          status: "ACTIVE",
+          tenantStatus: "approved",
+        }),
+      });
+      if (!response.ok) {
+        throw new Error("Failed to activate user");
+      }
+      toast.success("Compte validé avec succès ! L'utilisateur peut désormais se connecter.");
+      await fetchUser(userId);
+    } catch (err) {
+      toast.error("Erreur lors de la validation du compte");
+    } finally {
+      setActionLoading(null);
+    }
+  };
+
   // Handle user deletion
   // DISABLED: Delete functionality temporarily disabled
   // const handleDeleteUser = async () => {
@@ -413,6 +439,17 @@ export default function UserDetailPage({ params }: UserDetailPageProps) {
         <div className="flex items-center gap-2">
           {canManageUsers && (
             <div className="flex items-center gap-2">
+              {(!user?.isActive || (user as any)?.status === "PENDING_VERIFICATION") && (
+                <Button
+                  size="sm"
+                  className="bg-emerald-600 hover:bg-emerald-700 text-white font-medium"
+                  onClick={handleApproveUser}
+                  disabled={actionLoading !== null}
+                >
+                  <CheckCircle className="h-4 w-4 mr-2" />
+                  Valider le compte
+                </Button>
+              )}
               <Button
                 size="sm"
                 variant="outline"
@@ -423,14 +460,6 @@ export default function UserDetailPage({ params }: UserDetailPageProps) {
                 <Edit className="h-4 w-4 mr-2" />
                 {t("admin.userDetail.editUser")}
               </Button>
-              {/* DISABLED: Delete functionality temporarily disabled */}
-              {/* <Button
-                variant="destructive"
-                onClick={() => setShowDeleteDialog(true)}
-              >
-                <Trash2 className="h-4 w-4 mr-2" />
-                Deactivate
-              </Button> */}
             </div>
           )}
           <Button variant="outline" size="sm" onClick={() => router.back()}>
@@ -497,7 +526,28 @@ export default function UserDetailPage({ params }: UserDetailPageProps) {
 
               <Separator />
 
-              <div className="space-y-2">
+              <div className="space-y-3">
+                {(!user?.isActive || (user as any)?.status === "PENDING_VERIFICATION") && (
+                  <div className="rounded-lg bg-amber-50 dark:bg-amber-950/40 p-3.5 border border-amber-200 dark:border-amber-800 text-sm text-amber-800 dark:text-amber-200 space-y-2">
+                    <div className="font-semibold flex items-center gap-1.5">
+                      <Clock className="h-4 w-4" />
+                      Compte en attente de validation
+                    </div>
+                    <p className="text-xs">
+                      Ce profil n&apos;a pas encore été activé. Vérifiez les informations ci-dessous puis validez l&apos;accès.
+                    </p>
+                    <Button
+                      size="sm"
+                      className="w-full bg-emerald-600 hover:bg-emerald-700 text-white text-xs"
+                      onClick={handleApproveUser}
+                      disabled={actionLoading !== null}
+                    >
+                      <CheckCircle className="h-3.5 w-3.5 mr-1.5" />
+                      Valider et activer ce compte
+                    </Button>
+                  </div>
+                )}
+
                 <h4 className="text-sm font-medium">
                   {t("admin.userDetail.accountStatus")}
                 </h4>
@@ -505,14 +555,28 @@ export default function UserDetailPage({ params }: UserDetailPageProps) {
                   {user?.isActive ? (
                     <CheckCircle className="h-4 w-4 text-green-600" />
                   ) : (
-                    <XCircle className="h-4 w-4 text-red-600" />
+                    <XCircle className="h-4 w-4 text-amber-600" />
                   )}
                   <span className="text-sm">
                     {user?.isActive
                       ? t("admin.userDetail.accountActive")
-                      : t("admin.userDetail.accountInactive")}
+                      : "En attente de validation"}
                   </span>
                 </div>
+                {Boolean(user?.avatar || (user as any)?.image) && (
+                  <div className="space-y-1.5 pt-2 border-t border-muted">
+                    <h5 className="text-xs font-medium text-muted-foreground">Pièce justificative fournie</h5>
+                    <a
+                      href={user?.avatar || (user as any)?.image}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1.5 text-xs text-blue-600 dark:text-blue-400 hover:underline font-medium"
+                    >
+                      <FileText className="h-3.5 w-3.5" />
+                      Afficher la pièce d&apos;identité téléversée
+                    </a>
+                  </div>
+                )}
                 {!!user?.emailVerified && (
                   <div className="flex items-center gap-2">
                     <CheckCircle className="h-4 w-4 text-green-600" />

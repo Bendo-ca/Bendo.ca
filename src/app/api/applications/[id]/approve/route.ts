@@ -38,14 +38,116 @@ export const POST = withPermissionAndDB([
 
       const mongoose = (await import("mongoose")).default;
       if (mongoose.connection.readyState !== 1 || !isValidObjectId(id)) {
-        const { mysqlQuery } = await import("@/lib/mysql");
-        await mysqlQuery(
-          "UPDATE users SET tenantStatus = 'approved', status = 'ACTIVE', isActive = 1, updatedAt = NOW() WHERE id = ?",
-          [id]
+        const { mysqlQuery, mysqlExecute } = await import("@/lib/mysql");
+        const { success, data: body } = await parseRequestBody(request);
+        const notes = success ? body?.notes : "Candidature approuvée par le propriétaire";
+
+        // 1. Fetch application
+        const appRows = await mysqlQuery<any[]>("SELECT * FROM applications WHERE id = ? LIMIT 1", [id]);
+        let application: any = appRows?.[0];
+        let applicantId = application?.applicantId || id;
+        let propertyId = application?.propertyId;
+        let unitId = application?.unitId;
+
+        // Fallback to property and unit if needed
+        if (!propertyId) {
+          const propRows = await mysqlQuery<any[]>("SELECT id, ownerId FROM properties LIMIT 1");
+          propertyId = propRows?.[0]?.id || "prop_default";
+        }
+        if (!unitId) {
+          const unitRows = await mysqlQuery<any[]>("SELECT id, rentAmount, securityDeposit FROM units WHERE propertyId = ? LIMIT 1", [propertyId]);
+          unitId = unitRows?.[0]?.id || "unit_default";
+        }
+
+        // Fetch pricing from unit
+        const unitDetails = await mysqlQuery<any[]>("SELECT rentAmount, securityDeposit FROM units WHERE id = ? LIMIT 1", [unitId]);
+        const rentAmount = Number(unitDetails?.[0]?.rentAmount || 1500);
+        const securityDeposit = Number(unitDetails?.[0]?.securityDeposit || 1000);
+
+        // Ensure unit exists in units table
+        const unitCheck = await mysqlQuery<any[]>("SELECT id FROM units WHERE id = ? LIMIT 1", [unitId]);
+        if (!unitCheck.length) {
+          const propUnits = await mysqlQuery<any[]>("SELECT id, rentAmount, securityDeposit FROM units WHERE propertyId = ? LIMIT 1", [propertyId]);
+          if (propUnits.length > 0) {
+            unitId = propUnits[0].id;
+          } else {
+            await mysqlExecute(
+              `INSERT INTO units (id, propertyId, unitNumber, rentAmount, securityDeposit, status, createdAt, updatedAt)
+               VALUES (?, ?, '1', ?, ?, 'occupied', NOW(), NOW())`,
+              [unitId, propertyId, rentAmount, securityDeposit]
+            );
+          }
+        }
+
+        const crypto = await import("crypto");
+
+        // Ensure tenant record exists in `tenants` table (foreign key required for leases and invoices)
+        let tenantRecordId = applicantId;
+        const tenantRows = await mysqlQuery<any[]>("SELECT id FROM tenants WHERE userId = ? LIMIT 1", [applicantId]);
+        if (tenantRows.length > 0) {
+          tenantRecordId = tenantRows[0].id;
+        } else {
+          const tenantById = await mysqlQuery<any[]>("SELECT id FROM tenants WHERE id = ? LIMIT 1", [applicantId]);
+          if (tenantById.length > 0) {
+            tenantRecordId = tenantById[0].id;
+          } else {
+            tenantRecordId = crypto.randomUUID();
+            await mysqlExecute(
+              `INSERT INTO tenants (id, userId, unitId, createdAt, updatedAt) VALUES (?, ?, ?, NOW(), NOW())`,
+              [tenantRecordId, applicantId, unitId]
+            );
+          }
+        }
+
+        // Calculate lease dates (12 months standard)
+        const now = new Date();
+        const moveInDate = application?.moveInDate ? new Date(application.moveInDate) : now;
+        const startDate = isNaN(moveInDate.getTime()) ? now : moveInDate;
+        const termMonths = Number(application?.leaseTermMonths || 12);
+        const endDate = new Date(startDate.getTime() + termMonths * 30.5 * 24 * 3600 * 1000);
+
+        const leaseId = crypto.randomUUID();
+        const invoiceId = crypto.randomUUID();
+
+        // 2. Create lease
+        await mysqlExecute(
+          `INSERT INTO leases (
+            id, propertyId, unitId, tenantId, startDate, endDate, rentAmount, securityDeposit, status, terms, createdAt, updatedAt
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'PENDING', 'Bail standard Bendo.ca généré automatiquement suite à l\\'approbation de la candidature.', NOW(), NOW())`,
+          [leaseId, propertyId, unitId, tenantRecordId, startDate, endDate, rentAmount, securityDeposit]
         );
+
+        // 3. Create invoice for 1st month rent + deposit
+        const totalAmount = rentAmount + securityDeposit;
+        const description = `Premier mois de loyer (${rentAmount}$) et dépôt de garantie (${securityDeposit}$)`;
+        await mysqlExecute(
+          `INSERT INTO invoices (
+            id, leaseId, tenantId, propertyId, unitId, amount, totalAmount, amountPaid, balanceRemaining, dueDate, status, description, createdAt, updatedAt
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, 0.00, ?, ?, 'PENDING', ?, NOW(), NOW())`,
+          [invoiceId, leaseId, tenantRecordId, propertyId, unitId, totalAmount, totalAmount, totalAmount, startDate, description]
+        );
+
+        // 4. Update application status
+        if (application) {
+          await mysqlExecute(
+            "UPDATE applications SET status = 'approved', reviewNotes = ?, updatedAt = NOW() WHERE id = ?",
+            [notes, id]
+          );
+        }
+
+        // 5. Update tenant user
+        await mysqlExecute(
+          "UPDATE users SET tenantStatus = 'approved', status = 'ACTIVE', isActive = 1, updatedAt = NOW() WHERE id = ?",
+          [applicantId]
+        );
+
         return createSuccessResponse(
-          { application: { id, _id: id, status: "approved" }, lease: null },
-          "Application approved successfully"
+          {
+            application: { id, _id: id, status: "approved" },
+            lease: { id: leaseId, _id: leaseId, rentAmount, securityDeposit, status: "PENDING" },
+            invoice: { id: invoiceId, _id: invoiceId, amount: totalAmount, status: "PENDING", description },
+          },
+          "Candidature approuvée avec succès. Le bail et la facture du premier mois/dépôt ont été générés."
         );
       }
 

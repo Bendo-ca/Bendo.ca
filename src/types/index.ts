@@ -76,6 +76,7 @@ export interface IUser extends Document, IUserMethods {
   city?: string;
   website?: string;
   address?: string;
+  status?: string;
   isActive: boolean;
   emailVerified?: Date;
   lastLogin?: Date;

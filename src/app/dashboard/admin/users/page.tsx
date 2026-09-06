@@ -352,6 +352,33 @@ export default function UserListPage() {
     }
   };
 
+  // Handle user validation / activation by admin
+  const handleApproveUser = async (targetUserId: string) => {
+    try {
+      const response = await fetch(`/api/users/${targetUserId}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          isActive: true,
+          status: "ACTIVE",
+          tenantStatus: "approved",
+        }),
+      });
+
+      if (!response.ok) {
+        const data = await response.json().catch(() => null);
+        throw new Error(data?.message || data?.error || "Échec de la validation du compte");
+      }
+
+      toast.success("Compte validé avec succès ! L'utilisateur peut désormais se connecter.");
+      fetchUsers();
+    } catch (error) {
+      toast.error(
+        error instanceof Error ? error.message : "Erreur lors de la validation du compte",
+      );
+    }
+  };
+
   // Handle bulk operations
   // const handleBulkDelete = async () => {
   //   try {
@@ -434,16 +461,21 @@ export default function UserListPage() {
     {
       id: "status",
       header: t("admin.usersPage.table.status"),
-      cell: (user) => (
-        <StatusBadge
-          status={user.isActive ? "active" : "inactive"}
-          label={
-            user.isActive
-              ? t("admin.usersPage.table.active")
-              : t("admin.usersPage.table.inactive")
-          }
-        />
-      ),
+      cell: (user) => {
+        const isPending = !user.isActive || user.status === "PENDING_VERIFICATION";
+        return (
+          <StatusBadge
+            status={isPending ? "pending" : "active"}
+            label={
+              isPending
+                ? "En attente de validation"
+                : user.isActive
+                  ? t("admin.usersPage.table.active")
+                  : t("admin.usersPage.table.inactive")
+            }
+          />
+        );
+      },
     },
     {
       id: "contact",
@@ -479,62 +511,87 @@ export default function UserListPage() {
       id: "actions",
       header: t("admin.usersPage.table.actions"),
       align: "right" as const,
-      cell: (user) => (
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button variant="ghost" className="h-8 w-8 p-0">
-              <MoreHorizontal className="h-4 w-4" />
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end">
-            <DropdownMenuLabel>
-              {t("admin.usersPage.table.actionsMenu")}
-            </DropdownMenuLabel>
-            <DropdownMenuItem
-              onClick={() => router.push(`/dashboard/admin/users/${user._id}`)}
-            >
-              <Eye className="mr-2 h-4 w-4" />
-              {t("admin.usersPage.table.viewDetails")}
-            </DropdownMenuItem>
-            {canManageUsers && (
-              <>
+      cell: (user) => {
+        const isPending = !user.isActive || user.status === "PENDING_VERIFICATION";
+        return (
+          <div className="flex items-center justify-end gap-2">
+            {canManageUsers && isPending && (
+              <Button
+                size="sm"
+                variant="outline"
+                className="h-8 text-emerald-600 border-emerald-300 hover:bg-emerald-50 dark:border-emerald-700 dark:hover:bg-emerald-950/40 text-xs px-2.5 font-medium"
+                onClick={() => handleApproveUser(user._id.toString())}
+              >
+                <CheckCircle className="h-3.5 w-3.5 mr-1 text-emerald-600" />
+                Valider le compte
+              </Button>
+            )}
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="ghost" className="h-8 w-8 p-0">
+                  <MoreHorizontal className="h-4 w-4" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuLabel>
+                  {t("admin.usersPage.table.actionsMenu")}
+                </DropdownMenuLabel>
                 <DropdownMenuItem
-                  onClick={() =>
-                    router.push(`/dashboard/admin/users/${user._id}/edit`)
-                  }
+                  onClick={() => router.push(`/dashboard/admin/users/${user._id}`)}
                 >
-                  <Edit className="mr-2 h-4 w-4" />
-                  {t("admin.usersPage.table.editUser")}
+                  <Eye className="mr-2 h-4 w-4" />
+                  {t("admin.usersPage.table.viewDetails")}
                 </DropdownMenuItem>
-                {user._id.toString() !== session?.user?.id && (
+                {canManageUsers && (
                   <>
-                    <DropdownMenuSeparator />
+                    {isPending && (
+                      <DropdownMenuItem
+                        className="text-emerald-600 focus:text-emerald-600 font-medium"
+                        onClick={() => handleApproveUser(user._id.toString())}
+                      >
+                        <CheckCircle className="mr-2 h-4 w-4" />
+                        Valider le compte
+                      </DropdownMenuItem>
+                    )}
                     <DropdownMenuItem
-                      onClick={() => {
-                        setUserToDelete(user._id.toString());
-                        setShowDeleteDialog(true);
-                      }}
+                      onClick={() =>
+                        router.push(`/dashboard/admin/users/${user._id}/edit`)
+                      }
                     >
-                      <Ban className="mr-2 h-4 w-4" />
-                      {t("admin.usersPage.table.deactivateUser")}
+                      <Edit className="mr-2 h-4 w-4" />
+                      {t("admin.usersPage.table.editUser")}
                     </DropdownMenuItem>
-                    <DropdownMenuItem
-                      className="text-red-600 focus:text-red-600"
-                      onClick={() => {
-                        setUserToRemove(user._id.toString());
-                        setShowRemoveDialog(true);
-                      }}
-                    >
-                      <Trash2 className="mr-2 h-4 w-4" />
-                      {t("admin.usersPage.table.deleteUser")}
-                    </DropdownMenuItem>
+                    {user._id.toString() !== session?.user?.id && (
+                      <>
+                        <DropdownMenuSeparator />
+                        <DropdownMenuItem
+                          onClick={() => {
+                            setUserToDelete(user._id.toString());
+                            setShowDeleteDialog(true);
+                          }}
+                        >
+                          <Ban className="mr-2 h-4 w-4" />
+                          {t("admin.usersPage.table.deactivateUser")}
+                        </DropdownMenuItem>
+                        <DropdownMenuItem
+                          className="text-red-600 focus:text-red-600"
+                          onClick={() => {
+                            setUserToRemove(user._id.toString());
+                            setShowRemoveDialog(true);
+                          }}
+                        >
+                          <Trash2 className="mr-2 h-4 w-4" />
+                          {t("admin.usersPage.table.deleteUser")}
+                        </DropdownMenuItem>
+                      </>
+                    )}
                   </>
                 )}
-              </>
-            )}
-          </DropdownMenuContent>
-        </DropdownMenu>
-      ),
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </div>
+        );
+      },
     },
   ];
 

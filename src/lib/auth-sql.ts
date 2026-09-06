@@ -13,6 +13,7 @@ export interface AuthSqlUserRow extends RowDataPacket {
   role?: string | null;
   isActive?: number | boolean | null;
   isLocked?: number | boolean | null;
+  status?: string | null;
   tenantStatus?: string | null;
   deletedAt?: Date | string | null;
   passwordChangedAt?: Date | string | null;
@@ -40,6 +41,7 @@ export interface AuthSqlUserInput {
   role?: string | null;
   isActive?: number | boolean | null;
   isLocked?: number | boolean | null;
+  status?: string | null;
   tenantStatus?: string | null;
   deletedAt?: Date | string | null;
   passwordChangedAt?: Date | string | null;
@@ -96,15 +98,16 @@ export async function upsertAuthUser(
   user: AuthSqlUserInput,
 ): Promise<void> {
   const pool = getMySqlPool();
+  const userStatus = user.status ?? (user.isActive === 0 || user.isActive === false ? "PENDING_VERIFICATION" : "ACTIVE");
   await pool.execute(
     `
       INSERT INTO users (
         id, name, email, emailVerified, avatar, role, isActive, isLocked,
-        tenantStatus, deletedAt, passwordChangedAt, lastLogin,
+        status, tenantStatus, deletedAt, passwordChangedAt, lastLogin,
         failedLoginAttempts, lockedUntil, firstName, lastName, phone,
         bio, location, city, website, address, createdAt, updatedAt
       ) VALUES (
-        ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
+        ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
       )
       ON DUPLICATE KEY UPDATE
         name = VALUES(name),
@@ -114,6 +117,7 @@ export async function upsertAuthUser(
         role = VALUES(role),
         isActive = VALUES(isActive),
         isLocked = VALUES(isLocked),
+        status = VALUES(status),
         tenantStatus = VALUES(tenantStatus),
         deletedAt = VALUES(deletedAt),
         passwordChangedAt = VALUES(passwordChangedAt),
@@ -139,6 +143,7 @@ export async function upsertAuthUser(
       user.role ?? "tenant",
       user.isActive == null ? 1 : toBoolean(user.isActive) ? 1 : 0,
       user.isLocked == null ? 0 : toBoolean(user.isLocked) ? 1 : 0,
+      userStatus,
       user.tenantStatus ?? null,
       user.deletedAt ?? null,
       user.passwordChangedAt ?? null,

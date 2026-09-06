@@ -102,6 +102,8 @@ export function SignUpClient({
 }: SignUpClientProps) {
   const [accountType, setAccountType] = useState<"LANDLORD" | "TENANT">("LANDLORD");
   const [form, setForm] = useState<FormState>(INITIAL_FORM);
+  const [idDocumentUrl, setIdDocumentUrl] = useState<string>("");
+  const [isUploadingDoc, setIsUploadingDoc] = useState<boolean>(false);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState("");
   const [submitted, setSubmitted] = useState(false);
@@ -112,6 +114,26 @@ export function SignUpClient({
     (field: keyof FormState) =>
     (e: React.ChangeEvent<HTMLInputElement>): void =>
       setForm((prev) => ({ ...prev, [field]: e.target.value }));
+
+  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setIsUploadingDoc(true);
+    const fd = new FormData();
+    fd.append("file", file);
+    try {
+      const res = await fetch("/api/upload", { method: "POST", body: fd });
+      const data = await res.json();
+      const uploadedUrl = data?.url || data?.data?.url;
+      if (uploadedUrl) {
+        setIdDocumentUrl(uploadedUrl);
+      }
+    } catch (err) {
+      console.error("Erreur lors de l'upload du document:", err);
+    } finally {
+      setIsUploadingDoc(false);
+    }
+  };
 
   const validate = (): string | null => {
     if (
@@ -172,12 +194,13 @@ export function SignUpClient({
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          role: accountType === "LANDLORD" ? "ADMIN" : "TENANT",
+          role: accountType === "LANDLORD" ? "LANDLORD" : "TENANT",
           firstName: form.firstName.trim(),
           lastName: form.lastName.trim(),
           email: form.email.trim(),
           phone: form.phone.trim() || undefined,
           password: form.password,
+          avatar: idDocumentUrl || undefined,
           ...(accountType === "TENANT"
             ? {
                 dateOfBirth: form.dateOfBirth,
@@ -281,25 +304,27 @@ export function SignUpClient({
                 <CheckCircle2 className="h-12 w-12 text-green-500" />
               </div>
               <CardTitle>
-                {accountType === "LANDLORD"
-                  ? "Compte Propriétaire créé avec succès !"
-                  : "Candidature locataire soumise"}
+                Compte créé — En attente de validation
               </CardTitle>
               <CardDescription>
-                {accountType === "LANDLORD"
-                  ? `Bienvenue, ${form.firstName.trim() || ""} ! Votre compte est activé et prêt à l'emploi.`
-                  : `Merci, ${form.firstName.trim() || ""} ! Votre dossier locataire a bien été reçu et est en cours d'examen.`}
+                Merci, {form.firstName.trim() || ""} ! Votre compte {accountType === "LANDLORD" ? "Propriétaire" : "Locataire"} a été créé avec succès et est en attente de vérification.
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
-              <p className="text-sm text-gray-600 dark:text-gray-400 text-center">
-                {accountType === "LANDLORD"
-                  ? "Vous pouvez dès à présent vous connecter pour commencer à ajouter et gérer vos propriétés."
-                  : "Vous recevrez un courriel dès que votre dossier sera validé pour vous connecter."}
-              </p>
+              <div className="rounded-lg bg-amber-50 dark:bg-amber-950/40 p-4 border border-amber-200 dark:border-amber-800 text-sm text-amber-800 dark:text-amber-200">
+                <p className="font-semibold mb-1">Validation requise par l&apos;administrateur</p>
+                <p>
+                  Pour garantir la sécurité de la plateforme, notre administrateur valide manuellement les nouveaux profils avant d&apos;activer l&apos;accès. Vous pourrez vous connecter dès que votre compte sera approuvé.
+                </p>
+              </div>
               <Button asChild className="w-full">
-                <Link href="/auth/signin">Se connecter</Link>
+                <Link href="/">Retour à l&apos;accueil</Link>
               </Button>
+              <div className="text-center">
+                <Link href="/auth/signin" className="text-sm text-muted-foreground hover:underline">
+                  Page de connexion
+                </Link>
+              </div>
             </CardContent>
           </Card>
         </div>
@@ -560,8 +585,36 @@ export function SignUpClient({
                   </div>
                 </>
               )}
+              {/* Document de vérification d'identité */}
+              <div className="space-y-3 border-t border-gray-200 dark:border-gray-700 pt-6">
+                <Label htmlFor="idDocument" className="text-sm font-semibold flex items-center justify-between">
+                  <span>Pièce d&apos;identité / Document de vérification</span>
+                  <span className="text-xs font-normal text-muted-foreground">(Recommandé pour validation rapide)</span>
+                </Label>
+                <div className="flex items-center gap-3">
+                  <Input
+                    id="idDocument"
+                    type="file"
+                    accept="image/*,.pdf"
+                    onChange={handleFileUpload}
+                    disabled={isUploadingDoc}
+                    className="cursor-pointer file:cursor-pointer"
+                  />
+                  {isUploadingDoc && <Loader2 className="h-4 w-4 animate-spin text-primary shrink-0" />}
+                </div>
+                {idDocumentUrl ? (
+                  <p className="text-xs text-green-600 dark:text-green-400 flex items-center gap-1">
+                    <CheckCircle2 className="h-3.5 w-3.5" />
+                    Document téléversé avec succès
+                  </p>
+                ) : (
+                  <p className="text-xs text-muted-foreground">
+                    Format image (JPG, PNG) ou PDF. Ce document sera transmis à l&apos;administrateur pour la validation de votre compte.
+                  </p>
+                )}
+              </div>
 
-              <Button type="submit" className="w-full" disabled={isLoading}>
+              <Button type="submit" className="w-full" disabled={isLoading || isUploadingDoc}>
                 {isLoading ? (
                   <>
                     <Loader2 className="mr-2 h-4 w-4 animate-spin" />

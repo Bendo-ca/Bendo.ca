@@ -55,19 +55,8 @@ const handleRegister = withDatabase(async (request: NextRequest) => {
     } = body;
 
     const requestedRole = (body.role || "").toUpperCase();
-    let isLandlord = requestedRole === "ADMIN" || requestedRole === "LANDLORD";
-
-    try {
-      const { mysqlQuery } = await import("@/lib/mysql");
-      const countRows = await mysqlQuery<any[]>("SELECT COUNT(*) as c FROM users WHERE deletedAt IS NULL");
-      if (Number(countRows?.[0]?.c ?? 0) === 0) {
-        isLandlord = true;
-      }
-    } catch {
-      // Ignore
-    }
-
-    const role = isLandlord ? UserRole.ADMIN : UserRole.TENANT;
+    const isLandlord = requestedRole === "LANDLORD" || requestedRole === "MANAGER" || requestedRole === "OWNER";
+    const role = isLandlord ? "LANDLORD" : UserRole.TENANT;
 
     if (!firstName || !lastName || !email || !password) {
       return createErrorResponse("Missing required fields", 400);
@@ -189,7 +178,8 @@ const handleRegister = withDatabase(async (request: NextRequest) => {
           phone: phone ? normalizePhoneNumber(phone.trim()) : undefined,
           role,
           avatar: avatar || null,
-          isActive: true,
+          isActive: false,
+          status: "PENDING_VERIFICATION",
           emailVerified: null,
           dateOfBirth: dob,
           ...(employment ? { employmentInfo: employment } : {}),
@@ -202,12 +192,13 @@ const handleRegister = withDatabase(async (request: NextRequest) => {
         id: userId,
         name: `${firstName.trim()} ${lastName.trim()}`.trim(),
         email: normalizedEmail,
-        emailVerifiedFlag: isLandlord ? true : false,
+        emailVerifiedFlag: false,
         avatar: avatar || null,
         role,
-        isActive: true,
+        isActive: false,
         isLocked: false,
-        tenantStatus: isLandlord ? "approved" : "application_submitted",
+        status: "PENDING_VERIFICATION",
+        tenantStatus: isLandlord ? null : "application_submitted",
         deletedAt: null,
         passwordChangedAt: null,
         lastLogin: null,
@@ -233,16 +224,16 @@ const handleRegister = withDatabase(async (request: NextRequest) => {
         lastName: lastName.trim(),
         email: normalizedEmail,
         role,
-        isActive: true,
+        isActive: false,
+        status: "PENDING_VERIFICATION",
       };
 
       return createSuccessResponse(
         {
           user: userResponse,
-          pendingApproval: !isLandlord,
-          message: isLandlord
-            ? "Votre compte Administrateur / Propriétaire a été créé avec succès ! Vous pouvez vous connecter dès maintenant."
-            : "Your application has been submitted and is pending approval.",
+          pendingApproval: true,
+          message:
+            "Compte créé avec succès ! Votre compte est en attente de validation par l'administrateur.",
         },
         "Compte créé avec succès",
       );

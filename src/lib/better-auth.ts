@@ -162,8 +162,8 @@ export const auth = betterAuth({
           if (!user) throw new APIError("FORBIDDEN", { message: "Account not found" });
           if (user.deletedAt)
             throw new APIError("FORBIDDEN", { message: "Account not found" });
-          if (user.isActive === false)
-            throw new APIError("FORBIDDEN", { message: "Account is deactivated" });
+          if (user.isActive === false || user.isActive === 0 || user.status === "PENDING_VERIFICATION")
+            throw new APIError("FORBIDDEN", { message: "Votre compte est en attente de validation par l'administrateur." });
 
           if (
             isLockActive(
@@ -173,23 +173,27 @@ export const auth = betterAuth({
           ) {
             throw new APIError("FORBIDDEN", {
               message: user.lockedUntil
-                ? "Account is temporarily locked after too many failed sign-in attempts"
-                : "Account is blocked. Please contact an administrator",
+                ? "Compte temporairement verrouillé suite à plusieurs tentatives infructueuses."
+                : "Compte bloqué. Veuillez contacter un administrateur.",
+            });
+          }
+
+          const roleLower = String(user.role || "").toLowerCase();
+          if (
+            (roleLower === "tenant" || user.role === UserRole.TENANT) &&
+            (!user.tenantStatus || PENDING_TENANT_STATUSES.has(user.tenantStatus))
+          ) {
+            throw new APIError("FORBIDDEN", {
+              message: "Votre compte est en attente de validation par l'administrateur.",
             });
           }
 
           if (
-            user.role === UserRole.TENANT &&
-            (!user.tenantStatus || PENDING_TENANT_STATUSES.has(user.tenantStatus))
+            (roleLower === "tenant" || user.role === UserRole.TENANT) &&
+            (user.tenantStatus === "terminated" || user.tenantStatus === "rejected")
           ) {
             throw new APIError("FORBIDDEN", {
-              message: "Your application is still pending approval",
-            });
-          }
-
-          if (user.role === UserRole.TENANT && user.tenantStatus === "terminated") {
-            throw new APIError("FORBIDDEN", {
-              message: "Your tenancy application was not approved",
+              message: "Votre dossier locataire n'a pas été retenu.",
             });
           }
 

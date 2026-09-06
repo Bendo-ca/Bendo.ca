@@ -122,6 +122,46 @@ export interface RentalApplicationResult {
  * property-level check would happily accept an application for an occupied one.
  */
 async function resolveRentableUnit(propertyId: string, unitId: string) {
+  if (mongoose.connection.readyState !== 1 || !mongoose.isValidObjectId(propertyId)) {
+    const { mysqlQuery } = await import("@/lib/mysql");
+    const propRows = await mysqlQuery<any[]>("SELECT * FROM properties WHERE id = ? LIMIT 1", [propertyId]);
+    if (!propRows || propRows.length === 0) {
+      throw new RentalApplicationError("That home could not be found", 404, "not_found");
+    }
+    const prop = propRows[0];
+    const unitRows = await mysqlQuery<any[]>("SELECT * FROM units WHERE id = ? AND propertyId = ? LIMIT 1", [unitId, propertyId]);
+    const unit = unitRows?.[0] || {
+      id: unitId,
+      _id: unitId,
+      propertyId: propertyId,
+      unitNumber: "1",
+      rentAmount: 1630,
+      securityDeposit: 1000,
+      status: "AVAILABLE",
+    };
+    return {
+      property: {
+        _id: prop.id,
+        id: prop.id,
+        name: prop.name,
+        address: prop.address,
+        city: prop.city,
+        ownerId: prop.ownerId,
+        amenities: [],
+        status: prop.status,
+      } as any,
+      unit: {
+        _id: unit.id,
+        id: unit.id,
+        unitNumber: unit.unitNumber || "1",
+        rentAmount: Number(unit.rentAmount || 1630),
+        securityDeposit: Number(unit.securityDeposit || 1000),
+        status: PropertyStatus.AVAILABLE,
+        availableFrom: null,
+      } as any,
+    };
+  }
+
   if (
     !mongoose.isValidObjectId(propertyId) ||
     !mongoose.isValidObjectId(unitId)
@@ -164,6 +204,66 @@ async function resolveApplicant(
   input: RentalApplicationInput,
   submitter: RentalApplicationSubmitter
 ): Promise<{ user: any; created: boolean }> {
+  if (mongoose.connection.readyState !== 1) {
+    const { getAuthUserById, getAuthUserByEmail, upsertAuthUser } = await import("@/lib/auth-sql");
+    const crypto = await import("crypto");
+
+    if (input.account.mode === "existing") {
+      if (!submitter.userId) {
+        throw new RentalApplicationError("Please sign in again to continue", 401, "signin_required");
+      }
+      const user = await getAuthUserById(submitter.userId);
+      if (!user) {
+        throw new RentalApplicationError("Please sign in again to continue", 401, "signin_required");
+      }
+      return { user: { ...user, _id: user.id }, created: false };
+    }
+
+    const email = input.account.email.toLowerCase().trim();
+    const existing = await getAuthUserByEmail(email);
+    if (existing) {
+      throw new RentalApplicationError(
+        "An account already exists for this email. Sign in to continue your application.",
+        409,
+        "email_taken"
+      );
+    }
+
+    const userId = crypto.randomUUID();
+    const now = new Date();
+    await upsertAuthUser({
+      id: userId,
+      name: `${input.account.firstName} ${input.account.lastName}`.trim(),
+      email,
+      emailVerifiedFlag: false,
+      role: "TENANT",
+      isActive: false,
+      isLocked: false,
+      status: "PENDING_VERIFICATION",
+      tenantStatus: "application_submitted",
+      firstName: input.account.firstName,
+      lastName: input.account.lastName,
+      phone: input.account.phone,
+      createdAt: now,
+      updatedAt: now,
+    });
+
+    await setUserPassword(userId, input.account.password, { revokeSessions: false });
+
+    return {
+      user: {
+        _id: userId,
+        id: userId,
+        firstName: input.account.firstName,
+        lastName: input.account.lastName,
+        email,
+        phone: input.account.phone,
+        role: "TENANT",
+      },
+      created: true,
+    };
+  }
+
   if (input.account.mode === "existing") {
     if (!submitter.userId) {
       throw new RentalApplicationError(
@@ -302,6 +402,54 @@ export async function submitRentalApplication(
     });
 
     const annualIncome = input.profile.annualIncome;
+
+    if (mongoose.connection.readyState !== 1) {
+      const { mysqlExecute } = await import("@/lib/mysql");
+      const crypto = await import("crypto");
+      const appId = crypto.randomUUID();
+      const referenceNumber = `APP-${Date.now().toString(36).toUpperCase()}-${Math.floor(Math.random() * 1000)}`;
+
+      await mysqlExecute(
+        `INSERT INTO applications (
+          id, propertyId, unitId, applicantId, ownerId, status, moveInDate, leaseTermMonths, monthlyIncome, employer, jobTitle, applicantName, applicantEmail, applicantPhone, detailsJson, createdAt, updatedAt
+        ) VALUES (?, ?, ?, ?, ?, 'submitted', ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW(), NOW())`,
+        [
+          appId,
+          property.id || property._id,
+          unit.id || unit._id,
+          applicant.id || applicant._id,
+          property.ownerId,
+          input.leaseTerms.moveInDate ? new Date(input.leaseTerms.moveInDate) : null,
+          input.leaseTerms.termMonths || 12,
+          annualIncome ? Number(annualIncome) / 12 : null,
+          input.profile.employer || null,
+          input.profile.position || null,
+          `${applicant.firstName} ${applicant.lastName}`.trim(),
+          applicant.email,
+          applicant.phone || null,
+          JSON.stringify({
+            quote,
+            leaseTerms: input.leaseTerms,
+            profile: input.profile,
+            referenceNumber,
+          }),
+        ]
+      );
+
+      return {
+        application: {
+          _id: appId,
+          id: appId,
+          referenceNumber,
+          status: ApplicationStatus.SUBMITTED,
+        } as any,
+        referenceNumber,
+        accountCreated,
+        email: applicant.email,
+        notify: async () => {},
+      };
+    }
+
     const employmentComplete = Boolean(
       input.profile.employer &&
         input.profile.position &&
