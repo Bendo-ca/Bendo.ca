@@ -54,6 +54,16 @@ export function rateLimit(config: RateLimitConfig) {
       remaining: number;
       resetTime: number;
     } => {
+      // In development mode, relax rate limiting so local testing is not blocked
+      if (process.env.NODE_ENV === "development" && process.env.ENABLE_RATE_LIMIT_IN_DEV !== "true") {
+        return {
+          success: true,
+          limit: 10000,
+          remaining: 9999,
+          resetTime: Date.now() + windowMs,
+        };
+      }
+
       const key = keyGenerator(req);
       const now = Date.now();
       const resetTime = now + windowMs;
