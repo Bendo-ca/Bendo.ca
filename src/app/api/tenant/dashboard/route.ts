@@ -77,37 +77,90 @@ export const GET = withPermissionAndDB("lease_view", {
         try {
           const { mysqlQuery } = await import("@/lib/mysql");
           const leases = await mysqlQuery<any[]>(
-            "SELECT * FROM leases WHERE tenantId = ? ORDER BY createdAt DESC",
-            [user.id]
+            `SELECT l.*, p.name as propertyName, p.address as propertyAddress, p.city as propertyCity, p.postalCode as propertyPostalCode
+             FROM leases l
+             LEFT JOIN properties p ON l.propertyId = p.id
+             LEFT JOIN tenants t ON l.tenantId = t.id
+             WHERE (l.tenantId = ? OR t.userId = ?) AND (l.deletedAt IS NULL)
+             ORDER BY l.createdAt DESC`,
+            [user.id, user.id]
           );
           const maint = await mysqlQuery<any[]>(
             "SELECT * FROM maintenance_requests WHERE tenantId = ? ORDER BY createdAt DESC",
             [user.id]
           );
           const invoices = await mysqlQuery<any[]>(
-            "SELECT * FROM invoices WHERE tenantId = ? ORDER BY dueDate DESC",
-            [user.id]
+            `SELECT i.* FROM invoices i
+             LEFT JOIN tenants t ON i.tenantId = t.id
+             WHERE (i.tenantId = ? OR t.userId = ?) AND (i.deletedAt IS NULL)
+             ORDER BY i.dueDate DESC`,
+            [user.id, user.id]
           );
           const payments = await mysqlQuery<any[]>(
-            "SELECT * FROM payments WHERE tenantId = ? ORDER BY createdAt DESC",
-            [user.id]
+            `SELECT p.* FROM payments p
+             LEFT JOIN tenants t ON p.tenantId = t.id
+             WHERE (p.tenantId = ? OR t.userId = ?) AND (p.deletedAt IS NULL)
+             ORDER BY p.createdAt DESC`,
+            [user.id, user.id]
           );
 
-          const defaultLease = leases?.[0] || null;
+          const rawLease = leases?.[0] || null;
+          const currentLease = rawLease
+            ? {
+                _id: rawLease.id,
+                id: rawLease.id,
+                leaseNumber: `LEA-${rawLease.id.substring(0, 8).toUpperCase()}`,
+                status: rawLease.status,
+                startDate: rawLease.startDate,
+                endDate: rawLease.endDate,
+                isActive: (rawLease.status || "").toUpperCase() === "ACTIVE",
+                propertyId: {
+                  _id: rawLease.propertyId,
+                  id: rawLease.propertyId,
+                  name: rawLease.propertyName || "Propriété",
+                  address: {
+                    street: rawLease.propertyAddress || "",
+                    city: rawLease.propertyCity || "",
+                    state: "QC",
+                    zipCode: rawLease.propertyPostalCode || "",
+                  },
+                },
+                terms: {
+                  rentAmount: Number(rawLease.rentAmount) || 0,
+                  securityDeposit: Number(rawLease.securityDeposit) || 0,
+                  lateFee: 50,
+                },
+              }
+            : null;
+
           return createSuccessResponse(
             {
-              lease: defaultLease,
+              tenant: { _id: user.id, userId: user.id },
+              lease: currentLease,
+              currentLease: currentLease,
+              allLeases: currentLease ? [currentLease] : [],
               activeLeases: leases || [],
               upcomingLeases: [],
               invoices: invoices || [],
-              unpaidInvoices: (invoices || []).filter((i: any) => i.status !== "PAID"),
+              unpaidInvoices: (invoices || []).filter((i: any) => (i.status || "").toUpperCase() !== "PAID"),
               recentPayments: payments || [],
               recentMaintenance: maint || [],
               notifications: [],
+              summary: {
+                totalLeases: leases?.length || 0,
+                activeLeases: (leases || []).filter((l: any) => (l.status || "").toUpperCase() === "ACTIVE").length,
+                upcomingLeases: 0,
+                expiredLeases: 0,
+                totalPayments: payments?.length || 0,
+                paidPayments: (payments || []).filter((p: any) => (p.status || "").toUpperCase() === "COMPLETED" || (p.status || "").toUpperCase() === "PAID").length,
+                overduePayments: (invoices || []).filter((i: any) => (i.status || "").toUpperCase() === "OVERDUE").length,
+                openMaintenanceRequests: (maint || []).filter((m: any) => (m.status || "").toUpperCase() === "OPEN").length,
+                unreadNotifications: 0,
+              },
               stats: {
                 totalPaid: (payments || []).reduce((acc: number, p: any) => acc + Number(p.amount || 0), 0),
-                openMaintenance: (maint || []).filter((m: any) => m.status === "OPEN").length,
-                pendingInvoices: (invoices || []).filter((i: any) => i.status !== "PAID").length,
+                openMaintenance: (maint || []).filter((m: any) => (m.status || "").toUpperCase() === "OPEN").length,
+                pendingInvoices: (invoices || []).filter((i: any) => (i.status || "").toUpperCase() !== "PAID").length,
               },
             },
             "Tenant dashboard data retrieved successfully"
@@ -115,7 +168,10 @@ export const GET = withPermissionAndDB("lease_view", {
         } catch (e) {
           return createSuccessResponse(
             {
+              tenant: { _id: user.id, userId: user.id },
               lease: null,
+              currentLease: null,
+              allLeases: [],
               activeLeases: [],
               upcomingLeases: [],
               invoices: [],
@@ -123,6 +179,17 @@ export const GET = withPermissionAndDB("lease_view", {
               recentPayments: [],
               recentMaintenance: [],
               notifications: [],
+              summary: {
+                totalLeases: 0,
+                activeLeases: 0,
+                upcomingLeases: 0,
+                expiredLeases: 0,
+                totalPayments: 0,
+                paidPayments: 0,
+                overduePayments: 0,
+                openMaintenanceRequests: 0,
+                unreadNotifications: 0,
+              },
               stats: { totalPaid: 0, openMaintenance: 0, pendingInvoices: 0 },
             },
             "Tenant dashboard fallback"
