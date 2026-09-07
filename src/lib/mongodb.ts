@@ -9,11 +9,9 @@ const MONGODB_URI =
     ? `mongodb://localhost:27017/${process.env.MONGODB_DB}`
     : "mongodb://localhost:27017/PropertyPro");
 
-// Don't throw error in development if MongoDB is not available
+// In production, warn if neither MONGODB_URI nor MySQL is configured
 if (!process.env.MONGODB_URI && process.env.NODE_ENV === "production") {
-  throw new Error(
-    "Please define the MONGODB_URI environment variable inside .env.local",
-  );
+  console.warn("⚠️ MONGODB_URI is not set; running in MySQL database mode.");
 }
 
 let cached = global.mongoose;
@@ -24,8 +22,8 @@ if (!cached) {
 }
 
 async function connectDB() {
-  if (!process.env.MONGODB_URI && process.env.NODE_ENV !== "production") {
-    // MySQL / Prisma mode in local development
+  if (!process.env.MONGODB_URI) {
+    // MySQL / Prisma mode
     return null;
   }
 

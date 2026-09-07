@@ -75,20 +75,25 @@ export function withDatabase(
   handler: (request: NextRequest, context?: unknown) => Promise<NextResponse>
 ) {
   return async (request: NextRequest, context?: unknown) => {
+    const hasMysql = Boolean(
+      process.env.DATABASE_URL ||
+      process.env.MYSQL_DATABASE ||
+      process.env.MYSQL_HOST
+    );
     try {
       const connection = await connectDBSafe();
-      if (!connection && process.env.NODE_ENV === "production") {
+      if (!connection && !hasMysql && process.env.NODE_ENV === "production") {
         return createErrorResponse("Database connection failed", 500);
       }
       return handler(request, context);
     } catch (error) {
       console.error("Database connection error:", error);
-      if (process.env.NODE_ENV === "production") {
+      if (!hasMysql && process.env.NODE_ENV === "production") {
         return createErrorResponse("Database connection failed", 500);
       }
-      // In development, continue without database
+      // In development or when MySQL is present, continue
       console.warn(
-        "⚠️ Continuing without database connection in development mode"
+        "⚠️ Continuing without MongoDB connection"
       );
       return handler(request, context);
     }
