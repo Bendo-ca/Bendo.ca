@@ -141,6 +141,43 @@ export const POST = withPermissionAndDB([
           [applicantId]
         );
 
+        // 6. Notify tenant of approval via in-app notification and email
+        try {
+          const { emailService } = await import("@/lib/email-service");
+          const appUrl = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
+          const applicantRows = await mysqlQuery<any[]>("SELECT email, firstName, lastName FROM users WHERE id = ? LIMIT 1", [applicantId]);
+          const applicantUser = applicantRows?.[0];
+          const tenantEmail = applicantUser?.email || application?.applicantEmail;
+          const tenantName = `${applicantUser?.firstName || application?.applicantName?.split(" ")[0] || "Locataire"}`;
+
+          // In-app notification
+          await mysqlExecute(
+            "INSERT INTO notifications (id, userId, title, message, isRead, createdAt) VALUES (?, ?, ?, ?, 0, NOW(3))",
+            [
+              crypto.randomUUID(),
+              applicantId,
+              "🎉 Félicitations ! Votre candidature a été acceptée !",
+              `Votre candidature pour le logement a été approuvée par le propriétaire. Votre bail a été généré et votre facture de premier loyer/dépôt (${totalAmount}$) est prête pour le paiement.`,
+            ]
+          );
+
+          // Email notification
+          if (tenantEmail) {
+            await emailService.sendNotification(
+              tenantEmail,
+              tenantName,
+              "Félicitations ! Votre candidature est approuvée — Bendo.ca",
+              `Nous avons le plaisir de vous annoncer que votre candidature a été approuvée par le propriétaire !\n\nVotre bail officiel a été rédigé et votre première facture de loyer et dépôt de garantie (${totalAmount} $) est prête.\n\nVeuillez procéder au règlement en ligne pour activer immédiatement votre bail et finaliser votre emménagement.`,
+              {
+                text: "Voir ma facture et payer mon loyer",
+                url: `${appUrl}/dashboard/payments/pay-rent`,
+              }
+            ).catch((e) => console.warn("Failed to dispatch tenant approval email:", e));
+          }
+        } catch (emailErr) {
+          console.warn("Error notifying tenant of approval:", emailErr);
+        }
+
         return createSuccessResponse(
           {
             application: { id, _id: id, status: "approved" },

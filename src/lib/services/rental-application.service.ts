@@ -466,8 +466,20 @@ export async function submitRentalApplication(
         email: applicant.email,
         notify: async () => {
           try {
-            const { mysqlExecute: exec } = await import("@/lib/mysql");
+            const { mysqlQuery: qry, mysqlExecute: exec } = await import("@/lib/mysql");
             const cr = await import("crypto");
+            const { emailService } = await import("@/lib/email-service");
+
+            const applicantFullName = `${applicant.firstName} ${applicant.lastName}`.trim();
+            const unitLabel = unit.unitNumber ? `Logement ${unit.unitNumber}` : "Logement";
+            const propertyLabel = property.name || "Propriété";
+            const moveInLabel = input.leaseTerms.moveInDate ? new Date(input.leaseTerms.moveInDate).toLocaleDateString("fr-CA") : "Dès que possible";
+            const termLabel = `${input.leaseTerms.termMonths || 12} mois`;
+            const occupantsLabel = `${input.leaseTerms.occupants?.adults || 1} adulte(s)`;
+            const monthlyRentLabel = `${quote.monthlyRent} $`;
+            const incomeSummaryLabel = annualIncome ? `${Number(annualIncome).toLocaleString("fr-CA")} $/an` : "Non spécifié";
+
+            // 1. In-app notification + email to property owner / landlord
             if (property.ownerId) {
               await exec(
                 "INSERT INTO notifications (id, userId, title, message, isRead, createdAt) VALUES (?, ?, ?, ?, 0, NOW(3))",
@@ -475,9 +487,67 @@ export async function submitRentalApplication(
                   cr.randomUUID(),
                   property.ownerId,
                   "Nouvelle candidature de location reçue !",
-                  `Le candidat ${applicant.firstName} ${applicant.lastName} (${applicant.email}) a soumis sa candidature pour le logement ${property.name || "votre propriété"}.`,
+                  `Le candidat ${applicantFullName} (${applicant.email}) a soumis sa candidature pour le ${unitLabel} à ${propertyLabel}.`,
                 ]
               );
+
+              try {
+                const ownerRows = await qry<any[]>("SELECT email, firstName, lastName FROM users WHERE id = ? LIMIT 1", [property.ownerId]);
+                const owner = ownerRows?.[0];
+                if (owner?.email) {
+                  const ownerName = `${owner.firstName || ""} ${owner.lastName || ""}`.trim() || "Propriétaire";
+                  await emailService.sendRentalApplicationAlert({
+                    to: owner.email,
+                    staffName: ownerName,
+                    referenceNumber,
+                    applicationId: appId,
+                    applicantName: applicantFullName,
+                    applicantEmail: applicant.email,
+                    applicantPhone: applicant.phone,
+                    propertyLabel,
+                    unitLabel,
+                    moveInLabel,
+                    termLabel,
+                    occupantsLabel,
+                    monthlyRent: monthlyRentLabel,
+                    incomeSummary: incomeSummaryLabel,
+                  });
+                }
+              } catch (mailErr) {
+                console.warn("Could not dispatch landlord email alert:", mailErr);
+              }
+            }
+
+            // 2. In-app notification + email to applicant
+            const applicantUserId = applicant.id || applicant._id;
+            if (applicantUserId) {
+              await exec(
+                "INSERT INTO notifications (id, userId, title, message, isRead, createdAt) VALUES (?, ?, ?, ?, 0, NOW(3))",
+                [
+                  cr.randomUUID(),
+                  applicantUserId,
+                  "Candidature reçue avec succès",
+                  `Votre candidature pour le ${unitLabel} de ${propertyLabel} a été transmise au propriétaire. Vous recevrez une réponse par courriel dès son examen.`,
+                ]
+              );
+            }
+
+            if (applicant.email) {
+              try {
+                await emailService.sendRentalApplicationAcknowledgement({
+                  to: applicant.email,
+                  firstName: applicant.firstName,
+                  referenceNumber,
+                  unitLabel,
+                  propertyLabel,
+                  moveInLabel,
+                  termLabel,
+                  dueAtSigning: `${quote.dueAtSigning} $`,
+                  accountCreated: Boolean(accountCreated),
+                });
+              } catch (mailErr) {
+                console.warn("Could not dispatch applicant confirmation email:", mailErr);
+              }
             }
           } catch (notifErr) {
             console.error("Failed to send application notification:", notifErr);

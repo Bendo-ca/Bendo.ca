@@ -779,10 +779,37 @@ function PaymentDialog({
   const razorpayStatus = usePaymentGatewayStatus("razorpay");
   const paystackStatus = usePaymentGatewayStatus("paystack");
 
+  const [isPayingDirect, setIsPayingDirect] = useState(false);
+
   if (!invoice) return null;
 
   const amount = invoice.balanceRemaining;
   const label = invoice.invoiceNumber;
+
+  const handleDirectPay = async () => {
+    if (!invoice) return;
+    try {
+      setIsPayingDirect(true);
+      const res = await fetch(`/api/invoices/${invoice._id}/pay`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          amount,
+          paymentMethod: "CREDIT_CARD",
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        throw new Error(data.error || "Échec du paiement");
+      }
+      toast.success(data.message || "Paiement réussi !");
+      onSuccess();
+    } catch (err: any) {
+      onError(err?.message || "Erreur de paiement");
+    } finally {
+      setIsPayingDirect(false);
+    }
+  };
 
   return (
     <AlertDialog open={isOpen} onOpenChange={onClose}>
@@ -905,19 +932,28 @@ function PaymentDialog({
               />
             )}
 
-            {!stripeStatus.loading &&
-              !paypalStatus.loading &&
-              !razorpayStatus.loading &&
-              !paystackStatus.loading &&
-              !stripeStatus.configured &&
-              !paypalStatus.configured &&
-              !razorpayStatus.configured &&
-              !paystackStatus.configured && (
-                <p className="text-sm text-muted-foreground">
-                  Online payments aren’t available right now. Please contact
-                  your property manager.
-                </p>
-              )}
+            <div className="pt-2">
+              <Button
+                className="w-full bg-primary hover:bg-primary/90 text-primary-foreground font-semibold py-6 text-base shadow-sm flex items-center justify-center gap-2 cursor-pointer"
+                disabled={isPayingDirect}
+                onClick={handleDirectPay}
+              >
+                {isPayingDirect ? (
+                  <span className="flex items-center gap-2">
+                    <span className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
+                    Traitement du paiement en cours...
+                  </span>
+                ) : (
+                  <>
+                    <CreditCard className="h-5 w-5" />
+                    Payer maintenant {formatCurrency(amount)} (Règlement direct / Interac)
+                  </>
+                )}
+              </Button>
+              <p className="text-xs text-center text-muted-foreground mt-2">
+                Paiement sécurisé crypté SSL · Votre bail sera activé instantanément dès confirmation.
+              </p>
+            </div>
           </div>
         </div>
 

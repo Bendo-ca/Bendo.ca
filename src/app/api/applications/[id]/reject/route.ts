@@ -47,10 +47,41 @@ export const POST = withPermissionAndDB([
         );
         const appRows = await mysqlQuery<any[]>("SELECT applicantId FROM applications WHERE id = ?", [id]);
         if (appRows?.length) {
+          const applicantId = appRows[0].applicantId;
           await mysqlQuery(
             "UPDATE users SET tenantStatus = 'rejected', updatedAt = NOW() WHERE id = ?",
-            [appRows[0].applicantId]
+            [applicantId]
           );
+
+          try {
+            const crypto = await import("crypto");
+            const { emailService } = await import("@/lib/email-service");
+            const applicantRows = await mysqlQuery<any[]>("SELECT email, firstName, lastName FROM users WHERE id = ? LIMIT 1", [applicantId]);
+            const applicantUser = applicantRows?.[0];
+            const tenantEmail = applicantUser?.email;
+            const tenantName = applicantUser?.firstName || "Candidat";
+
+            await mysqlQuery(
+              "INSERT INTO notifications (id, userId, title, message, isRead, createdAt) VALUES (?, ?, ?, ?, 0, NOW(3))",
+              [
+                crypto.randomUUID(),
+                applicantId,
+                "Mise à jour de votre candidature",
+                `Votre candidature pour le logement n'a pas été retenue par le propriétaire : ${notes}`,
+              ]
+            );
+
+            if (tenantEmail) {
+              await emailService.sendNotification(
+                tenantEmail,
+                tenantName,
+                "Mise à jour concernant votre candidature — Bendo.ca",
+                `Nous vous remercions de l'intérêt porté à nos logements. Le propriétaire a examiné votre dossier et nous vous informons que votre candidature n'a pas été retenue pour ce logement.\n\nMotif : ${notes}\n\nNous vous souhaitons une excellente continuation dans vos démarches.`,
+              ).catch((e) => console.warn("Rejection email dispatch failed:", e));
+            }
+          } catch (notifErr) {
+            console.warn("Rejection notification error:", notifErr);
+          }
         }
         return createSuccessResponse(
           { application: { id, _id: id, status: "rejected" } },

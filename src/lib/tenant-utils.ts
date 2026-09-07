@@ -76,7 +76,9 @@ export async function resolveTenantIdentityContext(
   userId: string
 ): Promise<TenantIdentityContext | null> {
   const syntheticId = new Types.ObjectId("000000000000000000000000");
-  if (!Types.ObjectId.isValid(userId)) {
+
+  const mongoose = (await import("mongoose")).default;
+  if (mongoose.connection.readyState !== 1 || !Types.ObjectId.isValid(userId)) {
     try {
       const { mysqlQuery } = await import("@/lib/mysql");
       const rows = await mysqlQuery<any[]>(
@@ -100,12 +102,16 @@ export async function resolveTenantIdentityContext(
   const tenantUserId = new Types.ObjectId(userId);
   const tenantProfile = await findTenantProfile(userId).catch(() => null);
   const ids = new Set<string>([tenantUserId.toString()]);
-  if (tenantProfile?._id) ids.add(tenantProfile._id.toString());
+  if (tenantProfile?._id && typeof tenantProfile._id.toString === "function") {
+    ids.add(tenantProfile._id.toString());
+  }
 
   return {
     tenantProfile,
     tenantUserId,
-    tenantIdentityIds: [...ids].map((id) => new Types.ObjectId(id)),
+    tenantIdentityIds: [...ids].map((id) =>
+      Types.ObjectId.isValid(id) ? new Types.ObjectId(id) : syntheticId
+    ),
   };
 }
 

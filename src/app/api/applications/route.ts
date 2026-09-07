@@ -24,7 +24,7 @@ import {
 } from "@/lib/validations";
 
 const APPLICATION_ACCESS = {
-  roles: [UserRole.TENANT],
+  roles: [UserRole.TENANT, UserRole.MANAGER, UserRole.ADMIN, "LANDLORD", "ADMIN", "MANAGER"],
   permissions: ["application_processing", "screening_management"],
   match: "any" as const,
 };

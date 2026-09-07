@@ -9,7 +9,7 @@ import { NextRequest } from "next/server";
 import mongoose from "mongoose";
 import { Application, Document } from "@/models";
 import { UserRole, ApplicationStatus } from "@/types";
-import { mysqlQuery } from "@/lib/mysql";
+import { mysqlQuery, mysqlExecute } from "@/lib/mysql";
 import {
   AuthenticatedAccessUser,
   createSuccessResponse,
@@ -22,7 +22,7 @@ import {
 import { applicationUpdateSchema, validateSchema } from "@/lib/validations";
 
 const APPLICATION_ACCESS = {
-  roles: [UserRole.TENANT],
+  roles: [UserRole.TENANT, UserRole.MANAGER, UserRole.ADMIN, "LANDLORD", "ADMIN", "MANAGER"],
   permissions: ["application_processing", "screening_management"],
   match: "any" as const,
 };
@@ -41,39 +41,219 @@ export const GET = withAccessAndDB(APPLICATION_ACCESS)(
       const { id } = await params;
 
       if (mongoose.connection.readyState !== 1) {
-        const uRows = await mysqlQuery<any[]>(
-          "SELECT id, id as _id, name, firstName, lastName, email, phone, role, tenantStatus, status, isActive, createdAt, updatedAt FROM users WHERE id = ?",
-          [id]
+        const appRows = await mysqlQuery<any[]>(
+          `SELECT 
+            a.*,
+            p.name as propertyName, p.address as propertyAddress, p.city as propertyCity, p.state as propertyState, p.postalCode as propertyPostalCode, p.type as propertyType, p.ownerId as propertyOwnerId,
+            u.unitNumber, u.rentAmount as unitRentAmount, u.securityDeposit as unitSecurityDeposit,
+            usr.firstName as applicantFirstName, usr.lastName as applicantLastName, usr.email as applicantEmail, usr.phone as applicantPhone, usr.avatar as applicantAvatar, usr.kycJson
+          FROM applications a
+          LEFT JOIN properties p ON a.propertyId = p.id
+          LEFT JOIN units u ON a.unitId = u.id
+          LEFT JOIN users usr ON a.applicantId = usr.id
+          WHERE a.id = ? OR a.applicantId = ?
+          LIMIT 1`,
+          [id, id]
         );
-        if (!uRows.length) {
-          return createErrorResponse("Application not found", 404);
-        }
-        const u = uRows[0];
-        const propRows = await mysqlQuery<any[]>("SELECT id, name, address, city, type FROM properties LIMIT 1");
-        const defaultProp = propRows?.[0] || { id: "prop_demo", name: "Appartement Bendo", address: "123 Rue Principale", city: "Montréal", type: "apartment" };
-        return createSuccessResponse({
-          application: {
-            id: u.id,
-            _id: u.id,
-            applicantId: {
+
+        if (!appRows.length) {
+          const uRows = await mysqlQuery<any[]>(
+            "SELECT id, id as _id, name, firstName, lastName, email, phone, role, tenantStatus, status, isActive, createdAt, updatedAt FROM users WHERE id = ?",
+            [id]
+          );
+          if (!uRows.length) {
+            return createErrorResponse("Application not found", 404);
+          }
+          const u = uRows[0];
+          const propRows = await mysqlQuery<any[]>("SELECT id, name, address, city, type FROM properties LIMIT 1");
+          const defaultProp = propRows?.[0] || { id: "prop_demo", name: "Appartement Bendo", address: "123 Rue Principale", city: "Montréal", type: "apartment" };
+          return createSuccessResponse({
+            application: {
+              id: u.id,
               _id: u.id,
-              firstName: u.firstName || u.name?.split(" ")[0] || "Applicant",
-              lastName: u.lastName || u.name?.split(" ").slice(1).join(" ") || "",
-              email: u.email,
-              phone: u.phone,
+              applicantId: {
+                _id: u.id,
+                firstName: u.firstName || u.name?.split(" ")[0] || "Applicant",
+                lastName: u.lastName || u.name?.split(" ").slice(1).join(" ") || "",
+                email: u.email,
+                phone: u.phone,
+              },
+              propertyId: defaultProp,
+              status: u.tenantStatus || "PENDING",
+              personalInfo: {
+                firstName: u.firstName || u.name?.split(" ")[0] || "Applicant",
+                lastName: u.lastName || u.name?.split(" ").slice(1).join(" ") || "",
+                email: u.email,
+                phone: u.phone,
+              },
+              createdAt: u.createdAt,
+              updatedAt: u.updatedAt,
             },
-            propertyId: defaultProp,
-            status: u.tenantStatus || "PENDING",
-            personalInfo: {
-              firstName: u.firstName || u.name?.split(" ")[0] || "Applicant",
-              lastName: u.lastName || u.name?.split(" ").slice(1).join(" ") || "",
-              email: u.email,
-              phone: u.phone,
-            },
-            createdAt: u.createdAt,
-            updatedAt: u.updatedAt,
+          });
+        }
+
+        const row = appRows[0];
+        let details: any = {};
+        try {
+          if (row.detailsJson) details = JSON.parse(row.detailsJson);
+        } catch {}
+
+        let kyc: any = {};
+        try {
+          if (row.kycJson) kyc = JSON.parse(row.kycJson);
+        } catch {}
+
+        const firstName = row.applicantFirstName || row.applicantName?.split(" ")[0] || "Locataire";
+        const lastName = row.applicantLastName || row.applicantName?.split(" ").slice(1).join(" ") || "";
+        const email = row.applicantEmail || "";
+        const phone = row.applicantPhone || "";
+
+        const documents: any[] = [];
+        if (kyc.idFrontUrl) {
+          documents.push({
+            type: kyc.documentType || "ID Document (Front)",
+            fileName: "Pièce d'identité (Recto)",
+            fileUrl: kyc.idFrontUrl,
+            uploadedAt: row.createdAt,
+            verified: true,
+          });
+        }
+        if (kyc.idBackUrl) {
+          documents.push({
+            type: kyc.documentType || "ID Document (Verso)",
+            fileName: "Pièce d'identité (Verso)",
+            fileUrl: kyc.idBackUrl,
+            uploadedAt: row.createdAt,
+            verified: true,
+          });
+        }
+        if (kyc.selfieUrl) {
+          documents.push({
+            type: "Selfie",
+            fileName: "Photo selfie de vérification",
+            fileUrl: kyc.selfieUrl,
+            uploadedAt: row.createdAt,
+            verified: true,
+          });
+        }
+        if (kyc.proofOfOwnershipUrl) {
+          documents.push({
+            type: "Proof of Income/Ownership",
+            fileName: "Preuve de revenu / titre",
+            fileUrl: kyc.proofOfOwnershipUrl,
+            uploadedAt: row.createdAt,
+            verified: true,
+          });
+        }
+        if (row.idDocumentUrl) {
+          documents.push({
+            type: "Application Document",
+            fileName: "Document soumis",
+            fileUrl: row.idDocumentUrl,
+            uploadedAt: row.createdAt,
+            verified: true,
+          });
+        }
+
+        const emergencyContacts: any[] = [];
+        if (details?.profile?.emergencyContactName) {
+          emergencyContacts.push({
+            name: details.profile.emergencyContactName,
+            relationship: details.profile.emergencyContactRelationship || "Contact d'urgence",
+            phone: details.profile.emergencyContactPhone || "",
+            email: details.profile.emergencyContactEmail || "",
+          });
+        }
+
+        const previousAddresses: any[] = [];
+        if (details?.profile?.currentAddress) {
+          previousAddresses.push({
+            address: details.profile.currentAddress,
+            landlordName: details.profile.currentLandlordName || "",
+            landlordContact: details.profile.currentLandlordContact || "",
+            reasonForLeaving: details.profile.reasonForMoving || "",
+          });
+        }
+
+        const rentAmountNum = Number(row.rentAmount || details?.quote?.monthlyRent || row.unitRentAmount || 0);
+        const depositNum = Number(row.securityDeposit || details?.quote?.securityDeposit || row.unitSecurityDeposit || 0);
+
+        const application = {
+          id: row.id,
+          _id: row.id,
+          referenceNumber: details?.referenceNumber || `APP-${row.id.substring(0, 8).toUpperCase()}`,
+          status: row.status || "submitted",
+          source: "public_checkout",
+          unitId: row.unitId,
+          submittedAt: row.createdAt,
+          createdAt: row.createdAt,
+          updatedAt: row.updatedAt,
+          reviewNotes: row.reviewNotes,
+          notes: row.notes,
+          leaseTerms: {
+            moveInDate: row.moveInDate || details?.leaseTerms?.moveInDate,
+            termMonths: row.leaseTermMonths || details?.leaseTerms?.termMonths || 12,
+            occupants: details?.leaseTerms?.occupants || { adults: 1, children: 0, pets: 0 },
+            petDetails: details?.leaseTerms?.petDetails || "",
+            vehicles: details?.leaseTerms?.vehicles || "",
           },
-        });
+          pricing: {
+            rentAmount: rentAmountNum,
+            securityDeposit: depositNum,
+            proratedFirstMonthRent: Number(details?.quote?.firstMonthRent || rentAmountNum),
+            dueAtSigning: Number(details?.quote?.dueAtSigning || (rentAmountNum + depositNum)),
+          },
+          screening: {
+            annualIncome: Number(row.monthlyIncome ? Number(row.monthlyIncome) * 12 : details?.profile?.annualIncome || 0),
+            meetsIncomeRequirement: true,
+          },
+          propertyId: {
+            _id: row.propertyId,
+            id: row.propertyId,
+            name: row.propertyName || "Propriété",
+            type: row.propertyType || "Appartement",
+            rentAmount: rentAmountNum,
+            securityDeposit: depositNum,
+            address: {
+              street: row.propertyAddress || "",
+              city: row.propertyCity || "",
+              state: row.propertyState || "QC",
+              zipCode: row.propertyPostalCode || "",
+              country: "Canada",
+            },
+          },
+          applicantId: {
+            _id: row.applicantId,
+            id: row.applicantId,
+            firstName,
+            lastName,
+            email,
+            phone,
+          },
+          personalInfo: {
+            firstName,
+            lastName,
+            email,
+            phone,
+          },
+          employmentInfo: {
+            employer: row.employer || details?.profile?.employer || "Non spécifié",
+            position: row.jobTitle || details?.profile?.position || "Non spécifié",
+            income: Number(row.monthlyIncome ? Number(row.monthlyIncome) * 12 : details?.profile?.annualIncome || 0),
+            startDate: details?.profile?.employmentStartDate || "",
+            employerContact: details?.profile?.employerContact || "",
+          },
+          emergencyContacts,
+          previousAddresses,
+          documents,
+          additionalInfo: {
+            vehicles: details?.leaseTerms?.vehicles || "",
+            reasonForMoving: details?.profile?.reasonForMoving || "",
+            additionalNotes: details?.profile?.additionalNotes || row.notes || "",
+          },
+        };
+
+        return createSuccessResponse({ application });
       }
 
       if (!isValidObjectId(id)) {
@@ -117,6 +297,15 @@ export const PUT = withAccessAndDB(APPLICATION_ACCESS)(
       const { id } = await params;
 
       if (mongoose.connection.readyState !== 1) {
+        const { success, data: body } = await parseRequestBody(request);
+        const status = body?.status;
+        const reviewNotes = body?.reviewNotes || body?.notes;
+        if (status || reviewNotes !== undefined) {
+          await mysqlExecute(
+            "UPDATE applications SET status = COALESCE(?, status), reviewNotes = COALESCE(?, reviewNotes), updatedAt = NOW() WHERE id = ?",
+            [status || null, reviewNotes || null, id]
+          );
+        }
         return createSuccessResponse({ success: true, message: "Application updated" });
       }
 
