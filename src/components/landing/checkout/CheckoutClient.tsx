@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import {
   AlertCircle,
@@ -85,6 +85,129 @@ export function CheckoutClient({
     setShowErrors(false);
     setSubmitError(null);
   }, []);
+
+  useEffect(() => {
+    setDraft(initialDraft);
+  }, [initialDraft]);
+
+  useEffect(() => {
+    if (draft.account.mode === "existing") {
+      fetch("/api/user/profile")
+        .then((res) => res.json())
+        .then((data) => {
+          if (data?.success && data?.data?.user) {
+            const u = data.data.user;
+            let kyc: any = {};
+            if (u.kycJson) {
+              try {
+                kyc = typeof u.kycJson === "string" ? JSON.parse(u.kycJson) : u.kycJson;
+              } catch {}
+            }
+            const emp = kyc.employmentInfo || {};
+            const emergency =
+              kyc.emergencyContact ||
+              (Array.isArray(kyc.emergencyContacts) ? kyc.emergencyContacts[0] : {});
+
+            const latestApp = u.latestApplication;
+            let latestDetails: any = {};
+            if (latestApp?.detailsJson) {
+              try {
+                latestDetails =
+                  typeof latestApp.detailsJson === "string"
+                    ? JSON.parse(latestApp.detailsJson)
+                    : latestApp.detailsJson;
+              } catch {}
+            }
+            const appProf = latestDetails.profile || {};
+
+            setDraft((prev) => {
+              const prevProf = prev.profile;
+              return {
+                ...prev,
+                account: {
+                  ...prev.account,
+                  firstName: prev.account.firstName || u.firstName || "",
+                  lastName: prev.account.lastName || u.lastName || "",
+                  phone: prev.account.phone || u.phone || "",
+                  dateOfBirth: prev.account.dateOfBirth || kyc.dateOfBirth || "",
+                },
+                profile: {
+                  ...prevProf,
+                  employer:
+                    prevProf.employer ||
+                    latestApp?.employer ||
+                    appProf.employer ||
+                    emp.employer ||
+                    "",
+                  position:
+                    prevProf.position ||
+                    latestApp?.jobTitle ||
+                    appProf.position ||
+                    emp.position ||
+                    "",
+                  annualIncome:
+                    prevProf.annualIncome ||
+                    (latestApp?.monthlyIncome
+                      ? String(Math.round(Number(latestApp.monthlyIncome) * 12))
+                      : "") ||
+                    (appProf.annualIncome ? String(appProf.annualIncome) : "") ||
+                    (emp.income ? String(emp.income) : ""),
+                  employmentStartDate:
+                    prevProf.employmentStartDate ||
+                    appProf.employmentStartDate ||
+                    (emp.startDate ? emp.startDate.substring(0, 10) : ""),
+                  employerContact:
+                    prevProf.employerContact ||
+                    appProf.employerContact ||
+                    emp.contact ||
+                    emp.employerContact ||
+                    "",
+                  currentAddress:
+                    prevProf.currentAddress ||
+                    appProf.currentAddress ||
+                    u.address ||
+                    kyc.currentAddress ||
+                    "",
+                  currentLandlordName:
+                    prevProf.currentLandlordName ||
+                    appProf.currentLandlordName ||
+                    "",
+                  currentLandlordContact:
+                    prevProf.currentLandlordContact ||
+                    appProf.currentLandlordContact ||
+                    "",
+                  reasonForMoving:
+                    prevProf.reasonForMoving || appProf.reasonForMoving || "",
+                  emergencyContactName:
+                    prevProf.emergencyContactName ||
+                    appProf.emergencyContactName ||
+                    emergency?.name ||
+                    "",
+                  emergencyContactRelationship:
+                    prevProf.emergencyContactRelationship ||
+                    appProf.emergencyContactRelationship ||
+                    emergency?.relationship ||
+                    "",
+                  emergencyContactPhone:
+                    prevProf.emergencyContactPhone ||
+                    appProf.emergencyContactPhone ||
+                    emergency?.phone ||
+                    "",
+                  emergencyContactEmail:
+                    prevProf.emergencyContactEmail ||
+                    appProf.emergencyContactEmail ||
+                    emergency?.email ||
+                    "",
+                  additionalNotes:
+                    prevProf.additionalNotes || appProf.additionalNotes || "",
+                },
+              };
+            });
+          }
+        })
+        .catch(() => {});
+    }
+  }, [draft.account.mode]);
 
   const quote = useMemo(
     () =>

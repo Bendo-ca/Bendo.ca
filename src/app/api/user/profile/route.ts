@@ -47,14 +47,19 @@ export const GET = withPermissionAndDB("profile_management")(async (user: any) =
     if (mongoose.connection.readyState !== 1) {
       const { mysqlQuery } = await import("@/lib/mysql");
       const rows = await mysqlQuery<any[]>(
-        "SELECT id, email, firstName, lastName, name, role, phone, avatar, bio, location, city, website, address, createdAt, updatedAt FROM users WHERE id = ? OR email = ?",
+        "SELECT id, email, firstName, lastName, name, role, phone, avatar, bio, location, city, website, address, kycJson, createdAt, updatedAt FROM users WHERE id = ? OR email = ?",
         [userId, userEmail]
       );
       if (!rows || rows.length === 0) {
         return createErrorResponse("User not found", 404);
       }
+      const u = rows[0];
+      const appRows = await mysqlQuery<any[]>(
+        "SELECT monthlyIncome, employer, jobTitle, detailsJson FROM applications WHERE applicantId = ? OR applicantEmail = ? ORDER BY createdAt DESC LIMIT 1",
+        [u.id, u.email]
+      );
       return createSuccessResponse({
-        user: { ...rows[0], _id: rows[0].id },
+        user: { ...u, _id: u.id, latestApplication: appRows?.[0] || null },
         message: "Profile retrieved successfully",
       });
     }
