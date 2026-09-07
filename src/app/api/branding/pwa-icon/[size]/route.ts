@@ -62,26 +62,28 @@ async function loadFaviconBuffer(faviconUrl: string): Promise<Buffer> {
 
 async function renderPngIcon(size: number, faviconUrl: string): Promise<Buffer> {
   try {
-    const buffer = await loadFaviconBuffer(faviconUrl);
-    return await sharp(buffer)
-      .resize(size, size, {
-        fit: "contain",
-        background: { r: 0, g: 0, b: 0, alpha: 0 },
-      })
-      .png()
-      .toBuffer();
+    if (faviconUrl && !faviconUrl.toLowerCase().endsWith(".ico")) {
+      const buffer = await loadFaviconBuffer(faviconUrl);
+      return await sharp(buffer)
+        .resize(size, size, {
+          fit: "contain",
+          background: { r: 0, g: 0, b: 0, alpha: 0 },
+        })
+        .png()
+        .toBuffer();
+    }
   } catch (error) {
-    return sharp({
-      create: {
-        width: size,
-        height: size,
-        channels: 4,
-        background: { r: 59, g: 130, b: 246, alpha: 1 },
-      },
-    })
-      .png()
-      .toBuffer();
+    // Fall through to clean SVG rasterization
   }
+
+  const radius = Math.round(size * 0.2);
+  const fontSize = Math.round(size * 0.48);
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}">
+    <rect width="${size}" height="${size}" rx="${radius}" fill="#2563EB"/>
+    <text x="50%" y="54%" font-family="Arial, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="${fontSize}" font-weight="bold" fill="#ffffff" text-anchor="middle" dominant-baseline="central">B</text>
+  </svg>`;
+
+  return sharp(Buffer.from(svg)).png().toBuffer();
 }
 
 export async function GET(

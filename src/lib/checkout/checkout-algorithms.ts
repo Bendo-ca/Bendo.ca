@@ -973,6 +973,7 @@ export function leaseTermsFromQuery(
 export function emptyCheckoutDraft(
   leaseTerms: CheckoutLeaseTerms,
   account: Partial<CheckoutAccount> = {},
+  profile: Partial<CheckoutDraft["profile"]> = {},
 ): CheckoutDraft {
   return {
     account: {
@@ -1002,6 +1003,7 @@ export function emptyCheckoutDraft(
       emergencyContactPhone: "",
       emergencyContactEmail: "",
       additionalNotes: "",
+      ...profile,
     },
     consent: { screening: false, terms: false },
   };

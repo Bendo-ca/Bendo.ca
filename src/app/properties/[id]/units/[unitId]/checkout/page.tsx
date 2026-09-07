@@ -128,6 +128,96 @@ export default async function UnitCheckoutPage({
     context,
   );
 
+  let initialProfile: any = {};
+  let dateOfBirth = "";
+
+  if (signedIn && session?.user?.id) {
+    try {
+      const { mysqlQuery } = await import("@/lib/mysql");
+      const userRows = await mysqlQuery<any[]>(
+        "SELECT id, firstName, lastName, email, phone, address, kycJson FROM users WHERE id = ? LIMIT 1",
+        [session.user.id]
+      );
+      if (userRows && userRows.length > 0) {
+        const u = userRows[0];
+        let kyc: any = {};
+        if (u.kycJson) {
+          try {
+            kyc = typeof u.kycJson === "string" ? JSON.parse(u.kycJson) : u.kycJson;
+          } catch {}
+        }
+
+        dateOfBirth = kyc.dateOfBirth || "";
+        const emp = kyc.employmentInfo || {};
+        const emergency =
+          kyc.emergencyContact ||
+          (Array.isArray(kyc.emergencyContacts) ? kyc.emergencyContacts[0] : {});
+
+        initialProfile = {
+          employer: emp.employer || "",
+          position: emp.position || "",
+          annualIncome: emp.income ? String(emp.income) : "",
+          employmentStartDate: emp.startDate ? emp.startDate.substring(0, 10) : "",
+          employerContact: emp.contact || emp.employerContact || "",
+          currentAddress: u.address || kyc.currentAddress || "",
+          emergencyContactName: emergency?.name || "",
+          emergencyContactRelationship: emergency?.relationship || "",
+          emergencyContactPhone: emergency?.phone || "",
+          emergencyContactEmail: emergency?.email || "",
+        };
+      }
+
+      // If user already applied previously, pre-fill with their latest application details
+      const appRows = await mysqlQuery<any[]>(
+        "SELECT monthlyIncome, employer, jobTitle, detailsJson FROM applications WHERE applicantId = ? ORDER BY createdAt DESC LIMIT 1",
+        [session.user.id]
+      );
+      if (appRows && appRows.length > 0) {
+        const app = appRows[0];
+        let details: any = {};
+        if (app.detailsJson) {
+          try {
+            details =
+              typeof app.detailsJson === "string"
+                ? JSON.parse(app.detailsJson)
+                : app.detailsJson;
+          } catch {}
+        }
+        const appProf = details.profile || {};
+        initialProfile = {
+          ...initialProfile,
+          employer: app.employer || appProf.employer || initialProfile.employer || "",
+          position: app.jobTitle || appProf.position || initialProfile.position || "",
+          annualIncome: app.monthlyIncome
+            ? String(Math.round(Number(app.monthlyIncome) * 12))
+            : (appProf.annualIncome || initialProfile.annualIncome || ""),
+          employmentStartDate:
+            appProf.employmentStartDate || initialProfile.employmentStartDate || "",
+          employerContact:
+            appProf.employerContact || initialProfile.employerContact || "",
+          currentAddress:
+            appProf.currentAddress || initialProfile.currentAddress || "",
+          currentLandlordName: appProf.currentLandlordName || "",
+          currentLandlordContact: appProf.currentLandlordContact || "",
+          reasonForMoving: appProf.reasonForMoving || "",
+          emergencyContactName:
+            appProf.emergencyContactName || initialProfile.emergencyContactName || "",
+          emergencyContactRelationship:
+            appProf.emergencyContactRelationship ||
+            initialProfile.emergencyContactRelationship ||
+            "",
+          emergencyContactPhone:
+            appProf.emergencyContactPhone || initialProfile.emergencyContactPhone || "",
+          emergencyContactEmail:
+            appProf.emergencyContactEmail || initialProfile.emergencyContactEmail || "",
+          additionalNotes: appProf.additionalNotes || "",
+        };
+      }
+    } catch (profileErr) {
+      console.error("Failed to load applicant profile for checkout prefill:", profileErr);
+    }
+  }
+
   const draft = emptyCheckoutDraft(
     leaseTerms,
     signedIn
@@ -137,11 +227,10 @@ export default async function UnitCheckoutPage({
           lastName: session!.user.lastName ?? "",
           email: session!.user.email,
           phone: session!.user.phone ?? "",
-          // Never sent back to the server for an existing account — shown so
-          // the applicant can see what their account holds before submitting.
-          dateOfBirth: "",
+          dateOfBirth,
         }
       : {},
+    initialProfile,
   );
 
   const unitHref = `/properties/${listing.id}/units/${unit.id}`;

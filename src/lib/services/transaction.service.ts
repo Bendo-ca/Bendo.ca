@@ -173,6 +173,80 @@ export class TransactionService {
     const isIncomeOnly = type === TransactionType.INCOME;
     const isExpenseOnly = type === TransactionType.EXPENSE;
     const skip = (page - 1) * limit;
+
+    const mongoose = (await import("mongoose")).default;
+    if (mongoose.connection.readyState !== 1) {
+      try {
+        const { mysqlQuery } = await import("@/lib/mysql");
+        let query = "SELECT * FROM payments WHERE deletedAt IS NULL";
+        const sqlParams: any[] = [];
+        if (params.tenantId) {
+          const tIds = Array.isArray(params.tenantId) ? params.tenantId : [params.tenantId];
+          query += ` AND tenantId IN (${tIds.map(() => "?").join(",")})`;
+          sqlParams.push(...tIds);
+        }
+        if (params.propertyId) {
+          query += " AND propertyId = ?";
+          sqlParams.push(params.propertyId);
+        }
+        query += ` ORDER BY createdAt ${sortOrder === "asc" ? "ASC" : "DESC"} LIMIT ? OFFSET ?`;
+        sqlParams.push(limit, skip);
+
+        const rows = await mysqlQuery<any[]>(query, sqlParams);
+        const transactions: IUnifiedTransaction[] = (rows || []).map((row: any) => ({
+          id: row.id,
+          date: row.createdAt ? new Date(row.createdAt) : new Date(),
+          type: TransactionType.INCOME,
+          category: "rent",
+          description: "Paiement de loyer",
+          reference: row.stripePaymentIntentId || row.transactionId || `PAY-${row.id.substring(0, 8)}`,
+          amount: Number(row.amount || 0),
+          status: row.status === "COMPLETED" ? "completed" : "pending",
+          sourceType: "payment",
+          sourceId: row.id,
+          propertyId: row.propertyId ? ({ _id: row.propertyId, name: "Propriété" } as any) : undefined,
+        }));
+
+        const total = rows?.length || 0;
+        const totalPages = Math.ceil(total / limit) || 1;
+        const totalIncome = transactions.reduce((sum, t) => sum + (t.amount || 0), 0);
+
+        return {
+          transactions,
+          summary: {
+            totalIncome,
+            totalExpenses: 0,
+            netAmount: totalIncome,
+            outstanding: 0,
+            transactionCount: total,
+          },
+          pagination: {
+            page,
+            limit,
+            total,
+            totalPages,
+          },
+        };
+      } catch (err) {
+        console.error("Failed to query MySQL transactions:", err);
+        return {
+          transactions: [],
+          summary: {
+            totalIncome: 0,
+            totalExpenses: 0,
+            netAmount: 0,
+            outstanding: 0,
+            transactionCount: 0,
+          },
+          pagination: {
+            page: 1,
+            limit,
+            total: 0,
+            totalPages: 1,
+          },
+        };
+      }
+    }
     const receivedAmountExpression = {
       $switch: {
         branches: [

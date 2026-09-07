@@ -204,7 +204,10 @@ async function resolveApplicant(
   input: RentalApplicationInput,
   submitter: RentalApplicationSubmitter
 ): Promise<{ user: any; created: boolean }> {
-  if (mongoose.connection.readyState !== 1) {
+  if (
+    mongoose.connection.readyState !== 1 ||
+    (submitter.userId && !mongoose.isValidObjectId(submitter.userId))
+  ) {
     const { getAuthUserById, getAuthUserByEmail, upsertAuthUser } = await import("@/lib/auth-sql");
     const crypto = await import("crypto");
 
@@ -376,17 +379,32 @@ export async function submitRentalApplication(
   );
 
   try {
-    const existingApplication = await Application.findOne({
-      unitId: input.unitId,
-      applicantId: applicant._id,
-      status: { $in: LIVE_APPLICATION_STATUSES },
-    });
-    if (existingApplication) {
-      throw new RentalApplicationError(
-        "You already have an application in progress for this home.",
-        409,
-        "duplicate_application"
+    if (mongoose.connection.readyState !== 1 || !mongoose.isValidObjectId(input.unitId)) {
+      const { mysqlQuery } = await import("@/lib/mysql");
+      const existing = await mysqlQuery<any[]>(
+        "SELECT id FROM applications WHERE unitId = ? AND applicantId = ? AND status IN ('submitted', 'under_review', 'approved') LIMIT 1",
+        [input.unitId, applicant.id || applicant._id]
       );
+      if (existing && existing.length > 0) {
+        throw new RentalApplicationError(
+          "You already have an application in progress for this home.",
+          409,
+          "duplicate_application"
+        );
+      }
+    } else {
+      const existingApplication = await Application.findOne({
+        unitId: input.unitId,
+        applicantId: applicant._id,
+        status: { $in: LIVE_APPLICATION_STATUSES },
+      });
+      if (existingApplication) {
+        throw new RentalApplicationError(
+          "You already have an application in progress for this home.",
+          409,
+          "duplicate_application"
+        );
+      }
     }
 
     // Quoted server-side. Whatever totals the browser rendered are display
@@ -403,7 +421,7 @@ export async function submitRentalApplication(
 
     const annualIncome = input.profile.annualIncome;
 
-    if (mongoose.connection.readyState !== 1) {
+    if (mongoose.connection.readyState !== 1 || !mongoose.isValidObjectId(property.id || property._id)) {
       const { mysqlExecute } = await import("@/lib/mysql");
       const crypto = await import("crypto");
       const appId = crypto.randomUUID();
@@ -446,7 +464,25 @@ export async function submitRentalApplication(
         referenceNumber,
         accountCreated,
         email: applicant.email,
-        notify: async () => {},
+        notify: async () => {
+          try {
+            const { mysqlExecute: exec } = await import("@/lib/mysql");
+            const cr = await import("crypto");
+            if (property.ownerId) {
+              await exec(
+                "INSERT INTO notifications (id, userId, title, message, isRead, createdAt) VALUES (?, ?, ?, ?, 0, NOW(3))",
+                [
+                  cr.randomUUID(),
+                  property.ownerId,
+                  "Nouvelle candidature de location reçue !",
+                  `Le candidat ${applicant.firstName} ${applicant.lastName} (${applicant.email}) a soumis sa candidature pour le logement ${property.name || "votre propriété"}.`,
+                ]
+              );
+            }
+          } catch (notifErr) {
+            console.error("Failed to send application notification:", notifErr);
+          }
+        },
       };
     }
 

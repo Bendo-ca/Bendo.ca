@@ -190,6 +190,20 @@ const handleRegister = withDatabase(async (request: NextRequest) => {
         reviewedAt: null,
         reviewedBy: null,
         rejectionReason: null,
+        dateOfBirth: dob ? dob.toISOString().substring(0, 10) : undefined,
+        employmentInfo: employment || undefined,
+        emergencyContact: emergencyContacts ? emergencyContacts[0] : undefined,
+      };
+    } else if (employment || emergencyContacts || dob) {
+      kycPayload = {
+        status: "PENDING_VERIFICATION",
+        submittedAt: new Date().toISOString(),
+        reviewedAt: null,
+        reviewedBy: null,
+        rejectionReason: null,
+        dateOfBirth: dob ? dob.toISOString().substring(0, 10) : undefined,
+        employmentInfo: employment || undefined,
+        emergencyContact: emergencyContacts ? emergencyContacts[0] : undefined,
       };
     }
 
