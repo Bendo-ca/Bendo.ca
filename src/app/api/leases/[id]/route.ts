@@ -62,12 +62,74 @@ export const GET = withAccessAndDB(LEASE_READ_ACCESS)(
       if (mongoose.connection.readyState !== 1 || !isValidObjectId(id)) {
         const { mysqlQuery } = await import("@/lib/mysql");
         const rows = await mysqlQuery<any[]>(
-          "SELECT * FROM leases WHERE id = ? LIMIT 1",
+          `SELECT l.*,
+                  p.name as propertyName, p.address as propertyAddress, p.city as propertyCity, p.state as propertyState, p.postalCode as propertyPostalCode, p.type as propertyType, p.ownerId as propertyOwnerId,
+                  u.unitNumber, u.bedrooms, u.bathrooms,
+                  t.userId as tenantUserId, usr.firstName as tenantFirstName, usr.lastName as tenantLastName, usr.email as tenantEmail, usr.phone as tenantPhone
+           FROM leases l
+           LEFT JOIN properties p ON l.propertyId = p.id
+           LEFT JOIN units u ON l.unitId = u.id
+           LEFT JOIN tenants t ON l.tenantId = t.id
+           LEFT JOIN users usr ON (l.tenantId = usr.id OR t.userId = usr.id)
+           WHERE l.id = ? LIMIT 1`,
           [id]
         );
         const row = rows?.[0];
         if (!row) return createErrorResponse("Lease not found", 404);
-        return createSuccessResponse(row, "Lease retrieved successfully");
+
+        const formatted = {
+          _id: row.id,
+          id: row.id,
+          leaseNumber: `LEA-${row.id.substring(0, 8).toUpperCase()}`,
+          startDate: row.startDate,
+          endDate: row.endDate,
+          status: (row.status || "PENDING").toLowerCase(),
+          isActive: (row.status || "").toUpperCase() === "ACTIVE",
+          terms: {
+            rentAmount: Number(row.rentAmount) || 0,
+            securityDeposit: Number(row.securityDeposit) || 0,
+            lateFee: 50,
+          },
+          propertyId: {
+            _id: row.propertyId,
+            id: row.propertyId,
+            name: row.propertyName || "Propriété",
+            type: row.propertyType || "apartment",
+            address: {
+              street: row.propertyAddress || "",
+              city: row.propertyCity || "",
+              state: row.propertyState || "QC",
+              zipCode: row.propertyPostalCode || "",
+            },
+          },
+          unit: row.unitId
+            ? {
+                _id: row.unitId,
+                id: row.unitId,
+                unitNumber: row.unitNumber || "1",
+                bedrooms: row.bedrooms || 1,
+                bathrooms: row.bathrooms || 1,
+                rentAmount: Number(row.rentAmount) || 0,
+              }
+            : undefined,
+          unitId: row.unitId,
+          tenantId: {
+            _id: row.tenantUserId || row.tenantId,
+            id: row.tenantUserId || row.tenantId,
+            firstName: row.tenantFirstName || "Locataire",
+            lastName: row.tenantLastName || "",
+            email: row.tenantEmail || "",
+            phone: row.tenantPhone || "",
+          },
+          signedDate:
+            (row.status || "").toUpperCase() === "ACTIVE"
+              ? row.updatedAt
+              : undefined,
+          createdAt: row.createdAt,
+          updatedAt: row.updatedAt,
+        };
+
+        return createSuccessResponse(formatted, "Lease retrieved successfully");
       }
 
       if (!isValidObjectId(id)) {

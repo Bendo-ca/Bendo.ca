@@ -37,39 +37,113 @@ export const POST = withAccessAndDB(LEASE_PATCH_ACCESS)(
   ) => {
     try {
       const { id } = await params;
-
-      if (!isValidObjectId(id)) {
-        return createErrorResponse("Invalid lease ID", 400);
-      }
-
       const { success, data: body } = await parseRequestBody(request);
       const signatureData = success ? body : {};
 
       const mongoose = (await import("mongoose")).default;
-      if (mongoose.connection.readyState !== 1) {
-        const { mysqlQuery, mysqlExecute } = await import("@/lib/auth-sql");
+      if (mongoose.connection.readyState !== 1 || !isValidObjectId(id)) {
+        const { mysqlQuery, mysqlExecute } = await import("@/lib/mysql");
         const leases = await mysqlQuery<any[]>(
-          "SELECT * FROM leases WHERE id = ? LIMIT 1",
+          `SELECT l.*, p.name as propertyName, u.unitNumber,
+                  t.userId as tenantUserId, usr.firstName as tenantFirstName, usr.lastName as tenantLastName, usr.email as tenantEmail
+           FROM leases l
+           LEFT JOIN properties p ON l.propertyId = p.id
+           LEFT JOIN units u ON l.unitId = u.id
+           LEFT JOIN tenants t ON l.tenantId = t.id
+           LEFT JOIN users usr ON (l.tenantId = usr.id OR t.userId = usr.id)
+           WHERE l.id = ? LIMIT 1`,
           [id]
         );
         if (!leases.length) {
           return createErrorResponse("Lease not found", 404);
         }
+        const lease = leases[0];
+        const signature =
+          signatureData.signature ??
+          signatureData.signatureData ??
+          "Signature électronique Certifiée";
+
+        // 1. Activate Lease
         await mysqlExecute(
           "UPDATE leases SET status = 'ACTIVE', updatedAt = NOW() WHERE id = ?",
           [id]
         );
-        if (leases[0].unitId) {
+        if (lease.unitId) {
           await mysqlExecute(
             "UPDATE units SET status = 'OCCUPIED', updatedAt = NOW() WHERE id = ?",
-            [leases[0].unitId]
+            [lease.unitId]
           );
         }
-        const updated = await mysqlQuery<any[]>(
-          "SELECT * FROM leases WHERE id = ? LIMIT 1",
-          [id]
+        const tenantUserId = lease.tenantUserId || user.id;
+        if (tenantUserId) {
+          await mysqlExecute(
+            "UPDATE users SET tenantStatus = 'active', status = 'ACTIVE', isActive = 1, updatedAt = NOW() WHERE id = ?",
+            [tenantUserId]
+          );
+        }
+
+        // 2. Generate signed lease document entry in documents table
+        const crypto = await import("crypto");
+        const docId = `doc_${crypto.randomUUID().replace(/-/g, "").substring(0, 16)}`;
+        const docName = `Contrat_de_bail_${(lease.propertyName || "Bendo").replace(/\s+/g, "_")}_${id.substring(0, 8)}.pdf`;
+        await mysqlExecute(
+          `INSERT INTO documents (
+            id, name, fileUrl, fileType, fileSize, uploadedBy, propertyId, leaseId, createdAt, updatedAt
+          ) VALUES (?, ?, ?, 'application/pdf', 102400, ?, ?, ?, NOW(), NOW())`,
+          [
+            docId,
+            docName,
+            `/api/leases/${id}/agreement`,
+            tenantUserId,
+            lease.propertyId,
+            id,
+          ]
         );
-        return createSuccessResponse(updated[0], "Lease signed successfully");
+
+        // 3. Dispatch In-App Notifications
+        await mysqlExecute(
+          "INSERT INTO notifications (id, userId, title, message, isRead, createdAt) VALUES (?, ?, ?, ?, 0, NOW(3))",
+          [
+            crypto.randomUUID(),
+            tenantUserId,
+            "✍️ Bail officiel signé et actif !",
+            `Félicitations ! Votre contrat de bail pour le logement ${lease.unitNumber || ""} à ${lease.propertyName || "la propriété"} a été signé électroniquement. Vos services locatifs et de maintenance sont désormais ouverts.`,
+          ]
+        );
+
+        // 4. Send Confirmation Email
+        try {
+          const { emailService } = await import("@/lib/email-service");
+          if (lease.tenantEmail) {
+            emailService.sendNotification(
+              lease.tenantEmail,
+              lease.tenantFirstName || "Locataire",
+              "Votre bail a été signé avec succès — Bendo.ca",
+              `Nous vous confirmons que votre contrat de bail pour la propriété ${lease.propertyName || ""} a été signé avec succès.\n\nVous pouvez consulter et télécharger votre contrat officiel à tout moment dans votre espace Bendo.ca.`,
+              {
+                text: "Consulter mon bail officiel",
+                url: `${process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000"}/api/leases/${id}/agreement`,
+              }
+            ).catch((e) => console.warn("Email dispatch error on sign:", e));
+          }
+        } catch (mailErr) {
+          console.warn("Mail service unavailable:", mailErr);
+        }
+
+        return createSuccessResponse(
+          {
+            id,
+            status: "ACTIVE",
+            signedDate: new Date().toISOString(),
+            signature,
+            documentUrl: `/api/leases/${id}/agreement`,
+          },
+          "Lease signed successfully"
+        );
+      }
+
+      if (!isValidObjectId(id)) {
+        return createErrorResponse("Invalid lease ID", 400);
       }
 
       // Find the lease

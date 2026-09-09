@@ -104,63 +104,108 @@ export const GET = withPermissionAndDB("lease_view", {
             [user.id, user.id]
           );
 
-          const rawLease = leases?.[0] || null;
-          const currentLease = rawLease
-            ? {
-                _id: rawLease.id,
-                id: rawLease.id,
-                leaseNumber: `LEA-${rawLease.id.substring(0, 8).toUpperCase()}`,
-                status: rawLease.status,
-                startDate: rawLease.startDate,
-                endDate: rawLease.endDate,
-                isActive: (rawLease.status || "").toUpperCase() === "ACTIVE",
-                propertyId: {
-                  _id: rawLease.propertyId,
-                  id: rawLease.propertyId,
-                  name: rawLease.propertyName || "Propriété",
-                  address: {
-                    street: rawLease.propertyAddress || "",
-                    city: rawLease.propertyCity || "",
-                    state: "QC",
-                    zipCode: rawLease.propertyPostalCode || "",
-                  },
-                },
-                terms: {
-                  rentAmount: Number(rawLease.rentAmount) || 0,
-                  securityDeposit: Number(rawLease.securityDeposit) || 0,
-                  lateFee: 50,
-                },
-              }
-            : null;
+          // Map ALL leases with full details and terms
+          const mappedAllLeases = (leases || []).map((l: any) => ({
+            _id: l.id,
+            id: l.id,
+            leaseNumber: `LEA-${l.id.substring(0, 8).toUpperCase()}`,
+            status: (l.status || "PENDING").toLowerCase(),
+            startDate: l.startDate,
+            endDate: l.endDate,
+            isActive: (l.status || "").toUpperCase() === "ACTIVE",
+            isUpcoming:
+              (l.status || "").toUpperCase() === "PENDING" ||
+              (l.status || "").toUpperCase() === "PENDING_SIGNATURE",
+            isExpired: (l.status || "").toUpperCase() === "EXPIRED",
+            propertyId: {
+              _id: l.propertyId,
+              id: l.propertyId,
+              name: l.propertyName || "Propriété",
+              address: {
+                street: l.propertyAddress || "",
+                city: l.propertyCity || "",
+                state: "QC",
+                zipCode: l.propertyPostalCode || "",
+              },
+            },
+            unitId: l.unitId,
+            terms: {
+              rentAmount: Number(l.rentAmount) || 0,
+              securityDeposit: Number(l.securityDeposit) || 0,
+              lateFee: 50,
+            },
+          }));
+
+          // Pick the first active lease, or fallback to the first lease
+          const activeLease = mappedAllLeases.find((l) => l.isActive);
+          const currentLease = activeLease || mappedAllLeases[0] || null;
+
+          // Map upcoming unpaid payments/invoices
+          const unpaidInvs = (invoices || []).filter(
+            (i: any) => (i.status || "").toUpperCase() !== "PAID"
+          );
+          const upcomingPayments = unpaidInvs.map((i: any) => ({
+            _id: i.id,
+            id: i.id,
+            amount: Number(
+              i.balanceRemaining !== null && i.balanceRemaining !== undefined
+                ? i.balanceRemaining
+                : i.totalAmount || i.amount || 0
+            ),
+            dueDate: i.dueDate || i.createdAt,
+            status: (i.status || "PENDING").toLowerCase(),
+            type: i.category || "rent",
+          }));
+
+          // Map recent payments
+          const mappedRecentPayments = (payments || []).map((p: any) => ({
+            _id: p.id,
+            id: p.id,
+            amount: Number(p.amount || 0),
+            paidDate: p.createdAt,
+            dueDate: p.createdAt,
+            status: (p.status || "COMPLETED").toLowerCase(),
+            transactionId: p.transactionId,
+          }));
 
           return createSuccessResponse(
             {
               tenant: { _id: user.id, userId: user.id },
               lease: currentLease,
               currentLease: currentLease,
-              allLeases: currentLease ? [currentLease] : [],
-              activeLeases: leases || [],
-              upcomingLeases: [],
+              allLeases: mappedAllLeases,
+              activeLeases: mappedAllLeases.filter((l) => l.isActive),
+              upcomingLeases: mappedAllLeases.filter((l) => !l.isActive),
               invoices: invoices || [],
-              unpaidInvoices: (invoices || []).filter((i: any) => (i.status || "").toUpperCase() !== "PAID"),
-              recentPayments: payments || [],
+              unpaidInvoices: unpaidInvs,
+              upcomingPayments: upcomingPayments,
+              recentPayments: mappedRecentPayments,
               recentMaintenance: maint || [],
               notifications: [],
               summary: {
-                totalLeases: leases?.length || 0,
-                activeLeases: (leases || []).filter((l: any) => (l.status || "").toUpperCase() === "ACTIVE").length,
-                upcomingLeases: 0,
-                expiredLeases: 0,
-                totalPayments: payments?.length || 0,
-                paidPayments: (payments || []).filter((p: any) => (p.status || "").toUpperCase() === "COMPLETED" || (p.status || "").toUpperCase() === "PAID").length,
-                overduePayments: (invoices || []).filter((i: any) => (i.status || "").toUpperCase() === "OVERDUE").length,
-                openMaintenanceRequests: (maint || []).filter((m: any) => (m.status || "").toUpperCase() === "OPEN").length,
+                totalLeases: mappedAllLeases.length,
+                activeLeases: mappedAllLeases.filter((l) => l.isActive).length,
+                upcomingLeases: mappedAllLeases.filter((l) => l.isUpcoming).length,
+                expiredLeases: mappedAllLeases.filter((l) => l.isExpired).length,
+                totalPayments: mappedRecentPayments.length,
+                paidPayments: mappedRecentPayments.length,
+                overduePayments: (invoices || []).filter(
+                  (i: any) => (i.status || "").toUpperCase() === "OVERDUE"
+                ).length,
+                openMaintenanceRequests: (maint || []).filter(
+                  (m: any) => (m.status || "").toUpperCase() === "OPEN"
+                ).length,
                 unreadNotifications: 0,
               },
               stats: {
-                totalPaid: (payments || []).reduce((acc: number, p: any) => acc + Number(p.amount || 0), 0),
-                openMaintenance: (maint || []).filter((m: any) => (m.status || "").toUpperCase() === "OPEN").length,
-                pendingInvoices: (invoices || []).filter((i: any) => (i.status || "").toUpperCase() !== "PAID").length,
+                totalPaid: mappedRecentPayments.reduce(
+                  (acc: number, p: any) => acc + Number(p.amount || 0),
+                  0
+                ),
+                openMaintenance: (maint || []).filter(
+                  (m: any) => (m.status || "").toUpperCase() === "OPEN"
+                ).length,
+                pendingInvoices: unpaidInvs.length,
               },
             },
             "Tenant dashboard data retrieved successfully"

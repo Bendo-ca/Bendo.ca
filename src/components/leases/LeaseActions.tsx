@@ -148,8 +148,11 @@ export function LeaseActions({
   };
 
   const canSign =
-    [LeaseStatus.DRAFT, LeaseStatus.PENDING_SIGNATURE].includes(lease.status) &&
-    !lease.signedDate;
+    [
+      LeaseStatus.DRAFT,
+      LeaseStatus.PENDING_SIGNATURE,
+      LeaseStatus.PENDING,
+    ].includes((lease.status || "").toLowerCase() as any) && !lease.signedDate;
   // Ending a tenancy is a management action; the API refuses it for tenants, so
   // don't offer them a dialog that can only fail. Any lease that has not
   // already ended — active, expired, or still pending — can be terminated.

@@ -950,9 +950,8 @@ export class LocalizationService {
     }
   }
 
-  // Currency formatting
   public formatCurrency(
-    amount: number,
+    amount: number | string | null | undefined,
     currencyCode?: string,
     options?: {
       showSymbol?: boolean;
@@ -961,9 +960,14 @@ export class LocalizationService {
       maximumFractionDigits?: number;
     }
   ): string {
+    const numericAmount =
+      typeof amount === "number" && !isNaN(amount)
+        ? amount
+        : Number(amount) || 0;
+
     const currency = CURRENCIES[currencyCode || this.currentCurrency];
     if (!currency) {
-      return amount.toString();
+      return numericAmount.toString();
     }
 
     const {
@@ -975,7 +979,7 @@ export class LocalizationService {
 
     // Format the number using currency-specific separators
     const fractionDigits = Math.max(minimumFractionDigits, 0);
-    const fixedAmount = amount.toFixed(
+    const fixedAmount = numericAmount.toFixed(
       Math.max(maximumFractionDigits, fractionDigits)
     );
 

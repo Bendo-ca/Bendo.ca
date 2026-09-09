@@ -10,7 +10,7 @@ import { localizationService } from "@/lib/services/localization.service";
 // ============================================================================
 
 export function formatCurrency(
-  amount: number = 0,
+  amount: number | string | null | undefined = 0,
   currencyCode?: string,
   options?: {
     showSymbol?: boolean;

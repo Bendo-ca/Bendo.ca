@@ -1,7 +1,8 @@
 "use client";
 
 import { toast } from "sonner";
-import { ArrowLeft } from "lucide-react";
+import Link from "next/link";
+import { ArrowLeft, AlertTriangle, CreditCard, FileSignature } from "lucide-react";
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { useSession } from "@/lib/auth-client";
@@ -13,7 +14,6 @@ import {
   CardTitle,
   CardDescription,
 } from "@/components/ui/card";
-import { AlertTriangle } from "lucide-react";
 import { LeaseStatus } from "@/types";
 import { useAuthorization } from "@/hooks/useAuthorization";
 import { useLocalizationContext } from "@/components/providers/LocalizationProvider";
@@ -444,28 +444,49 @@ export default function NewMaintenanceRequestPage() {
 
         {/* Form Container */}
         {isTenant && !hasActiveLease && (
-          <Card className="border-0 shadow-lg bg-white/70 dark:bg-gray-900/70 backdrop-blur-sm">
-            <CardHeader className="pb-4">
-              <CardTitle className="flex items-center gap-2">
-                <AlertTriangle className="h-5 w-5 text-orange-500" />
-                {t("maintenance.tenant.form.noLeases.title", {
-                  defaultValue: "No Active Leases",
-                })}
+          <Card className="border border-amber-200 bg-amber-50/70 dark:bg-amber-950/20 dark:border-amber-800 shadow-md">
+            <CardHeader className="pb-3">
+              <CardTitle className="flex items-center gap-2 text-amber-900 dark:text-amber-200 text-lg">
+                <AlertTriangle className="h-5 w-5 text-amber-600" />
+                {tenantLeases.length > 0
+                  ? "Bail en attente d'activation (Pending)"
+                  : t("maintenance.tenant.form.noLeases.title", {
+                      defaultValue: "Aucun Bail Actif",
+                    })}
               </CardTitle>
-              <CardDescription>
-                {t("maintenance.tenant.form.noLeases.description", {
-                  defaultValue:
-                    "You need an active lease to submit maintenance requests.",
-                })}
+              <CardDescription className="text-amber-800/90 dark:text-amber-300">
+                {tenantLeases.length > 0
+                  ? "Votre candidature a été acceptée et votre bail a été rédigé ! Pour activer vos services et pouvoir soumettre des demandes de maintenance, veuillez finaliser la signature de votre contrat et le règlement de votre premier loyer."
+                  : t("maintenance.tenant.form.noLeases.description", {
+                      defaultValue:
+                        "Vous devez avoir un bail actif pour soumettre des demandes de maintenance.",
+                    })}
               </CardDescription>
             </CardHeader>
             <CardContent>
-              <p className="text-sm text-muted-foreground">
-                {t("maintenance.new.noActiveLease.help", {
-                  defaultValue:
-                    "Please contact your property manager or review your leases.",
-                })}
-              </p>
+              {tenantLeases.length > 0 ? (
+                <div className="flex flex-wrap items-center gap-3 pt-1">
+                  <Link href="/dashboard/payments/pay-rent">
+                    <Button size="sm" className="bg-primary hover:bg-primary/90 text-primary-foreground cursor-pointer font-medium">
+                      <CreditCard className="mr-2 h-4 w-4" />
+                      Régler mon 1er loyer / caution
+                    </Button>
+                  </Link>
+                  <Link href={tenantLeases[0]?._id ? `/dashboard/leases/${tenantLeases[0]._id}` : "/dashboard/leases"}>
+                    <Button size="sm" variant="outline" className="border-amber-300 text-amber-900 dark:text-amber-100 hover:bg-amber-100 dark:hover:bg-amber-900/40 cursor-pointer font-medium">
+                      <FileSignature className="mr-2 h-4 w-4" />
+                      Consulter & signer mon bail
+                    </Button>
+                  </Link>
+                </div>
+              ) : (
+                <p className="text-sm text-muted-foreground">
+                  {t("maintenance.new.noActiveLease.help", {
+                    defaultValue:
+                      "Veuillez contacter votre gestionnaire immobilier ou vérifier vos baux.",
+                  })}
+                </p>
+              )}
             </CardContent>
           </Card>
         )}

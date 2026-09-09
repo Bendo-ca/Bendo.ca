@@ -41,7 +41,7 @@ export const GET = withAccessAndDB(LEASE_DOCUMENT_READ_ACCESS)(
     try {
       const { id } = await params;
 
-      if (mongoose.connection.readyState !== 1) {
+      if (mongoose.connection.readyState !== 1 || !isValidObjectId(id)) {
         const parsedLimit = 20;
         const page = 1;
         const rows = await mysqlQuery<any[]>(
@@ -52,23 +52,44 @@ export const GET = withAccessAndDB(LEASE_DOCUMENT_READ_ACCESS)(
           "SELECT COUNT(*) as count FROM documents WHERE leaseId = ?",
           [id]
         );
-        const total = countRows[0]?.count || 0;
+
+        const officialAgreementDoc = {
+          id: `lease_agreement_${id}`,
+          _id: `lease_agreement_${id}`,
+          name: `Contrat_de_bail_officiel_${id.substring(0, 8)}.pdf`,
+          title: "Contrat de bail résidentiel officiel Bendo.ca",
+          url: `/api/leases/${id}/agreement`,
+          fileUrl: `/api/leases/${id}/agreement`,
+          fileType: "application/pdf",
+          fileSize: 102400,
+          category: "lease",
+          status: "verified",
+          createdAt: new Date().toISOString(),
+          updatedAt: new Date().toISOString(),
+        };
+
+        const existingDocs = (rows || []).map((d: any) => ({
+          id: d.id,
+          _id: d.id,
+          name: d.name,
+          title: d.name,
+          url: d.fileUrl,
+          fileUrl: d.fileUrl,
+          fileType: d.fileType,
+          fileSize: d.fileSize,
+          category: "lease",
+          status: "verified",
+          createdAt: d.createdAt,
+          updatedAt: d.updatedAt,
+        }));
+
+        // Put official agreement document first
+        const allDocs = [officialAgreementDoc, ...existingDocs];
+        const total = (countRows[0]?.count || 0) + 1;
         const totalPages = Math.ceil(total / parsedLimit) || 1;
+
         return createSuccessResponse({
-          documents: rows.map((d: any) => ({
-            id: d.id,
-            _id: d.id,
-            name: d.name,
-            title: d.name,
-            url: d.fileUrl,
-            fileUrl: d.fileUrl,
-            fileType: d.fileType,
-            fileSize: d.fileSize,
-            category: "lease",
-            status: "verified",
-            createdAt: d.createdAt,
-            updatedAt: d.updatedAt,
-          })),
+          documents: allDocs,
           pagination: {
             page,
             limit: parsedLimit,

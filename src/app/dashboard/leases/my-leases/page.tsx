@@ -140,10 +140,8 @@ export default function MyLeasesPage() {
           );
           const result = await response.json();
           const document = result.data?.documents?.[0];
-          if (!response.ok || !document?.fileUrl) {
-            throw new Error("No lease agreement is available to download");
-          }
-          window.open(document.fileUrl, "_blank", "noopener,noreferrer");
+          const url = document?.fileUrl || `/api/leases/${lease._id}/agreement`;
+          window.open(url, "_blank", "noopener,noreferrer");
         } catch (error) {
           showSimpleError(
             "Agreement unavailable",

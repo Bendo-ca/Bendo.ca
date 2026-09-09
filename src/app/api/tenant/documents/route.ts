@@ -31,30 +31,67 @@ export const GET = withPermissionAndDB("document_access")(
       const { page = 1, limit = 12 } = parsePaginationParams(searchParams);
 
       if (mongoose.connection.readyState !== 1) {
+        const leaseRows = await mysqlQuery<any[]>(
+          `SELECT l.id, l.status, p.name as propertyName
+           FROM leases l
+           LEFT JOIN properties p ON l.propertyId = p.id
+           LEFT JOIN tenants t ON l.tenantId = t.id
+           WHERE (l.tenantId = ? OR t.userId = ?) AND (l.deletedAt IS NULL)`,
+          [user.id, user.id]
+        );
+
         const rows = await mysqlQuery<any[]>(
-          "SELECT * FROM documents WHERE uploadedBy = ? ORDER BY createdAt DESC LIMIT ? OFFSET ?",
-          [user.id, limit, (page - 1) * limit]
+          `SELECT d.*, p.name as propertyName FROM documents d
+           LEFT JOIN properties p ON d.propertyId = p.id
+           WHERE (d.uploadedBy = ? OR d.leaseId IN (
+             SELECT l.id FROM leases l
+             LEFT JOIN tenants t ON l.tenantId = t.id
+             WHERE (l.tenantId = ? OR t.userId = ?)
+           )) AND (d.deletedAt IS NULL)
+           ORDER BY d.createdAt DESC LIMIT ? OFFSET ?`,
+          [user.id, user.id, user.id, limit, (page - 1) * limit]
         );
-        const countRows = await mysqlQuery<any[]>(
-          "SELECT COUNT(*) as count FROM documents WHERE uploadedBy = ?",
-          [user.id]
-        );
-        const total = countRows[0]?.count || 0;
+
+        const docLeaseIds = new Set((rows || []).map((r: any) => r.leaseId));
+
+        // Generate lease agreement documents for any lease not yet in documents
+        const autoLeaseDocs = (leaseRows || [])
+          .filter((l: any) => !docLeaseIds.has(l.id))
+          .map((l: any) => ({
+            id: `doc_lease_${l.id}`,
+            _id: `doc_lease_${l.id}`,
+            name: `Contrat_de_bail_${(l.propertyName || "Bendo").replace(/\s+/g, "_")}.pdf`,
+            title: `Contrat de bail - ${l.propertyName || "Bendo.ca"}`,
+            url: `/api/leases/${l.id}/agreement`,
+            fileUrl: `/api/leases/${l.id}/agreement`,
+            fileType: "application/pdf",
+            fileSize: 102400,
+            category: "lease",
+            status: (l.status || "").toLowerCase() === "active" ? "verified" : "pending",
+            createdAt: new Date().toISOString(),
+            updatedAt: new Date().toISOString(),
+          }));
+
+        const existingDocs = (rows || []).map((d: any) => ({
+          id: d.id,
+          _id: d.id,
+          name: d.name,
+          title: d.name,
+          url: d.fileUrl,
+          fileUrl: d.fileUrl,
+          fileType: d.fileType,
+          fileSize: d.fileSize,
+          category: d.leaseId ? "lease" : "other",
+          status: "verified",
+          createdAt: d.createdAt,
+          updatedAt: d.updatedAt,
+        }));
+
+        const allDocs = [...autoLeaseDocs, ...existingDocs];
+        const total = allDocs.length;
+
         return createSuccessResponse({
-          documents: rows.map((d: any) => ({
-            id: d.id,
-            _id: d.id,
-            name: d.name,
-            title: d.name,
-            url: d.fileUrl,
-            fileUrl: d.fileUrl,
-            fileType: d.fileType,
-            fileSize: d.fileSize,
-            category: "other",
-            status: "verified",
-            createdAt: d.createdAt,
-            updatedAt: d.updatedAt,
-          })),
+          documents: allDocs,
           pagination: {
             page,
             limit,
