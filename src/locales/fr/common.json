@@ -105,6 +105,7 @@
 
   "nav.admin": "Administration",
   "nav.admin.overview": "Vue d'ensemble",
+  "nav.admin.properties": "Validation des propriétés",
   "nav.admin.users": "Tous les utilisateurs",
   "nav.admin.users.new": "Ajouter un utilisateur",
   "nav.admin.users.roles": "Rôles des utilisateurs",

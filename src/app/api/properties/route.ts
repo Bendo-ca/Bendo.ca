@@ -127,6 +127,8 @@ export const GET = withPermissionAndDB("property_view")(
                   },
             city: row.city,
             status,
+            approvalStatus: row.approvalStatus || details.approvalStatus || "PENDING",
+            rejectionReason: row.rejectionReason || details.rejectionReason || null,
             ownerId: row.ownerId,
             images,
             amenities: details.amenities || [],
@@ -424,6 +426,10 @@ export const POST = withPermissionAndDB("property_create")(
         const propId = `prop_${uuidv4().substring(0, 12)}`;
         const now = new Date();
 
+        const isAdmin = user.isAdmin || (user.role && user.role.toUpperCase() === "ADMIN");
+        const approvalStatus = isAdmin ? "APPROVED" : "PENDING";
+        newPropertyData.approvalStatus = approvalStatus;
+
         const streetAddress = typeof newPropertyData.address === "string"
           ? newPropertyData.address
           : (newPropertyData.address?.street || "");
@@ -438,8 +444,8 @@ export const POST = withPermissionAndDB("property_create")(
         await mysqlQuery(
           `INSERT INTO properties (
             id, name, type, description, address, city, state, postalCode, country,
-            ownerId, status, detailsJson, createdAt, updatedAt
-          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+            ownerId, status, approvalStatus, detailsJson, createdAt, updatedAt
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
           [
             propId,
             newPropertyData.name,
@@ -452,11 +458,32 @@ export const POST = withPermissionAndDB("property_create")(
             newPropertyData.address?.country || newPropertyData.country || "Canada",
             user.id,
             newPropertyData.status || "AVAILABLE",
+            approvalStatus,
             JSON.stringify(newPropertyData),
             now,
             now,
           ]
         );
+
+        // Notify Super Admins if property is pending approval
+        if (approvalStatus === "PENDING") {
+          try {
+            const adminUsers = await mysqlQuery<any[]>("SELECT id FROM users WHERE role = 'ADMIN'");
+            for (const admin of adminUsers) {
+              await mysqlQuery(
+                "INSERT INTO notifications (id, userId, title, message, isRead, createdAt) VALUES (?, ?, ?, ?, 0, NOW(3))",
+                [
+                  `notif_${uuidv4().substring(0, 12)}`,
+                  admin.id,
+                  "🏠 Nouvelle propriété soumise pour validation",
+                  `La propriété "${newPropertyData.name}" (${newPropertyData.address?.city || 'Montréal'}) a été soumise par un bailleur et est en attente de votre validation.`,
+                ]
+              );
+            }
+          } catch (notifErr) {
+            console.warn("Failed to notify admins of new property:", notifErr);
+          }
+        }
 
         // Also insert any defined units into the units table
         if (Array.isArray(newPropertyData.units) && newPropertyData.units.length > 0) {

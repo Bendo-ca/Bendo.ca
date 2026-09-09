@@ -669,7 +669,10 @@ export async function queryPublicListings(
     await connectDB();
 
     const now = new Date();
-    const propertyMatch: Record<string, unknown> = { deletedAt: null };
+    const propertyMatch: Record<string, unknown> = {
+      deletedAt: null,
+      approvalStatus: { $in: ["APPROVED", null] },
+    };
 
     if (occupiedVisible) {
       // Any unit matching the unit-level filters keeps the property in view,
@@ -801,7 +804,9 @@ export async function queryPublicListings(
     if (mongoose.connection.readyState !== 1) {
       try {
         const { mysqlQuery } = await import("@/lib/mysql");
-        const rows = await mysqlQuery<any[]>("SELECT * FROM properties ORDER BY createdAt DESC");
+        const rows = await mysqlQuery<any[]>(
+          "SELECT * FROM properties WHERE approvalStatus = 'APPROVED' ORDER BY createdAt DESC",
+        );
         if (Array.isArray(rows)) {
           let listings: PublicListing[] = rows
             .map(mysqlRowToPublicListing)
@@ -898,7 +903,7 @@ export const getPublicListingById = cache(
       if (mongoose.connection.readyState !== 1 || !mongoose.isValidObjectId(id)) {
         const { mysqlQuery } = await import("@/lib/mysql");
         const rows = await mysqlQuery<any[]>(
-          "SELECT * FROM properties WHERE id = ? LIMIT 1",
+          "SELECT * FROM properties WHERE id = ? AND approvalStatus = 'APPROVED' LIMIT 1",
           [id],
         );
         const row = rows?.[0];
@@ -906,7 +911,10 @@ export const getPublicListingById = cache(
         return mysqlRowToPublicListing(row);
       }
 
-      const property = await Property.findById(id)
+      const property = await Property.findOne({
+        _id: id,
+        approvalStatus: { $in: ["APPROVED", null] },
+      })
         .select(
           "name description type address units images videoUrl amenities totalUnits createdAt",
         )

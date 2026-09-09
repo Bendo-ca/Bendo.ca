@@ -214,6 +214,12 @@ export enum PropertyStatus {
   UNAVAILABLE = "unavailable",
 }
 
+export enum PropertyApprovalStatus {
+  PENDING = "PENDING",
+  APPROVED = "APPROVED",
+  REJECTED = "REJECTED",
+}
+
 /**
  * Resolved map position for an address. Optional throughout: properties
  * created before geocoding existed carry none, and an owner may type an
@@ -354,6 +360,8 @@ export interface IProperty extends Document {
   description?: string;
   type: PropertyTypeValue;
   status: PropertyStatus;
+  approvalStatus?: PropertyApprovalStatus;
+  rejectionReason?: string;
   address: IAddress;
   // Note: bedrooms, bathrooms, squareFootage, rentAmount, securityDeposit
   // are now stored only at the unit level in the units array

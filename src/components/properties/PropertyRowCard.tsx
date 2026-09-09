@@ -208,23 +208,35 @@ export function PropertyRowCard({
             <div className="sm:hidden">
               <div className="flex justify-between items-start mb-2">
                 <div className="flex-1 min-w-0 mr-2">
-                  <h3 className="font-semibold text-sm text-gray-900 dark:text-gray-100 truncate">
-                    {onView ? (
-                      <button
-                        onClick={() => onView(property)}
-                        className="hover:text-blue-600 dark:hover:text-blue-400 transition-colors text-left"
-                      >
-                        {propertyName}
-                      </button>
-                    ) : (
-                      <Link
-                        href={`/dashboard/properties/${propertyId}`}
-                        className="hover:text-blue-600 dark:hover:text-blue-400 transition-colors"
-                      >
-                        {propertyName}
-                      </Link>
+                  <div className="flex items-center gap-1.5 flex-wrap">
+                    <h3 className="font-semibold text-sm text-gray-900 dark:text-gray-100 truncate">
+                      {onView ? (
+                        <button
+                          onClick={() => onView(property)}
+                          className="hover:text-blue-600 dark:hover:text-blue-400 transition-colors text-left"
+                        >
+                          {propertyName}
+                        </button>
+                      ) : (
+                        <Link
+                          href={`/dashboard/properties/${propertyId}`}
+                          className="hover:text-blue-600 dark:hover:text-blue-400 transition-colors"
+                        >
+                          {propertyName}
+                        </Link>
+                      )}
+                    </h3>
+                    {property.approvalStatus === "PENDING" && (
+                      <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[9px] font-semibold bg-amber-100 text-amber-800 border border-amber-300">
+                        🟡 En attente
+                      </span>
                     )}
-                  </h3>
+                    {property.approvalStatus === "REJECTED" && (
+                      <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[9px] font-semibold bg-rose-100 text-rose-800 border border-rose-300">
+                        🔴 Refusée
+                      </span>
+                    )}
+                  </div>
                   <div className="flex items-center text-xs text-gray-600 dark:text-gray-400">
                     <MapPin className="h-3 w-3 mr-1 flex-shrink-0" />
                     <span className="truncate">{displayAddress}</span>
@@ -298,23 +310,35 @@ export function PropertyRowCard({
             <div className="hidden sm:flex items-center justify-between h-full">
               {/* Left Section - Name and Location */}
               <div className="flex-1 min-w-0 mr-4">
-                <h3 className="font-semibold text-base text-gray-900 dark:text-gray-100 truncate mb-1">
-                  {onView ? (
-                    <button
-                      onClick={() => onView(property)}
-                      className="hover:text-blue-600 dark:hover:text-blue-400 transition-colors text-left"
-                    >
-                      {propertyName}
-                    </button>
-                  ) : (
-                    <Link
-                      href={`/dashboard/properties/${propertyId}`}
-                      className="hover:text-blue-600 dark:hover:text-blue-400 transition-colors"
-                    >
-                      {propertyName}
-                    </Link>
+                <div className="flex items-center gap-2 mb-1">
+                  <h3 className="font-semibold text-base text-gray-900 dark:text-gray-100 truncate">
+                    {onView ? (
+                      <button
+                        onClick={() => onView(property)}
+                        className="hover:text-blue-600 dark:hover:text-blue-400 transition-colors text-left"
+                      >
+                        {propertyName}
+                      </button>
+                    ) : (
+                      <Link
+                        href={`/dashboard/properties/${propertyId}`}
+                        className="hover:text-blue-600 dark:hover:text-blue-400 transition-colors"
+                      >
+                        {propertyName}
+                      </Link>
+                    )}
+                  </h3>
+                  {property.approvalStatus === "PENDING" && (
+                    <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-semibold bg-amber-100 text-amber-800 border border-amber-300 shrink-0">
+                      🟡 En attente
+                    </span>
                   )}
-                </h3>
+                  {property.approvalStatus === "REJECTED" && (
+                    <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-semibold bg-rose-100 text-rose-800 border border-rose-300 shrink-0">
+                      🔴 Refusée
+                    </span>
+                  )}
+                </div>
                 <div className="flex items-center text-sm text-gray-600 dark:text-gray-400">
                   <MapPin className="h-3 w-3 mr-1 flex-shrink-0" />
                   <span className="truncate">{displayAddress}</span>

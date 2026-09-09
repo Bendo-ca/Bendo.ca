@@ -183,7 +183,7 @@ function PropertyCard({
         )}
 
         {/* Status Badge */}
-        <div className="absolute top-3 left-3">
+        <div className="absolute top-3 left-3 flex flex-col gap-1 items-start">
           <span
             className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium border ${getStatusColor(
               propertyStatus,
@@ -191,6 +191,16 @@ function PropertyCard({
           >
             {statusLabel}
           </span>
+          {property.approvalStatus === "PENDING" && (
+            <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-500 text-white shadow-xs">
+              🟡 En attente validation
+            </span>
+          )}
+          {property.approvalStatus === "REJECTED" && (
+            <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-rose-600 text-white shadow-xs">
+              🔴 Refusée par l&apos;admin
+            </span>
+          )}
         </div>
 
         {/* Type Badge */}
@@ -255,6 +265,18 @@ function PropertyCard({
                 values: { date: formatDate(property.deletedAt) },
               })}
             </p>
+          )}
+          {property.approvalStatus === "PENDING" && (
+            <div className="mt-2 p-2 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 rounded text-xs text-amber-800 dark:text-amber-200">
+              <span className="font-semibold">⚠️ En attente de validation : </span>
+              Cette annonce doit être validée par l&apos;administrateur avant d&apos;être visible publiquement sur Bendo.ca.
+            </div>
+          )}
+          {property.approvalStatus === "REJECTED" && (
+            <div className="mt-2 p-2 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 rounded text-xs text-rose-800 dark:text-rose-200 space-y-1">
+              <div className="font-semibold">❌ Annonce non validée par l&apos;administration</div>
+              {property.rejectionReason && <p>Motif : {property.rejectionReason}</p>}
+            </div>
           )}
         </div>
 

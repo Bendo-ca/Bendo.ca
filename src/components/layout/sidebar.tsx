@@ -433,6 +433,13 @@ const navigationSections: NavSection[] = [
             requiredPermissions: ["user_management"],
           },
           {
+            title: "nav.admin.properties",
+            href: "/dashboard/admin/properties",
+            icon: Building2,
+            roles: [UserRole.ADMIN],
+            requiredPermissions: ["property_management", "system_settings"],
+          },
+          {
             title: "nav.admin.users",
             href: "/dashboard/admin/users",
             icon: Users,

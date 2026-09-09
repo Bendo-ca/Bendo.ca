@@ -178,6 +178,8 @@ export interface PropertyResponse {
     lastName: string;
     email: string;
   };
+  approvalStatus?: "PENDING" | "APPROVED" | "REJECTED";
+  rejectionReason?: string | null;
   createdAt: string;
   updatedAt: string;
   deletedAt?: string | null;

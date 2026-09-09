@@ -111,6 +111,7 @@
 
   "nav.admin": "Admin",
   "nav.admin.overview": "Overview",
+  "nav.admin.properties": "Property Moderation",
   "nav.admin.users": "All Users",
   "nav.admin.users.new": "Add User",
   "nav.admin.users.roles": "User Roles",
