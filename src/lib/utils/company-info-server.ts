@@ -74,6 +74,19 @@ export async function getCompanyInfoServer(): Promise<CompanyInfo | null> {
       "@/lib/services/email-config.service"
     );
 
+    const mongoose = (await import("mongoose")).default;
+    if (mongoose.connection.readyState !== 1) {
+      return {
+        name: process.env.APP_NAME || "Bendo.ca",
+        address: "Montréal, QC",
+        phone: "(514) 555-0199",
+        email: process.env.EMAIL_FROM || "contact@bendo.ca",
+        website: "https://bendo.ca",
+        logo: "/logo.png",
+        primaryColor: DEFAULT_BRAND_COLOR,
+      };
+    }
+
     // Resolve the single global branding owner (oldest active admin, custom
     // admin roles included) so emails and invoice/receipt PDFs read the exact
     // same branding as the in-app UI, login page and PWA manifest.

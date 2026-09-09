@@ -40,7 +40,7 @@ export const POST = withPermissionAndDB([
       if (mongoose.connection.readyState !== 1 || !isValidObjectId(id)) {
         const { mysqlQuery, mysqlExecute } = await import("@/lib/mysql");
         const { success, data: body } = await parseRequestBody(request);
-        const notes = success ? body?.notes : "Candidature approuvée par le propriétaire";
+        const notes = (success && body?.notes) ? String(body.notes) : "Candidature approuvée par le propriétaire";
 
         // 1. Fetch application
         const appRows = await mysqlQuery<any[]>("SELECT * FROM applications WHERE id = ? LIMIT 1", [id]);
