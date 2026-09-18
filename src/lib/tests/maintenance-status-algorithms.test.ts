@@ -201,12 +201,13 @@ test("the overdue query and the per-row day count agree on the boundary", () => 
 
     // A request created exactly at the cutoff is not yet overdue by either
     // measure; one created before it is overdue by both.
-    assert.equal(getDaysOverdue(cutoff, branch.priority, MaintenanceStatus.SUBMITTED), 0);
+    assert.equal(getDaysOverdue(cutoff, branch.priority, MaintenanceStatus.SUBMITTED, now), 0);
     assert.ok(
       getDaysOverdue(
         new Date(cutoff.getTime() - DAY_MS),
         branch.priority,
-        MaintenanceStatus.SUBMITTED
+        MaintenanceStatus.SUBMITTED,
+        now,
       ) > 0,
       `priority ${branch.priority} (SLA ${sla}d) should be overdue past its cutoff`
     );

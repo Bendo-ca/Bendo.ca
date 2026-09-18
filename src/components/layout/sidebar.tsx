@@ -309,6 +309,75 @@ const navigationSections: NavSection[] = [
         requiredPermissions: ["payment_portal"],
       },
       {
+        title: "nav.accounting.financialPerformance",
+        href: "/dashboard/accounting/financial-performance",
+        icon: PieChart,
+        roles: [UserRole.ADMIN, UserRole.MANAGER],
+        requiredPermissions: [
+          "financial_dashboard_view",
+          "financial_management",
+          "financial_reports",
+        ],
+        children: [
+          {
+            title: "nav.accounting.financialOverview",
+            href: "/dashboard/accounting/financial-performance",
+            icon: PieChart,
+            roles: [UserRole.ADMIN, UserRole.MANAGER],
+            requiredPermissions: ["financial_dashboard_view", "financial_reports"],
+          },
+          {
+            title: "nav.accounting.income",
+            href: "/dashboard/accounting/revenues",
+            icon: TrendingUp,
+            roles: [UserRole.ADMIN, UserRole.MANAGER],
+            requiredPermissions: ["financial_management", "financial_reports"],
+          },
+          {
+            title: "nav.accounting.expenses",
+            href: "/dashboard/accounting/expenses",
+            icon: Wallet,
+            roles: [UserRole.ADMIN, UserRole.MANAGER],
+            requiredPermissions: ["financial_management", "financial_reports"],
+          },
+          {
+            title: "nav.accounting.mortgages",
+            href: "/dashboard/accounting/financial-performance/mortgages",
+            icon: DollarSign,
+            roles: [UserRole.ADMIN, UserRole.MANAGER],
+            requiredPermissions: ["financial_property_view", "financial_mortgage_manage"],
+          },
+          {
+            title: "nav.accounting.capitalExpenditures",
+            href: "/dashboard/accounting/financial-performance/capital-expenditures",
+            icon: Building2,
+            roles: [UserRole.ADMIN, UserRole.MANAGER],
+            requiredPermissions: ["financial_property_view", "financial_capital_manage"],
+          },
+          {
+            title: "nav.accounting.budgets",
+            href: "/dashboard/accounting/financial-performance/budgets",
+            icon: ClipboardCheck,
+            roles: [UserRole.ADMIN, UserRole.MANAGER],
+            requiredPermissions: ["financial_property_view", "financial_budget_manage"],
+          },
+          {
+            title: "nav.accounting.reports",
+            href: "/dashboard/accounting/financial-performance/reports",
+            icon: FileText,
+            roles: [UserRole.ADMIN, UserRole.MANAGER],
+            requiredPermissions: ["financial_reports", "reports_all"],
+          },
+          {
+            title: "nav.accounting.financialSettings",
+            href: "/dashboard/accounting/financial-performance/settings",
+            icon: Settings,
+            roles: [UserRole.ADMIN, UserRole.MANAGER],
+            requiredPermissions: ["financial_settings_manage", "financial_management"],
+          },
+        ],
+      },
+      {
         title: "nav.accounting.transactions",
         href: "/dashboard/accounting/transactions",
         icon: ArrowLeftRight,
@@ -329,27 +398,6 @@ const navigationSections: NavSection[] = [
           "payment_processing",
           "payment_portal",
         ],
-      },
-      {
-        title: "nav.accounting.revenues",
-        href: "/dashboard/accounting/revenues",
-        icon: TrendingUp,
-        roles: [UserRole.ADMIN, UserRole.MANAGER],
-        requiredPermissions: ["financial_management", "financial_reports"],
-      },
-      {
-        title: "nav.accounting.expenses",
-        href: "/dashboard/accounting/expenses",
-        icon: Wallet,
-        roles: [UserRole.ADMIN, UserRole.MANAGER],
-        requiredPermissions: ["financial_management", "financial_reports"],
-      },
-      {
-        title: "nav.accounting.reports",
-        href: "/dashboard/accounting/reports",
-        icon: PieChart,
-        roles: [UserRole.ADMIN, UserRole.MANAGER],
-        requiredPermissions: ["financial_reports", "reports_all"],
       },
     ],
   },
@@ -1099,8 +1147,11 @@ export function Sidebar({ className, isCollapsed = false }: SidebarProps) {
   // centrally by the SettingsProvider). Apparent nav has a dark/colored
   // background, so use the dark-theme (light) logo there regardless of theme.
   const currentLogoUrl = useMemo(() => {
-    const light = branding.logoLight || "/images/logo-light.png";
-    const dark = branding.logoDark || "/images/logo-dark.png";
+    const defaultLogo = "/images/bendo-logo.png";
+    const resolveLogo = (url?: string) =>
+      !url || url.startsWith("/images/logo") ? defaultLogo : url;
+    const light = resolveLogo(branding.logoLight);
+    const dark = resolveLogo(branding.logoDark);
     const useDarkLogo = resolvedTheme === "dark" || navColor === "apparent";
     return useDarkLogo ? dark : light;
   }, [branding.logoLight, branding.logoDark, resolvedTheme, navColor]);
@@ -1110,17 +1161,9 @@ export function Sidebar({ className, isCollapsed = false }: SidebarProps) {
     [branding.favicon],
   );
 
-  // Branding is sourced centrally from the SettingsProvider. When no custom
-  // logo has been uploaded the stored value is just a default placeholder path
-  // (e.g. "/images/logo-light.png") that isn't shipped as a file, so rendering
-  // it through next/image 400s and shows a broken image. In that case fall back
-  // to a dynamic text wordmark built from the central company name instead.
   const companyName = (branding.companyName ?? "").trim() || "Bendo";
-  const isMissingLogoAsset = (url?: string) =>
-    !url || url.startsWith("/images/logo");
-  const [logoError, setLogoError] = useState(false);
-  useEffect(() => setLogoError(false), [currentLogoUrl]);
-  const showLogoImage = !isMissingLogoAsset(currentLogoUrl) && !logoError;
+  const [failedLogoUrl, setFailedLogoUrl] = useState<string | null>(null);
+  const showLogoImage = failedLogoUrl !== currentLogoUrl;
 
   return (
     <div
@@ -1163,7 +1206,7 @@ export function Sidebar({ className, isCollapsed = false }: SidebarProps) {
                   fill
                   sizes="168px"
                   priority
-                  onError={() => setLogoError(true)}
+                  onError={() => setFailedLogoUrl(currentLogoUrl)}
                   className="object-contain object-left"
                 />
               </div>

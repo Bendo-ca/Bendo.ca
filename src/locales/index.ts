@@ -13,6 +13,7 @@ import enAnnouncements from "./en/announcements.json";
 import enReports from "./en/reports.json";
 import enInspections from "./en/inspections.json";
 import enInquiries from "./en/inquiries.json";
+import enFinancial from "./en/financial.json";
 import esCommon from "./es/common.json";
 import esSettings from "./es/settings.json";
 import esDashboard from "./es/dashboard.json";
@@ -43,6 +44,7 @@ import frAnnouncements from "./fr/announcements.json";
 import frReports from "./fr/reports.json";
 import frInspections from "./fr/inspections.json";
 import frInquiries from "./fr/inquiries.json";
+import frFinancial from "./fr/financial.json";
 import deCommon from "./de/common.json";
 import deSettings from "./de/settings.json";
 import deDashboard from "./de/dashboard.json";
@@ -96,7 +98,8 @@ const catalogsByLanguage: Record<string, LanguageCatalog> = {
     enAnnouncements,
     enReports,
     enInspections,
-    enInquiries
+    enInquiries,
+    enFinancial
   ),
   es: mergeCatalogs(
     esCommon,
@@ -130,7 +133,8 @@ const catalogsByLanguage: Record<string, LanguageCatalog> = {
     frAnnouncements,
     frReports,
     frInspections,
-    frInquiries
+    frInquiries,
+    frFinancial
   ),
   de: mergeCatalogs(
     deCommon,

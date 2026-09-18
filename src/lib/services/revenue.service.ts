@@ -64,10 +64,12 @@ export class RevenueService {
   /**
    * Get revenue summary stats
    */
-  async getRevenueSummary(propertyId?: string): Promise<RevenueSummary> {
+  async getRevenueSummary(propertyId?: string, propertyIds?: string[]): Promise<RevenueSummary> {
     const baseMatch: Record<string, unknown> = { deletedAt: null };
     if (propertyId) {
       baseMatch.propertyId = new Types.ObjectId(propertyId);
+    } else if (propertyIds) {
+      baseMatch.propertyId = { $in: propertyIds.map((id) => new Types.ObjectId(id)) };
     }
     const depositInvoiceIds = await getSecurityDepositInvoiceIds(propertyId);
     const receivedAmountExpr =
@@ -148,6 +150,7 @@ export class RevenueService {
     startDate?: Date,
     endDate?: Date,
     propertyId?: string,
+    propertyIds?: string[],
   ): Promise<RevenueByCategory[]> {
     const depositInvoiceIds = await getSecurityDepositInvoiceIds(propertyId);
     const receivedAmountExpr =
@@ -157,6 +160,7 @@ export class RevenueService {
       status: { $in: RECEIVED_REVENUE_PAYMENT_STATUSES },
     };
     if (propertyId) match.propertyId = new Types.ObjectId(propertyId);
+    else if (propertyIds) match.propertyId = { $in: propertyIds.map((id) => new Types.ObjectId(id)) };
     if (startDate || endDate) {
       const paidDate: Record<string, Date> = {};
       if (startDate) paidDate.$gte = startDate;
@@ -197,6 +201,7 @@ export class RevenueService {
   async getRevenueByProperty(
     startDate?: Date,
     endDate?: Date,
+    propertyIds?: string[],
   ): Promise<RevenueByProperty[]> {
     const depositInvoiceIds = await getSecurityDepositInvoiceIds();
     const receivedAmountExpr =
@@ -219,6 +224,11 @@ export class RevenueService {
       category: { $ne: InvoiceType.SECURITY_DEPOSIT },
       propertyId: { $exists: true, $ne: null },
     };
+    if (propertyIds) {
+      const scopedIds = propertyIds.map((id) => new Types.ObjectId(id));
+      collectedMatch.propertyId = { $in: scopedIds };
+      outstandingMatch.propertyId = { $in: scopedIds };
+    }
     if (startDate || endDate) {
       const dueDate: Record<string, Date> = {};
       if (startDate) dueDate.$gte = startDate;
@@ -267,11 +277,11 @@ export class RevenueService {
       byProperty.set(String(row._id), entry);
     }
 
-    const propertyIds = [...byProperty.keys()].map(
+    const aggregatedPropertyIds = [...byProperty.keys()].map(
       (id) => new Types.ObjectId(id),
     );
     const { Property } = await import("@/models");
-    const properties = await Property.find({ _id: { $in: propertyIds } })
+    const properties = await Property.find({ _id: { $in: aggregatedPropertyIds } })
       .select("name")
       .lean();
     const nameById = new Map(
@@ -304,6 +314,7 @@ export class RevenueService {
   async getMonthlyRevenue(
     months: number = 12,
     propertyId?: string,
+    propertyIds?: string[],
   ): Promise<MonthlyRevenue[]> {
     const startDate = new Date();
     startDate.setMonth(startDate.getMonth() - months);
@@ -325,6 +336,10 @@ export class RevenueService {
     if (propertyId) {
       collectedMatch.propertyId = new Types.ObjectId(propertyId);
       billedMatch.propertyId = new Types.ObjectId(propertyId);
+    } else if (propertyIds) {
+      const scopedIds = propertyIds.map((id) => new Types.ObjectId(id));
+      collectedMatch.propertyId = { $in: scopedIds };
+      billedMatch.propertyId = { $in: scopedIds };
     }
 
     const [collectedRows, billedRows] = await Promise.all([

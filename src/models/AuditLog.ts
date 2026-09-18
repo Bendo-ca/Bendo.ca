@@ -8,6 +8,7 @@ export enum AuditCategory {
   TENANT_MANAGEMENT = "tenant_management",
   LEASE_MANAGEMENT = "lease_management",
   PAYMENT_MANAGEMENT = "payment_management",
+  FINANCIAL_MANAGEMENT = "financial_management",
   MAINTENANCE_MANAGEMENT = "maintenance_management",
   DOCUMENT_MANAGEMENT = "document_management",
   SYSTEM_CONFIGURATION = "system_configuration",
@@ -52,6 +53,13 @@ export enum AuditAction {
   PAYMENT_PROCESSED = "payment_processed",
   PAYMENT_REFUNDED = "payment_refunded",
   PAYMENT_FAILED = "payment_failed",
+
+  // Financial controls
+  APPROVE = "approve",
+  POST = "post",
+  VOID = "void",
+  REVERSE = "reverse",
+  CLASSIFY = "classify",
 
   // System Operations
   SETTINGS_CHANGED = "settings_changed",

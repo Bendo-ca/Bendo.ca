@@ -145,7 +145,7 @@ drawHeader();
 y += 15;
 
 addTitle("Silicon Valley Senior CTO Architecture & Strategic Audit");
-addParagraph("Bendo.ca (PropertyPro v3.0.0) is a commercial-grade Full-Stack Next.js 16 SaaS monolith. Based on a deep file-by-file code audit, the codebase contains 1,007 source files and 309,622 total lines of TypeScript, React, and SQL logic.");
+addParagraph("Bendo.ca v3.0.0 is a commercial-grade Full-Stack Next.js 16 SaaS monolith. Based on a deep file-by-file code audit, the codebase contains 1,007 source files and 309,622 total lines of TypeScript, React, and SQL logic.");
 
 addSubtitle("1. Codebase Scope, Complexity & Valuation Metrics");
 addTable(

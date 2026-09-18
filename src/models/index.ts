@@ -60,4 +60,19 @@ export { default as UserSession } from "./UserSession";
 
 // Accounting models
 export { default as Expense } from "./Expense";
+export { default as FinancialCategory } from "./FinancialCategory";
+export { default as FinancialEntry } from "./FinancialEntry";
+export { default as Mortgage } from "./Mortgage";
+export { default as MortgagePayment } from "./MortgagePayment";
+export { default as CapitalProject } from "./CapitalProject";
+export { default as FinancialBudget } from "./FinancialBudget";
+export { default as FinancialSettings } from "./FinancialSettings";
+export { default as RecurringFinancialEntry } from "./RecurringFinancialEntry";
+export { default as UnitFinancialPeriod } from "./UnitFinancialPeriod";
+export { default as CashAccount } from "./CashAccount";
+export { default as BankConnection } from "./BankConnection";
+export { default as BankTransaction } from "./BankTransaction";
+export { default as ExchangeRate } from "./ExchangeRate";
+export { default as Vendor } from "./Vendor";
+export { default as FinancialAutomationState } from "./FinancialAutomationState";
 export { default as SecurityDeposit } from "./SecurityDeposit";

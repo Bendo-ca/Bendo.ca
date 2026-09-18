@@ -10,6 +10,7 @@ import {
   createErrorResponse as createApiErrorResponse,
 } from "@/lib/api-utils";
 import { revenueService } from "@/lib/services/revenue.service";
+import { resolvePropertyScope } from "@/lib/finance/access";
 
 function createSuccessResponse(
   data: any,
@@ -24,10 +25,15 @@ function createErrorResponse(message: string, status: number = 400) {
 }
 
 export const GET = withPermissionAndDB("financial_reports")(
-  async (_user: any, request: NextRequest) => {
+  async (user: any, request: NextRequest) => {
     try {
       const { searchParams } = new URL(request.url);
       const propertyId = searchParams.get("propertyId") || undefined;
+      const propertyScope = await resolvePropertyScope(
+        user,
+        propertyId ? [propertyId] : undefined,
+      );
+      const propertyIds = propertyScope.map(String);
       const startDate = searchParams.get("startDate");
       const endDate = searchParams.get("endDate");
       const parsedMonths = parseInt(searchParams.get("months") || "12");
@@ -35,17 +41,19 @@ export const GET = withPermissionAndDB("financial_reports")(
 
       const [summary, byCategory, byProperty, monthlyTrends] =
         await Promise.all([
-          revenueService.getRevenueSummary(propertyId),
+          revenueService.getRevenueSummary(propertyId, propertyIds),
           revenueService.getRevenueByCategory(
             startDate ? new Date(startDate) : undefined,
             endDate ? new Date(endDate) : undefined,
-            propertyId
+            propertyId,
+            propertyIds,
           ),
           revenueService.getRevenueByProperty(
             startDate ? new Date(startDate) : undefined,
-            endDate ? new Date(endDate) : undefined
+            endDate ? new Date(endDate) : undefined,
+            propertyIds,
           ),
-          revenueService.getMonthlyRevenue(months, propertyId),
+          revenueService.getMonthlyRevenue(months, propertyId, propertyIds),
         ]);
 
       return createSuccessResponse(

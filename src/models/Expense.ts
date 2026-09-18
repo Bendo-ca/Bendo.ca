@@ -47,11 +47,19 @@ const ExpenseSchema = new Schema<IExpense>(
       min: [0.01, "Amount must be at least $0.01"],
       max: [1000000, "Amount cannot exceed $1,000,000"],
     },
+    amountBeforeTax: { type: Number, min: 0 },
+    taxAmount: { type: Number, min: 0, default: 0 },
+    amountMinor: { type: Number, min: 1, validate: Number.isSafeInteger },
+    taxMinor: { type: Number, min: 0, default: 0, validate: Number.isSafeInteger },
+    currency: { type: String, uppercase: true, minlength: 3, maxlength: 3, default: "CAD" },
     date: {
       type: Date,
       required: [true, "Date is required"],
       index: true,
     },
+    invoiceDate: { type: Date },
+    dueDate: { type: Date },
+    paymentDate: { type: Date, index: true },
     paymentMethod: {
       type: String,
       enum: Object.values(PaymentMethod),
@@ -64,6 +72,41 @@ const ExpenseSchema = new Schema<IExpense>(
       type: String,
       trim: true,
     },
+    attachmentIds: [{ type: Schema.Types.ObjectId, ref: "Document" }],
+    financialCategoryId: { type: Schema.Types.ObjectId, ref: "FinancialCategory", index: true },
+    financialClassification: {
+      type: String,
+      enum: [
+        "operating_expense",
+        "capital_expenditure",
+        "other_financing_cost",
+        "tax",
+        "corporate_overhead",
+        "excluded",
+        "uncategorized",
+      ],
+      default: "uncategorized",
+      index: true,
+    },
+    vendorId: { type: Schema.Types.ObjectId },
+    vendorName: { type: String, trim: true, maxlength: 160 },
+    maintenanceRequestId: { type: Schema.Types.ObjectId, ref: "MaintenanceRequest" },
+    workOrderId: { type: Schema.Types.ObjectId, ref: "WorkOrder" },
+    capitalProjectId: { type: Schema.Types.ObjectId, ref: "CapitalProject" },
+    valueKind: {
+      type: String,
+      enum: ["actual", "projected", "estimated", "imported"],
+      default: "actual",
+      index: true,
+    },
+    accountingStatus: {
+      type: String,
+      enum: ["draft", "approved", "posted", "void"],
+      default: "draft",
+      index: true,
+    },
+    approvedBy: { type: Schema.Types.ObjectId, ref: "User" },
+    approvedAt: { type: Date },
     notes: {
       type: String,
       trim: true,
@@ -103,6 +146,8 @@ const ExpenseSchema = new Schema<IExpense>(
 
 // Indexes
 ExpenseSchema.index({ propertyId: 1, date: -1 });
+ExpenseSchema.index({ propertyId: 1, paymentDate: -1 });
+ExpenseSchema.index({ propertyId: 1, financialClassification: 1, date: -1 });
 ExpenseSchema.index({ category: 1, status: 1 });
 ExpenseSchema.index({ createdBy: 1, date: -1 });
 

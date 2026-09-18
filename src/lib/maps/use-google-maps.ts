@@ -31,7 +31,7 @@ let loadedWithKey: string | null = null;
  * Global the Maps script calls once everything, libraries included, is ready.
  * Named on `window` because Google resolves `callback` by name off the global.
  */
-const READY_CALLBACK = "__propertyProGoogleMapsReady";
+const READY_CALLBACK = "__bendoGoogleMapsReady";
 
 /**
  * Injects the script and resolves when the API *and* its libraries are usable.

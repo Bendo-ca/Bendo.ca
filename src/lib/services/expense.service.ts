@@ -14,6 +14,7 @@ export interface ExpenseQueryParams {
   category?: string;
   status?: string;
   propertyId?: string;
+  propertyIds?: string[];
   startDate?: Date;
   endDate?: Date;
   sortBy?: string;
@@ -42,6 +43,7 @@ export class ExpenseService {
       category,
       status,
       propertyId,
+      propertyIds,
       startDate,
       endDate,
       sortBy = "date",
@@ -58,6 +60,8 @@ export class ExpenseService {
     }
     if (propertyId) {
       query.propertyId = new Types.ObjectId(propertyId);
+    } else if (propertyIds) {
+      query.propertyId = { $in: propertyIds.map((id) => new Types.ObjectId(id)) };
     }
     if (startDate || endDate) {
       query.date = {};
@@ -103,12 +107,14 @@ export class ExpenseService {
   /**
    * Get expense summary stats
    */
-  async getExpenseSummary(propertyId?: string): Promise<ExpenseSummary> {
+  async getExpenseSummary(propertyId?: string, propertyIds?: string[]): Promise<ExpenseSummary> {
     // aggregate() bypasses the model's soft-delete query middleware, so
     // deleted expenses must be excluded explicitly.
     const baseQuery: any = { deletedAt: null };
     if (propertyId) {
       baseQuery.propertyId = new Types.ObjectId(propertyId);
+    } else if (propertyIds) {
+      baseQuery.propertyId = { $in: propertyIds.map((id) => new Types.ObjectId(id)) };
     }
 
     const now = new Date();

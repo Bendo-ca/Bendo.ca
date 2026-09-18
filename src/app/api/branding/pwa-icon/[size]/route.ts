@@ -12,6 +12,7 @@ export const revalidate = 0;
 export const runtime = "nodejs";
 
 const ALLOWED_ICON_SIZES = new Set<number>(PWA_ICON_SIZES);
+const PWA_FALLBACK_ICON = "/images/bendo-logo.png";
 
 function isAllowedRemoteUrl(url: URL): boolean {
   if (url.protocol !== "https:" && url.protocol !== "http:") return false;
@@ -98,12 +99,11 @@ export async function GET(
   } catch (error) {
     console.error("PWA branding icon error:", error);
 
-    if (branding.favicon !== DEFAULT_PUBLIC_BRANDING.favicon) {
+    if (branding.favicon !== PWA_FALLBACK_ICON) {
       try {
-        const fallbackIcon = await renderPngIcon(
-          size,
-          DEFAULT_PUBLIC_BRANDING.favicon
-        );
+        // libvips does not decode every ICO variant. Keep a real PNG fallback
+        // so a valid browser favicon cannot break the installable app icons.
+        const fallbackIcon = await renderPngIcon(size, PWA_FALLBACK_ICON);
 
         return new Response(new Uint8Array(fallbackIcon), {
           headers: {

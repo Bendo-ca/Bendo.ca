@@ -64,7 +64,8 @@ export function buildOverdueConditions(
 export function getDaysOverdue(
   createdAt: Date | string | undefined | null,
   priority: MaintenancePriority | undefined | null,
-  status: MaintenanceStatus | undefined | null
+  status: MaintenanceStatus | undefined | null,
+  now: Date = new Date(),
 ): number {
   if (!createdAt || !priority || !status) return 0;
   if (!OPEN_STATUSES.includes(status)) return 0;
@@ -76,6 +77,6 @@ export function getDaysOverdue(
     typeof createdAt === "string" ? new Date(createdAt) : createdAt;
   if (Number.isNaN(created.getTime())) return 0;
 
-  const elapsedDays = Math.ceil((Date.now() - created.getTime()) / DAY_MS);
+  const elapsedDays = Math.ceil((now.getTime() - created.getTime()) / DAY_MS);
   return Math.max(0, elapsedDays - sla);
 }

@@ -4,7 +4,6 @@
  */
 
 import { NextRequest } from "next/server";
-import { UserRole } from "@/types";
 import {
   withPermissionAndDB,
   createSuccessResponse,
@@ -12,6 +11,7 @@ import {
   isValidObjectId,
 } from "@/lib/api-utils";
 import { expenseService } from "@/lib/services/expense.service";
+import { requirePropertyAccess } from "@/lib/finance/access";
 
 export const GET = withPermissionAndDB("financial_management")(
   async (
@@ -29,6 +29,11 @@ export const GET = withPermissionAndDB("financial_management")(
       const expense = await expenseService.getExpense(id);
       if (!expense) {
         return createErrorResponse("Expense not found", 404);
+      }
+      if (!expense.propertyId) {
+        if (!user.isAdmin) return createErrorResponse("Expense access denied", 403);
+      } else {
+        await requirePropertyAccess(user, String((expense.propertyId as any)._id || expense.propertyId));
       }
 
       return createSuccessResponse(expense, "Expense retrieved successfully");
@@ -53,6 +58,17 @@ export const PUT = withPermissionAndDB("financial_management")(
       }
 
       const body = await request.json();
+      const existing = await expenseService.getExpense(id);
+      if (!existing) return createErrorResponse("Expense not found", 404);
+      if (existing.accountingStatus === "posted") {
+        return createErrorResponse("Posted expenses must be corrected with a reversal", 409);
+      }
+      if (!existing.propertyId) {
+        if (!user.isAdmin) return createErrorResponse("Expense access denied", 403);
+      } else {
+        await requirePropertyAccess(user, String((existing.propertyId as any)._id || existing.propertyId));
+      }
+      if (body.propertyId) await requirePropertyAccess(user, body.propertyId);
       const expense = await expenseService.updateExpense(id, body);
 
       if (!expense) {
@@ -80,6 +96,16 @@ export const DELETE = withPermissionAndDB("financial_management")(
         return createErrorResponse("Invalid expense ID", 400);
       }
 
+      const existing = await expenseService.getExpense(id);
+      if (!existing) return createErrorResponse("Expense not found", 404);
+      if (existing.accountingStatus === "posted") {
+        return createErrorResponse("Posted expenses must be voided or reversed", 409);
+      }
+      if (!existing.propertyId) {
+        if (!user.isAdmin) return createErrorResponse("Expense access denied", 403);
+      } else {
+        await requirePropertyAccess(user, String((existing.propertyId as any)._id || existing.propertyId));
+      }
       await expenseService.deleteExpense(id);
 
       return createSuccessResponse(null, "Expense deleted successfully");

@@ -15,6 +15,7 @@ import { unitSchema, validateSchema } from "@/lib/validations";
 import { normalizeUnitInput } from "@/lib/properties/unit-input";
 import { isEnabledType } from "@/lib/properties/property-config";
 import { getPropertyConfig } from "@/lib/services/property-config.service";
+import { recordUnitFinancialSnapshot } from "@/lib/finance/rent-history-store";
 
 // GET /api/properties/[id]/units - Get all units for a property
 // Permission-based (not role-based) so custom roles with property permissions
@@ -61,7 +62,7 @@ export const GET = withPermissionAndDB("property_view")(
 // POST /api/properties/[id]/units - Create a new unit
 export const POST = withPermissionAndDB("property_edit")(
   async (
-    _user: AuthenticatedAccessUser,
+    user: AuthenticatedAccessUser,
     _request: NextRequest,
     { params }: { params: Promise<{ id: string }> }
   ) => {
@@ -158,6 +159,13 @@ export const POST = withPermissionAndDB("property_edit")(
           syncError instanceof Error && syncError.message
             ? `${baseWarning}: ${syncError.message}`
             : baseWarning;
+      }
+
+      try {
+        await recordUnitFinancialSnapshot({ propertyId: id, unitId: String(newUnit._id), monthlyRent: newUnit.rentAmount, status: newUnit.status, userId: user.id });
+      } catch (historyError) {
+        const message = historyError instanceof Error ? historyError.message : "unknown error";
+        syncWarning = `Unit created but rent history could not be recorded: ${message}`;
       }
 
       const responsePayload = NextResponse.json(newUnit, { status: 201 });

@@ -43,7 +43,7 @@ function drawFooter() {
   doc.setDrawColor(200, 200, 200);
   doc.line(margin, pageHeight - margin - 10, pageWidth - margin, pageHeight - margin - 10);
   doc.text(`Page ${pageNumber}`, pageWidth - margin - 30, pageHeight - margin + 2);
-  doc.text("Confidential & Proprietary — Bendo.ca / PropertyPro v3.0.0", margin, pageHeight - margin + 2);
+  doc.text("Confidential & Proprietary — Bendo.ca v3.0.0", margin, pageHeight - margin + 2);
 }
 
 function addTitle(text) {
@@ -145,7 +145,7 @@ drawHeader();
 y += 15;
 
 addTitle("Bendo.ca — Technical Architecture & Operations");
-addParagraph("Complete documentation and reference manual for Bendo.ca (PropertyPro v3.0.0), detailing system architecture, tech stack, database schemas, local setup, security protocols, and operational workflows.");
+addParagraph("Complete documentation and reference manual for Bendo.ca v3.0.0, detailing system architecture, tech stack, database schemas, local setup, security protocols, and operational workflows.");
 
 addSubtitle("1. Executive Summary & Core Purpose");
 addParagraph("Bendo.ca is an enterprise-grade Property Management SaaS designed to streamline operations for Landlords, Property Managers, Tenants, and Maintenance Teams. The system automates property listings, lease agreements, tenant onboarding, financial accounting, recurring invoicing, maintenance ticketing, and multi-channel communications.");

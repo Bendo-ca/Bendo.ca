@@ -26,6 +26,7 @@ import {
 } from "@/lib/properties/unit-input";
 import { isEnabledType } from "@/lib/properties/property-config";
 import { getPropertyConfig } from "@/lib/services/property-config.service";
+import { recordUnitFinancialSnapshot } from "@/lib/finance/rent-history-store";
 
 function invalidIdResponse(id: string, unitId: string): NextResponse | null {
   if (!isValidObjectId(id)) {
@@ -80,7 +81,7 @@ export const GET = withPermissionAndDB("property_view")(
 // PUT /api/properties/[id]/units/[unitId] - Update a specific unit
 export const PUT = withPermissionAndDB("property_edit")(
   async (
-    _user: AuthenticatedAccessUser,
+    user: AuthenticatedAccessUser,
     request: NextRequest,
     { params }: { params: Promise<{ id: string; unitId: string }> }
   ) => {
@@ -260,6 +261,15 @@ export const PUT = withPermissionAndDB("property_edit")(
             syncError instanceof Error && syncError.message
               ? `${baseWarning}: ${syncError.message}`
               : baseWarning;
+        }
+      }
+
+      if (existingUnit.rentAmount !== updateData.rentAmount || statusChanged) {
+        try {
+          await recordUnitFinancialSnapshot({ propertyId: id, unitId, monthlyRent: updateData.rentAmount, status: updateData.status, userId: user.id });
+        } catch (historyError) {
+          const message = historyError instanceof Error ? historyError.message : "unknown error";
+          syncWarning = `Unit updated but rent history could not be recorded: ${message}`;
         }
       }
 

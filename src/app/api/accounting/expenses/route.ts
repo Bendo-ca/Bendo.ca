@@ -11,6 +11,7 @@ import {
   createErrorResponse as createApiErrorResponse,
 } from "@/lib/api-utils";
 import { expenseService } from "@/lib/services/expense.service";
+import { requirePropertyAccess, resolvePropertyScope } from "@/lib/finance/access";
 
 function createSuccessResponse(
   data: any,
@@ -26,7 +27,7 @@ function createErrorResponse(message: string, status: number = 400) {
 }
 
 export const GET = withPermissionAndDB("financial_management")(
-  async (_user: any, request: NextRequest) => {
+  async (user: any, request: NextRequest) => {
     try {
       const { searchParams } = new URL(request.url);
       const page = parseInt(searchParams.get("page") || "1");
@@ -35,6 +36,10 @@ export const GET = withPermissionAndDB("financial_management")(
       const category = searchParams.get("category");
       const status = searchParams.get("status");
       const propertyId = searchParams.get("propertyId");
+      const propertyScope = await resolvePropertyScope(
+        user,
+        propertyId ? [propertyId] : undefined,
+      );
       const startDate = searchParams.get("startDate");
       const endDate = searchParams.get("endDate");
       const sortBy = searchParams.get("sortBy") || "date";
@@ -51,6 +56,7 @@ export const GET = withPermissionAndDB("financial_management")(
         category: category || undefined,
         status: status || undefined,
         propertyId: propertyId || undefined,
+        propertyIds: propertyScope.map(String),
         startDate: startDate ? new Date(startDate) : undefined,
         endDate: endDate ? new Date(endDate) : undefined,
         sortBy,
@@ -60,7 +66,8 @@ export const GET = withPermissionAndDB("financial_management")(
       let summary = undefined;
       if (includeSummary) {
         summary = await expenseService.getExpenseSummary(
-          propertyId || undefined
+          propertyId || undefined,
+          propertyScope.map(String),
         );
       }
 
@@ -93,6 +100,10 @@ export const POST = withPermissionAndDB("financial_management")(
       if ((body?.amount ?? 0) <= 0) {
         return createErrorResponse("Amount must be greater than 0");
       }
+      if (!body.propertyId) {
+        return createErrorResponse("Property is required");
+      }
+      await requirePropertyAccess(user, body.propertyId);
 
       const expense = await expenseService.createExpense({
         ...body,
