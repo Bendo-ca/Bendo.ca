@@ -155,6 +155,43 @@ export const GET = withAccessAndDB(APPLICATION_ACCESS)(
           });
         }
 
+        // Include uploaded documents from checkout application profile
+        const profileDocs = details?.profile?.documents || details?.documents || [];
+        if (Array.isArray(profileDocs)) {
+          for (const d of profileDocs) {
+            documents.push({
+              type: d.type === "proof_of_income" ? "Talon de paie / Revenu" : d.type === "photo_id" ? "Pièce d'identité" : d.type || "Document",
+              fileName: d.fileName || d.name || "Document justificatif",
+              fileUrl: d.fileUrl || d.url,
+              uploadedAt: d.uploadedAt || row.createdAt,
+              verified: true,
+            });
+          }
+        }
+
+        // Also query documents table for any records uploaded for this application/applicant
+        try {
+          const docDbRows = await mysqlQuery<any[]>(
+            "SELECT * FROM documents WHERE uploadedBy = ? OR propertyId = ?",
+            [row.applicantId, row.propertyId]
+          );
+          if (docDbRows && docDbRows.length > 0) {
+            for (const d of docDbRows) {
+              if (!documents.some((existing) => existing.fileUrl === d.fileUrl)) {
+                documents.push({
+                  type: d.fileType === "proof_of_income" ? "Talon de paie / Revenu" : d.fileType === "photo_id" ? "Pièce d'identité" : d.fileType || "Document",
+                  fileName: d.name || "Document",
+                  fileUrl: d.fileUrl,
+                  uploadedAt: d.createdAt,
+                  verified: true,
+                });
+              }
+            }
+          }
+        } catch (dbDocErr) {
+          console.warn("Could not query documents table:", dbDocErr);
+        }
+
         const emergencyContacts: any[] = [];
         if (details?.profile?.emergencyContactName) {
           emergencyContacts.push({

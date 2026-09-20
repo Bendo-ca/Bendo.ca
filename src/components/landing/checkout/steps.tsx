@@ -1,7 +1,16 @@
 "use client";
 
 import Link from "next/link";
-import { CheckCircle2, ChevronDown, Info, TriangleAlert } from "lucide-react";
+import {
+  CheckCircle2,
+  ChevronDown,
+  Info,
+  TriangleAlert,
+  FileText,
+  Upload,
+  Trash2,
+  Paperclip,
+} from "lucide-react";
 import { cn } from "@/lib/utils";
 import { formatPrice } from "@/lib/listings/types";
 import {
@@ -371,6 +380,39 @@ export function ApplicantStep({ draft, patch, context }: StepProps) {
   const setProfile = (values: Partial<CheckoutDraft["profile"]>) =>
     patch({ profile: { ...profile, ...values } });
 
+  const handleFileUpload = (type: string) => (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    if (file.size > 8 * 1024 * 1024) {
+      alert("Le fichier est trop volumineux (maximum 8 Mo).");
+      return;
+    }
+
+    const reader = new FileReader();
+    reader.onload = () => {
+      const dataUrl = reader.result as string;
+      const currentDocs = profile.documents || [];
+      const updatedDocs = [
+        ...currentDocs.filter((d) => d.type !== type),
+        {
+          type,
+          fileName: file.name,
+          fileUrl: dataUrl,
+          fileSize: file.size,
+        },
+      ];
+      setProfile({ documents: updatedDocs });
+    };
+    reader.readAsDataURL(file);
+    event.target.value = "";
+  };
+
+  const removeDoc = (type: string) => {
+    const currentDocs = profile.documents || [];
+    setProfile({ documents: currentDocs.filter((d) => d.type !== type) });
+  };
+
   const income = Number(profile.annualIncome);
   const hasIncome = Number.isFinite(income) && income > 0;
   const ratio = rentToIncomeRatio(income, context.rent);
@@ -580,6 +622,101 @@ export function ApplicantStep({ draft, patch, context }: StepProps) {
           />
         </Field>
       </div>
+
+      <div className="flex flex-col gap-6 border-t border-[#e4e7ec] pt-8 dark:border-[#232c3d]">
+        <SectionHeading
+          title="Pièces justificatives & documents"
+          blurb="Optionnel — Téléversez vos justificatifs (talons de paie, pièce d'identité) pour accélérer le traitement de votre candidature."
+        />
+
+        <div className="grid gap-4 sm:grid-cols-2">
+          {/* Paystub / Income Proof */}
+          <div className="flex flex-col gap-2 rounded-[16px] border border-dashed border-[#cbd5e1] bg-[#f8fafc] p-4 dark:border-[#334155] dark:bg-[#0f172a]">
+            <div className="flex items-center gap-2">
+              <FileText className="size-4 text-[#0284c7]" />
+              <span className="text-[13.5px] font-semibold text-[#0f172a] dark:text-[#f8fafc]">
+                Talon de paie / Preuve de revenu
+              </span>
+            </div>
+            <p className="text-[12px] text-[#64748b] dark:text-[#94a3b8]">
+              Format PDF ou image (PNG, JPG) - max 8 Mo
+            </p>
+
+            {profile.documents?.find((d) => d.type === "proof_of_income") ? (
+              <div className="mt-2 flex items-center justify-between rounded-lg bg-white p-2.5 shadow-sm dark:bg-[#1e293b]">
+                <div className="flex items-center gap-2 truncate">
+                  <Paperclip className="size-3.5 shrink-0 text-[#0284c7]" />
+                  <span className="truncate text-[12.5px] font-medium text-[#0f172a] dark:text-[#f8fafc]">
+                    {profile.documents.find((d) => d.type === "proof_of_income")?.fileName}
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => removeDoc("proof_of_income")}
+                  className="shrink-0 p-1 text-[#ef4444] hover:text-[#dc2626]"
+                  title="Supprimer"
+                >
+                  <Trash2 className="size-3.5" />
+                </button>
+              </div>
+            ) : (
+              <label className="mt-2 flex cursor-pointer items-center justify-center gap-2 rounded-lg border border-[#e2e8f0] bg-white px-3 py-2 text-[12.5px] font-medium text-[#0284c7] transition-colors hover:bg-[#f1f5f9] dark:border-[#334155] dark:bg-[#1e293b] dark:hover:bg-[#334155]">
+                <Upload className="size-3.5" />
+                <span>Téléverser un talon de paie</span>
+                <input
+                  type="file"
+                  accept="application/pdf,image/png,image/jpeg,image/webp"
+                  className="hidden"
+                  onChange={handleFileUpload("proof_of_income")}
+                />
+              </label>
+            )}
+          </div>
+
+          {/* Photo ID */}
+          <div className="flex flex-col gap-2 rounded-[16px] border border-dashed border-[#cbd5e1] bg-[#f8fafc] p-4 dark:border-[#334155] dark:bg-[#0f172a]">
+            <div className="flex items-center gap-2">
+              <FileText className="size-4 text-[#0284c7]" />
+              <span className="text-[13.5px] font-semibold text-[#0f172a] dark:text-[#f8fafc]">
+                Pièce d'identité avec photo
+              </span>
+            </div>
+            <p className="text-[12px] text-[#64748b] dark:text-[#94a3b8]">
+              Permis, passeport, RAMQ (PDF ou image)
+            </p>
+
+            {profile.documents?.find((d) => d.type === "photo_id") ? (
+              <div className="mt-2 flex items-center justify-between rounded-lg bg-white p-2.5 shadow-sm dark:bg-[#1e293b]">
+                <div className="flex items-center gap-2 truncate">
+                  <Paperclip className="size-3.5 shrink-0 text-[#0284c7]" />
+                  <span className="truncate text-[12.5px] font-medium text-[#0f172a] dark:text-[#f8fafc]">
+                    {profile.documents.find((d) => d.type === "photo_id")?.fileName}
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => removeDoc("photo_id")}
+                  className="shrink-0 p-1 text-[#ef4444] hover:text-[#dc2626]"
+                  title="Supprimer"
+                >
+                  <Trash2 className="size-3.5" />
+                </button>
+              </div>
+            ) : (
+              <label className="mt-2 flex cursor-pointer items-center justify-center gap-2 rounded-lg border border-[#e2e8f0] bg-white px-3 py-2 text-[12.5px] font-medium text-[#0284c7] transition-colors hover:bg-[#f1f5f9] dark:border-[#334155] dark:bg-[#1e293b] dark:hover:bg-[#334155]">
+                <Upload className="size-3.5" />
+                <span>Téléverser une pièce d'identité</span>
+                <input
+                  type="file"
+                  accept="application/pdf,image/png,image/jpeg,image/webp"
+                  className="hidden"
+                  onChange={handleFileUpload("photo_id")}
+                />
+              </label>
+            )}
+          </div>
+        </div>
+      </div>
     </div>
   );
 }
@@ -644,6 +781,12 @@ export function ReviewStep({
           label="Emergency contact"
           value={`${profile.emergencyContactName} — ${profile.emergencyContactPhone}`}
         />
+        {profile.documents && profile.documents.length > 0 && (
+          <ReviewRow
+            label="Documents joints"
+            value={profile.documents.map((d) => d.fileName).join(", ")}
+          />
+        )}
       </ReviewBlock>
 
       <div className="flex flex-col gap-4 rounded-[16px] border border-[#e4e7ec] bg-[#f9fafb] p-5 dark:border-[#232c3d] dark:bg-[#0f1622]">

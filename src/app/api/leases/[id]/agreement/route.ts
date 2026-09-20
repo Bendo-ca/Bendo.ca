@@ -228,7 +228,8 @@ export async function GET(
 
   <div class="actions-bar no-print max-w-[800px] mx-auto">
     <a href="/dashboard/leases" class="btn btn-secondary">← Retour aux baux</a>
-    <button onclick="window.print()" class="btn btn-primary">🖨️ Imprimer / Télécharger en PDF</button>
+    <a href="/api/leases/${id}/pdf" class="btn btn-primary" download>📥 Télécharger le PDF Officiel (TAL)</a>
+    <button onclick="window.print()" class="btn btn-secondary">🖨️ Imprimer</button>
   </div>
 
   <div class="page-container">

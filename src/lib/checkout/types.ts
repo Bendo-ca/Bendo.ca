@@ -96,6 +96,13 @@ export interface CheckoutApplicantProfile {
   emergencyContactEmail: string;
 
   additionalNotes: string;
+  /** Uploaded applicant documents (paystubs, photo ID, etc.) */
+  documents?: Array<{
+    type: string;
+    fileName: string;
+    fileUrl: string;
+    fileSize?: number;
+  }>;
 }
 
 /** Step 4 — the two things the applicant has to actually agree to. */

@@ -88,6 +88,17 @@ export const POST = withAccessAndDB({
                 `Votre propriété "${property.name}" n'a pas été validée par l'administration. Motif : ${reason}`,
               ]
             );
+
+            // Send transactional email
+            const ownerRows = await mysqlQuery<any[]>("SELECT email, firstName, lastName, name FROM users WHERE id = ? LIMIT 1", [ownerId]);
+            const ownerUser = ownerRows?.[0];
+            if (ownerUser?.email) {
+              const { emailService } = await import("@/lib/email-service");
+              const ownerName = ownerUser.firstName ? `${ownerUser.firstName} ${ownerUser.lastName || ''}`.trim() : (ownerUser.name || 'Propriétaire');
+              await emailService.sendPropertyRejectedEmail(ownerUser.email, ownerName, property.name, reason).catch(err => {
+                console.warn("Failed to send property rejection email:", err);
+              });
+            }
           } catch (notifErr) {
             console.warn("Failed to notify property owner:", notifErr);
           }

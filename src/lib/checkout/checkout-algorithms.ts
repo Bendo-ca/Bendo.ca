@@ -1003,6 +1003,7 @@ export function emptyCheckoutDraft(
       emergencyContactPhone: "",
       emergencyContactEmail: "",
       additionalNotes: "",
+      documents: [],
       ...profile,
     },
     consent: { screening: false, terms: false },

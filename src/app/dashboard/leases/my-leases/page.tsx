@@ -140,7 +140,7 @@ export default function MyLeasesPage() {
           );
           const result = await response.json();
           const document = result.data?.documents?.[0];
-          const url = document?.fileUrl || `/api/leases/${lease._id}/agreement`;
+          const url = document?.fileUrl || `/api/leases/${lease._id || (lease as any).id}/pdf`;
           window.open(url, "_blank", "noopener,noreferrer");
         } catch (error) {
           showSimpleError(

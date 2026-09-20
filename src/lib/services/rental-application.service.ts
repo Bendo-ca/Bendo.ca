@@ -454,6 +454,32 @@ export async function submitRentalApplication(
         ]
       );
 
+      // Store uploaded documents into documents table for landlord review
+      if (Array.isArray(input.profile.documents) && input.profile.documents.length > 0) {
+        for (const doc of input.profile.documents) {
+          if (doc.fileUrl) {
+            try {
+              const docId = crypto.randomUUID();
+              await mysqlExecute(
+                `INSERT INTO documents (
+                  id, name, fileUrl, fileType, uploadedBy, propertyId, createdAt, updatedAt
+                ) VALUES (?, ?, ?, ?, ?, ?, NOW(), NOW())`,
+                [
+                  docId,
+                  doc.fileName || "Document justificatif",
+                  doc.fileUrl,
+                  doc.type || "application_document",
+                  applicant.id || applicant._id,
+                  property.id || property._id,
+                ]
+              );
+            } catch (docErr) {
+              console.warn("Failed to insert document record:", docErr);
+            }
+          }
+        }
+      }
+
       return {
         application: {
           _id: appId,

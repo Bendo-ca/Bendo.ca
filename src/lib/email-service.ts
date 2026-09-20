@@ -90,7 +90,7 @@ export class EmailService {
   }
 
   // Send email with template
-  private async sendEmail(
+  public async sendEmail(
     to: string,
     template: EmailTemplate,
     attachments?: Array<{
@@ -103,6 +103,13 @@ export class EmailService {
   ): Promise<boolean> {
     try {
       const { transporter, config } = await this.getTransport();
+
+      if (!config.configured) {
+        console.log(`[EMAIL SIMULATION - Fournissez RESEND_API_KEY ou SMTP dans .env.local pour envoi direct]`);
+        console.log(`  -> Destinataire : ${to}`);
+        console.log(`  -> Objet        : ${template.subject}`);
+        return true;
+      }
 
       const resolvedReplyTo = replyTo || config.replyTo;
 
@@ -1709,6 +1716,173 @@ If you have any questions, please contact our support team.
     };
 
     return this.sendEmail(recipientEmail, template);
+  }
+
+  // Send property approved email
+  async sendPropertyApprovedEmail(
+    to: string,
+    ownerName: string,
+    propertyName: string,
+    propertyId: string
+  ): Promise<boolean> {
+    await this.refreshBrandName();
+    const publicUrl = `${this.appUrl}/properties/${propertyId}`;
+    const template = this.generateBaseTemplate(
+      "Propriété Approuvée et Publiée !",
+      `
+        <p>Bonjour ${escapeHtml(ownerName || "Propriétaire")},</p>
+        <p>Excellente nouvelle ! Votre propriété <strong>"${escapeHtml(propertyName)}"</strong> a été examinée et validée par l'administration de ${escapeHtml(this.appName)}.</p>
+        <p>Elle est désormais officiellement en ligne et accessible publiquement aux futurs locataires.</p>
+      `,
+      {
+        text: "Voir mon annonce en ligne",
+        url: publicUrl,
+      }
+    );
+    template.subject = `✅ Votre propriété "${propertyName}" a été approuvée sur ${this.appName}`;
+    return this.sendEmail(to, template);
+  }
+
+  // Send property rejected email
+  async sendPropertyRejectedEmail(
+    to: string,
+    ownerName: string,
+    propertyName: string,
+    reason: string
+  ): Promise<boolean> {
+    await this.refreshBrandName();
+    const dashboardUrl = `${this.appUrl}/dashboard/properties`;
+    const template = this.generateBaseTemplate(
+      "Mise à jour concernant votre propriété",
+      `
+        <p>Bonjour ${escapeHtml(ownerName || "Propriétaire")},</p>
+        <p>L'administration a examiné votre annonce <strong>"${escapeHtml(propertyName)}"</strong> et n'a pas pu la valider dans son état actuel.</p>
+        <div style="background-color: #fef2f2; border-left: 4px solid #ef4444; padding: 12px; margin: 16px 0; border-radius: 4px;">
+          <p style="margin: 0; color: #991b1b; font-weight: bold; font-size: 13px;">Motif indiqué :</p>
+          <p style="margin: 4px 0 0 0; color: #7f1d1d; font-size: 14px;">${escapeHtmlBlock(reason || "Critères de conformité non respectés.")}</p>
+        </div>
+        <p>Vous pouvez modifier votre annonce depuis votre tableau de bord afin de la soumettre à nouveau.</p>
+      `,
+      {
+        text: "Accéder à mes propriétés",
+        url: dashboardUrl,
+      }
+    );
+    template.subject = `⚠️ Votre propriété "${propertyName}" requiert des modifications`;
+    return this.sendEmail(to, template);
+  }
+
+  // Send lease ready for signature email
+  async sendLeaseReadyForSignatureEmail(
+    to: string,
+    tenantName: string,
+    propertyName: string,
+    leaseId: string
+  ): Promise<boolean> {
+    await this.refreshBrandName();
+    const signUrl = `${this.appUrl}/dashboard/leases/my-leases`;
+    const template = this.generateBaseTemplate(
+      "Votre Contrat de Bail est Prêt à Signer !",
+      `
+        <p>Bonjour ${escapeHtml(tenantName || "Locataire")},</p>
+        <p>Félicitations ! Votre candidature pour la propriété <strong>"${escapeHtml(propertyName)}"</strong> a été acceptée par le propriétaire.</p>
+        <p>Votre contrat officiel de bail résidentiel conforme aux exigences du Tribunal administratif du logement (TAL) est prêt pour votre signature électronique.</p>
+      `,
+      {
+        text: "Consulter et signer mon bail",
+        url: signUrl,
+      }
+    );
+    template.subject = `📝 Contrat de bail à signer pour "${propertyName}" - ${this.appName}`;
+    return this.sendEmail(to, template);
+  }
+
+  // Send new rental application notification to owner
+  async sendApplicationSubmittedEmail(
+    to: string,
+    ownerName: string,
+    propertyName: string,
+    applicantName: string,
+    applicationId: string
+  ): Promise<boolean> {
+    await this.refreshBrandName();
+    const appUrl = `${this.appUrl}/dashboard/applications`;
+    const template = this.generateBaseTemplate(
+      "Nouvelle Candidature Reçue !",
+      `
+        <p>Bonjour ${escapeHtml(ownerName || "Propriétaire")},</p>
+        <p>Une nouvelle candidature locative vient d'être déposée par <strong>${escapeHtml(applicantName)}</strong> pour votre propriété <strong>"${escapeHtml(propertyName)}"</strong>.</p>
+        <p>Vous pouvez dès maintenant consulter le dossier complet, les pièces justificatives et décider d'approuver ou refuser la candidature.</p>
+      `,
+      {
+        text: "Examiner la candidature",
+        url: appUrl,
+      }
+    );
+    template.subject = `📬 Nouvelle candidature de ${applicantName} pour "${propertyName}"`;
+    return this.sendEmail(to, template);
+  }
+
+  // Send official payment receipt email
+  async sendPaymentReceipt(
+    tenantEmail: string,
+    receiptData: {
+      receiptNumber: string;
+      amount: number;
+      paymentDate: string;
+      paymentMethod: string;
+      transactionId?: string;
+      propertyName?: string;
+      unitNumber?: string;
+      description?: string;
+      currency?: string;
+      billingPeriod?: { start?: string; end?: string };
+    }
+  ): Promise<boolean> {
+    await this.refreshBrandName();
+    const formattedAmount = `${Number(receiptData.amount || 0).toLocaleString("fr-CA", {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    })} $ ${receiptData.currency || "CAD"}`;
+
+    const template: EmailTemplate = {
+      subject: `Reçu de paiement officiel - ${receiptData.receiptNumber} (${formattedAmount})`,
+      html: `
+        <div style="font-family: Arial, sans-serif; line-height: 1.6; color: #1e293b; max-width: 600px; margin: 0 auto; border: 1px solid #e2e8f0; border-radius: 8px; padding: 24px;">
+          <div style="text-align: center; margin-bottom: 24px;">
+            <h1 style="color: #0284c7; margin: 0;">Bendo.ca</h1>
+            <p style="color: #64748b; font-size: 13px; margin: 4px 0 0 0;">Quittance Officielle de Paiement</p>
+          </div>
+          <div style="background: #f0fdf4; border: 1px solid #86efac; border-radius: 6px; padding: 16px; margin-bottom: 20px; text-align: center;">
+            <div style="font-size: 18px; font-weight: bold; color: #166534;">✓ Paiement confirmé avec succès</div>
+            <div style="font-size: 24px; font-weight: 800; color: #15803d; margin-top: 8px;">${formattedAmount}</div>
+          </div>
+          <table style="width: 100%; border-collapse: collapse; font-size: 13px; margin-bottom: 20px;">
+            <tr><td style="padding: 8px 0; color: #64748b; border-bottom: 1px solid #f1f5f9;">N° de reçu :</td><td style="padding: 8px 0; font-weight: bold; border-bottom: 1px solid #f1f5f9; text-align: right;">${receiptData.receiptNumber}</td></tr>
+            <tr><td style="padding: 8px 0; color: #64748b; border-bottom: 1px solid #f1f5f9;">Date :</td><td style="padding: 8px 0; font-weight: bold; border-bottom: 1px solid #f1f5f9; text-align: right;">${new Date(receiptData.paymentDate).toLocaleDateString("fr-CA")}</td></tr>
+            <tr><td style="padding: 8px 0; color: #64748b; border-bottom: 1px solid #f1f5f9;">Mode de paiement :</td><td style="padding: 8px 0; font-weight: bold; border-bottom: 1px solid #f1f5f9; text-align: right;">${receiptData.paymentMethod}</td></tr>
+            <tr><td style="padding: 8px 0; color: #64748b; border-bottom: 1px solid #f1f5f9;">Propriété :</td><td style="padding: 8px 0; font-weight: bold; border-bottom: 1px solid #f1f5f9; text-align: right;">${receiptData.propertyName || "Logement"} (Unité ${receiptData.unitNumber || "1"})</td></tr>
+            ${receiptData.transactionId ? `<tr><td style="padding: 8px 0; color: #64748b; border-bottom: 1px solid #f1f5f9;">ID Transaction :</td><td style="padding: 8px 0; font-weight: bold; border-bottom: 1px solid #f1f5f9; text-align: right;">${receiptData.transactionId}</td></tr>` : ""}
+          </table>
+          <p style="font-size: 12px; color: #64748b; text-align: center; margin-top: 24px;">
+            Ce reçu certifie le paiement complet de votre loyer conformément aux règlements du TAL. Conservez-le précieusement.
+          </p>
+        </div>
+      `,
+      text: `Reçu de paiement ${receiptData.receiptNumber} - Montant: ${formattedAmount}. Confirmé le ${receiptData.paymentDate}.`,
+    };
+
+    return this.sendEmail(tenantEmail, template);
+  }
+
+  // Send generic custom email
+  async sendCustomEmail(options: { to: string; subject: string; html: string; text?: string }): Promise<boolean> {
+    await this.refreshBrandName();
+    return this.sendEmail(options.to, {
+      subject: options.subject,
+      html: options.html,
+      text: options.text || options.html.replace(/<[^>]+>/g, " "),
+    });
   }
 }
 

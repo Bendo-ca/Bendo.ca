@@ -49,22 +49,28 @@ export function encryptionToSecure(
  * set, preferring whichever is populated.
  */
 export function getEnvEmailConfig(): ResolvedEmailConfig {
-  const host =
-    process.env.EMAIL_SERVER_HOST || process.env.SMTP_HOST || "smtp.gmail.com";
-  const port = parseInt(
-    process.env.EMAIL_SERVER_PORT || process.env.SMTP_PORT || "587",
-    10
-  );
-  const user = process.env.EMAIL_SERVER_USER || process.env.SMTP_USER || "";
-  const pass =
-    process.env.EMAIL_SERVER_PASSWORD || process.env.SMTP_PASS || "";
+  const isResend = Boolean(process.env.RESEND_API_KEY);
+  const host = isResend
+    ? "smtp.resend.com"
+    : process.env.EMAIL_SERVER_HOST || process.env.SMTP_HOST || "smtp.gmail.com";
+  const port = isResend
+    ? 465
+    : parseInt(
+        process.env.EMAIL_SERVER_PORT || process.env.SMTP_PORT || "587",
+        10
+      );
+  const user = isResend
+    ? "resend"
+    : process.env.EMAIL_SERVER_USER || process.env.SMTP_USER || "";
+  const pass = isResend
+    ? process.env.RESEND_API_KEY || ""
+    : process.env.EMAIL_SERVER_PASSWORD || process.env.SMTP_PASS || "";
   const fromEmail =
-    process.env.EMAIL_FROM || process.env.SMTP_FROM || user || "";
-  // Deliberately empty when APP_NAME is unset. `sendEmail` treats a blank
-  // fromName as "not configured" and falls back to the business name from
-  // Branding settings — filling in the product name here would make the
-  // sender read "PropertyPro" for every deployment that never sets APP_NAME.
-  const fromName = process.env.APP_NAME || "";
+    process.env.EMAIL_FROM ||
+    process.env.SMTP_FROM ||
+    (isResend ? "onboarding@resend.dev" : user) ||
+    "notifications@bendo.ca";
+  const fromName = process.env.APP_NAME || "Bendo.ca";
   const replyTo =
     process.env.SUPPORT_EMAIL || process.env.CONTACT_EMAIL || undefined;
 
@@ -99,34 +105,36 @@ export async function getEmailConfig(
   let resolved = envConfig;
 
   try {
-    await connectDB();
-    const { default: SystemSettingsNew } = await import(
-      "@/models/SystemSettingsNew"
-    );
-    const settings = await SystemSettingsNew.getSettings();
-    const email = settings?.email;
+    const mongoose = (await import("mongoose")).default;
+    if (mongoose.connection.readyState === 1) {
+      const { default: SystemSettingsNew } = await import(
+        "@/models/SystemSettingsNew"
+      );
+      const settings = await SystemSettingsNew.getSettings();
+      const email = settings?.email;
 
-    if (
-      email?.enabled &&
-      email.smtpHost &&
-      email.smtpUser &&
-      email.smtpPassword
-    ) {
-      const port = email.smtpPort || 587;
-      const encryption = (email.encryption as EmailEncryption) || "tls";
+      if (
+        email?.enabled &&
+        email.smtpHost &&
+        email.smtpUser &&
+        email.smtpPassword
+      ) {
+        const port = email.smtpPort || 587;
+        const encryption = (email.encryption as EmailEncryption) || "tls";
 
-      resolved = {
-        host: email.smtpHost,
-        port,
-        secure: encryptionToSecure(encryption, port),
-        encryption,
-        auth: { user: email.smtpUser, pass: email.smtpPassword },
-        fromEmail: email.fromEmail || email.smtpUser,
-        fromName: email.fromName || envConfig.fromName,
-        replyTo: email.adminEmail || undefined,
-        source: "database",
-        configured: true,
-      };
+        resolved = {
+          host: email.smtpHost,
+          port,
+          secure: encryptionToSecure(encryption, port),
+          encryption,
+          auth: { user: email.smtpUser, pass: email.smtpPassword },
+          fromEmail: email.fromEmail || email.smtpUser,
+          fromName: email.fromName || envConfig.fromName,
+          replyTo: email.adminEmail || undefined,
+          source: "database",
+          configured: true,
+        };
+      }
     }
   } catch (error) {
     // DB unreachable or model missing — fall back to env config silently.

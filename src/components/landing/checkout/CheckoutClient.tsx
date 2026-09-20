@@ -846,6 +846,7 @@ function buildPayload(draft: CheckoutDraft, context: CheckoutContext) {
       emergencyContactPhone: profile.emergencyContactPhone,
       emergencyContactEmail: profile.emergencyContactEmail,
       additionalNotes: profile.additionalNotes,
+      documents: profile.documents || [],
     },
     consent,
     company: "",

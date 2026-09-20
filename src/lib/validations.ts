@@ -1456,6 +1456,16 @@ const checkoutProfileSchema = z.object({
     .or(z.literal("")),
 
   additionalNotes: optionalText(2000, "Additional notes"),
+  documents: z
+    .array(
+      z.object({
+        type: z.string().optional(),
+        fileName: z.string().optional(),
+        fileUrl: z.string().optional(),
+        fileSize: z.number().optional(),
+      })
+    )
+    .optional(),
 });
 
 export const rentalApplicationSchema = z.object({

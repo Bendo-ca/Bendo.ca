@@ -34,27 +34,85 @@ export async function POST(
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    if (!mongoose.connection.readyState) {
-      return createErrorResponse(
-        "Payment gateway is unavailable in offline mode",
-        503
-      );
-    }
-    // Connect to database
-    await connectDB();
-    await ensurePaymentIndexes();
-
     // Get session
     const session = await auth();
     if (!session?.user) {
       return createErrorResponse("Authentication required", 401);
     }
 
+    const { id: invoiceId } = await params;
+    const body = await request.json().catch(() => ({}));
+
+    // MySQL Support
+    if (mongoose.connection.readyState !== 1) {
+      const { mysqlQuery } = await import("@/lib/mysql");
+      const invoiceRows = await mysqlQuery<any[]>(
+        "SELECT * FROM invoices WHERE id = ? LIMIT 1",
+        [invoiceId]
+      );
+      if (!invoiceRows.length) {
+        return createErrorResponse("Invoice not found", 404);
+      }
+      const invoice = invoiceRows[0];
+      if ((invoice.status || "").toUpperCase() === "PAID") {
+        return createErrorResponse("Invoice is already paid", 400);
+      }
+
+      const totalAmount = Number(invoice.balanceRemaining || invoice.totalAmount || invoice.amount || 0);
+      const amountToPay = Number(body?.amount) > 0 ? Number(body.amount) : totalAmount;
+
+      let clientSecret = "";
+      let paymentIntentId = "";
+      let isLive = false;
+
+      if (process.env.STRIPE_SECRET_KEY) {
+        try {
+          const Stripe = (await import("stripe")).default;
+          const stripe = new Stripe(process.env.STRIPE_SECRET_KEY);
+          const intent = await stripe.paymentIntents.create({
+            amount: Math.round(amountToPay * 100),
+            currency: "cad",
+            metadata: {
+              invoiceId,
+              tenantId: invoice.tenantId || session.user.id,
+              propertyId: invoice.propertyId || "",
+            },
+            description: `Loyer - Facture #${invoice.invoiceNumber || invoiceId} - Bendo.ca`,
+            automatic_payment_methods: { enabled: true },
+          });
+          clientSecret = intent.client_secret || "";
+          paymentIntentId = intent.id;
+          isLive = true;
+        } catch (stripeErr: any) {
+          console.error("Stripe live intent error:", stripeErr.message);
+          return createErrorResponse(stripeErr.message || "Stripe gateway error", 500);
+        }
+      } else {
+        const crypto = await import("crypto");
+        paymentIntentId = `pi_mock_${crypto.randomUUID().replace(/-/g, "").substring(0, 16)}`;
+        clientSecret = `${paymentIntentId}_secret_${crypto.randomUUID().replace(/-/g, "").substring(0, 12)}`;
+      }
+
+      return createSuccessResponse({
+        paymentIntent: {
+          id: paymentIntentId,
+          clientSecret,
+          amount: amountToPay,
+          currency: "cad",
+          status: isLive ? "requires_payment_method" : "succeeded",
+          isLive,
+        },
+        invoiceId,
+      });
+    }
+
+    // Connect to database
+    await connectDB();
+    await ensurePaymentIndexes();
+
     const accessProfile = await resolveAccessProfile(session.user.role);
     const userId = session.user.id;
 
-    // Get invoice
-    const { id: invoiceId } = await params;
     if (!Types.ObjectId.isValid(invoiceId)) {
       return createErrorResponse("Invalid invoice ID", 400);
     }
@@ -103,7 +161,6 @@ export async function POST(
       return createErrorResponse("Invoice has no remaining balance", 400);
     }
 
-    const body = await request.json();
     const { amount } = body;
 
 
@@ -320,26 +377,111 @@ export async function PATCH(
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    if (!mongoose.connection.readyState) {
-      return createErrorResponse(
-        "Payment gateway is unavailable in offline mode",
-        503
-      );
-    }
-    // Connect to database
-    await connectDB();
-
     // Get session
     const session = await auth();
     if (!session?.user) {
       return createErrorResponse("Authentication required", 401);
     }
 
+    const { id: invoiceId } = await params;
+    const body = await request.json().catch(() => ({}));
+
+    // MySQL Support
+    if (mongoose.connection.readyState !== 1) {
+      const { mysqlQuery, mysqlExecute } = await import("@/lib/mysql");
+      const { paymentIntentId } = body;
+      const crypto = await import("crypto");
+      const now = new Date();
+
+      const invoiceRows = await mysqlQuery<any[]>(
+        `SELECT i.*, p.name as propertyName, u.unitNumber, usr.email as tenantEmail, usr.firstName as tenantFirstName
+         FROM invoices i
+         LEFT JOIN properties p ON i.propertyId = p.id
+         LEFT JOIN units u ON i.unitId = u.id
+         LEFT JOIN users usr ON i.tenantId = usr.id
+         WHERE i.id = ? LIMIT 1`,
+        [invoiceId]
+      );
+      if (!invoiceRows.length) return createErrorResponse("Invoice not found", 404);
+      const invoice = invoiceRows[0];
+
+      const paymentId = `pay_${crypto.randomUUID().replace(/-/g, "").substring(0, 16)}`;
+      const amount = Number(invoice.balanceRemaining || invoice.totalAmount || invoice.amount || 0);
+
+      // 1. Record payment
+      await mysqlExecute(
+        `INSERT INTO payments (
+          id, invoiceId, tenantId, amount, paymentMethod, status, transactionId, createdAt, updatedAt
+        ) VALUES (?, ?, ?, ?, 'STRIPE', 'COMPLETED', ?, ?, ?)`,
+        [paymentId, invoiceId, invoice.tenantId, amount, paymentIntentId || `TXN-${paymentId}`, now, now]
+      );
+
+      // 2. Settle invoice
+      await mysqlExecute(
+        `UPDATE invoices SET
+          status = 'PAID',
+          amountPaid = ?,
+          balanceRemaining = 0.00,
+          updatedAt = NOW()
+        WHERE id = ?`,
+        [amount, invoiceId]
+      );
+
+      // 3. Activate lease
+      if (invoice.leaseId) {
+        await mysqlExecute(
+          "UPDATE leases SET status = 'ACTIVE', updatedAt = NOW() WHERE id = ?",
+          [invoice.leaseId]
+        );
+      }
+
+      // 4. Update unit
+      if (invoice.unitId) {
+        await mysqlExecute(
+          "UPDATE units SET status = 'occupied', updatedAt = NOW() WHERE id = ?",
+          [invoice.unitId]
+        );
+      }
+
+      // 5. Send receipt email
+      if (invoice.tenantEmail) {
+        try {
+          const { emailService } = await import("@/lib/email-service");
+          await emailService.sendPaymentReceipt(invoice.tenantEmail, {
+            receiptNumber: `REC-${paymentId.substring(4, 12).toUpperCase()}`,
+            amount,
+            paymentDate: now.toISOString(),
+            paymentMethod: "Carte de crédit (Stripe)",
+            transactionId: paymentIntentId || paymentId,
+            propertyName: invoice.propertyName || "Logement",
+            unitNumber: invoice.unitNumber || "1",
+            description: `Paiement du loyer - Facture #${invoice.invoiceNumber || invoiceId}`,
+            currency: "CAD",
+            billingPeriod: {
+              start: new Date().toISOString(),
+              end: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString(),
+            },
+          });
+        } catch (e) {
+          console.warn("Receipt email warning:", e);
+        }
+      }
+
+      return createSuccessResponse({
+        success: true,
+        message: "Paiement Stripe confirmé avec succès",
+        paymentId,
+        invoiceId,
+        status: "PAID",
+      });
+    }
+
+    // Connect to database
+    await connectDB();
+
     const accessProfile = await resolveAccessProfile(session.user.role);
     const userId = session.user.id;
 
-    // Get invoice
-    const { id: invoiceId } = await params;
     if (!Types.ObjectId.isValid(invoiceId)) {
       return createErrorResponse("Invalid invoice ID", 400);
     }
@@ -366,7 +508,6 @@ export async function PATCH(
       }
     }
 
-    const body = await request.json();
     const { paymentIntentId, paymentMethodId } = body;
 
     if (!paymentIntentId) {
