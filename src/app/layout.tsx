@@ -1,5 +1,6 @@
 import "./globals.css";
 import { Inter } from "next/font/google";
+import Script from "next/script";
 import type { Metadata, Viewport } from "next";
 import PlausibleProvider from "next-plausible";
 import { Toaster } from "@/components/ui/sonner";
@@ -57,7 +58,11 @@ export default function RootLayout({
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
-        <script dangerouslySetInnerHTML={{ __html: appearanceBootScript }} />
+        <Script
+          id="bendo-appearance"
+          strategy="beforeInteractive"
+          dangerouslySetInnerHTML={{ __html: appearanceBootScript }}
+        />
         <PlausibleProvider
           domain="bendo-live.neurolightstudio.com"
           customDomain="https://analytics.neurolightstudio.com"

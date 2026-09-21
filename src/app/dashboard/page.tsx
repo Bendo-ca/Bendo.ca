@@ -65,6 +65,11 @@ import {
 } from "recharts";
 import { useAuthorization } from "@/hooks/useAuthorization";
 
+const TenantDashboard = dynamic(
+  () => import("@/components/tenant/TenantDashboard"),
+  { ssr: false, loading: () => <DashboardSkeleton /> },
+);
+
 const getActivityIcon = (type: string) => {
   switch (type) {
     case "payment":
@@ -197,16 +202,14 @@ export default function DashboardPage() {
 
       setError(null);
 
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 15000);
       try {
-        const controller = new AbortController();
-        const timeoutId = setTimeout(() => controller.abort(), 30000); // 30s timeout
 
         const response = await fetch("/api/dashboard/overview", {
           signal: controller.signal,
           cache: "no-store",
         });
-
-        clearTimeout(timeoutId);
 
         if (!response.ok) {
           const errorText = await response.text().catch(() => "Unknown error");
@@ -224,8 +227,8 @@ export default function DashboardPage() {
 
         setDashboardData(data);
       } catch (err) {
-        // Ignore errors from aborted requests
         if (err instanceof Error && err.name === "AbortError") {
+          setError("The dashboard is taking too long to respond. Please try again.");
           return;
         }
 
@@ -235,6 +238,7 @@ export default function DashboardPage() {
             : "Unable to load dashboard overview",
         );
       } finally {
+        clearTimeout(timeoutId);
         if (isRefresh) {
           setIsRefreshing(false);
         } else {
@@ -250,12 +254,9 @@ export default function DashboardPage() {
       return;
     }
 
-    if (!isDashboardAuthorized) {
-      setIsLoading(false);
-      return;
-    }
-
-    loadDashboardData();
+    // This starts a network request; its pending/error state also powers manual retries.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    void loadDashboardData();
   }, [status, isDashboardAuthorized, loadDashboardData]);
 
   const { t, formatCurrency, formatPercentage, formatDate } =
@@ -414,40 +415,6 @@ export default function DashboardPage() {
   );
 
   if (isTenant) {
-    // Import the TenantDashboard component dynamically to avoid SSR issues
-    const TenantDashboard = dynamic(
-      () => import("@/components/tenant/TenantDashboard"),
-      {
-        ssr: false,
-        loading: () => (
-          <ResponsiveLayout>
-            <div className="space-y-6">
-              <div className="flex items-center justify-between">
-                <div>
-                  <div className="h-8 w-64 bg-gray-200 rounded animate-pulse mb-2" />
-                  <div className="h-4 w-48 bg-gray-200 rounded animate-pulse" />
-                </div>
-              </div>
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-                {[...Array(4)].map((_, i) => (
-                  <Card key={i}>
-                    <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                      <div className="h-4 w-24 bg-gray-200 rounded animate-pulse" />
-                      <div className="h-4 w-4 bg-gray-200 rounded animate-pulse" />
-                    </CardHeader>
-                    <CardContent>
-                      <div className="h-8 w-16 bg-gray-200 rounded animate-pulse mb-1" />
-                      <div className="h-3 w-20 bg-gray-200 rounded animate-pulse" />
-                    </CardContent>
-                  </Card>
-                ))}
-              </div>
-            </div>
-          </ResponsiveLayout>
-        ),
-      },
-    );
-
     return (
       <ResponsiveLayout>
         <TenantDashboard />

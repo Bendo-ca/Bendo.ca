@@ -3,8 +3,10 @@
   "version": "3.0.0",
   "private": true,
   "scripts": {
+    "predev": "node scripts/ensure-local-mysql.cjs",
     "dev": "next dev --turbo",
     "build": "next build",
+    "prestart": "node scripts/ensure-local-mysql.cjs",
     "start": "next start",
     "lint": "eslint .",
     "db:mysql:migrate": "knex --knexfile knexfile.cjs migrate:latest",

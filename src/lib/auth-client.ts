@@ -22,6 +22,7 @@ import { safeCallbackUrl } from "./safe-callback-url";
 // that upgraded from v2.3 without setting it — they had only NEXTAUTH_URL — and
 // would silently send auth requests to the wrong host behind a reverse proxy.
 export const authClient = createAuthClient({
+  fetchOptions: { timeout: 15000 },
   plugins: [inferAdditionalFields<typeof auth>()],
 });
 
@@ -58,6 +59,7 @@ export function useSession(): {
   data: AppSession | null;
   status: SessionStatus;
   update: () => void;
+  error: string | null;
 } {
   const { data, isPending, error, refetch } = authClient.useSession();
 
@@ -109,7 +111,14 @@ export function useSession(): {
       }
     : null, [data]);
 
-  return { data: session, status, update: refetch };
+  return {
+    data: session,
+    status,
+    update: refetch,
+    error: !isPending && !data?.user && error && error.status !== 401
+      ? "We couldn't connect to your session. Please try again."
+      : null,
+  };
 }
 
 /**

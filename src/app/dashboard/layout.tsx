@@ -20,20 +20,21 @@ interface DashboardLayoutProps {
 }
 
 export default function DashboardLayout({ children }: DashboardLayoutProps) {
-  const { data: session, status } = useSession();
+  const { data: session, status, error: sessionError, update: retrySession } = useSession();
   const { avatarUrl } = useUserAvatar();
   const pathname = usePathname();
 
-  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const [mobileMenuPath, setMobileMenuPath] = useState<string | null>(null);
+  const isMobileMenuOpen = mobileMenuPath === pathname;
   // Sidebar collapse is a per-browser preference persisted (and synced
   // across tabs) by the SettingsProvider, like the other appearance prefs.
   const { settings, updateSettings } = useSettings();
   const isSidebarCollapsed = !!settings.sidebarCollapsed;
 
-  // Close the mobile sidebar after navigating to a new page
-  useEffect(() => {
-    setIsMobileMenuOpen(false);
-  }, [pathname]);
+  // Reset during navigation so returning to an earlier route cannot reopen it.
+  if (mobileMenuPath !== null && mobileMenuPath !== pathname) {
+    setMobileMenuPath(null);
+  }
 
   // Add dashboard-layout class to html and body when this layout is mounted
   useEffect(() => {
@@ -46,6 +47,18 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
       document.body.classList.remove("dashboard-layout");
     };
   }, []);
+
+  if (sessionError) {
+    return (
+      <div className="flex min-h-screen items-center justify-center p-6">
+        <div role="alert" className="max-w-md space-y-4 text-center">
+          <h1 className="text-xl font-semibold">Unable to load your dashboard</h1>
+          <p className="text-muted-foreground">{sessionError}</p>
+          <Button onClick={() => retrySession()}>Try again</Button>
+        </div>
+      </div>
+    );
+  }
 
   if (status === "loading") {
     return (
@@ -95,7 +108,7 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
       {isMobileMenuOpen && (
         <div
           className="fixed inset-0 bg-black/50 z-40 md:hidden"
-          onClick={() => setIsMobileMenuOpen(false)}
+          onClick={() => setMobileMenuPath(null)}
         />
       )}
 
@@ -124,7 +137,7 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
               variant="ghost"
               size="sm"
               className="md:hidden"
-              onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
+              onClick={() => setMobileMenuPath(isMobileMenuOpen ? null : pathname)}
             >
               {isMobileMenuOpen ? (
                 <X className="h-5 w-5" />
