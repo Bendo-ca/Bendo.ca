@@ -43,23 +43,20 @@ let lastGood: PublicSiteConfig | null = null;
 async function readPublicSiteConfig(): Promise<PublicSiteConfig> {
   try {
     await connectDB();
-    const { default: SystemSettingsNew } = await import(
-      "@/models/SystemSettingsNew"
-    );
-    const settings = await SystemSettingsNew.getSettings();
-    const resolved = resolvePublicSiteConfig(settings?.publicSite);
-    lastGood = resolved;
-    return resolved;
+    const mongoose = (await import("mongoose")).default;
+    if (mongoose.connection.readyState === 1) {
+      const { default: SystemSettingsNew } = await import(
+        "@/models/SystemSettingsNew"
+      );
+      const settings = await SystemSettingsNew.getSettings();
+      const resolved = resolvePublicSiteConfig(settings?.publicSite);
+      lastGood = resolved;
+      return resolved;
+    }
   } catch (error) {
-    // Degrade rather than 500ing a public page. The model is imported inside
-    // the try for the same reason the query is: a failure loading it has to
-    // degrade too, not bring the render down.
-    console.error(
-      "getPublicSiteConfig: falling back to last known config:",
-      error
-    );
-    return lastGood ?? resolvePublicSiteConfig(undefined);
+    // Degrade silently
   }
+  return lastGood ?? resolvePublicSiteConfig(undefined);
 }
 
 /**

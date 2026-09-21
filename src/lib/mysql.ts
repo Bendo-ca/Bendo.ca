@@ -27,10 +27,10 @@ function buildPoolOptions(): PoolOptions {
 
   return {
     host: process.env.MYSQL_HOST || "127.0.0.1",
-    port: parsePort(process.env.MYSQL_PORT, 3307),
+    port: parsePort(process.env.MYSQL_PORT, 3306),
     user: process.env.MYSQL_USER || "root",
     password: process.env.MYSQL_PASSWORD || "",
-    database: process.env.MYSQL_DATABASE || "bendo",
+    database: process.env.MYSQL_DATABASE || "bendo_db",
     charset: "utf8mb4",
     waitForConnections: true,
     connectionLimit: 10,

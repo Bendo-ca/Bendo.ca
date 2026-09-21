@@ -51,6 +51,18 @@ export const GET = withAccessAndDB({
     try {
       const { id } = await params;
 
+      const mongoose = (await import("mongoose")).default;
+      if (mongoose.connection.readyState !== 1 || !isValidObjectId(id)) {
+        const { mysqlQuery } = await import("@/lib/mysql");
+        const rows = await mysqlQuery<any[]>(
+          "SELECT id, id as _id, name, firstName, lastName, email, phone, role, tenantStatus, status, isActive, bio, location, city, website, address, createdAt, updatedAt FROM users WHERE id = ? LIMIT 1",
+          [id]
+        );
+        const row = rows?.[0];
+        if (!row) return createErrorResponse("Tenant not found", 404);
+        return createSuccessResponse(row, "Tenant retrieved successfully");
+      }
+
       if (!isValidObjectId(id)) {
         return createErrorResponse("Invalid tenant ID", 400);
       }

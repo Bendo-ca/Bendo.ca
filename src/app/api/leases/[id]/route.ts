@@ -58,6 +58,18 @@ export const GET = withAccessAndDB(LEASE_READ_ACCESS)(
     try {
       const { id } = await params;
 
+      const mongoose = (await import("mongoose")).default;
+      if (mongoose.connection.readyState !== 1 || !isValidObjectId(id)) {
+        const { mysqlQuery } = await import("@/lib/mysql");
+        const rows = await mysqlQuery<any[]>(
+          "SELECT * FROM leases WHERE id = ? LIMIT 1",
+          [id]
+        );
+        const row = rows?.[0];
+        if (!row) return createErrorResponse("Lease not found", 404);
+        return createSuccessResponse(row, "Lease retrieved successfully");
+      }
+
       if (!isValidObjectId(id)) {
         return createErrorResponse("Invalid lease ID", 400);
       }

@@ -97,7 +97,7 @@ export async function upsertAuthUser(
   await pool.execute(
     `
       INSERT INTO users (
-        id, name, email, emailVerifiedFlag, avatar, role, isActive, isLocked,
+        id, name, email, emailVerified, avatar, role, isActive, isLocked,
         tenantStatus, deletedAt, passwordChangedAt, lastLogin,
         failedLoginAttempts, lockedUntil, firstName, lastName, phone,
         bio, location, city, website, address, createdAt, updatedAt
@@ -107,7 +107,7 @@ export async function upsertAuthUser(
       ON DUPLICATE KEY UPDATE
         name = VALUES(name),
         email = VALUES(email),
-        emailVerifiedFlag = VALUES(emailVerifiedFlag),
+        emailVerified = VALUES(emailVerified),
         avatar = VALUES(avatar),
         role = VALUES(role),
         isActive = VALUES(isActive),

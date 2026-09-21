@@ -101,7 +101,7 @@ export async function listSessions(params: {
         u.email AS userEmail,
         u.role AS userRole,
         u.avatar AS userAvatar
-      FROM user_sessions s
+      FROM sessions s
       LEFT JOIN users u ON u.id = s.userId
       WHERE ${baseFilters.whereSql}
       ORDER BY s.updatedAt DESC
@@ -111,15 +111,15 @@ export async function listSessions(params: {
   );
 
   const [totalRows] = await pool.execute<RowDataPacket[]>(
-    `SELECT COUNT(*) AS count FROM user_sessions s WHERE ${baseFilters.whereSql}`,
+    `SELECT COUNT(*) AS count FROM sessions s WHERE ${baseFilters.whereSql}`,
     baseFilters.params,
   );
   const [activeRows] = await pool.execute<RowDataPacket[]>(
-    `SELECT COUNT(*) AS count FROM user_sessions s WHERE ${activeFilters.whereSql}`,
+    `SELECT COUNT(*) AS count FROM sessions s WHERE ${activeFilters.whereSql}`,
     activeFilters.params,
   );
   const [idleRows] = await pool.execute<RowDataPacket[]>(
-    `SELECT COUNT(*) AS count FROM user_sessions s WHERE ${idleFilters.whereSql}`,
+    `SELECT COUNT(*) AS count FROM sessions s WHERE ${idleFilters.whereSql}`,
     idleFilters.params,
   );
 
@@ -141,7 +141,7 @@ export async function getSessionById(sessionId: string) {
         u.email AS userEmail,
         u.role AS userRole,
         u.avatar AS userAvatar
-      FROM user_sessions s
+      FROM sessions s
       LEFT JOIN users u ON u.id = s.userId
       WHERE s.id = ?
       LIMIT 1
@@ -158,7 +158,7 @@ export async function deleteSessionsByIds(sessionIds: string[]): Promise<number>
 
   const placeholders = sessionIds.map(() => "?").join(", ");
   const [result] = await getMySqlPool().execute<ResultSetHeader>(
-    `DELETE FROM user_sessions WHERE id IN (${placeholders})`,
+    `DELETE FROM sessions WHERE id IN (${placeholders})`,
     sessionIds,
   );
   return Number(result.affectedRows ?? 0);
@@ -166,7 +166,7 @@ export async function deleteSessionsByIds(sessionIds: string[]): Promise<number>
 
 export async function deleteSessionsByUserId(userId: string): Promise<number> {
   const [result] = await getMySqlPool().execute<ResultSetHeader>(
-    "DELETE FROM user_sessions WHERE userId = ?",
+    "DELETE FROM sessions WHERE userId = ?",
     [userId],
   );
   return Number(result.affectedRows ?? 0);

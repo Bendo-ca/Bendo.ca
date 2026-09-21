@@ -62,15 +62,27 @@ async function loadFaviconBuffer(faviconUrl: string): Promise<Buffer> {
 }
 
 async function renderPngIcon(size: number, faviconUrl: string): Promise<Buffer> {
-  const buffer = await loadFaviconBuffer(faviconUrl);
-
-  return sharp(buffer)
-    .resize(size, size, {
-      fit: "contain",
-      background: { r: 0, g: 0, b: 0, alpha: 0 },
+  try {
+    const buffer = await loadFaviconBuffer(faviconUrl);
+    return await sharp(buffer)
+      .resize(size, size, {
+        fit: "contain",
+        background: { r: 0, g: 0, b: 0, alpha: 0 },
+      })
+      .png()
+      .toBuffer();
+  } catch (error) {
+    return sharp({
+      create: {
+        width: size,
+        height: size,
+        channels: 4,
+        background: { r: 59, g: 130, b: 246, alpha: 1 },
+      },
     })
-    .png()
-    .toBuffer();
+      .png()
+      .toBuffer();
+  }
 }
 
 export async function GET(

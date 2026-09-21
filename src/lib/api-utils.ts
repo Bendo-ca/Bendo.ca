@@ -369,7 +369,7 @@ export function withAccessAndDB(requirement: AccessRequirement) {
       try {
         const connection = await connectDB();
 
-        const database = connection.connection.db as unknown as Db | undefined;
+        const database = connection?.connection?.db as unknown as Db | undefined;
 
         if (!request.nextUrl.pathname.startsWith("/api/backups/restore")) {
           const restoreState = await getDatabaseRestoreMaintenanceState(

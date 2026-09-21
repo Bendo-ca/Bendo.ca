@@ -67,38 +67,32 @@ export async function getMapsConfig(force = false): Promise<ResolvedMapsConfig> 
     return cache.value;
   }
 
-  let resolved: ResolvedMapsConfig;
+  let resolved: ResolvedMapsConfig = getEnvMapsConfig();
 
   try {
     await connectDB();
-    // Imported lazily so this module stays importable from contexts that have
-    // no database (the public config route runs before connectDB elsewhere).
-    const { default: SystemSettingsNew } = await import(
-      "@/models/SystemSettingsNew"
-    );
-    const settings = await SystemSettingsNew.getSettings();
-    const maps = (settings?.integrations as any)?.maps;
+    const mongoose = (await import("mongoose")).default;
+    if (mongoose.connection.readyState === 1) {
+      const { default: SystemSettingsNew } = await import(
+        "@/models/SystemSettingsNew"
+      );
+      const settings = await SystemSettingsNew.getSettings();
+      const maps = (settings?.integrations as any)?.maps;
 
-    if (maps && isProvider(maps.provider)) {
-      const googleApiKey = String(maps.googleApiKey || "").trim();
-      // Google selected but never given a key would render a broken map on the
-      // public site. Fall back to Leaflet, which always works — the settings
-      // screen surfaces the same warning so it is not silent.
-      const provider: MapProvider =
-        maps.provider === "google" && !googleApiKey ? "leaflet" : maps.provider;
+      if (maps && isProvider(maps.provider)) {
+        const googleApiKey = String(maps.googleApiKey || "").trim();
+        const provider: MapProvider =
+          maps.provider === "google" && !googleApiKey ? "leaflet" : maps.provider;
 
-      resolved = {
-        provider,
-        googleApiKey: provider === "google" ? googleApiKey : "",
-        source: "database",
-        usable: provider !== "disabled",
-      };
-    } else {
-      resolved = getEnvMapsConfig();
+        resolved = {
+          provider,
+          googleApiKey: provider === "google" ? googleApiKey : "",
+          source: "database",
+          usable: provider !== "disabled",
+        };
+      }
     }
   } catch {
-    // A database problem must not take the marketing site down; Leaflet needs
-    // nothing to work, so the map still renders.
     resolved = getEnvMapsConfig();
   }
 

@@ -1,0 +1,152 @@
+[
+  {
+    "id": "PROJ-101",
+    "title": "Seeding & Jeu de Données de Démonstration",
+    "assignee": "Sif",
+    "sprint": "Sprint 1",
+    "points": 3,
+    "status": "IN_PROGRESS",
+    "branch": "sif",
+    "description": "Exécuter le script de seed. 5 immeubles, 20 logements, 15 locataires et 30 factures visibles dans MySQL et l'UI."
+  },
+  {
+    "id": "PROJ-102",
+    "title": "Portail Gestionnaire : Dashboard Synthétique",
+    "assignee": "Sif",
+    "sprint": "Sprint 1",
+    "points": 5,
+    "status": "TODO",
+    "branch": "sif",
+    "description": "Afficher le taux d'occupation, les revenus du mois en cours et la liste des factures impayées/en retard."
+  },
+  {
+    "id": "PROJ-103",
+    "title": "Gestion des Immeubles & Unités (CRUD)",
+    "assignee": "Sif",
+    "sprint": "Sprint 1",
+    "points": 5,
+    "status": "TODO",
+    "branch": "sif",
+    "description": "Permettre au propriétaire d'ajouter/modifier un immeuble et d'ajouter/modifier des unités (loyer, pièces)."
+  },
+  {
+    "id": "PROJ-104",
+    "title": "Portail Locataire : Vue Bail & Reçus",
+    "assignee": "Karim",
+    "sprint": "Sprint 1",
+    "points": 5,
+    "status": "TODO",
+    "branch": "karim",
+    "description": "Le locataire connecté voit son logement actuel, le montant du loyer dû et son historique de factures."
+  },
+  {
+    "id": "PROJ-105",
+    "title": "Portail Technicien & Feed d'Interventions",
+    "assignee": "Karim",
+    "sprint": "Sprint 1",
+    "points": 5,
+    "status": "TODO",
+    "branch": "karim",
+    "description": "Le technicien voit la liste des tickets triés par urgence (URGENT, HIGH, MEDIUM, LOW) avec bouton pour changer le statut."
+  },
+  {
+    "id": "PROJ-201",
+    "title": "Moteur Cron de Facturation Mensuelle",
+    "assignee": "Sif",
+    "sprint": "Sprint 2",
+    "points": 5,
+    "status": "BACKLOG",
+    "branch": "sif",
+    "description": "Déclenchement automatique le 1er du mois pour générer les factures (Invoice) à partir des baux actifs (Lease)."
+  },
+  {
+    "id": "PROJ-202",
+    "title": "Calculateur Automatique des Pénalités de Retard",
+    "assignee": "Sif",
+    "sprint": "Sprint 2",
+    "points": 3,
+    "status": "BACKLOG",
+    "branch": "sif",
+    "description": "Appliquer une pénalité fixe/pourcentage sur les factures dépassées de plus de 5 jours."
+  },
+  {
+    "id": "PROJ-203",
+    "title": "Intégration Stripe Checkout & PaymentIntent",
+    "assignee": "Karim",
+    "sprint": "Sprint 2",
+    "points": 8,
+    "status": "BACKLOG",
+    "branch": "karim",
+    "description": "Formulaire de paiement carte de crédit sur le portail locataire avec génération du PaymentIntent Stripe."
+  },
+  {
+    "id": "PROJ-204",
+    "title": "Handler de Webhook Stripe (/api/webhooks/stripe)",
+    "assignee": "Karim",
+    "sprint": "Sprint 2",
+    "points": 5,
+    "status": "BACKLOG",
+    "branch": "karim",
+    "description": "Sur événement payment_intent.succeeded, passer la facture à PAID et insérer une ligne dans la table payments."
+  },
+  {
+    "id": "PROJ-205",
+    "title": "Générateur PDF de Quittances & Reçus",
+    "assignee": "Sif",
+    "sprint": "Sprint 2",
+    "points": 3,
+    "status": "BACKLOG",
+    "branch": "sif",
+    "description": "Permettre au locataire de télécharger son reçu PDF dès que la facture est marquée PAID."
+  },
+  {
+    "id": "PROJ-206",
+    "title": "Service de Notifications Email (Resend / SMTP)",
+    "assignee": "Karim",
+    "sprint": "Sprint 2",
+    "points": 3,
+    "status": "BACKLOG",
+    "branch": "karim",
+    "description": "Envoi d'un courriel d'avis d'échéance à J-5 et confirmation de paiement avec quittance PDF jointe."
+  },
+  {
+    "id": "PROJ-301",
+    "title": "Provisionnement MySQL Cloud (Aiven / PlanetScale)",
+    "assignee": "Sif",
+    "sprint": "Sprint 3",
+    "points": 3,
+    "status": "BACKLOG",
+    "branch": "master",
+    "description": "Instance MySQL Cloud créée. Connexion validée et migration du schéma exécutée via npx prisma migrate deploy."
+  },
+  {
+    "id": "PROJ-302",
+    "title": "Configuration Déploiement Vercel (Production)",
+    "assignee": "Sif",
+    "sprint": "Sprint 3",
+    "points": 3,
+    "status": "BACKLOG",
+    "branch": "master",
+    "description": "Connexion du dépôt GitHub à Vercel. Variables d'environnement de prod injectées. Build réussi."
+  },
+  {
+    "id": "PROJ-303",
+    "title": "Audit de Sécurité OWASP & Rate Limiting",
+    "assignee": "Karim",
+    "sprint": "Sprint 3",
+    "points": 3,
+    "status": "BACKLOG",
+    "branch": "karim",
+    "description": "Validation des cookies HTTP-Only, vérification de la protection CSRF et blocage après 5 tentatives de login."
+  },
+  {
+    "id": "PROJ-304",
+    "title": "Session de Recette E2E (QA & End-to-End)",
+    "assignee": "Sif & Karim",
+    "sprint": "Sprint 3",
+    "points": 5,
+    "status": "BACKLOG",
+    "branch": "master",
+    "description": "Test complet : Connexion locataire -> Paiement Stripe -> Reçu PDF -> Notification Email -> Maj Dashboard Propriétaire."
+  }
+]

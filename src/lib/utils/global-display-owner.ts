@@ -15,23 +15,39 @@
 import connectDB from "@/lib/mongodb";
 import { User } from "@/models";
 import { resolveAccessProfile } from "@/lib/server-permissions";
+import mongoose from "mongoose";
+import { mysqlQuery } from "@/lib/mysql";
+import type { RowDataPacket } from "mysql2/promise";
 
 export async function resolveGlobalDisplayOwnerId(): Promise<string | null> {
-  await connectDB();
+  try {
+    await connectDB();
 
-  const activeUsers = await User.find({ isActive: true })
-    .select("_id role createdAt")
-    .sort({ createdAt: 1 })
-    .lean();
+    if (mongoose.connection.readyState === 1) {
+      const activeUsers = await User.find({ isActive: true })
+        .select("_id role createdAt")
+        .sort({ createdAt: 1 })
+        .lean();
 
-  for (const activeUser of activeUsers as Array<{
-    _id: { toString(): string };
-    role?: string;
-  }>) {
-    const accessProfile = await resolveAccessProfile(activeUser.role);
-    if (accessProfile.isAdmin) {
-      return activeUser._id.toString();
+      for (const activeUser of activeUsers as Array<{
+        _id: { toString(): string };
+        role?: string;
+      }>) {
+        const accessProfile = await resolveAccessProfile(activeUser.role);
+        if (accessProfile.isAdmin) {
+          return activeUser._id.toString();
+        }
+      }
+    } else {
+      const rows = await mysqlQuery<RowDataPacket[]>(
+        "SELECT id FROM users WHERE isActive = 1 ORDER BY createdAt ASC LIMIT 1"
+      );
+      if (Array.isArray(rows) && rows.length > 0) {
+        return rows[0].id;
+      }
     }
+  } catch (error) {
+    // Silent fallback
   }
 
   return null;

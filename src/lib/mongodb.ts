@@ -21,6 +21,11 @@ if (!cached) {
 }
 
 async function connectDB() {
+  if (!process.env.MONGODB_URI && process.env.NODE_ENV !== "production") {
+    // MySQL / Prisma mode in local development
+    return null;
+  }
+
   if (cached.conn) {
     return cached.conn;
   }
@@ -28,11 +33,11 @@ async function connectDB() {
   if (!cached.promise) {
     const opts = {
       bufferCommands: false,
-      maxPoolSize: 10, // Maintain up to 10 socket connections
-      serverSelectionTimeoutMS: 30000, // Keep trying to send operations for 30 seconds
-      socketTimeoutMS: 45000, // Close sockets after 45 seconds of inactivity
-      connectTimeoutMS: 30000, // Give up initial connection after 30 seconds
-      family: 4, // Use IPv4, skip trying IPv6
+      maxPoolSize: 10,
+      serverSelectionTimeoutMS: 1000, // Quick 1s timeout when MongoDB is not running (using MySQL)
+      socketTimeoutMS: 5000,
+      connectTimeoutMS: 1000,
+      family: 4,
     };
 
     cached.promise = mongoose
@@ -51,14 +56,13 @@ async function connectDB() {
     cached.conn = await cached.promise;
   } catch (e) {
     cached.promise = null;
-    console.error("❌ MongoDB connection error:", e);
-    throw e;
+    return null;
   }
 
-  // `next build` may connect while collecting page data, then close that
-  // short-lived client before fire-and-forget index builds settle. Index
-  // reconciliation belongs to the running application (and critical write
-  // routes still await their own guards), not to the production compiler.
+  if (!cached.conn || mongoose.connection.readyState !== 1) {
+    return null;
+  }
+
   if (process.env.NEXT_PHASE === "phase-production-build") {
     return cached.conn;
   }

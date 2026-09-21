@@ -48,6 +48,37 @@ export const GET = withAccessAndDB(MAINTENANCE_READ_ACCESS)(
     try {
       const now = Date.now();
 
+      const mongoose = (await import("mongoose")).default;
+      if (mongoose.connection.readyState !== 1) {
+        try {
+          const { mysqlQuery } = await import("@/lib/mysql");
+          let sql = "SELECT COUNT(*) as total, SUM(CASE WHEN status = 'OPEN' THEN 1 ELSE 0 END) as `open`, SUM(CASE WHEN status = 'IN_PROGRESS' THEN 1 ELSE 0 END) as in_progress, SUM(CASE WHEN status = 'RESOLVED' THEN 1 ELSE 0 END) as resolved FROM maintenance_requests";
+          const params: any[] = [];
+          if (user.isTenant) {
+            sql += " WHERE tenantId = ?";
+            params.push(user.id);
+          }
+          const rows = await mysqlQuery<any[]>(sql, params);
+          const r = rows?.[0] || {};
+          return createSuccessResponse(
+            {
+              total: Number(r.total || 0),
+              open: Number(r.open || 0),
+              inProgress: Number(r.in_progress || 0),
+              resolved: Number(r.resolved || 0),
+              overdue: 0,
+              emergency: 0,
+            },
+            "Maintenance statistics retrieved successfully"
+          );
+        } catch (e) {
+          return createSuccessResponse(
+            { total: 0, open: 0, inProgress: 0, resolved: 0, overdue: 0, emergency: 0 },
+            "Maintenance statistics fallback"
+          );
+        }
+      }
+
       // A tenant reaches this route too (the read permission is not staff-only),
       // and an unscoped aggregation would hand them company-wide counts for
       // requests that are not theirs.

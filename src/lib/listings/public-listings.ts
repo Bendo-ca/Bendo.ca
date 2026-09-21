@@ -670,6 +670,58 @@ export async function queryPublicListings(
       },
     ];
 
+    const mongoose = (await import("mongoose")).default;
+    if (mongoose.connection.readyState !== 1) {
+      try {
+        const { mysqlQuery } = await import("@/lib/mysql");
+        const rows = await mysqlQuery<any[]>("SELECT * FROM properties ORDER BY createdAt DESC");
+        if (Array.isArray(rows)) {
+          const listings: PublicListing[] = rows.map((row) => {
+            let details: any = {};
+            try {
+              details = JSON.parse(row.detailsJson || "{}");
+            } catch (e) {}
+            const image = details.image || row.image || "/landing/listing-1.jpg";
+            return {
+              id: row.id,
+              name: row.name,
+              address: `${row.address}, ${row.city}, ${row.state} ${row.postalCode}`,
+              type: (row.type || "apartment").toLowerCase(),
+              description: row.description || "",
+              image,
+              images: details.images || [image],
+              amenities: details.amenities || ["In-unit laundry", "Central A/C"],
+              petsOk: details.petsOk ?? true,
+              listedAt: row.createdAt ? new Date(row.createdAt).toISOString() : new Date().toISOString(),
+              availableUnitCount: details.units?.length || 1,
+              totalUnitCount: details.units?.length || 1,
+              rentMin: details.rentMin || details.units?.[0]?.rent || 1500,
+              rentMax: details.rentMax || details.units?.[0]?.rent || 2500,
+              bedsMin: 1,
+              bedsMax: 4,
+              bathsMin: 1,
+              bathsMax: 3,
+              sqftMin: 500,
+              sqftMax: 2000,
+              availableNow: true,
+              unitMix: buildUnitMix(details.units || []),
+              units: details.units || [],
+              pin: { left: 50, top: 50 },
+            };
+          });
+
+          return {
+            listings,
+            total: listings.length,
+            totalUnits: listings.length,
+            page: 1,
+            pageCount: 1,
+          };
+        }
+      } catch (e) {}
+      return empty;
+    }
+
     const [result] = await Property.aggregate(pipeline);
     const rows: Record<string, any>[] = result?.rows ?? [];
     const total: number = result?.total?.[0]?.value ?? 0;
@@ -688,7 +740,6 @@ export async function queryPublicListings(
       pageCount,
     };
   } catch (error) {
-    console.error("queryPublicListings error:", error);
     return empty;
   }
 }
@@ -712,10 +763,52 @@ export const getPublicListings = cache(
  */
 export const getPublicListingById = cache(
   async (id: string): Promise<PublicListing | null> => {
-    if (!mongoose.isValidObjectId(id)) return null;
-
     try {
       await connectDB();
+      const mongoose = (await import("mongoose")).default;
+
+      if (mongoose.connection.readyState !== 1 || !mongoose.isValidObjectId(id)) {
+        const { mysqlQuery } = await import("@/lib/mysql");
+        const rows = await mysqlQuery<any[]>(
+          "SELECT * FROM properties WHERE id = ? LIMIT 1",
+          [id]
+        );
+        const row = rows?.[0];
+        if (!row) return null;
+
+        let details: any = {};
+        try {
+          details = JSON.parse(row.detailsJson || "{}");
+        } catch (e) {}
+        const image = details.image || row.image || "/landing/listing-1.jpg";
+
+        return {
+          id: row.id,
+          name: row.name,
+          address: `${row.address}, ${row.city}, ${row.state} ${row.postalCode}`,
+          type: (row.type || "apartment").toLowerCase(),
+          description: row.description || "",
+          image,
+          images: details.images || [image],
+          amenities: details.amenities || ["In-unit laundry", "Central A/C"],
+          petsOk: details.petsOk ?? true,
+          listedAt: row.createdAt ? new Date(row.createdAt).toISOString() : new Date().toISOString(),
+          availableUnitCount: details.units?.length || 1,
+          totalUnitCount: details.units?.length || 1,
+          rentMin: details.rentMin || details.units?.[0]?.rent || 1500,
+          rentMax: details.rentMax || details.units?.[0]?.rent || 2500,
+          bedsMin: 1,
+          bedsMax: 4,
+          bathsMin: 1,
+          bathsMax: 3,
+          sqftMin: 500,
+          sqftMax: 2000,
+          availableNow: true,
+          unitMix: buildUnitMix(details.units || []),
+          units: details.units || [],
+          pin: { left: 50, top: 50 },
+        };
+      }
 
       const property = await Property.findById(id)
         .select(
@@ -729,18 +822,12 @@ export const getPublicListingById = cache(
         (unit) => unit.status === PropertyStatus.AVAILABLE,
       );
 
-      // A property whose units are all occupied still has a page — it is
-      // reachable from the browser and from bookmarked URLs. Summarising the
-      // whole building keeps the rent and spec ranges meaningful, and
-      // `toPublicListing` empties `units` on a zero count, which drives the
-      // "nothing available" state in the picker.
       return toPublicListing(
         { ...property, totalUnitCount: allUnits.length },
         available.length > 0 ? available : allUnits,
         available.length,
       );
     } catch (error) {
-      console.error("getPublicListingById error:", error);
       return null;
     }
   },

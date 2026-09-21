@@ -184,7 +184,51 @@ export const GET = withPermissionAndDB("property_view")(
         const skip = (page - 1) * limit;
 
         // Build sort object
-        const sort: any = {};
+        if (mongoose.connection.readyState !== 1) {
+        const { mysqlQuery } = await import("@/lib/mysql");
+        const rows = await mysqlQuery<any[]>(
+          "SELECT * FROM properties ORDER BY createdAt DESC"
+        );
+        const properties = (rows || []).map((row) => {
+          let details: any = {};
+          try {
+            details = JSON.parse(row.detailsJson || "{}");
+          } catch (e) {}
+          return {
+            id: row.id,
+            _id: row.id,
+            name: row.name,
+            type: row.type,
+            description: row.description,
+            address: {
+              street: row.address,
+              city: row.city,
+              state: row.state,
+              postalCode: row.postalCode,
+              country: row.country,
+            },
+            city: row.city,
+            status: row.status,
+            ownerId: row.ownerId,
+            units: details.units || [],
+            createdAt: row.createdAt,
+            updatedAt: row.updatedAt,
+          };
+        });
+
+        return createSuccessResponse(
+          properties,
+          "Properties retrieved successfully",
+          {
+            page: 1,
+            limit: properties.length,
+            total: properties.length,
+            totalPages: 1,
+          }
+        );
+      }
+
+      const sort: any = {};
         if (sortBy) {
           sort[sortBy] = sortOrder === "asc" ? 1 : -1;
         } else {
@@ -349,6 +393,54 @@ export const POST = withPermissionAndDB("property_create")(
 
       // Unified approach: units are embedded directly in the property document
       // No need to extract units - they're part of the property data
+
+      if (mongoose.connection.readyState !== 1) {
+        const { mysqlQuery } = await import("@/lib/mysql");
+        const { v4: uuidv4 } = await import("uuid");
+        const propId = `prop_${uuidv4().substring(0, 12)}`;
+        const now = new Date();
+
+        await mysqlQuery(
+          `INSERT INTO properties (
+            id, name, type, description, address, city, state, postalCode, country,
+            ownerId, status, detailsJson, createdAt, updatedAt
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          [
+            propId,
+            newPropertyData.name,
+            newPropertyData.type,
+            newPropertyData.description || "",
+            newPropertyData.address?.street || typeof newPropertyData.address === "string" ? newPropertyData.address : "",
+            newPropertyData.address?.city || newPropertyData.city || "Montréal",
+            newPropertyData.address?.state || newPropertyData.state || "QC",
+            newPropertyData.address?.postalCode || newPropertyData.postalCode || "",
+            newPropertyData.address?.country || newPropertyData.country || "Canada",
+            user.id,
+            newPropertyData.status || "AVAILABLE",
+            JSON.stringify(newPropertyData),
+            now,
+            now,
+          ]
+        );
+
+        const responseData = {
+          id: propId,
+          _id: propId,
+          ...newPropertyData,
+          createdAt: now,
+          updatedAt: now,
+        };
+
+        const unitsCount = newPropertyData.units?.length || 0;
+        return createSuccessResponse(
+          responseData,
+          `Property created successfully${
+            unitsCount > 0
+              ? ` with ${unitsCount} unit${unitsCount > 1 ? "s" : ""}`
+              : ""
+          }`
+        );
+      }
 
       // Create the property with embedded units
       const property = new Property(newPropertyData);

@@ -32,7 +32,7 @@ async function upsertCredentialRow(
   const now = new Date();
   await getMySqlPool().execute(
     `
-      INSERT INTO auth_accounts (
+      INSERT INTO accounts (
         id, userId, accountId, providerId, password, createdAt, updatedAt
       ) VALUES (?, ?, ?, ?, ?, ?, ?)
       ON DUPLICATE KEY UPDATE
@@ -45,14 +45,14 @@ async function upsertCredentialRow(
 
 async function deleteCredentialRows(userId: string): Promise<void> {
   await getMySqlPool().execute(
-    "DELETE FROM auth_accounts WHERE providerId = ? AND accountId = ?",
+    "DELETE FROM accounts WHERE providerId = ? AND accountId = ?",
     [CREDENTIAL_PROVIDER, userId],
   );
 }
 
 async function deleteSessionRows(userId: string): Promise<number> {
   const [result] = await getMySqlPool().execute<any>(
-    "DELETE FROM user_sessions WHERE userId = ?",
+    "DELETE FROM sessions WHERE userId = ?",
     [userId],
   );
   return Number(result?.affectedRows ?? 0);
@@ -110,7 +110,7 @@ export async function verifyUserPassword(
   const [rows] = await getMySqlPool().execute<PasswordRow[]>(
     `
       SELECT password
-      FROM auth_accounts
+      FROM accounts
       WHERE providerId = ? AND accountId = ?
       LIMIT 1
     `,
@@ -129,7 +129,7 @@ export async function hasPasswordCredential(
   const [rows] = await getMySqlPool().execute<PasswordRow[]>(
     `
       SELECT password
-      FROM auth_accounts
+      FROM accounts
       WHERE providerId = ? AND accountId = ?
       LIMIT 1
     `,
