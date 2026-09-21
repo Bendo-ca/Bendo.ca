@@ -23,6 +23,7 @@
     "db:encrypt-tenant-ssns": "tsx src/scripts/encrypt-tenant-ssns.ts",
     "db:migrate-email-index": "tsx src/scripts/migrate-email-unique-index.ts",
     "db:migrate-better-auth": "tsx src/scripts/migrate-to-better-auth.ts",
+    "db:migrate-auth-credentials": "node scripts/migrate-auth-credentials.cjs",
     "db:backfill-coordinates": "tsx src/scripts/backfill-property-coordinates.ts",
     "db:migrate-financial-performance": "tsx src/scripts/migrate-financial-performance.ts",
     "test:billing-algorithms": "tsx --test src/lib/tests/billing-date-algorithms.test.ts",
