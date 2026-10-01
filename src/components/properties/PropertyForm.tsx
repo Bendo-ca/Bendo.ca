@@ -93,7 +93,7 @@ const enhancedPropertySchema = (t: (key: string, options?: any) => string) =>
         .string()
         .min(1, t("properties.form.validation.zipRequired"))
         .max(20, t("properties.form.validation.zipTooLong")),
-      country: z.string().optional().default("United States"),
+      country: z.string().optional().default("Canada"),
       // Filled by the autocomplete/pin, never typed. Optional so an install
       // without a Maps key — or an address Google cannot place — still saves.
       coordinates: z
@@ -472,7 +472,7 @@ export function EnhancedPropertyForm({
         city: initialData?.address?.city || "",
         state: initialData?.address?.state || "",
         zipCode: initialData?.address?.zipCode || "",
-        country: initialData?.address?.country || "United States",
+        country: initialData?.address?.country || "Canada",
         coordinates: initialData?.address?.coordinates,
         placeId: initialData?.address?.placeId,
         formattedAddress: initialData?.address?.formattedAddress,
@@ -530,7 +530,7 @@ export function EnhancedPropertyForm({
       ];
     });
 
-    if (form.getValues("address.country") === "United States") {
+    if (form.getValues("address.country") === "United States" || form.getValues("address.country") === "Canada") {
       setValue("address.country", propertyConfig.defaultCountry);
     }
     const currentType = form.getValues("type");

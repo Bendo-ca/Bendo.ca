@@ -67,7 +67,8 @@ export async function getMapsConfig(force = false): Promise<ResolvedMapsConfig> 
     return cache.value;
   }
 
-  let resolved: ResolvedMapsConfig = getEnvMapsConfig();
+  const env = getEnvMapsConfig();
+  let resolved: ResolvedMapsConfig = env;
 
   try {
     await connectDB();
@@ -80,9 +81,16 @@ export async function getMapsConfig(force = false): Promise<ResolvedMapsConfig> 
       const maps = (settings?.integrations as any)?.maps;
 
       if (maps && isProvider(maps.provider)) {
-        const googleApiKey = String(maps.googleApiKey || "").trim();
+        const savedGoogleApiKey = String(maps.googleApiKey || "").trim();
+        const googleApiKey = savedGoogleApiKey || env.googleApiKey;
         const provider: MapProvider =
-          maps.provider === "google" && !googleApiKey ? "leaflet" : maps.provider;
+          maps.provider === "google" && googleApiKey
+            ? "google"
+            : maps.provider === "google"
+              ? "leaflet"
+              : maps.provider === "leaflet" && env.provider === "google" && googleApiKey
+                ? "google"
+                : maps.provider;
 
         resolved = {
           provider,

@@ -29,7 +29,7 @@ export const GET = withPermissionAndDB("financial_reports")(
           report,
           title: report.split("-").map((part) => part[0].toUpperCase() + part.slice(1)).join(" "),
           managementReport: true,
-          disclaimer: "Bendo’s financial reports are management tools based on the information entered or connected to the platform. They are not a substitute for financial statements, tax advice or professional accounting services. Consult a qualified accountant for official reporting and tax treatment.",
+          disclaimer: "Bendo’s financial reports are Quebec, Canada management tools based on the information entered or connected to the platform. They are not financial statements, tax advice, Regie/TAL legal advice, or a certified appraisal. Consult a Quebec-qualified accountant for GST/QST, income tax, and official reporting treatment.",
           data,
         },
         "Financial report generated",

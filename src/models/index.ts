@@ -76,3 +76,8 @@ export { default as ExchangeRate } from "./ExchangeRate";
 export { default as Vendor } from "./Vendor";
 export { default as FinancialAutomationState } from "./FinancialAutomationState";
 export { default as SecurityDeposit } from "./SecurityDeposit";
+export { default as PropertyValuationRun } from "./PropertyValuationRun";
+export {
+  default as QuebecFinancialProfile,
+  ensureQuebecFinancialProfileIndexes,
+} from "./QuebecFinancialProfile";

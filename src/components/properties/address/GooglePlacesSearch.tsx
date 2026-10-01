@@ -94,7 +94,9 @@ export function GooglePlacesSearch({
   // Callbacks arrive fresh each render from the parent form; holding them in a
   // ref keeps the Google listeners (bound once) from capturing a stale closure.
   const handlersRef = useRef({ onAddressSelect, onCoordinatesChange });
-  handlersRef.current = { onAddressSelect, onCoordinatesChange };
+  useEffect(() => {
+    handlersRef.current = { onAddressSelect, onCoordinatesChange };
+  }, [onAddressSelect, onCoordinatesChange]);
 
   const focusMap = useCallback((next: IGeoPoint) => {
     const map = mapRef.current;
@@ -194,7 +196,6 @@ export function GooglePlacesSearch({
   // An edit form may resolve its saved value after the map mounts.
   useEffect(() => {
     if (value && status === "ready") {
-      setPosition(value);
       focusMap(value);
     }
   }, [value, status, focusMap]);
