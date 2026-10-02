@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Download, FileSpreadsheet, FileText, Loader2, Save } from "lucide-react";
+import { Bot, Download, FileSpreadsheet, FileText, Loader2, Save, Send, X } from "lucide-react";
 import { Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { toast } from "sonner";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -11,7 +11,9 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Textarea } from "@/components/ui/textarea";
 import { useLocalizationContext } from "@/components/providers/LocalizationProvider";
 
 type PropertyOption = { _id: string; name: string };
@@ -33,6 +35,8 @@ type Preview = {
   };
   results: { scenarios: Record<"conservative" | "base" | "optimistic", { currentNoi: number; projections: Projection[]; horizons: Horizon[] }>; sensitivity: Array<{ discountRate: number; exitCapRate: number; value: number | null }> };
 };
+type ChatMessage = { role: "user" | "assistant"; content: string; cards?: Array<{ title: string; value: string; detail?: string }> };
+type Proposal = { changes: Record<string, number>; proposalDigest: string; rows: Array<{ label: string; before: string; after: string }> };
 
 const percent = (value: number) => (value * 100).toFixed(2);
 const number = (value: number) => Number(value.toFixed(2));
@@ -47,6 +51,17 @@ export default function PropertyValuationPage() {
   const [runId, setRunId] = useState("");
   const [form, setForm] = useState<Record<string, number>>({});
   const [unitForecasts, setUnitForecasts] = useState<UnitForecast[]>([]);
+  const [assistantOpen, setAssistantOpen] = useState(false);
+  const [assistantQuestion, setAssistantQuestion] = useState("");
+  const [assistantLoading, setAssistantLoading] = useState(false);
+  const [chat, setChat] = useState<ChatMessage[]>([]);
+  const [conversationId, setConversationId] = useState("");
+  const [trainingAllowed, setTrainingAllowed] = useState(false);
+  const [proposal, setProposal] = useState<Proposal | null>(null);
+
+  useEffect(() => {
+    setConversationId(`conv_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`);
+  }, [propertyId]);
 
   useEffect(() => {
     fetch("/api/financial-performance/properties", { cache: "no-store" })
@@ -143,6 +158,110 @@ export default function PropertyValuationPage() {
       current.map((unit) => (unit.unitId === unitId ? { ...unit, [key]: value } : unit)),
     );
 
+  async function askAssistant(question = assistantQuestion) {
+    const trimmed = question.trim();
+    if (!propertyId || !trimmed) return;
+    const nextChat = [...chat, { role: "user" as const, content: trimmed }];
+    setChat(nextChat);
+    setAssistantQuestion("");
+    setAssistantLoading(true);
+    try {
+      const response = await fetch("/api/financial-performance/property-valuation/assistant", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          propertyId,
+          question: trimmed,
+          history: chat.slice(-6).map(({ role, content }) => ({ role, content })),
+          conversationId,
+          turnIndex: nextChat.filter((message) => message.role === "user").length - 1,
+          trainingAllowed,
+          locale: "en",
+        }),
+      });
+      const body = await response.json();
+      if (!response.ok) throw new Error(body.error || "Assistant is unavailable");
+      const data = body.data || {};
+      const cards = Array.isArray(data.toolResults)
+        ? data.toolResults
+            .filter((tool: any) => tool?.name === "run_scenario" || tool?.name === "propose_model_changes")
+            .slice(0, 1)
+            .flatMap((tool: any) => {
+              const baseline = tool.result?.baseline?.horizons?.find((item: any) => item.horizon === 5);
+              const scenario = tool.result?.scenario?.horizons?.find((item: any) => item.horizon === 5);
+              if (!baseline || !scenario) return [];
+              const delta = Number(scenario.estimatedValueToday || 0) - Number(baseline.estimatedValueToday || 0);
+              return [
+                { title: "Baseline 5-year value", value: baseline.estimatedValueToday == null ? "n/a" : formatCurrency(baseline.estimatedValueToday), detail: "Recorded data plus current assumptions" },
+                { title: "Scenario 5-year value", value: scenario.estimatedValueToday == null ? "n/a" : formatCurrency(scenario.estimatedValueToday), detail: `Change: ${formatCurrency(delta)}` },
+              ];
+            })
+        : [];
+      const proposalTool = Array.isArray(data.toolResults)
+        ? data.toolResults.find((tool: any) => tool?.result?.changes)
+        : null;
+      if (proposalTool?.result?.changes) {
+        const changes = proposalTool.result.changes as Record<string, number>;
+        const rows = Object.entries(changes).map(([key, value]) => {
+          const label = key.replace(/([A-Z])/g, " $1").replace(/^./, (char) => char.toUpperCase());
+          const current =
+            key === "operatingExpensesChangePercent"
+              ? form.currentOperatingExpenses
+              : key === "currentAnnualRentChangePercent"
+                ? form.currentAnnualRent
+                : key.endsWith("Rate")
+                  ? form[`${key}Percent`] ?? form[key]
+                  : form[key];
+          const next =
+            key === "operatingExpensesChangePercent"
+              ? form.currentOperatingExpenses * (1 + value)
+              : key === "currentAnnualRentChangePercent"
+                ? form.currentAnnualRent * (1 + value)
+                : key.endsWith("Rate")
+                  ? value * 100
+                  : value;
+          return {
+            label,
+            before: key.endsWith("Rate") ? `${Number(current || 0).toFixed(2)}%` : formatCurrency(Number(current || 0)),
+            after: key.endsWith("Rate") ? `${Number(next || 0).toFixed(2)}%` : formatCurrency(Number(next || 0)),
+          };
+        });
+        setProposal({ changes, proposalDigest: String(proposalTool.result.proposalDigest || ""), rows });
+      }
+      setChat((current) => [...current, { role: "assistant", content: String(data.answer || ""), cards }]);
+    } catch (error) {
+      setChat((current) => [
+        ...current,
+        { role: "assistant", content: error instanceof Error ? error.message : "Assistant is unavailable." },
+      ]);
+    } finally {
+      setAssistantLoading(false);
+    }
+  }
+
+  async function applyProposal() {
+    if (!proposal) return;
+    try {
+      const response = await fetch("/api/financial-performance/property-valuation/assistant/proposal", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          propertyId,
+          changes: proposal.changes,
+          proposalDigest: proposal.proposalDigest,
+        }),
+      });
+      const body = await response.json();
+      if (!response.ok) throw new Error(body.error || "Unable to apply proposal");
+      const patch = body.data?.patch || {};
+      setForm((current) => ({ ...current, ...patch }));
+      toast.success("Assistant proposal applied to the form. Save the run to persist it.");
+      setProposal(null);
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Unable to apply proposal");
+      }
+  }
+
   return <div className="space-y-6 p-4 sm:p-6 lg:p-8">
     <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
       <div>
@@ -150,11 +269,98 @@ export default function PropertyValuationPage() {
         <p className="mt-1 text-sm text-muted-foreground">Quebec, Canada DCF investment value for 3, 5, 7 and 10-year holding periods. Landlord portal only.</p>
       </div>
       <div className="flex flex-wrap gap-2">
+        <Button variant="outline" disabled={!propertyId} onClick={() => setAssistantOpen(true)}><Bot className="mr-2 h-4 w-4" />Ask about this model</Button>
         <Button onClick={saveRun} disabled={!preview || saving}>{saving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}Save run</Button>
         <Button variant="outline" disabled={!runId} asChild><a href={runId ? `/api/financial-performance/property-valuation/runs/${runId}/export?format=pdf` : "#"}><FileText className="mr-2 h-4 w-4" />PDF</a></Button>
         <Button variant="outline" disabled={!runId} asChild><a href={runId ? `/api/financial-performance/property-valuation/runs/${runId}/export?format=xlsx` : "#"}><FileSpreadsheet className="mr-2 h-4 w-4" />Excel</a></Button>
       </div>
     </div>
+
+    <Sheet open={assistantOpen} onOpenChange={setAssistantOpen}>
+      <SheetContent side="right" className="flex w-full flex-col p-0 sm:max-w-xl">
+        <SheetHeader className="border-b p-4 text-left">
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <SheetTitle>Ask about this model</SheetTitle>
+              <SheetDescription>
+                {preview?.input.propertyId ? `${properties.find((item) => item._id === propertyId)?.name || "Selected property"} · Financial model assistant · 3/5/7/10-year forecast` : "Select a property first"}
+              </SheetDescription>
+            </div>
+            <Button variant="ghost" size="icon" onClick={() => setAssistantOpen(false)} aria-label="Close assistant"><X className="h-4 w-4" /></Button>
+          </div>
+        </SheetHeader>
+        <div className="flex-1 space-y-3 overflow-y-auto p-4">
+          <Alert>
+            <Bot className="h-4 w-4" />
+            <AlertTitle>Financial answers use Bendo calculations.</AlertTitle>
+            <AlertDescription>Recorded data and estimated assumptions are kept separate. Temporary scenarios are not saved unless you use the normal save/apply flow.</AlertDescription>
+          </Alert>
+          <div className="flex flex-wrap gap-2">
+            {["Explain my valuation", "Increase expenses by 10%", "Compare 5 and 10 years", "What is excluded from NOI?"].map((example) => (
+            <Button key={example} type="button" variant="outline" size="sm" disabled={assistantLoading || !propertyId} onClick={() => askAssistant(example)}>
+                {example}
+              </Button>
+            ))}
+          </div>
+          <label className="flex items-start gap-2 rounded-md border p-3 text-sm">
+            <input
+              type="checkbox"
+              className="mt-1"
+              checked={trainingAllowed}
+              onChange={(event) => setTrainingAllowed(event.target.checked)}
+            />
+            <span>
+              Allow this conversation to be saved as a redacted Bendo AI training candidate.
+              Financial identifiers are minimized, and admin review is still required before export.
+            </span>
+          </label>
+          {chat.length === 0 && <p className="text-sm text-muted-foreground">Ask a plain-language question about the selected property valuation.</p>}
+          {chat.map((message, index) => (
+            <div key={index} className={`rounded-lg border p-3 ${message.role === "user" ? "ml-8 bg-muted" : "mr-8 bg-background"}`}>
+              <div className="mb-1 text-xs font-medium uppercase text-muted-foreground">{message.role === "user" ? "You" : "Bendo assistant"}</div>
+              <p className="whitespace-pre-wrap text-sm">{message.content}</p>
+              {!!message.cards?.length && <div className="mt-3 grid gap-2 sm:grid-cols-2">{message.cards.map((card) => <div key={card.title} className="rounded-md border p-3"><div className="text-xs text-muted-foreground">{card.title}</div><div className="text-lg font-semibold">{card.value}</div>{card.detail && <div className="text-xs text-muted-foreground">{card.detail}</div>}</div>)}</div>}
+            </div>
+          ))}
+          {proposal && (
+            <div className="rounded-lg border border-primary/30 bg-primary/5 p-3">
+              <div className="mb-2 text-sm font-medium">Proposed assumption changes</div>
+              <div className="space-y-1 text-sm">
+                {proposal.rows.map((row) => (
+                  <div key={row.label} className="flex justify-between gap-3">
+                    <span>{row.label}</span>
+                    <span className="text-muted-foreground">{row.before} {"->"} {row.after}</span>
+                  </div>
+                ))}
+              </div>
+              <Button className="mt-3" size="sm" onClick={applyProposal}>Apply changes to form</Button>
+            </div>
+          )}
+          {assistantLoading && <div className="flex items-center text-sm text-muted-foreground"><Loader2 className="mr-2 h-4 w-4 animate-spin" />Thinking with the valuation engine...</div>}
+        </div>
+        <div className="border-t p-4">
+          <div className="mb-2 flex justify-between">
+            <Button variant="ghost" size="sm" onClick={() => setChat([])}>Clear conversation</Button>
+          </div>
+          <form className="flex gap-2" onSubmit={(event) => { event.preventDefault(); void askAssistant(); }}>
+            <Textarea
+              value={assistantQuestion}
+              onChange={(event) => setAssistantQuestion(event.target.value)}
+              placeholder="Ask about NOI, value, horizons, or a scenario..."
+              className="min-h-12"
+              maxLength={1200}
+              onKeyDown={(event) => {
+                if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) {
+                  event.preventDefault();
+                  void askAssistant();
+                }
+              }}
+            />
+            <Button type="submit" size="icon" disabled={assistantLoading || !assistantQuestion.trim() || !propertyId} aria-label="Send question"><Send className="h-4 w-4" /></Button>
+          </form>
+        </div>
+      </SheetContent>
+    </Sheet>
 
     <Card>
       <CardHeader><CardTitle>Select property</CardTitle><CardDescription>Review Bendo records, confirm assumptions, then save an immutable valuation snapshot.</CardDescription></CardHeader>

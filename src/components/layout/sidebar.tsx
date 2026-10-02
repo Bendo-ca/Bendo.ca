@@ -21,6 +21,8 @@ import { useUserAvatar } from "@/components/providers/UserAvatarProvider";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
   Building2,
+  Activity,
+  Bot,
   Users,
   FileText,
   CreditCard,
@@ -501,6 +503,27 @@ const navigationSections: NavSection[] = [
             icon: Shield,
             roles: [UserRole.ADMIN],
             requiredPermissions: ["user_management"],
+          },
+          {
+            title: "nav.admin.oversight",
+            href: "/dashboard/admin/oversight",
+            icon: Activity,
+            roles: [UserRole.ADMIN],
+            requiredPermissions: ["audit_logs"],
+          },
+          {
+            title: "nav.admin.audit",
+            href: "/dashboard/admin/audit",
+            icon: ClipboardCheck,
+            roles: [UserRole.ADMIN],
+            requiredPermissions: ["audit_logs"],
+          },
+          {
+            title: "nav.admin.aiTraining",
+            href: "/dashboard/admin/model-assistant/training",
+            icon: Bot,
+            roles: [UserRole.ADMIN],
+            requiredPermissions: ["audit_logs", "data_export"],
           },
           {
             title: "nav.admin.users",

@@ -105,6 +105,9 @@
 
   "nav.admin": "Administration",
   "nav.admin.overview": "Vue d'ensemble",
+  "nav.admin.oversight": "Surveillance",
+  "nav.admin.audit": "Journaux d'audit",
+  "nav.admin.aiTraining": "Entraînement IA",
   "nav.admin.users": "Tous les utilisateurs",
   "nav.admin.users.new": "Ajouter un utilisateur",
   "nav.admin.users.roles": "Rôles des utilisateurs",

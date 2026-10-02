@@ -111,6 +111,9 @@
 
   "nav.admin": "Admin",
   "nav.admin.overview": "Overview",
+  "nav.admin.oversight": "Oversight",
+  "nav.admin.audit": "Audit Logs",
+  "nav.admin.aiTraining": "AI Training",
   "nav.admin.users": "All Users",
   "nav.admin.users.new": "Add User",
   "nav.admin.users.roles": "User Roles",

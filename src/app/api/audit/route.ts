@@ -176,5 +176,50 @@ export const POST = withPermissionAndDB("audit_logs")(
   }
 );
 
+// PATCH /api/audit - Mark one or more audit entries reviewed
+export const PATCH = withPermissionAndDB("audit_logs")(
+  async (user: AuthenticatedAccessUser, request: NextRequest) => {
+    try {
+      const { success, data: body, error } = await parseRequestBody(request);
+      if (!success) return createErrorResponse(error!, 400);
+
+      const ids = Array.isArray(body?.ids) ? body.ids.filter(Boolean) : [];
+      if (ids.length === 0) {
+        return createErrorResponse("At least one audit log id is required", 400);
+      }
+
+      const reviewedTag = `reviewed_by:${user.id}`;
+      const result = await AuditLog.updateMany(
+        { _id: { $in: ids } },
+        {
+          $addToSet: {
+            tags: { $each: ["reviewed", reviewedTag] },
+          },
+        }
+      );
+
+      await auditService.logEvent(
+        {
+          category: AuditCategory.SECURITY,
+          action: AuditAction.UPDATE,
+          severity: AuditSeverity.LOW,
+          description: `Marked ${result.modifiedCount} audit event(s) reviewed`,
+          details: { ids, modifiedCount: result.modifiedCount },
+          tags: ["audit", "reviewed"],
+        },
+        auditService.extractContextFromRequest(request, user)
+      );
+
+      return createSuccessResponse({
+        reviewedCount: result.modifiedCount,
+        reviewedBy: user.email,
+      });
+    } catch (error) {
+      console.error("Failed to review audit logs:", error);
+      return createErrorResponse("Failed to review audit logs", 500);
+    }
+  }
+);
+
 // Audit statistics live at /api/audit/stats (see ./stats/route.ts).
 // Only HTTP-method exports are allowed in App Router route files.

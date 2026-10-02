@@ -81,3 +81,5 @@ export {
   default as QuebecFinancialProfile,
   ensureQuebecFinancialProfileIndexes,
 } from "./QuebecFinancialProfile";
+export { default as ModelAssistantUsage } from "./ModelAssistantUsage";
+export { default as ModelAssistantTrainingTurn } from "./ModelAssistantTrainingTurn";

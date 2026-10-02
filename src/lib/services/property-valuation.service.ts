@@ -66,7 +66,7 @@ function defaultAssumptions(capexByYear: number[]): ValuationAssumptions {
   };
 }
 
-async function sourceSnapshot(user: AuthenticatedAccessUser, propertyId: string) {
+export async function getPropertyValuationSnapshot(user: AuthenticatedAccessUser, propertyId: string) {
   const resolvedPropertyId = await requirePropertyAccess(user, propertyId);
   const periodEnd = endOfToday();
   const periodStart = startTrailing12(periodEnd);
@@ -200,12 +200,12 @@ async function sourceSnapshot(user: AuthenticatedAccessUser, propertyId: string)
 }
 
 export async function previewPropertyValuation(user: AuthenticatedAccessUser, propertyId: string) {
-  const snapshot = await sourceSnapshot(user, propertyId);
+  const snapshot = await getPropertyValuationSnapshot(user, propertyId);
   return { ...snapshot, results: calculateValuation(snapshot.input) };
 }
 
 export async function savePropertyValuationRun(user: AuthenticatedAccessUser, propertyId: string, body: any) {
-  const snapshot = await sourceSnapshot(user, propertyId);
+  const snapshot = await getPropertyValuationSnapshot(user, propertyId);
   const baseAssumptions = defaultAssumptions(snapshot.input.assumptions.base.capitalExpenditures);
   const input: ValuationInput = {
     ...snapshot.input,
