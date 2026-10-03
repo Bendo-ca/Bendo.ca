@@ -23,6 +23,11 @@ export async function generateMetadata(): Promise<Metadata> {
   const companyName = branding.companyName || "PropertyPro";
 
   return {
+    metadataBase: new URL(
+      process.env.NEXT_PUBLIC_APP_URL ||
+        process.env.BETTER_AUTH_URL ||
+        "http://localhost:3000"
+    ),
     applicationName: companyName,
     title: {
       default: companyName,
