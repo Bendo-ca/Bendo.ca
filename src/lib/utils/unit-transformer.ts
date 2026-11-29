@@ -35,6 +35,12 @@ export interface UnitFormData {
   parkingType?: "garage" | "covered" | "open" | "street";
   parkingGated?: boolean;
   parkingAssigned?: boolean;
+  evCharging?: boolean;
+  furnished?: boolean;
+  laundry?: "in_unit" | "in_building" | "none";
+  leaseTerm?: "month_to_month" | "six_months" | "twelve_months_plus";
+  elevator?: boolean;
+  wheelchairAccessible?: boolean;
 
   // Utilities (boolean flags from forms)
   electricityIncluded?: boolean;
@@ -104,6 +110,7 @@ export function transformFormDataToAPI(
       type: formData?.parkingType || "open",
       gated: formData?.parkingGated || false,
       assigned: formData?.parkingAssigned || false,
+      evCharging: formData?.evCharging || false,
     },
 
     // Transform utilities data
@@ -132,6 +139,10 @@ export function transformFormDataToAPI(
     },
 
     // Additional fields
+    furnished: formData?.furnished || false,
+    laundry: formData?.laundry ?? (formData?.inUnitLaundry ? "in_unit" : "none"),
+    leaseTerm: formData?.leaseTerm ?? "twelve_months_plus",
+    accessibility: { elevator: formData?.elevator || false, wheelchairAccessible: formData?.wheelchairAccessible || false },
     notes: formData?.notes || "",
     images: formData?.images || [],
     attachments: formData?.attachments?.map((att) => ({
@@ -184,6 +195,12 @@ export function transformAPIDataToForm(apiData: IEmbeddedUnit): UnitFormData {
     parkingType: apiData.parking?.type || "open",
     parkingGated: apiData.parking?.gated || false,
     parkingAssigned: apiData.parking?.assigned || false,
+    evCharging: apiData.parking?.evCharging || false,
+    furnished: apiData?.furnished || false,
+    laundry: apiData?.laundry || (apiData?.inUnitLaundry ? "in_unit" : "none"),
+    leaseTerm: apiData?.leaseTerm || "twelve_months_plus",
+    elevator: apiData?.accessibility?.elevator || false,
+    wheelchairAccessible: apiData?.accessibility?.wheelchairAccessible || false,
 
     // Transform utilities data to boolean flags
     electricityIncluded: apiData.utilities?.electricity === "included",

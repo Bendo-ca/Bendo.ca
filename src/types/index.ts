@@ -313,6 +313,16 @@ export interface IEmbeddedUnit {
     type?: "garage" | "covered" | "open" | "street";
     gated?: boolean;
     assigned?: boolean;
+    evCharging?: boolean;
+  };
+
+  /** Marketplace-only unit details, set by the listing owner. */
+  furnished?: boolean;
+  laundry?: "in_unit" | "in_building" | "none";
+  leaseTerm?: "month_to_month" | "six_months" | "twelve_months_plus";
+  accessibility?: {
+    elevator?: boolean;
+    wheelchairAccessible?: boolean;
   };
 
   // Utilities
@@ -525,6 +535,15 @@ export interface IApplicationScreening {
   rentToIncomeRatio?: number;
   /** Whether the income clears the conventional 3x-rent threshold. */
   meetsIncomeRequirement?: boolean;
+  netMonthlyIncome?: number;
+  monthlyDebt?: number;
+  monthlyBuildingFees?: number;
+  paymentReliabilityEvidence?: "credit_extract" | "payment_history" | "other";
+  projectedMonthlyHousingCost?: number;
+  projectedDebtToIncomeRatio?: number;
+  affordabilityBand?: "lower" | "moderate" | "higher";
+  buildingRulesAccepted?: boolean;
+  privacyAcknowledgedAt?: Date;
 }
 
 export interface IApplication extends Document {
@@ -1323,6 +1342,8 @@ export interface IContactInquiry extends Document {
    */
   propertyRef?: string;
   propertyLabel?: string;
+  /** Declared only for landlord / property-management inquiries. */
+  propertyCount?: number;
   message: string;
   status: InquiryStatus;
   source: string;

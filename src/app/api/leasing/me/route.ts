@@ -1,0 +1,3 @@
+import { createErrorResponse, createSuccessResponse, handleApiError, withDatabase } from "@/lib/api-utils";
+import { getLeasingAccess } from "@/lib/leasing/access";
+export const GET = withDatabase(async () => { try { const access = await getLeasingAccess(); if (!access) return createErrorResponse("Leasing portal access is not available", 403); return createSuccessResponse({ role: access.profile ? "leasing_agent" : "manager", capabilities: access.capabilities, assignmentCount: access.assignments.length, profile: access.profile ? { displayName: (access.profile as any).displayName, status: (access.profile as any).status } : null }); } catch (error) { return handleApiError(error); } });

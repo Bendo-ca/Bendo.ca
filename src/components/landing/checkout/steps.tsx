@@ -421,6 +421,17 @@ export function ApplicantStep({ draft, patch, context }: StepProps) {
           </Callout>
         )}
 
+        <div className="rounded-2xl border border-[#dce8e1] bg-[#f4fbf6] p-5">
+          <h3 className="font-bold text-[#0d2340]">Affordability, not intrusion</h3>
+          <p className="mt-1 text-sm leading-6 text-[#0d2340]/70">Share only the numbers needed to understand whether this home fits your budget. We do not ask for account balances or transaction histories.</p>
+          <div className="mt-5 grid gap-4 sm:grid-cols-3">
+            <Field label="Net monthly income" required><TextInput required type="number" min={0} value={profile.netMonthlyIncome} onChange={(event) => setProfile({ netMonthlyIncome: event.target.value })} placeholder="e.g. 4200" /></Field>
+            <Field label="Monthly debt payments" required hint="Approximate total for loans and cards."><TextInput required type="number" min={0} value={profile.monthlyDebt} onChange={(event) => setProfile({ monthlyDebt: event.target.value })} placeholder="e.g. 450" /></Field>
+            <Field label="Building / condo fees"><TextInput type="number" min={0} value={profile.monthlyBuildingFees} onChange={(event) => setProfile({ monthlyBuildingFees: event.target.value })} placeholder="0 if none" /></Field>
+          </div>
+          <Field label="Payment-reliability evidence" required className="mt-4"><select required value={profile.paymentReliabilityEvidence} onChange={(event) => setProfile({ paymentReliabilityEvidence: event.target.value as CheckoutDraft["profile"]["paymentReliabilityEvidence"] })} className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm"><option value="">Choose one</option><option value="credit_extract">Credit-report extract</option><option value="payment_history">Regular rent, utility, or telecom payment history</option><option value="other">Other payment-reliability evidence</option></select></Field>
+        </div>
+
         <div className="flex flex-col gap-5 sm:flex-row sm:gap-4">
           <Field label="Employer">
             <TextInput
@@ -640,6 +651,8 @@ export function ReviewStep({
           />
         )}
         <ReviewRow label="Current address" value={profile.currentAddress} />
+        <ReviewRow label="Net monthly income" value={Number(profile.netMonthlyIncome) > 0 ? formatPrice(Number(profile.netMonthlyIncome) * 12) + "/yr" : "â€”"} />
+        <ReviewRow label="Approximate monthly debt" value={formatPrice(Number(profile.monthlyDebt) || 0)} />
         <ReviewRow
           label="Emergency contact"
           value={`${profile.emergencyContactName} — ${profile.emergencyContactPhone}`}
@@ -653,6 +666,12 @@ export function ReviewStep({
         >
           I authorise the property manager to run a credit, background and
           eviction-history check as part of reviewing this application.
+        </Checkbox>
+        <Checkbox checked={consent.buildingRules} onChange={(buildingRules) => patch({ consent: { ...consent, buildingRules } })}>
+          I agree to follow the building rules provided for this home.
+        </Checkbox>
+        <Checkbox checked={consent.privacy} onChange={(privacy) => patch({ consent: { ...consent, privacy } })}>
+          I acknowledge the privacy notice and understand that my ID is shown for verification only.
         </Checkbox>
         <Checkbox
           checked={consent.terms}

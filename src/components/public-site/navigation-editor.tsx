@@ -205,26 +205,19 @@ export function NavigationEditor() {
               />
             </div>
 
-            <RepeaterField<string>
-              label="Legal labels"
-              description="Plain text, not links: no Terms or Privacy routes exist yet, and an href='#' that jumps to the top of the page reads as broken. Empty the list and the whole Legal column is hidden."
+            <RepeaterField<LinkContent>
+              label="Legal links"
+              description="The links beside the footer logo. Add, delete, rename, and point each one to its published legal page."
               items={footer.legalLinks}
               onChange={(legalLinks) => patchSection("footer", { legalLinks })}
-              createItem={() => ""}
+              createItem={() => ({ label: "", href: "" })}
               max={PUBLIC_SITE_LIMITS.legalLinks}
               singular="Label"
               addLabel="Add label"
               emptyMessage="No legal labels. The Legal column will not render."
-              itemTitle={(item, index) => item || `Label ${index + 1}`}
-              // `replace`, not `update`: a row here is a bare string, and
-              // shallow-merging a partial into one is meaningless.
-              renderItem={({ item, replace }) => (
-                <TextField
-                  label="Label"
-                  value={item}
-                  onChange={replace}
-                  help="Shown as static text under the Legal heading."
-                />
+              itemTitle={(item, index) => item.label || `Link ${index + 1}`}
+              renderItem={({ item, update }) => (
+                <div className="grid gap-4 sm:grid-cols-2"><TextField label="Label" value={item.label} onChange={(label) => update({ label })} /><TextField label="Address" value={item.href} onChange={(href) => update({ href })} placeholder="/privacy" /></div>
               )}
             />
 

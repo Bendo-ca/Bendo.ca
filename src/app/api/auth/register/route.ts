@@ -49,12 +49,15 @@ const handleRegister = withDatabase(async (request: NextRequest) => {
       phone,
       password,
       avatar,
+      role: requestedRole,
       dateOfBirth,
       employmentInfo,
       emergencyContact,
     } = body;
 
-    const role = UserRole.TENANT;
+    const role = requestedRole === UserRole.MANAGER
+      ? UserRole.MANAGER
+      : UserRole.TENANT;
 
     if (!firstName || !lastName || !email || !password) {
       return createErrorResponse("Missing required fields", 400);
@@ -75,24 +78,26 @@ const handleRegister = withDatabase(async (request: NextRequest) => {
     }
 
     const dob = parseOptionalDate(dateOfBirth);
-    if (dob === undefined) {
-      return createErrorResponse("Date of birth is required", 400);
-    }
-    if (dob === null) {
-      return createErrorResponse("Invalid date of birth", 400);
-    }
-    const age = yearsSince(dob);
-    if (age < 18 || age > 120) {
-      return createErrorResponse(
-        "Applicant must be between 18 and 120 years old",
-        400,
-      );
+    if (role === UserRole.TENANT) {
+      if (dob === undefined) {
+        return createErrorResponse("Date of birth is required", 400);
+      }
+      if (dob === null) {
+        return createErrorResponse("Invalid date of birth", 400);
+      }
+      const age = yearsSince(dob);
+      if (age < 18 || age > 120) {
+        return createErrorResponse(
+          "Applicant must be between 18 and 120 years old",
+          400,
+        );
+      }
     }
 
     let employment:
       | { employer: string; position: string; income: number; startDate: Date }
       | undefined;
-    const hasAnyEmployment =
+    const hasAnyEmployment = role === UserRole.TENANT &&
       employmentInfo &&
       (employmentInfo.employer ||
         employmentInfo.position ||
@@ -176,7 +181,7 @@ const handleRegister = withDatabase(async (request: NextRequest) => {
           avatar: avatar || null,
           isActive: true,
           emailVerified: null,
-          dateOfBirth: dob,
+          ...(dob ? { dateOfBirth: dob } : {}),
           ...(employment ? { employmentInfo: employment } : {}),
           ...(emergencyContacts ? { emergencyContacts } : {}),
         });
@@ -192,7 +197,7 @@ const handleRegister = withDatabase(async (request: NextRequest) => {
         role,
         isActive: true,
         isLocked: false,
-        tenantStatus: "application_submitted",
+        tenantStatus: role === UserRole.TENANT ? "application_submitted" : null,
         deletedAt: null,
         passwordChangedAt: null,
         lastLogin: null,
@@ -224,10 +229,12 @@ const handleRegister = withDatabase(async (request: NextRequest) => {
       return createSuccessResponse(
         {
           user: userResponse,
-          pendingApproval: true,
-          message: "Your application has been submitted and is pending approval.",
+          pendingApproval: role === UserRole.TENANT,
+          message: role === UserRole.TENANT
+            ? "Your application has been submitted and is pending approval."
+            : "Your Bendo workspace account has been created.",
         },
-        "Application submitted successfully",
+        role === UserRole.TENANT ? "Application submitted successfully" : "Account created successfully",
       );
     } catch (error: any) {
       if (

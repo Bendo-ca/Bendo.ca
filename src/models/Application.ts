@@ -248,6 +248,15 @@ const ApplicationScreeningSchema = new Schema<IApplicationScreening>(
     meetsIncomeRequirement: {
       type: Boolean,
     },
+    netMonthlyIncome: { type: Number, min: 0, max: 1000000 },
+    monthlyDebt: { type: Number, min: 0, max: 1000000 },
+    monthlyBuildingFees: { type: Number, min: 0, max: 1000000 },
+    paymentReliabilityEvidence: { type: String, enum: ["credit_extract", "payment_history", "other"] },
+    projectedMonthlyHousingCost: { type: Number, min: 0 },
+    projectedDebtToIncomeRatio: { type: Number, min: 0 },
+    affordabilityBand: { type: String, enum: ["lower", "moderate", "higher"] },
+    buildingRulesAccepted: { type: Boolean },
+    privacyAcknowledgedAt: { type: Date },
   },
   { _id: false }
 );

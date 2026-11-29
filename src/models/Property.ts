@@ -175,6 +175,10 @@ const EmbeddedUnitSchema = new Schema(
         type: Boolean,
         default: false,
       },
+      evCharging: {
+        type: Boolean,
+        default: false,
+      },
     },
 
     // Utilities Included (nested object)
@@ -227,6 +231,13 @@ const EmbeddedUnitSchema = new Schema(
     },
 
     // Additional Details
+    furnished: { type: Boolean, default: false },
+    laundry: { type: String, enum: ["in_unit", "in_building", "none"], default: "none" },
+    leaseTerm: { type: String, enum: ["month_to_month", "six_months", "twelve_months_plus"], default: "twelve_months_plus" },
+    accessibility: {
+      elevator: { type: Boolean, default: false },
+      wheelchairAccessible: { type: Boolean, default: false },
+    },
     notes: {
       type: String,
       trim: true,

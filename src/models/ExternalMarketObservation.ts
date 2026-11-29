@@ -1,0 +1,4 @@
+import mongoose,{Schema}from"mongoose";
+const schema=new Schema({marketDataSourceId:{type:Schema.Types.ObjectId,ref:"MarketDataSource",required:true},externalGeographyCode:{type:String,required:true},geographyName:{type:String,required:true},geographyType:{type:String,required:true},municipality:String,provinceCode:{type:String,default:"QC"},periodStart:{type:Date,required:true},periodEnd:{type:Date,required:true},unitType:String,bedroomsGroup:String,metricName:{type:String,required:true},metricValue:{type:Number,required:true},metricUnit:String,rawMetadata:Schema.Types.Mixed},{timestamps:true});
+schema.index({marketDataSourceId:1,externalGeographyCode:1,periodStart:1,unitType:1,bedroomsGroup:1,metricName:1},{unique:true});
+export default mongoose.models.ExternalMarketObservation||mongoose.model("ExternalMarketObservation",schema);

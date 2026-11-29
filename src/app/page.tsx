@@ -28,6 +28,7 @@ import {
 import { publicSiteIcon } from "@/lib/public-site/content";
 import { requirePublicPage } from "@/lib/public-site/guard";
 import { getPublicSiteConfig } from "@/lib/services/public-site.service";
+import BendoKompassHome from "@/components/marketing/BendoKompassHome";
 
 /**
  * Every string on this page now comes out of the public-site settings, and the
@@ -97,6 +98,18 @@ const fieldControl =
 
 export default async function Home() {
   const config = await requirePublicPage("home");
+
+  return (
+    <>
+      <BendoKompassHome content={config.home} />
+      <MarketingFooter />
+    </>
+  );
+
+  /*
+   * Legacy homepage composition retained below during the visual migration.
+   * The active Kompass composition above receives the same CMS config.
+   */
   const {
     hero,
     listings: listingRail,

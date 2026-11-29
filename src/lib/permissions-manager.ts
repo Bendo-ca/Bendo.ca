@@ -40,8 +40,6 @@ const ROLE_ALIAS_LOOKUP: Record<string, UserRole> = {
   landlord: UserRole.MANAGER,
   "maintenance staff": UserRole.MANAGER,
   maintenance_staff: UserRole.MANAGER,
-  "leasing agent": UserRole.MANAGER,
-  leasing_agent: UserRole.MANAGER,
   [UserRole.TENANT]: UserRole.TENANT,
   renter: UserRole.TENANT,
   resident: UserRole.TENANT,

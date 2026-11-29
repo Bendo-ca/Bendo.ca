@@ -1,0 +1,48 @@
+# Bendo implementation status
+
+## Public site and content controls
+
+- The marketing header, footer, company pages, Careers, Contact, Investors, and shared visual assets have been updated.
+- Company, resource, and legal pages are editable through the public-site administration screens.
+- Careers supports administrator-managed job postings and screenshot-only CV applications.
+- Contact captures landlord/property-manager interest and property count.
+- Sign-in uses the focused authentication layout without the marketing header or footer.
+
+## Rental applications
+
+- The application flow includes privacy-conscious identity, rental history, payment-reliability, consent, and affordability inputs.
+- Affordability output is presented as a transparent risk signal for authorized reviewers; it is not a replacement for a final housing decision.
+
+## Rental Intelligence
+
+- Manual-only CMHC, Statistics Canada, and Montréal boundary import tooling exists under `src/scripts`.
+- The import pipeline preserves source provenance, periods, licence information, raw metadata, and idempotency keys.
+- Rental Intelligence is feature-flagged, disabled by default, and available only in the authenticated landlord/property-manager dashboard when enabled by an administrator.
+- Bendo listing signals and CMHC market baselines remain separately labelled. CMHC figures require an explicit matching CMHC geography code.
+
+## Leasing Agent Portal: current foundation
+
+- Leasing domain records: agencies, agent profiles, scoped assignments, invitations, and applicant workflow state.
+- Leasing agents are no longer silently mapped to the full manager role.
+- Leasing access is fail-closed: an active profile and a live assignment are required.
+- Assignment scope is enforced before leasing listings and applicants are returned.
+- Initial leasing routes exist at `/dashboard/leasing`, `/dashboard/leasing/listings`, `/dashboard/leasing/applicants`, and `/dashboard/leasing/viewings`.
+- Initial APIs exist for portal identity, scoped listings, safe applicant pipeline data, workflow-stage updates, leasing invitations, and assignment create/revoke.
+- Sensitive screening, identity, income, banking, accounting, and payment records are not included in leasing-agent payloads.
+- Assignment, invitation, and workflow actions create audit events.
+
+## Leasing work still required
+
+- Complete invitation acceptance and account onboarding for new agents.
+- Build viewing appointment CRUD against the existing calendar/event model.
+- Build document-request and lease-preparation handoff interfaces.
+- Add landlord Leasing Team screens and full admin Leasing Operations screens.
+- Add agent-specific sidebar navigation and complete role-safe dashboard metrics.
+- Add focused authorization tests, including suspension, cross-property isolation, restricted-document access, and final approval controls.
+
+## Verification performed
+
+- Public `/rental-intelligence` route returns 404 after the feature moved into the dashboard.
+- Rental Intelligence status defaults to disabled.
+- Unauthenticated leasing APIs return access-denied responses.
+- Existing local application pages and Rental Intelligence API return successfully in the development server.

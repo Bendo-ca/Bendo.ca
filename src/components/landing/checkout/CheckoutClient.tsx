@@ -710,6 +710,10 @@ function buildPayload(draft: CheckoutDraft, context: CheckoutContext) {
       employer: profile.employer,
       position: profile.position,
       annualIncome: Number(profile.annualIncome),
+      netMonthlyIncome: Number(profile.netMonthlyIncome),
+      monthlyDebt: Number(profile.monthlyDebt),
+      monthlyBuildingFees: Number(profile.monthlyBuildingFees),
+      paymentReliabilityEvidence: profile.paymentReliabilityEvidence,
       // An empty date must not be sent as "": zod coerces that to an Invalid
       // Date, which fails with a message about the wrong field.
       employmentStartDate: profile.employmentStartDate || undefined,

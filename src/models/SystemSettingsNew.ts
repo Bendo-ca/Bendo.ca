@@ -157,6 +157,12 @@ export interface ISystemSettingsNew extends Document {
     showCountdown: boolean;
   };
 
+  // Platform capabilities are controlled by platform administration, not by
+  // individual landlord workspaces. New capabilities must default to off.
+  featureFlags: {
+    rentalIntelligence: boolean;
+  };
+
   // Integration Settings
   integrations: {
     /**
@@ -364,7 +370,7 @@ export interface ISystemSettingsNew extends Document {
       tagline?: string;
       navHeading?: string;
       legalHeading?: string;
-      legalLinks?: string[];
+      legalLinks?: PublicSiteStoredLink[];
       copyright?: string;
       socialLinks?: PublicSiteStoredSocialLink[];
     };
@@ -416,6 +422,7 @@ export interface ISystemSettingsNew extends Document {
         successMessage?: string;
       };
     };
+    companyPages?: Record<string, { seo?: PublicSiteStoredSeo; eyebrow?: string; heading?: string; description?: string; blocks?: { type?: string; title?: string; body?: string; src?: string; href?: string }[] }>;
   };
 
   // Metadata
@@ -549,6 +556,16 @@ const publicSiteContactMethodSchema = new Schema(
   { _id: false }
 );
 
+const publicSiteCompanyBlockSchema = new Schema(
+  { type: publicSiteText(), title: publicSiteText(), body: publicSiteText(), src: publicSiteText(), href: publicSiteText() },
+  { _id: false },
+);
+
+const publicSiteCompanyPageSchema = new Schema(
+  { seo: { type: publicSiteSeoSchema, default: undefined }, eyebrow: publicSiteText(), heading: publicSiteText(), description: publicSiteText(), blocks: { type: [publicSiteCompanyBlockSchema], default: undefined } },
+  { _id: false },
+);
+
 // System Settings Schema
 const systemSettingsNewSchema = new Schema<
   ISystemSettingsNew,
@@ -649,6 +666,10 @@ const systemSettingsNewSchema = new Schema<
       scheduledStart: { type: Date },
       scheduledEnd: { type: Date },
       showCountdown: { type: Boolean, default: true },
+    },
+
+    featureFlags: {
+      rentalIntelligence: { type: Boolean, default: false },
     },
 
     // Integration Settings
@@ -845,7 +866,7 @@ const systemSettingsNewSchema = new Schema<
         tagline: publicSiteText(),
         navHeading: publicSiteText(),
         legalHeading: publicSiteText(),
-        legalLinks: { type: [String], default: undefined },
+        legalLinks: { type: [publicSiteLinkSchema], default: undefined },
         copyright: publicSiteText(),
         socialLinks: { type: [publicSiteSocialLinkSchema], default: undefined },
       },
@@ -909,6 +930,24 @@ const systemSettingsNewSchema = new Schema<
           submitLabel: publicSiteText(),
           successMessage: publicSiteText(),
         },
+      },
+      companyPages: {
+        about: { type: publicSiteCompanyPageSchema, default: undefined },
+        helpCenter: { type: publicSiteCompanyPageSchema, default: undefined },
+        careers: { type: publicSiteCompanyPageSchema, default: undefined },
+        investors: { type: publicSiteCompanyPageSchema, default: undefined },
+        insights: { type: publicSiteCompanyPageSchema, default: undefined },
+        rentalMarketReports: { type: publicSiteCompanyPageSchema, default: undefined },
+        landlordGuides: { type: publicSiteCompanyPageSchema, default: undefined },
+        tenantGuides: { type: publicSiteCompanyPageSchema, default: undefined },
+        systemStatus: { type: publicSiteCompanyPageSchema, default: undefined },
+        privacyPolicy: { type: publicSiteCompanyPageSchema, default: undefined },
+        termsOfService: { type: publicSiteCompanyPageSchema, default: undefined },
+        paymentTerms: { type: publicSiteCompanyPageSchema, default: undefined },
+        cookiePolicy: { type: publicSiteCompanyPageSchema, default: undefined },
+        securityTrustCentre: { type: publicSiteCompanyPageSchema, default: undefined },
+        accessibility: { type: publicSiteCompanyPageSchema, default: undefined },
+        quebecTalLegalInformation: { type: publicSiteCompanyPageSchema, default: undefined },
       },
     },
 
@@ -1001,6 +1040,9 @@ systemSettingsNewSchema.statics.createDefaultSettings = function () {
     maintenance: {
       enabled: false,
       showCountdown: true,
+    },
+    featureFlags: {
+      rentalIntelligence: false,
     },
     application: {
       siteName: "Bendo",

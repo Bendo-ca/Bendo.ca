@@ -34,6 +34,16 @@ export const POST = withPermissionAndDB([
     { params }: { params: Promise<{ id: string }> }
   ) => {
     try {
+      // The platform administrator owns the final acceptance decision. A
+      // manager can still prepare and operate a property, but cannot bypass
+      // the independent review authority through this endpoint.
+      if (!user.isAdmin) {
+        return createErrorResponse(
+          "Only a platform administrator can approve an application",
+          403
+        );
+      }
+
       const { id } = await params;
 
       const mongoose = (await import("mongoose")).default;

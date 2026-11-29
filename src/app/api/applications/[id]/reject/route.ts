@@ -34,6 +34,15 @@ export const POST = withPermissionAndDB([
     { params }: { params: Promise<{ id: string }> }
   ) => {
     try {
+      // See the approval endpoint: final application decisions are reserved
+      // for the platform administrator, not property operations staff.
+      if (!user.isAdmin) {
+        return createErrorResponse(
+          "Only a platform administrator can decline an application",
+          403
+        );
+      }
+
       const { id } = await params;
 
       const mongoose = (await import("mongoose")).default;

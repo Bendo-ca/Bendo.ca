@@ -1,0 +1,15 @@
+"use client";
+import Link from "next/link";
+import { useEffect, useState } from "react";
+import { CalendarDays, FileText, MessageSquare, Users } from "lucide-react";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+
+export default function LeasingDashboardPage() {
+  const [access, setAccess] = useState<any>(null);
+  const [denied, setDenied] = useState(false);
+  useEffect(() => { fetch("/api/leasing/me").then(async (response) => { const result = await response.json(); if (!response.ok) setDenied(true); else setAccess(result.data); }).catch(() => setDenied(true)); }, []);
+  if (denied) return <div className="rounded-xl border border-destructive/30 bg-destructive/5 p-6"><h1 className="text-xl font-semibold">Leasing portal access unavailable</h1><p className="mt-2 text-sm text-muted-foreground">Your leasing profile is inactive, suspended, or has no current assignment.</p></div>;
+  return <div className="space-y-6"><div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between"><div><p className="text-sm font-semibold uppercase tracking-[.14em] text-primary">Leasing workspace</p><h1 className="mt-2 text-3xl font-bold tracking-tight">Leasing dashboard</h1><p className="mt-2 text-muted-foreground">Manage only the listings and applicants assigned to you.</p></div><Button asChild><Link href="/dashboard/leasing/viewings">Create viewing</Link></Button></div><div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4"><PortalCard icon={FileText} title="Assigned listings" value={access ? String(access.assignmentCount) : "…"} body="Active assignment scopes" href="/dashboard/leasing/listings" /><PortalCard icon={MessageSquare} title="Inquiries" value="—" body="Available as inquiries arrive" href="/dashboard/leasing/applicants" /><PortalCard icon={CalendarDays} title="Viewings" value="—" body="No invented calendar metrics" href="/dashboard/leasing/viewings" /><PortalCard icon={Users} title="Applications" value="—" body="Role-safe applicant pipeline" href="/dashboard/leasing/applicants" /></div><Card><CardHeader><CardTitle>Access and approval boundaries</CardTitle><CardDescription>Applicant screening evidence, banking, payments, and final tenancy approval remain restricted unless a specific authorized capability has been granted.</CardDescription></CardHeader><CardContent className="flex flex-wrap gap-2">{access?.capabilities?.map((capability: string) => <span key={capability} className="rounded-full bg-primary/10 px-3 py-1 text-xs font-medium text-primary">{capability.replaceAll("_", " ")}</span>)}</CardContent></Card></div>;
+}
+function PortalCard({ icon: Icon, title, value, body, href }: any) { return <Link href={href}><Card className="h-full transition-colors hover:border-primary"><CardHeader className="pb-2"><Icon className="mb-2 size-5 text-primary" /><CardDescription>{title}</CardDescription><CardTitle className="text-2xl">{value}</CardTitle></CardHeader><CardContent className="text-sm text-muted-foreground">{body}</CardContent></Card></Link>; }

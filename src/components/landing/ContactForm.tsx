@@ -24,7 +24,7 @@ const regardingOptions: { value: InquiryTopic; label: string }[] = [
   { value: InquiryTopic.TOUR, label: "Booking a tour" },
   { value: InquiryTopic.APPLICATION, label: "Application help" },
   { value: InquiryTopic.MAINTENANCE, label: "Maintenance question" },
-  { value: InquiryTopic.PARTNERSHIP, label: "Partnership" },
+  { value: InquiryTopic.PARTNERSHIP, label: "I am a Landlord / Property Manager" },
 ];
 
 function Field({
@@ -101,6 +101,7 @@ export function ContactForm({
   const [reference, setReference] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [regarding, setRegarding] = useState<InquiryTopic>(InquiryTopic.GENERAL);
   const formId = useId();
 
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
@@ -125,6 +126,7 @@ export function ContactForm({
           email: data.get("email"),
           phone: data.get("phone") || undefined,
           topic: data.get("regarding"),
+          propertyCount: regarding === InquiryTopic.PARTNERSHIP ? Number(data.get("propertyCount")) : undefined,
           propertyRef,
           // The public site keys properties by slug, so the label the visitor
           // actually picked travels with it for staff to read.
@@ -266,13 +268,10 @@ export function ContactForm({
 
       <div className="flex flex-col gap-2">
         <span className={labelClass}>Regarding…</span>
-        <Select
-          name="regarding"
-          defaultValue={InquiryTopic.GENERAL}
-          placeholder="General inquiry"
-          options={regardingOptions}
-        />
+        <div className="relative"><select name="regarding" value={regarding} onChange={(event) => setRegarding(event.target.value as InquiryTopic)} className={cn(inputBase, "h-12 cursor-pointer appearance-none pr-10")}>{regardingOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}</select><ChevronDown className="pointer-events-none absolute right-[14px] top-1/2 size-3.5 -translate-y-1/2 text-[#98a2b3]" /></div>
       </div>
+
+      {regarding === InquiryTopic.PARTNERSHIP && <Field label="How many properties do you manage in total?"><input name="propertyCount" type="number" min={0} required placeholder="e.g. 12" className={cn(inputBase, "h-12")} /></Field>}
 
       <div className="flex flex-col gap-2">
         <span className={labelClass}>Which property? (optional)</span>

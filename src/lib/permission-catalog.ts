@@ -69,6 +69,13 @@ export const SYSTEM_PERMISSIONS = [
   "document_management",
   "document_delete",
   "profile_management",
+  "leasing_portal_access",
+  "leasing_team_manage",
+  "leasing_assignment_manage",
+  "leasing_workflow_manage",
+  "leasing_viewings_manage",
+  "leasing_documents_request",
+  "leasing_lease_prepare",
 ] as const;
 
 export type SystemPermission = (typeof SYSTEM_PERMISSIONS)[number];
@@ -140,6 +147,13 @@ export const SYSTEM_ROLE_PERMISSIONS: Record<
     "document_management",
     "document_delete",
     "profile_management",
+    "leasing_portal_access",
+    "leasing_team_manage",
+    "leasing_assignment_manage",
+    "leasing_workflow_manage",
+    "leasing_viewings_manage",
+    "leasing_documents_request",
+    "leasing_lease_prepare",
   ],
   [UserRole.MANAGER]: [
     "user_view",
@@ -181,6 +195,13 @@ export const SYSTEM_ROLE_PERMISSIONS: Record<
     "application_processing",
     "screening_management",
     "profile_management",
+    "leasing_portal_access",
+    "leasing_team_manage",
+    "leasing_assignment_manage",
+    "leasing_workflow_manage",
+    "leasing_viewings_manage",
+    "leasing_documents_request",
+    "leasing_lease_prepare",
   ],
   [UserRole.TENANT]: [
     "profile_management",

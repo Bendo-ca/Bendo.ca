@@ -1,0 +1,3 @@
+import mongoose, { Schema } from "mongoose";
+const CareerApplicationSchema = new Schema({ jobId: { type: Schema.Types.ObjectId, ref: "CareerJob", required: true }, name: { type: String, required: true, maxlength: 160 }, email: { type: String, required: true, maxlength: 200 }, phone: { type: String, required: true, maxlength: 40 }, province: { type: String, required: true, maxlength: 80 }, city: { type: String, required: true, maxlength: 120 }, whyFit: { type: String, required: true, minlength: 80, maxlength: 5000 }, cvScreenshot: { type: String, required: true }, aiHeuristicFlag: { type: Boolean, default: false } }, { timestamps: true });
+export default mongoose.models.CareerApplication || mongoose.model("CareerApplication", CareerApplicationSchema);

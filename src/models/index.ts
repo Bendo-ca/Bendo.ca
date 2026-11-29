@@ -25,6 +25,17 @@ export { default as PushSubscription } from "./PushSubscription";
 export { default as Role } from "./Role";
 export { default as Ticket } from "./Ticket";
 export { default as ContactInquiry } from "./ContactInquiry";
+export { default as CareerJob } from "./CareerJob";
+export { default as CareerApplication } from "./CareerApplication";
+export { default as Neighbourhood } from "./Neighbourhood";
+export { default as NeighbourhoodMarketSnapshot } from "./NeighbourhoodMarketSnapshot";
+export { default as MarketDataSource } from "./MarketDataSource";
+export { default as ExternalMarketObservation } from "./ExternalMarketObservation";
+export { default as LeasingAgency } from "./LeasingAgency";
+export { default as LeasingAgentProfile } from "./LeasingAgentProfile";
+export { default as LeasingAssignment } from "./LeasingAssignment";
+export { default as LeasingInvitation } from "./LeasingInvitation";
+export { default as ApplicantWorkflow } from "./ApplicantWorkflow";
 
 export { default as Event } from "./Event";
 export { default as Announcement } from "./Announcement";

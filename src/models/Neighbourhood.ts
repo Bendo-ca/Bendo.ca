@@ -1,0 +1,4 @@
+import mongoose, { Schema } from "mongoose";
+const NeighbourhoodSchema = new Schema({ municipality: { type: String, required: true, index: true }, provinceCode: { type: String, default: "QC" }, name: { type: String, required: true }, slug: { type: String, required: true, unique: true }, externalGeographyCode: { type: String, sparse: true }, cmhcGeographyCode: { type: String, sparse: true }, boundarySourceId: { type: Schema.Types.ObjectId, ref: "MarketDataSource", default: null }, boundaryGeojson: { type: Schema.Types.Mixed, default: null }, centroid: { latitude: Number, longitude: Number }, isActive: { type: Boolean, default: true } }, { timestamps: true });
+NeighbourhoodSchema.index({ municipality: 1, slug: 1 });
+export default mongoose.models.Neighbourhood || mongoose.model("Neighbourhood", NeighbourhoodSchema);

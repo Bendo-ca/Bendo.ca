@@ -1,6 +1,33 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 
+@keyframes bendo-marquee {
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+.bendo-marquee {
+  width: 100%;
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(to right, transparent, black 8%, black 92%, transparent);
+  mask-image: linear-gradient(to right, transparent, black 8%, black 92%, transparent);
+}
+
+.bendo-marquee__track {
+  display: flex;
+  width: max-content;
+  animation: bendo-marquee 22s linear infinite;
+}
+
+.bendo-marquee__group {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 3rem;
+  padding-inline: 2rem;
+}
+
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {

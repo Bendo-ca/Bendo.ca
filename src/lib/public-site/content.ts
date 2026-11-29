@@ -214,6 +214,26 @@ export interface ContactMethodContent {
   note: string;
 }
 
+export type CompanyPageSlug =
+  | "about"
+  | "helpCenter"
+  | "careers"
+  | "investors"
+  | "insights"
+  | "rentalMarketReports"
+  | "landlordGuides"
+  | "tenantGuides"
+  | "systemStatus"
+  | "privacyPolicy"
+  | "termsOfService"
+  | "paymentTerms"
+  | "cookiePolicy"
+  | "securityTrustCentre"
+  | "accessibility"
+  | "quebecTalLegalInformation";
+export type CompanyContentBlock = { type: "text" | "image" | "video" | "link"; title: string; body: string; src: string; href: string };
+export type CompanyPageContent = { seo: SeoContent; eyebrow: string; heading: string; description: string; blocks: CompanyContentBlock[] };
+
 export interface PublicSiteConfig {
   /** Master switch for the whole public marketing site. */
   enabled: boolean;
@@ -236,7 +256,7 @@ export interface PublicSiteConfig {
     navHeading: string;
     legalHeading: string;
     /** Plain labels, not links — no routes exist for these yet. */
-    legalLinks: string[];
+    legalLinks: LinkContent[];
     /** May contain {year}; run it through formatCopyright(). */
     copyright: string;
     socialLinks: { icon: PublicSiteIconName; label: string; href: string }[];
@@ -303,6 +323,7 @@ export interface PublicSiteConfig {
       successMessage: string;
     };
   };
+  companyPages: Record<CompanyPageSlug, CompanyPageContent>;
 }
 
 /**
@@ -319,6 +340,7 @@ export const PUBLIC_SITE_LIMITS = {
   faqCategories: 12,
   faqItemsPerCategory: 20,
   contactMethods: 6,
+  companyBlocks: 20,
   listingCountMin: 1,
   listingCountMax: 24,
   /**
@@ -343,6 +365,15 @@ function text(raw: unknown, fallback: string): string {
   if (typeof raw !== "string") return fallback;
   const trimmed = raw.trim().slice(0, PUBLIC_SITE_LIMITS.textLength);
   return trimmed || fallback;
+}
+
+function locationPlaceholder(raw: unknown, fallback: string): string {
+  const value = text(raw, fallback);
+
+  // Existing installations may have persisted the original US-centric
+  // shipping value. Treat that exact legacy value as a default, while keeping
+  // any deliberately customized placeholder intact.
+  return value.toLowerCase() === "city, state or zip" ? fallback : value;
 }
 
 /**
@@ -459,6 +490,13 @@ function linkItem(entry: unknown): LinkContent | null {
   return label && href ? { label, href } : null;
 }
 
+function legalLinkItem(entry: unknown): LinkContent | null {
+  if (typeof entry === "string") return text(entry, "") ? { label: text(entry, ""), href: "" } : null;
+  const src = obj(entry);
+  const label = text(src.label, "");
+  return label ? { label, href: text(src.href, "") } : null;
+}
+
 function iconCardItem(entry: unknown): IconCardContent | null {
   const src = obj(entry);
   const title = text(src.title, "");
@@ -521,6 +559,16 @@ function plainStringItem(entry: unknown): string | null {
   return text(entry, "") || null;
 }
 
+function companyBlockItem(entry: unknown): CompanyContentBlock | null {
+  const src = obj(entry);
+  const type = ["text", "image", "video", "link"].includes(String(src.type)) ? src.type as CompanyContentBlock["type"] : "text";
+  const title = text(src.title, "");
+  const body = text(src.body, "");
+  const media = text(src.src, "");
+  const href = text(src.href, "");
+  return title || body || media || href ? { type, title, body, src: media, href } : null;
+}
+
 // ---------------------------------------------------------------------------
 // Resolver
 // ---------------------------------------------------------------------------
@@ -557,6 +605,7 @@ export function resolvePublicSiteConfig(raw: unknown): PublicSiteConfig {
   const propertyDetailSrc = obj(src.propertyDetail);
   const contactSrc = obj(src.contact);
   const formSrc = obj(contactSrc.form);
+  const companyPagesSrc = obj(src.companyPages);
 
   // Ids are unique across the whole FAQ, not per row, because the chips filter
   // by id and the accordion keys open state on it.
@@ -600,7 +649,7 @@ export function resolvePublicSiteConfig(raw: unknown): PublicSiteConfig {
         footerSrc.legalLinks,
         defaults.footer.legalLinks,
         PUBLIC_SITE_LIMITS.legalLinks,
-        plainStringItem,
+        legalLinkItem,
       ),
       copyright: text(footerSrc.copyright, defaults.footer.copyright),
       socialLinks: list(
@@ -621,7 +670,7 @@ export function resolvePublicSiteConfig(raw: unknown): PublicSiteConfig {
           heroSrc.locationLabel,
           defaults.home.hero.locationLabel,
         ),
-        locationPlaceholder: text(
+        locationPlaceholder: locationPlaceholder(
           heroSrc.locationPlaceholder,
           defaults.home.hero.locationPlaceholder,
         ),
@@ -744,6 +793,18 @@ export function resolvePublicSiteConfig(raw: unknown): PublicSiteConfig {
         ),
       },
     },
+    companyPages: (Object.keys(defaults.companyPages) as CompanyPageSlug[]).reduce((pages, slug) => {
+      const source = obj(companyPagesSrc[slug]);
+      const fallback = defaults.companyPages[slug];
+      pages[slug] = {
+        seo: resolveSeo(source.seo, fallback.seo),
+        eyebrow: text(source.eyebrow, fallback.eyebrow),
+        heading: text(source.heading, fallback.heading),
+        description: text(source.description, fallback.description),
+        blocks: list(source.blocks, fallback.blocks, PUBLIC_SITE_LIMITS.companyBlocks, companyBlockItem),
+      };
+      return pages;
+    }, {} as Record<CompanyPageSlug, CompanyPageContent>),
   };
 }
 

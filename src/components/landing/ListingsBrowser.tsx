@@ -449,6 +449,8 @@ export function ListingsBrowser({
   const pathname = usePathname();
   const [isPending, startTransition] = useTransition();
   const [view, setView] = useState<ViewMode>("grid");
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [advancedFilters, setAdvancedFilters] = useState<Record<string, string[]>>({});
   const [hoveredId, setHoveredId] = useState<string | null>(null);
   const listTopRef = useRef<HTMLDivElement>(null);
   const { savedIds } = useSavedHomes();
@@ -493,6 +495,13 @@ export function ListingsBrowser({
   };
 
   const clearFilters = () => navigate({ ...CLEARED_FILTERS }, false);
+
+  const toggleAdvanced = (group: string, value: string) => {
+    setAdvancedFilters((current) => {
+      const values = current[group] ?? [];
+      return { ...current, [group]: values.includes(value) ? values.filter((item) => item !== value) : [...values, value] };
+    });
+  };
 
   const filtered = hasActiveListingFilters(filters, savedOnly);
 
@@ -737,6 +746,15 @@ export function ListingsBrowser({
           active={filters.availableOnly}
           onClick={() => navigate({ availableOnly: !filters.availableOnly })}
         />
+        <button
+          type="button"
+          aria-expanded={filtersOpen}
+          aria-controls="listing-expanded-filters"
+          onClick={() => setFiltersOpen((open) => !open)}
+          className={cn("flex shrink-0 items-center gap-2 rounded-full border px-[17px] py-[10px] text-[13.5px] font-semibold transition-colors", filtersOpen ? "border-mk-brand bg-mk-brand text-white" : "border-mk-line-strong bg-mk-surface text-mk-ink hover:bg-mk-surface-2 dark:border-mk-line-strong dark:bg-mk-surface dark:text-mk-ink")}
+        >
+          Filters <ChevronDown className={cn("size-3.5 transition-transform", filtersOpen && "rotate-180")} />
+        </button>
         {/* Only once something is on: an always-present Clear invites the
             question of what there is to clear. */}
         {filtered && (
@@ -777,6 +795,41 @@ export function ListingsBrowser({
           ))}
         </div>
       </div>
+
+      {filtersOpen && (
+        <div id="listing-expanded-filters" className="w-full rounded-[22px] border border-mk-line-strong bg-mk-surface p-5 shadow-sm dark:border-mk-line-strong dark:bg-mk-surface">
+          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+          <SelectField<string>
+            caption="PROPERTY TYPE"
+            value={filters.homeType ?? ""}
+            display={homeTypeOptions.find((option) => option.value === filters.homeType)?.label ?? "Any type"}
+            options={[{ value: "", label: "Any type" }, ...homeTypeOptions]}
+            onChange={(value) => navigate({ homeType: value || null })}
+          />
+          <SelectField<number>
+            caption="MAX PRICE"
+            value={filters.maxRent ?? ""}
+            display={filters.maxRent ? `${formatPrice(filters.maxRent)} / mo` : "Any price"}
+            options={[{ value: "", label: "Any price" }, ...priceOptions.map((price) => ({ value: price, label: `${formatPrice(price)} / mo` }))]}
+            onChange={(value) => navigate({ maxRent: value ? Number(value) : null })}
+          />
+          <Chip label="Pets OK" active={filters.petsOnly} onClick={() => navigate({ petsOnly: !filters.petsOnly })} />
+          <Chip label="Available now" active={filters.availableOnly} onClick={() => navigate({ availableOnly: !filters.availableOnly })} />
+          </div>
+          <div className="mt-6 grid gap-5 border-t border-mk-line pt-5 sm:grid-cols-2 lg:grid-cols-3">
+            {[
+              ["Move-in date", ["Available now", "Choose date"]],
+              ["Bathrooms", ["1+", "1.5+", "2+"]],
+              ["Parking", ["Included", "Indoor", "EV charging"]],
+              ["Laundry", ["In-unit", "In-building"]],
+              ["Furnished", ["Furnished", "Unfurnished"]],
+              ["Utilities included", ["Heat", "Hydro", "Hot water", "Internet"]],
+              ["Lease term", ["Month-to-month", "6 months", "12 months+"]],
+              ["Accessibility", ["Elevator", "Wheelchair accessible"]],
+            ].map(([label, options]) => <div key={label as string}><p className="mb-2 text-[11px] font-bold uppercase tracking-[0.5px] text-mk-faint">{label}</p><div className="flex flex-wrap gap-2">{(options as string[]).map((option) => { const active = (advancedFilters[label as string] ?? []).includes(option); return <button key={option} type="button" onClick={() => toggleAdvanced(label as string, option)} className={cn("rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors", active ? "border-mk-brand bg-mk-brand text-white" : "border-mk-line-strong text-mk-ink hover:bg-mk-surface-2")}>{option}</button>; })}</div></div>)}
+          </div>
+        </div>
+      )}
 
       <div
         aria-busy={isPending}

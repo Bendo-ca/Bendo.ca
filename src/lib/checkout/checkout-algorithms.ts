@@ -566,6 +566,8 @@ function profileChecks(
   profile: CheckoutDraft["profile"],
 ): CheckoutCheck[] {
   const income = Number(profile.annualIncome);
+  const netMonthlyIncome = Number(profile.netMonthlyIncome);
+  const monthlyDebt = Number(profile.monthlyDebt);
 
   // The `User` model's employmentInfo subdocument requires every field once any
   // is set, so the form has to be all-or-nothing about the same three. All
@@ -584,6 +586,9 @@ function profileChecks(
         ? null
         : "Enter your gross annual income",
     ),
+    required("profile.netMonthlyIncome", Number.isFinite(netMonthlyIncome) && netMonthlyIncome > 0 ? null : "Enter your net monthly income"),
+    required("profile.monthlyDebt", Number.isFinite(monthlyDebt) && monthlyDebt >= 0 ? null : "Enter your approximate monthly debt payments"),
+    required("profile.paymentReliabilityEvidence", profile.paymentReliabilityEvidence ? null : "Choose payment-reliability evidence"),
     constraint(
       "profile.employment",
       filled > 0 && filled < employmentFields.length
@@ -628,6 +633,8 @@ function reviewChecks(consent: CheckoutDraft["consent"]): CheckoutCheck[] {
       "review.terms",
       consent.terms ? null : "Confirm your information is accurate",
     ),
+    required("review.buildingRules", consent.buildingRules ? null : "Confirm the building rules"),
+    required("review.privacy", consent.privacy ? null : "Acknowledge the privacy notice"),
   ];
 }
 
@@ -991,6 +998,10 @@ export function emptyCheckoutDraft(
       employer: "",
       position: "",
       annualIncome: "",
+      netMonthlyIncome: "",
+      monthlyDebt: "",
+      monthlyBuildingFees: "",
+      paymentReliabilityEvidence: "",
       employmentStartDate: "",
       employerContact: "",
       currentAddress: "",
@@ -1003,7 +1014,7 @@ export function emptyCheckoutDraft(
       emergencyContactEmail: "",
       additionalNotes: "",
     },
-    consent: { screening: false, terms: false },
+    consent: { screening: false, terms: false, buildingRules: false, privacy: false },
   };
 }
 

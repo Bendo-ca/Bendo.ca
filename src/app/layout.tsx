@@ -11,6 +11,20 @@ import { getPwaIconUrl } from "@/lib/utils/branding-icons";
 
 const inter = Inter({ subsets: ["latin"] });
 
+function getMetadataBase(): URL {
+  const baseUrl =
+    process.env.APP_URL ||
+    process.env.BETTER_AUTH_URL ||
+    process.env.NEXT_PUBLIC_APP_URL ||
+    "http://localhost:3000";
+
+  try {
+    return new URL(baseUrl);
+  } catch {
+    return new URL("http://localhost:3000");
+  }
+}
+
 // Applies this browser's saved appearance prefs (nav color, compact density,
 // high contrast, RTL) to <html> before first paint — same approach next-themes
 // uses for dark mode. Reads the key written by SettingsProvider
@@ -24,6 +38,7 @@ export async function generateMetadata(): Promise<Metadata> {
   const companyName = branding.companyName || "Bendo";
 
   return {
+    metadataBase: getMetadataBase(),
     applicationName: companyName,
     title: {
       default: companyName,

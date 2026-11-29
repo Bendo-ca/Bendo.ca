@@ -15,6 +15,7 @@ import Link from "next/link";
 import {
   ArrowRight,
   CircleHelp,
+  FileText,
   ExternalLink,
   Globe,
   Home,
@@ -110,6 +111,12 @@ const EDITOR_LINKS: EditorLink[] = [
     description:
       "Heading and intro, the contact methods, and the form's button and confirmation copy.",
     icon: Mail,
+  },
+  {
+    href: "/dashboard/public-site/company-pages",
+    title: "Information pages",
+    description: "Company, Resources, and Legal & Trust pages — including text, images, videos, and links.",
+    icon: FileText,
   },
   {
     href: "/dashboard/public-site/faq",

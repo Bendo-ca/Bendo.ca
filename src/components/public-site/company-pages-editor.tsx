@@ -1,0 +1,39 @@
+"use client";
+
+import { ExternalLink, FileText } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { PUBLIC_SITE_LIMITS, type CompanyContentBlock, type CompanyPageSlug } from "@/lib/public-site/content";
+import { EditorPage, EditorSection, ImageField, RepeaterField, TextAreaField, TextField } from "@/components/public-site/editor-shell";
+import { usePublicSiteDraft } from "@/components/public-site/use-public-site-config";
+
+const PAGES: { key: CompanyPageSlug; label: string; href: string }[] = [
+  { key: "about", label: "About", href: "/about" },
+  { key: "helpCenter", label: "Help centre", href: "/help-center" },
+  { key: "careers", label: "Careers", href: "/careers" },
+  { key: "investors", label: "Investors", href: "/investors" },
+  { key: "insights", label: "Bendo Insights / Blog", href: "/insights" },
+  { key: "rentalMarketReports", label: "Rental Market Reports", href: "/rental-market-reports" },
+  { key: "landlordGuides", label: "Landlord Guides", href: "/landlord-guides" },
+  { key: "tenantGuides", label: "Tenant Guides", href: "/tenant-guides" },
+  { key: "systemStatus", label: "System Status", href: "/system-status" },
+  { key: "privacyPolicy", label: "Privacy Policy", href: "/privacy-policy" },
+  { key: "termsOfService", label: "Terms of Service", href: "/terms-of-service" },
+  { key: "paymentTerms", label: "Payment Terms", href: "/payment-terms" },
+  { key: "cookiePolicy", label: "Cookie Policy", href: "/cookie-policy" },
+  { key: "securityTrustCentre", label: "Security & Trust Centre", href: "/security-trust-centre" },
+  { key: "accessibility", label: "Accessibility", href: "/accessibility" },
+  { key: "quebecTalLegalInformation", label: "Québec / TAL Legal Information", href: "/quebec-tal-legal-information" },
+];
+
+export function CompanyPagesEditor() {
+  const { draft, patchSection, dirty, loading, saving, error, save, discard } = usePublicSiteDraft(["companyPages"]);
+  const pages = draft?.companyPages;
+  return <EditorPage title="Public information pages" description="Edit every Company, Resources, and Legal & Trust page. Add, remove, and reorder text, image, video, and link blocks." loading={loading || !pages} saving={saving} dirty={dirty} error={error} onSave={() => void save()} onDiscard={discard}>{pages && PAGES.map(({ key, label, href }) => {
+    const page = pages[key];
+    return <EditorSection key={key} title={label} description={`Content for ${href}.`} icon={FileText} actions={<Button variant="outline" size="sm" asChild><a href={href} target="_blank" rel="noreferrer">View page <ExternalLink className="ml-2 h-4 w-4" /></a></Button>}>
+      <div className="grid gap-4 sm:grid-cols-2"><TextField label="Eyebrow" value={page.eyebrow} onChange={(eyebrow) => patchSection("companyPages", { [key]: { ...page, eyebrow } })} /><TextField label="Heading" value={page.heading} onChange={(heading) => patchSection("companyPages", { [key]: { ...page, heading } })} /></div>
+      <TextAreaField label="Intro" rows={3} value={page.description} onChange={(description) => patchSection("companyPages", { [key]: { ...page, description } })} />
+      <RepeaterField<CompanyContentBlock> label="Content blocks" description="Type: text, image, video, or link. Image and video use a direct file URL; link uses Address." items={page.blocks} onChange={(blocks) => patchSection("companyPages", { [key]: { ...page, blocks } })} createItem={() => ({ type: "text", title: "", body: "", src: "", href: "" })} max={PUBLIC_SITE_LIMITS.companyBlocks} singular="Block" addLabel="Add block" emptyMessage="No blocks yet." itemTitle={(block, index) => block.title || `${block.type} block ${index + 1}`} renderItem={({ item, update }) => <div className="space-y-4"><div className="grid gap-4 sm:grid-cols-2"><TextField label="Type" value={item.type} onChange={(type) => update({ type: (["text", "image", "video", "link"].includes(type) ? type : "text") as CompanyContentBlock["type"] })} help="text, image, video, or link" /><TextField label="Title" value={item.title} onChange={(title) => update({ title })} /></div><TextAreaField label="Text" rows={3} value={item.body} onChange={(body) => update({ body })} />{item.type === "image" ? <ImageField label="Image URL" value={item.src} onChange={(src) => update({ src })} /> : <TextField label={item.type === "video" ? "Video URL" : "Media URL"} value={item.src} onChange={(src) => update({ src })} />}{item.type === "link" && <TextField label="Link address" value={item.href} onChange={(href) => update({ href })} />}</div>} />
+    </EditorSection>;
+  })}</EditorPage>;
+}

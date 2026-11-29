@@ -302,6 +302,23 @@ export async function submitRentalApplication(
     });
 
     const annualIncome = input.profile.annualIncome;
+    // A deliberately visible sensitivity: a 5% rent buffer plus the fees the
+    // applicant declares. This is decision support, never an auto-decision.
+    const projectedMonthlyHousingCost = Math.round(
+      unit.rentAmount * 1.05 + input.profile.monthlyBuildingFees
+    );
+    const projectedDebtToIncomeRatio =
+      input.profile.netMonthlyIncome > 0
+        ? Number(((input.profile.monthlyDebt + projectedMonthlyHousingCost) / input.profile.netMonthlyIncome).toFixed(3))
+        : undefined;
+    const affordabilityBand =
+      projectedDebtToIncomeRatio === undefined
+        ? undefined
+        : projectedDebtToIncomeRatio <= 0.4
+          ? "lower"
+          : projectedDebtToIncomeRatio <= 0.55
+            ? "moderate"
+            : "higher";
     const employmentComplete = Boolean(
       input.profile.employer &&
         input.profile.position &&
@@ -383,6 +400,15 @@ export async function submitRentalApplication(
           annualIncome,
           unit.rentAmount
         ),
+        netMonthlyIncome: input.profile.netMonthlyIncome,
+        monthlyDebt: input.profile.monthlyDebt,
+        monthlyBuildingFees: input.profile.monthlyBuildingFees,
+        paymentReliabilityEvidence: input.profile.paymentReliabilityEvidence,
+        projectedMonthlyHousingCost,
+        projectedDebtToIncomeRatio,
+        affordabilityBand,
+        buildingRulesAccepted: input.consent.buildingRules,
+        privacyAcknowledgedAt: input.consent.privacy ? new Date() : undefined,
       },
       additionalInfo: {
         pets: input.leaseTerms.petDetails || undefined,

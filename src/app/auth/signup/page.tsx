@@ -1,13 +1,7 @@
 import { redirect } from "next/navigation";
+import Image from "next/image";
+import Link from "next/link";
 
-import { cn } from "@/lib/utils";
-import { landingFontVariables } from "@/components/landing/fonts-extra";
-import {
-  MarketingFooter,
-  MarketingHeader,
-} from "@/components/landing/site-chrome";
-import { anyPublicPageEnabled } from "@/lib/public-site/content";
-import { getPublicSiteConfig } from "@/lib/services/public-site.service";
 import { auth } from "@/lib/auth";
 import { SignUpClient } from "./sign-up-client";
 import { getPublicBranding } from "@/lib/utils/public-branding";
@@ -22,10 +16,7 @@ export default async function SignUpPage() {
     redirect("/dashboard");
   }
 
-  const [branding, config] = await Promise.all([
-    getPublicBranding(),
-    getPublicSiteConfig(),
-  ]);
+  const branding = await getPublicBranding();
 
   /**
    * Registration is the other half of the front door, so it wears the same
@@ -36,29 +27,23 @@ export default async function SignUpPage() {
    * No `active`: the application form is not one of the configured nav
    * destinations, so nothing in the bar should read as the current page.
    */
-  const withSiteChrome = anyPublicPageEnabled(config);
-
-  if (!withSiteChrome) {
-    return <SignUpClient initialBranding={branding} />;
-  }
-
   return (
-    <div
-      className={cn(
-        ...landingFontVariables,
-        "flex min-h-screen w-full flex-col bg-mk-canvas text-mk-body",
-      )}
-      style={{ fontFamily: "var(--font-inter)" }}
-    >
-      {/* Outside the 1440px wrapper, like every public page: the bar's surface
-          has to run the full width of the viewport while capping its own
-          tracks at that width. */}
-      <MarketingHeader />
-
-      <div className="mx-auto flex w-full max-w-[1440px] flex-1 flex-col">
-        <SignUpClient initialBranding={branding} withSiteChrome />
-        <MarketingFooter />
-      </div>
+    <div className="relative min-h-screen">
+      <Link
+        href="/"
+        aria-label="Bendo home"
+        className="absolute left-5 top-5 z-10 rounded-md focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 sm:left-8 sm:top-7"
+      >
+        <Image
+          src="/landing/bendo-header-logo.png"
+          alt="Bendo"
+          width={154}
+          height={49}
+          priority
+          className="h-9 w-auto object-contain"
+        />
+      </Link>
+      <SignUpClient initialBranding={branding} />
     </div>
   );
 }

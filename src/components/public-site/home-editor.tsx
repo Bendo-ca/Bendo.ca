@@ -173,7 +173,7 @@ export function PublicSiteHomeEditor() {
                 value={home.hero.locationLabel}
                 onChange={(locationLabel) => updateHero({ locationLabel })}
                 maxLength={40}
-                help="Caption above the place box. It searches city, state, ZIP, street and property name, and suggests the towns your portfolio is actually in."
+                help="Caption above the place box. It searches city, province, postal code, street and property name, and suggests the towns your portfolio is actually in."
               />
               <TextField
                 label="Location placeholder"

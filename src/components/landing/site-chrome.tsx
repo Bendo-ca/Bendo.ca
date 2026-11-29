@@ -17,6 +17,25 @@ import { UserMenu } from "@/components/layout/user-menu";
 
 const HEADER_LOGO_SRC = "/landing/bendo-header-logo.png";
 
+const FOOTER_RESOURCES = [
+  { label: "Help Centre", href: "/help-center" },
+  { label: "Bendo Insights / Blog", href: "/insights" },
+  { label: "Rental Market Reports", href: "/rental-market-reports" },
+  { label: "Landlord Guides", href: "/landlord-guides" },
+  { label: "Tenant Guides", href: "/tenant-guides" },
+  { label: "System Status", href: "/system-status" },
+];
+
+const FOOTER_LEGAL_TRUST = [
+  { label: "Privacy Policy", href: "/privacy-policy" },
+  { label: "Terms of Service", href: "/terms-of-service" },
+  { label: "Payment Terms", href: "/payment-terms" },
+  { label: "Cookie Policy", href: "/cookie-policy" },
+  { label: "Security & Trust Centre", href: "/security-trust-centre" },
+  { label: "Accessibility", href: "/accessibility" },
+  { label: "Québec / TAL Legal Information", href: "/quebec-tal-legal-information" },
+];
+
 export function Logo({
   wordmark,
   logo,
@@ -271,70 +290,51 @@ export async function MarketingHeader({
 export async function MarketingFooter() {
   const config = await getPublicSiteConfig();
   const { brand, footer } = config;
-  // Same filter as the header: the footer's Navigation column is the same link
-  // list, so a switched-off page has to drop out of both or the dead link just
-  // moves down the page.
-  const links = visibleNavLinks(config);
   // Rendered, not stored: a hard-coded year in the settings row would quietly
   // go stale on 1 January, so the template carries a {year} token instead.
   const year = new Date().getFullYear();
 
   return (
-    <section className="w-full px-6 pb-12 md:px-12 lg:px-20">
-      <footer className="flex flex-col justify-between gap-16 rounded-[40px] bg-[#0048ff] px-6 pb-10 pt-[100px] text-white md:px-12 lg:px-20 dark:bg-[#0a33ab]">
-        <div className="flex flex-col justify-between gap-12 md:flex-row md:items-start">
-          <div className="flex max-w-[400px] flex-col gap-6">
-            <FooterLogo />
-            <p className={cn(fontDM, "text-[16px] leading-[1.6] text-white/90")}>
-              {footer.tagline}
-            </p>
+    <section className="w-full bg-white px-0 pb-0 pt-0">
+      <footer className="mx-auto flex max-w-none flex-col justify-between gap-14 bg-white px-6 pb-12 pt-14 text-[#0d2340] md:px-12 lg:px-20 lg:pt-16">
+        <div className="grid gap-12 md:grid-cols-2 lg:grid-cols-[0.7fr_1fr_1.1fr_1.5fr] md:items-start">
+          <div className="flex flex-col gap-5">
+            <p className={cn(fontDM, "text-[12px] font-bold uppercase tracking-[0.7px] text-[#0d2340]")}>Company</p>
+            <ul className={cn(fontDM, "flex flex-col gap-3 text-[14px]")}>
+              {[{ label: "About", href: "/about" }, { label: "Help centre", href: "/help-center" }, { label: "Careers", href: "/careers" }, { label: "Investors", href: "/investors" }, { label: "Contact", href: "/contact" }].map((link) => <li key={link.label}><Link href={link.href} className="text-[#0d2340]/75 transition-colors hover:text-[#4caf50]">{link.label}</Link></li>)}
+            </ul>
           </div>
-          <div className="flex gap-16 sm:gap-[100px]">
-            {links.length > 0 && (
-              <div className="flex flex-col gap-5">
-                <p className={cn(fontDM, "text-[14px] font-bold uppercase tracking-[0.4px]")}>
-                  {footer.navHeading}
-                </p>
-                <ul className={cn(fontDM, "flex flex-col gap-3 text-[15px]")}>
-                  {links.map((link) => (
-                    <li key={link.label}>
-                      <Link
-                        href={link.href}
-                        className="rounded-sm text-white/90 transition-colors hover:text-white focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white"
-                      >
-                        {link.label}
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
-            {footer.legalLinks.length > 0 && (
-              <div className="flex flex-col gap-5">
-                <p className={cn(fontDM, "text-[14px] font-bold uppercase tracking-[0.4px]")}>
-                  {footer.legalHeading}
-                </p>
-                <ul className={cn(fontDM, "flex flex-col gap-3 text-[15px]")}>
-                  {footer.legalLinks.map((link) => (
-                    <li key={link}>
-                      {/* No routes exist for these yet, which is why the config
-                          stores plain labels rather than links. Rendering them
-                          as text beats an href="#" that silently jumps to the
-                          top of the page when clicked. */}
-                      <span className="text-white/60">{link}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
+          <div className="flex flex-col gap-5">
+            <p className={cn(fontDM, "text-[12px] font-bold uppercase tracking-[0.7px] text-[#0d2340]")}>Resources</p>
+            <ul className={cn(fontDM, "flex flex-col gap-3 text-[14px]")}>
+              {FOOTER_RESOURCES.map((link) => <li key={link.label}><Link href={link.href} className="text-[#0d2340]/75 transition-colors hover:text-[#4caf50]">{link.label}</Link></li>)}
+            </ul>
+          </div>
+          <div className="flex flex-col gap-5">
+            <p className={cn(fontDM, "text-[12px] font-bold uppercase tracking-[0.7px] text-[#0d2340]")}>Legal &amp; Trust</p>
+            <ul className={cn(fontDM, "flex flex-col gap-3 text-[14px]")}>
+              {FOOTER_LEGAL_TRUST.map((link) => <li key={link.label}><Link href={link.href} className="text-[#0d2340]/75 transition-colors hover:text-[#4caf50]">{link.label}</Link></li>)}
+            </ul>
+          </div>
+          <div className="max-w-md">
+            <p className={cn(fontDM, "text-lg font-medium text-[#1a8fe3]")}>Sign-up to our newsletter</p>
+            <p className={cn(fontDM, "mt-2 text-sm leading-6 text-[#0d2340]/70")}>Product updates, new features, and the latest tips for running a sharper portfolio straight to your inbox.</p>
+            <form action="/contact" className="mt-6 flex overflow-hidden rounded-full border border-[#1a8fe3]/70 focus-within:border-[#1a8fe3]">
+              <label className="sr-only" htmlFor="footer-email">Email address</label>
+              <input id="footer-email" name="email" type="email" required placeholder="ENTER YOUR EMAIL" className={cn(fontDM, "min-w-0 flex-1 border-0 bg-white px-4 py-3 text-xs font-bold tracking-[0.04em] text-[#0d2340] outline-none placeholder:text-[#0d2340]/45")} />
+              <button type="submit" aria-label="Subscribe to newsletter" className="grid w-12 place-items-center bg-[#1a8fe3] text-lg font-bold text-white transition-colors hover:bg-[#4caf50]">›</button>
+            </form>
+            <p className={cn(fontDM, "mt-3 text-xs leading-5 text-[#0d2340]/60")}>By subscribing, you agree to receive emails from Bendo. You can unsubscribe at any time. See our Privacy Policy.</p>
           </div>
         </div>
-        <div className="flex flex-col items-start justify-between gap-6 border-t border-white/[0.12] pt-10 sm:flex-row sm:items-center">
-          <p className={cn(fontDM, "text-[14px] text-white/90")}>
-            {formatCopyright(footer.copyright, year)}
-          </p>
-          <div className="flex gap-6">
-            {footer.socialLinks.map((social) => {
+        <div className="flex flex-col gap-7 border-t border-[#0d2340]/15 pt-8">
+          <div className="flex flex-col items-start justify-between gap-6 sm:flex-row sm:items-center">
+            <div>
+              <FooterLogo />
+            </div>
+            <div className="flex self-stretch flex-col items-start justify-between gap-6 sm:items-end">
+            <div className="flex items-center gap-6 sm:pt-[23px]">
+            {footer.socialLinks.filter((social) => !["instagram", "facebook"].includes(social.label.toLowerCase())).map((social) => {
               const Icon = publicSiteIcon(social.icon);
               // A blank href is the shipped state: the profiles do not exist,
               // so the icon is a labelled glyph rather than a link to nowhere.
@@ -346,7 +346,7 @@ export async function MarketingFooter() {
                   target="_blank"
                   rel="noreferrer noopener"
                   aria-label={social.label}
-                  className="rounded-sm text-white/60 transition-colors hover:text-white focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white"
+                  className="rounded-sm text-[#0d2340]/70 transition-colors hover:text-[#1a8fe3] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#1a8fe3]"
                 >
                   <Icon className="size-5" />
                 </a>
@@ -356,10 +356,13 @@ export async function MarketingFooter() {
                   aria-label={social.label}
                   title={`${social.label} — coming soon`}
                 >
-                  <Icon className="size-5 text-white/60" />
+                  <Icon className="size-5 text-[#0d2340]/45" />
                 </span>
               );
             })}
+            </div>
+            <p className={cn(fontDM, "text-xs text-[#0d2340]/60")}>{formatCopyright(footer.copyright, year)}</p>
+            </div>
           </div>
         </div>
       </footer>

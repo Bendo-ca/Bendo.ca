@@ -64,7 +64,7 @@ export const DEFAULT_PUBLIC_SITE_CONFIG: PublicSiteConfig = {
     navHeading: "Navigation",
     legalHeading: "Legal",
     // Plain labels, not links: no routes exist for these yet.
-    legalLinks: ["Terms", "Privacy", "Fair Housing"],
+    legalLinks: [{ label: "Privacy Policy", href: "/privacy-policy" }, { label: "Terms of Service", href: "/terms-of-service" }, { label: "Payment Terms", href: "/payment-terms" }, { label: "Cookie Policy", href: "/cookie-policy" }, { label: "Security & Trust Centre", href: "/security-trust-centre" }, { label: "Accessibility", href: "/accessibility" }, { label: "Québec / TAL Legal Information", href: "/quebec-tal-legal-information" }],
     copyright: "© {year} Bendo. All rights reserved.",
     // Hrefs are blank because these render as icons with a "coming soon"
     // tooltip rather than as links; filling one in makes it a real link.
@@ -95,7 +95,7 @@ export const DEFAULT_PUBLIC_SITE_CONFIG: PublicSiteConfig = {
       // offer are read from the portfolio, so nothing in the bar can point at
       // inventory that doesn't exist.
       locationLabel: "Location",
-      locationPlaceholder: "City, state or ZIP",
+      locationPlaceholder: "City, Province or Postal code",
       priceLabel: "Max price",
       anyPriceLabel: "Any price",
       bedsLabel: "Beds",
@@ -323,5 +323,23 @@ export const DEFAULT_PUBLIC_SITE_CONFIG: PublicSiteConfig = {
       successMessage:
         "Thanks, {name} — we'll get back to you within one business day. A copy of your message is on its way to your inbox.",
     },
+  },
+  companyPages: {
+    about: { seo: { title: "About Bendo", description: "Learn about Bendo.", ogTitle: "About Bendo", ogDescription: "Learn about Bendo.", ogImage: "/landing/hero.jpg" }, eyebrow: "About Bendo", heading: "A better way to run rentals.", description: "Bendo gives property teams one connected place to manage homes, leases, residents, and the work around them.", blocks: [] },
+    helpCenter: { seo: { title: "Help centre | Bendo", description: "Find help using Bendo.", ogTitle: "Bendo help centre", ogDescription: "Find help using Bendo.", ogImage: "/landing/hero.jpg" }, eyebrow: "Help centre", heading: "Support when you need it.", description: "Find answers, guidance, and ways to contact the Bendo team.", blocks: [] },
+    careers: { seo: { title: "Careers | Bendo", description: "Careers at Bendo.", ogTitle: "Careers at Bendo", ogDescription: "Build the future of rental operations.", ogImage: "/landing/hero.jpg" }, eyebrow: "Careers", heading: "Help shape the future of renting.", description: "We are building tools that make rental operations clearer, faster, and more human.", blocks: [] },
+    investors: { seo: { title: "Investors | Bendo", description: "Investor information for Bendo.", ogTitle: "Investors | Bendo", ogDescription: "Learn about Bendo's vision for rental operations.", ogImage: "/landing/hero.jpg" }, eyebrow: "Investors", heading: "Building the future of rental operations.", description: "Learn about Bendo's mission, platform, and opportunity to make rental operations clearer and more connected.", blocks: [] },
+    insights: { seo: { title: "Bendo Insights", description: "Ideas, analysis, and updates from Bendo.", ogTitle: "Bendo Insights", ogDescription: "Ideas, analysis, and updates from Bendo.", ogImage: "/landing/hero.jpg" }, eyebrow: "Bendo Insights", heading: "Ideas for sharper rental operations.", description: "Read practical perspectives, product updates, and news from the Bendo team.", blocks: [] },
+    rentalMarketReports: { seo: { title: "Rental Market Reports | Bendo", description: "Rental market reports from Bendo.", ogTitle: "Rental Market Reports", ogDescription: "Rental market reports from Bendo.", ogImage: "/landing/hero.jpg" }, eyebrow: "Market reports", heading: "Make decisions with a clearer market view.", description: "Explore rental market reports and data-driven insights for Canadian housing operators.", blocks: [] },
+    landlordGuides: { seo: { title: "Landlord Guides | Bendo", description: "Guides for landlords and property managers.", ogTitle: "Landlord Guides", ogDescription: "Guides for landlords and property managers.", ogImage: "/landing/hero.jpg" }, eyebrow: "Landlord guides", heading: "Guidance for every stage of rental operations.", description: "Practical guides for landlords and property managers using Bendo.", blocks: [] },
+    tenantGuides: { seo: { title: "Tenant Guides | Bendo", description: "Guides for renters.", ogTitle: "Tenant Guides", ogDescription: "Guides for renters.", ogImage: "/landing/hero.jpg" }, eyebrow: "Tenant guides", heading: "Clear guidance for renters.", description: "Find practical resources for searching, applying, and renting with confidence.", blocks: [] },
+    systemStatus: { seo: { title: "System Status | Bendo", description: "The current status of Bendo services.", ogTitle: "Bendo System Status", ogDescription: "The current status of Bendo services.", ogImage: "/landing/hero.jpg" }, eyebrow: "System status", heading: "Service status and updates.", description: "Review the current availability of Bendo services and planned maintenance updates.", blocks: [] },
+    privacyPolicy: { seo: { title: "Privacy Policy | Bendo", description: "Bendo privacy policy.", ogTitle: "Privacy Policy", ogDescription: "Bendo privacy policy.", ogImage: "/landing/hero.jpg" }, eyebrow: "Legal & trust", heading: "Privacy Policy", description: "How Bendo collects, uses, and protects personal information.", blocks: [] },
+    termsOfService: { seo: { title: "Terms of Service | Bendo", description: "Bendo terms of service.", ogTitle: "Terms of Service", ogDescription: "Bendo terms of service.", ogImage: "/landing/hero.jpg" }, eyebrow: "Legal & trust", heading: "Terms of Service", description: "The terms governing use of Bendo services.", blocks: [] },
+    paymentTerms: { seo: { title: "Payment Terms | Bendo", description: "Bendo payment terms.", ogTitle: "Payment Terms", ogDescription: "Bendo payment terms.", ogImage: "/landing/hero.jpg" }, eyebrow: "Legal & trust", heading: "Payment Terms", description: "Terms that apply to payments and payment-related services on Bendo.", blocks: [] },
+    cookiePolicy: { seo: { title: "Cookie Policy | Bendo", description: "Bendo cookie policy.", ogTitle: "Cookie Policy", ogDescription: "Bendo cookie policy.", ogImage: "/landing/hero.jpg" }, eyebrow: "Legal & trust", heading: "Cookie Policy", description: "How Bendo uses cookies and similar technologies.", blocks: [] },
+    securityTrustCentre: { seo: { title: "Security & Trust Centre | Bendo", description: "Security and trust information for Bendo.", ogTitle: "Security & Trust Centre", ogDescription: "Security and trust information for Bendo.", ogImage: "/landing/hero.jpg" }, eyebrow: "Legal & trust", heading: "Security & Trust Centre", description: "Learn about the safeguards and practices that support Bendo.", blocks: [] },
+    accessibility: { seo: { title: "Accessibility | Bendo", description: "Bendo accessibility information.", ogTitle: "Accessibility", ogDescription: "Bendo accessibility information.", ogImage: "/landing/hero.jpg" }, eyebrow: "Legal & trust", heading: "Accessibility", description: "Bendo's commitment to accessible digital experiences.", blocks: [] },
+    quebecTalLegalInformation: { seo: { title: "Québec / TAL Legal Information | Bendo", description: "Québec rental legal information.", ogTitle: "Québec / TAL Legal Information", ogDescription: "Québec rental legal information.", ogImage: "/landing/hero.jpg" }, eyebrow: "Legal & trust", heading: "Québec / TAL Legal Information", description: "Information and resources related to Québec rental processes and the Tribunal administratif du logement.", blocks: [] },
   },
 };

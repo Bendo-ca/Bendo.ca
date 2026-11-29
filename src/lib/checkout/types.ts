@@ -81,6 +81,10 @@ export interface CheckoutApplicantProfile {
   position: string;
   /** Gross annual income, in the install's currency. Empty string when unstated. */
   annualIncome: string;
+  netMonthlyIncome: string;
+  monthlyDebt: string;
+  monthlyBuildingFees: string;
+  paymentReliabilityEvidence: "credit_extract" | "payment_history" | "other" | "";
   /** ISO date the applicant started that job. */
   employmentStartDate: string;
   employerContact: string;
@@ -104,6 +108,8 @@ export interface CheckoutConsent {
   screening: boolean;
   /** Confirms the information given is true and the terms are accepted. */
   terms: boolean;
+  buildingRules: boolean;
+  privacy: boolean;
 }
 
 export interface CheckoutDraft {

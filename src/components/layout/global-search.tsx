@@ -126,6 +126,7 @@ const searchGroups: SearchGroup[] = [
     heading: "Administration",
     items: [
       { label: "Admin", href: "/dashboard/admin", badge: "Overview" },
+      { label: "Control Center", href: "/dashboard/admin/control-center", badge: "Admin" },
       { label: "Users", href: "/dashboard/admin/users", badge: "List" },
       {
         label: "Roles & Permissions",

@@ -1,0 +1,4 @@
+import mongoose, { Schema } from "mongoose";
+const SnapshotSchema = new Schema({ neighbourhoodId: { type: Schema.Types.ObjectId, ref: "Neighbourhood", required: true, index: true }, snapshotDate: { type: Date, required: true }, unitType: { type: String, default: null }, bedroomsGroup: { type: String, default: null }, activeListingCount: { type: Number, required: true }, observationCount: { type: Number, required: true }, medianAskingRent: Number, p25AskingRent: Number, p75AskingRent: Number, averageDaysOnMarket: Number, coverageLevel: { type: String, enum: ["limited", "growing", "strong"], required: true } }, { timestamps: true });
+SnapshotSchema.index({ neighbourhoodId: 1, snapshotDate: 1, unitType: 1, bedroomsGroup: 1 }, { unique: true });
+export default mongoose.models.NeighbourhoodMarketSnapshot || mongoose.model("NeighbourhoodMarketSnapshot", SnapshotSchema);

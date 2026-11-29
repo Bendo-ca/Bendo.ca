@@ -189,6 +189,7 @@ export async function createContactInquiry(
     topic: input.topic,
     propertyRef: input.propertyRef || undefined,
     propertyLabel: input.propertyLabel || undefined,
+    propertyCount: input.propertyCount,
     message: input.message,
     status: InquiryStatus.NEW,
     source: "contact_form",

@@ -70,6 +70,7 @@ const ContactInquirySchema = new Schema<IContactInquiry>(
       trim: true,
       maxlength: [200, "Property label cannot exceed 200 characters"],
     },
+    propertyCount: { type: Number, min: 0, max: 100000 },
     message: {
       type: String,
       required: [true, "Message is required"],

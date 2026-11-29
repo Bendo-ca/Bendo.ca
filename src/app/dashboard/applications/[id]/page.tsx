@@ -62,6 +62,15 @@ interface ApplicationDetails {
     annualIncome?: number;
     rentToIncomeRatio?: number;
     meetsIncomeRequirement?: boolean;
+    netMonthlyIncome?: number;
+    monthlyDebt?: number;
+    monthlyBuildingFees?: number;
+    paymentReliabilityEvidence?: string;
+    projectedMonthlyHousingCost?: number;
+    projectedDebtToIncomeRatio?: number;
+    affordabilityBand?: "lower" | "moderate" | "higher";
+    buildingRulesAccepted?: boolean;
+    privacyAcknowledgedAt?: string;
   };
   personalInfo?: {
     firstName?: string;
@@ -433,6 +442,23 @@ export default function ApplicationDetailsPage() {
           </CardContent>
         </Card>
       </div>
+
+      {application.screening?.projectedDebtToIncomeRatio !== undefined && (
+        <Card className="border-emerald-200 bg-emerald-50/40 dark:border-emerald-900 dark:bg-emerald-950/20">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2"><Wallet className="h-5 w-5" />Affordability summary</CardTitle>
+            <p className="text-sm text-muted-foreground">A transparent budget scenario for review — not an automated decision or tenant ranking.</p>
+          </CardHeader>
+          <CardContent className="grid gap-4 text-sm sm:grid-cols-2 lg:grid-cols-5">
+            <SummaryMetric label="Gross annual income" value={formatCurrency(application.screening.annualIncome || 0)} />
+            <SummaryMetric label="Net monthly income" value={formatCurrency(application.screening.netMonthlyIncome || 0)} />
+            <SummaryMetric label="Approx. monthly debt" value={formatCurrency(application.screening.monthlyDebt || 0)} />
+            <SummaryMetric label="Projected housing cost" value={formatCurrency(application.screening.projectedMonthlyHousingCost || 0)} />
+            <SummaryMetric label="Debt-to-income" value={`${Math.round(application.screening.projectedDebtToIncomeRatio * 100)}%`} detail={`${application.screening.affordabilityBand || "review"} pressure band`} />
+          </CardContent>
+          <CardContent className="pt-0 text-sm text-muted-foreground">Scenario includes a 5% rent buffer and the applicant&apos;s declared building fees. Evidence selected: {application.screening.paymentReliabilityEvidence?.replaceAll("_", " ") || "not specified"}. Review alongside references, consent, and applicable housing-law requirements.</CardContent>
+        </Card>
+      )}
 
       <div className="grid gap-4 lg:grid-cols-2">
         <Card>
@@ -862,4 +888,8 @@ export default function ApplicationDetailsPage() {
       )}
     </div>
   );
+}
+
+function SummaryMetric({ label, value, detail }: { label: string; value: string; detail?: string }) {
+  return <div><p className="text-muted-foreground">{label}</p><p className="mt-1 text-lg font-semibold">{value}</p>{detail ? <p className="mt-1 capitalize text-xs text-muted-foreground">{detail}</p> : null}</div>;
 }

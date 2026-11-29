@@ -56,6 +56,8 @@ import {
   HelpCircle,
   Map,
   PanelsTopLeft,
+  SlidersHorizontal,
+  BriefcaseBusiness,
 } from "lucide-react";
 import { UserRole } from "@/types";
 import { useTheme } from "next-themes";
@@ -85,6 +87,7 @@ interface NavItem {
   roles: UserRole[];
   /** For custom roles: at least one of these permissions is required to see this item */
   requiredPermissions?: string[];
+  featureKey?: "rentalIntelligence";
   children?: NavItem[];
 }
 
@@ -149,6 +152,14 @@ const navigationSections: NavSection[] = [
             requiredPermissions: ["property_management", "property_view"],
           },
         ],
+      },
+      {
+        title: "Rental Intelligence",
+        href: "/dashboard/market-intelligence",
+        icon: TrendingUp,
+        roles: [UserRole.ADMIN, UserRole.MANAGER],
+        requiredPermissions: ["property_management", "property_view"],
+        featureKey: "rentalIntelligence",
       },
       {
         title: "nav.tenants",
@@ -505,6 +516,20 @@ const navigationSections: NavSection[] = [
             requiredPermissions: ["user_management"],
           },
           {
+            title: "Control Center",
+            href: "/dashboard/admin/control-center",
+            icon: SlidersHorizontal,
+            roles: [UserRole.ADMIN],
+            requiredPermissions: ["user_management", "audit_logs"],
+          },
+          {
+            title: "Careers & jobs",
+            href: "/dashboard/admin/careers",
+            icon: BriefcaseBusiness,
+            roles: [UserRole.ADMIN],
+            requiredPermissions: ["public_site_management"],
+          },
+          {
             title: "nav.admin.oversight",
             href: "/dashboard/admin/oversight",
             icon: Activity,
@@ -713,6 +738,7 @@ export function Sidebar({ className, isCollapsed = false }: SidebarProps) {
     string | null | undefined
   >(undefined);
   const [hoveredItem, setHoveredItem] = useState<string | null>(null);
+  const [enabledFeatures, setEnabledFeatures] = useState<{ rentalIntelligence: boolean }>({ rentalIntelligence: false });
   const closeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const openFlyout = useCallback((href: string) => {
@@ -733,6 +759,7 @@ export function Sidebar({ className, isCollapsed = false }: SidebarProps) {
       if (closeTimerRef.current) clearTimeout(closeTimerRef.current);
     };
   }, []);
+  useEffect(() => { fetch("/api/rental-intelligence/status").then((response) => response.json()).then((payload) => setEnabledFeatures({ rentalIntelligence: payload?.data?.enabled === true })).catch(() => setEnabledFeatures({ rentalIntelligence: false })); }, []);
   const pathname = usePathname();
   const { avatarUrl } = useUserAvatar();
 
@@ -761,6 +788,7 @@ export function Sidebar({ className, isCollapsed = false }: SidebarProps) {
 
   const canAccessItem = useCallback(
     (item: NavItem): boolean => {
+      if (item.featureKey && !enabledFeatures[item.featureKey]) return false;
       if (!userRole) {
         return false;
       }
@@ -794,7 +822,7 @@ export function Sidebar({ className, isCollapsed = false }: SidebarProps) {
       // Items without requiredPermissions are accessible if role check passed
       return true;
     },
-    [accessProfile, rolePermissions.length, rolePermissionsLoading, userRole],
+    [accessProfile, enabledFeatures, rolePermissions.length, rolePermissionsLoading, userRole],
   );
 
   const getVisibleChildren = useCallback(

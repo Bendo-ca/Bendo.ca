@@ -331,6 +331,7 @@ export const unitSchema = z.object({
       type: z.enum(["garage", "covered", "open", "street"]).default("open"),
       gated: z.boolean().default(false),
       assigned: z.boolean().default(false),
+      evCharging: z.boolean().default(false),
     })
     .default({}),
 
@@ -350,6 +351,10 @@ export const unitSchema = z.object({
     .default({}),
 
   // Additional Details
+  furnished: z.boolean().default(false),
+  laundry: z.enum(["in_unit", "in_building", "none"]).default("none"),
+  leaseTerm: z.enum(["month_to_month", "six_months", "twelve_months_plus"]).default("twelve_months_plus"),
+  accessibility: z.object({ elevator: z.boolean().default(false), wheelchairAccessible: z.boolean().default(false) }).default({}),
   notes: z.string().max(1000).optional(),
   images: z.array(z.string()).default([]),
   videoUrl: videoUrlSchema,
@@ -1022,6 +1027,7 @@ export const contactInquirySchema = z.object({
   topic: z.nativeEnum(InquiryTopic).default(InquiryTopic.GENERAL),
   propertyRef: z.string().trim().max(200).optional().or(z.literal("")),
   propertyLabel: z.string().trim().max(200).optional().or(z.literal("")),
+  propertyCount: z.number().int().min(0).max(100000).optional(),
   message: z
     .string()
     .trim()
@@ -1427,6 +1433,10 @@ const checkoutProfileSchema = z.object({
     .number()
     .min(0, "Income cannot be negative")
     .max(10000000, "Income too high"),
+    netMonthlyIncome: z.number().min(1, "Net monthly income is required").max(1000000, "Income too high"),
+    monthlyDebt: z.number().min(0, "Monthly debt cannot be negative").max(1000000, "Debt is too high"),
+    monthlyBuildingFees: z.number().min(0, "Building fees cannot be negative").max(1000000, "Fees are too high"),
+    paymentReliabilityEvidence: z.enum(["credit_extract", "payment_history", "other"]),
   employmentStartDate: calendarDate.optional(),
   employerContact: optionalText(100, "Employer contact"),
 
@@ -1473,6 +1483,8 @@ export const rentalApplicationSchema = z.object({
     terms: z.literal(true, {
       errorMap: () => ({ message: "Confirm your information is accurate" }),
     }),
+      buildingRules: z.literal(true, { errorMap: () => ({ message: "Confirm the building rules" }) }),
+      privacy: z.literal(true, { errorMap: () => ({ message: "Acknowledge the privacy notice" }) }),
   }),
   /**
    * Honeypot, same contract as the contact form: only accepted here so the
@@ -2110,6 +2122,8 @@ const publicSiteContactMethodSchema = z
   })
   .partial();
 
+const publicSiteCompanyBlockSchema = z.object({ type: z.enum(["text", "image", "video", "link"]), title: publicSiteText, body: publicSiteText, src: publicSiteText, href: publicSiteText }).partial();
+
 export const publicSiteConfigSchema = z
   .object({
     enabled: z.boolean(),
@@ -2146,7 +2160,7 @@ export const publicSiteConfigSchema = z
         tagline: publicSiteText,
         navHeading: publicSiteText,
         legalHeading: publicSiteText,
-        legalLinks: z.array(publicSiteText).max(12),
+        legalLinks: z.array(publicSiteLinkSchema).max(12),
         copyright: publicSiteText,
         socialLinks: z.array(publicSiteSocialLinkSchema).max(8),
       })
@@ -2233,6 +2247,24 @@ export const publicSiteConfigSchema = z
           .partial(),
       })
       .partial(),
+    companyPages: z.object({
+      about: z.object({ seo: publicSiteSeoSchema, eyebrow: publicSiteText, heading: publicSiteText, description: publicSiteText, blocks: z.array(publicSiteCompanyBlockSchema).max(20) }).partial(),
+      helpCenter: z.object({ seo: publicSiteSeoSchema, eyebrow: publicSiteText, heading: publicSiteText, description: publicSiteText, blocks: z.array(publicSiteCompanyBlockSchema).max(20) }).partial(),
+      careers: z.object({ seo: publicSiteSeoSchema, eyebrow: publicSiteText, heading: publicSiteText, description: publicSiteText, blocks: z.array(publicSiteCompanyBlockSchema).max(20) }).partial(),
+      investors: z.object({ seo: publicSiteSeoSchema, eyebrow: publicSiteText, heading: publicSiteText, description: publicSiteText, blocks: z.array(publicSiteCompanyBlockSchema).max(20) }).partial(),
+      insights: z.object({ seo: publicSiteSeoSchema, eyebrow: publicSiteText, heading: publicSiteText, description: publicSiteText, blocks: z.array(publicSiteCompanyBlockSchema).max(20) }).partial(),
+      rentalMarketReports: z.object({ seo: publicSiteSeoSchema, eyebrow: publicSiteText, heading: publicSiteText, description: publicSiteText, blocks: z.array(publicSiteCompanyBlockSchema).max(20) }).partial(),
+      landlordGuides: z.object({ seo: publicSiteSeoSchema, eyebrow: publicSiteText, heading: publicSiteText, description: publicSiteText, blocks: z.array(publicSiteCompanyBlockSchema).max(20) }).partial(),
+      tenantGuides: z.object({ seo: publicSiteSeoSchema, eyebrow: publicSiteText, heading: publicSiteText, description: publicSiteText, blocks: z.array(publicSiteCompanyBlockSchema).max(20) }).partial(),
+      systemStatus: z.object({ seo: publicSiteSeoSchema, eyebrow: publicSiteText, heading: publicSiteText, description: publicSiteText, blocks: z.array(publicSiteCompanyBlockSchema).max(20) }).partial(),
+      privacyPolicy: z.object({ seo: publicSiteSeoSchema, eyebrow: publicSiteText, heading: publicSiteText, description: publicSiteText, blocks: z.array(publicSiteCompanyBlockSchema).max(20) }).partial(),
+      termsOfService: z.object({ seo: publicSiteSeoSchema, eyebrow: publicSiteText, heading: publicSiteText, description: publicSiteText, blocks: z.array(publicSiteCompanyBlockSchema).max(20) }).partial(),
+      paymentTerms: z.object({ seo: publicSiteSeoSchema, eyebrow: publicSiteText, heading: publicSiteText, description: publicSiteText, blocks: z.array(publicSiteCompanyBlockSchema).max(20) }).partial(),
+      cookiePolicy: z.object({ seo: publicSiteSeoSchema, eyebrow: publicSiteText, heading: publicSiteText, description: publicSiteText, blocks: z.array(publicSiteCompanyBlockSchema).max(20) }).partial(),
+      securityTrustCentre: z.object({ seo: publicSiteSeoSchema, eyebrow: publicSiteText, heading: publicSiteText, description: publicSiteText, blocks: z.array(publicSiteCompanyBlockSchema).max(20) }).partial(),
+      accessibility: z.object({ seo: publicSiteSeoSchema, eyebrow: publicSiteText, heading: publicSiteText, description: publicSiteText, blocks: z.array(publicSiteCompanyBlockSchema).max(20) }).partial(),
+      quebecTalLegalInformation: z.object({ seo: publicSiteSeoSchema, eyebrow: publicSiteText, heading: publicSiteText, description: publicSiteText, blocks: z.array(publicSiteCompanyBlockSchema).max(20) }).partial(),
+    }).partial(),
   })
   .partial();
 
