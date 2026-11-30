@@ -1,0 +1,3 @@
+import mongoose,{Schema}from"mongoose";
+const schema=new Schema({applicationId:{type:Schema.Types.ObjectId,ref:"Application",required:true,index:true},propertyId:{type:Schema.Types.ObjectId,ref:"Property",required:true,index:true},requestedBy:{type:Schema.Types.ObjectId,ref:"User",required:true},documentType:{type:String,required:true,trim:true,maxlength:100},message:{type:String,trim:true,maxlength:1500},status:{type:String,enum:["requested","completed","cancelled"],default:"requested",index:true}},{timestamps:true});
+schema.index({applicationId:1,status:1});export default mongoose.models.LeasingDocumentRequest||mongoose.model("LeasingDocumentRequest",schema);

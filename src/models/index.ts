@@ -36,6 +36,9 @@ export { default as LeasingAgentProfile } from "./LeasingAgentProfile";
 export { default as LeasingAssignment } from "./LeasingAssignment";
 export { default as LeasingInvitation } from "./LeasingInvitation";
 export { default as ApplicantWorkflow } from "./ApplicantWorkflow";
+export { default as LeasingDocumentRequest } from "./LeasingDocumentRequest";
+export { default as LeasePreparation } from "./LeasePreparation";
+export { default as LeasingAgentKyc } from "./LeasingAgentKyc";
 
 export { default as Event } from "./Event";
 export { default as Announcement } from "./Announcement";

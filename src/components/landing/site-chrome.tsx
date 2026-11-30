@@ -22,6 +22,7 @@ const FOOTER_RESOURCES = [
   { label: "Bendo Insights / Blog", href: "/insights" },
   { label: "Rental Market Reports", href: "/rental-market-reports" },
   { label: "Landlord Guides", href: "/landlord-guides" },
+  { label: "Leasing Agent Guides", href: "/leasing-agent-guides" },
   { label: "Tenant Guides", href: "/tenant-guides" },
   { label: "System Status", href: "/system-status" },
 ];
@@ -301,7 +302,7 @@ export async function MarketingFooter() {
           <div className="flex flex-col gap-5">
             <p className={cn(fontDM, "text-[12px] font-bold uppercase tracking-[0.7px] text-[#0d2340]")}>Company</p>
             <ul className={cn(fontDM, "flex flex-col gap-3 text-[14px]")}>
-              {[{ label: "About", href: "/about" }, { label: "Help centre", href: "/help-center" }, { label: "Careers", href: "/careers" }, { label: "Investors", href: "/investors" }, { label: "Contact", href: "/contact" }].map((link) => <li key={link.label}><Link href={link.href} className="text-[#0d2340]/75 transition-colors hover:text-[#4caf50]">{link.label}</Link></li>)}
+              {[{ label: "About", href: "/about" }, { label: "AI & Data", href: "/ai-data" }, { label: "ESG Impact", href: "/esg-impact" }, { label: "DeFi World", href: "/defi-world" }, { label: "Careers", href: "/careers" }, { label: "Investors", href: "/investors" }, { label: "Contact", href: "/contact" }].map((link) => <li key={link.label}><Link href={link.href} className="text-[#0d2340]/75 transition-colors hover:text-[#4caf50]">{link.label}</Link></li>)}
             </ul>
           </div>
           <div className="flex flex-col gap-5">

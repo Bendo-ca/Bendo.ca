@@ -99,6 +99,7 @@
     "react-hook-form": "^7.60.0",
     "react-plaid-link": "^5.0.0",
     "recharts": "^3.0.2",
+    "server-only": "^0.0.1",
     "sharp": "^0.34.5",
     "sonner": "^2.0.6",
     "stripe": "^22.0.2",

@@ -7,6 +7,7 @@ const LeasingInvitationSchema = new Schema({
   intendedRole: { type: String, enum: ["leasing_agent", "leasing_supervisor"], required: true },
   assignments: [{ propertyId: Schema.Types.ObjectId, unitId: Schema.Types.ObjectId, capabilities: [String], endsAt: Date }],
   invitedBy: { type: Schema.Types.ObjectId, ref: "User", required: true },
+  agentUserId: { type: Schema.Types.ObjectId, ref: "User", default: null, index: true },
   tokenHash: { type: String, required: true, unique: true, select: false },
   expiresAt: { type: Date, required: true, index: true },
   acceptedAt: { type: Date, default: null },

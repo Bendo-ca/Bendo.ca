@@ -1,0 +1,5 @@
+import test from"node:test";import assert from"node:assert/strict";import{hasLiveScopedCapability}from"@/lib/leasing/authorization-algorithms";
+const now=new Date("2026-11-29T12:00:00Z");
+test("leasing agent cannot use a capability outside the assigned property",()=>assert.equal(hasLiveScopedCapability([{propertyId:"a",isActive:true,capabilities:["schedule_viewings"]}],"b",undefined,"schedule_viewings",now),false));
+test("expired or revoked leasing assignments lose access immediately",()=>{assert.equal(hasLiveScopedCapability([{propertyId:"a",isActive:false,capabilities:["move_workflow"]}],"a",undefined,"move_workflow",now),false);assert.equal(hasLiveScopedCapability([{propertyId:"a",isActive:true,endsAt:new Date("2026-11-28"),capabilities:["move_workflow"]}],"a",undefined,"move_workflow",now),false)});
+test("listing-unit scope cannot be widened to another unit",()=>assert.equal(hasLiveScopedCapability([{propertyId:"a",unitId:"u1",isActive:true,capabilities:["request_documents"]}],"a","u2","request_documents",now),false));

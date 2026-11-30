@@ -4,7 +4,6 @@ import { useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { signIn } from "@/lib/auth-client";
 import { safeCallbackUrl } from "@/lib/safe-callback-url";
-import Image from "next/image";
 import Link from "next/link";
 import {
   Card,
@@ -116,7 +115,6 @@ export function SignInClient({
   const [password, setPassword] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState("");
-  const [logoError, setLogoError] = useState(false);
   const branding = { ...DEFAULT_BRANDING, ...initialBranding };
 
   // Read synchronously from the router rather than from window.location in an
@@ -172,22 +170,6 @@ export function SignInClient({
     setPassword(demoPassword);
   };
 
-  // Branding is fully DB-backed; nothing ships as a static file. When no custom
-  // logo is uploaded the stored value is just a placeholder path
-  // (e.g. "/images/logo-light.png") that 404s, so treat those as "no logo" and
-  // fall back to the dynamic company-name wordmark instead of fetching a file
-  // that doesn't exist. Mirrors the sidebar's isMissingLogoAsset guard.
-  const companyName = (branding.companyName ?? "").trim() || "Bendo";
-  const isMissingLogoAsset = (url?: string) =>
-    !url || url.startsWith("/images/logo");
-  const lightLogo = !isMissingLogoAsset(branding.logoLight)
-    ? branding.logoLight
-    : branding.logoDark;
-  const darkLogo = !isMissingLogoAsset(branding.logoDark)
-    ? branding.logoDark
-    : branding.logoLight;
-  const showLogo = !isMissingLogoAsset(lightLogo) && !logoError;
-
   return (
     <div
       className={
@@ -199,35 +181,7 @@ export function SignInClient({
       <div className="max-w-lg w-full space-y-8">
         {/* Header */}
         <div className="text-center">
-          <div className="flex justify-center items-center">
-            {showLogo ? (
-              <>
-                <Image
-                  src={lightLogo}
-                  alt={companyName}
-                  width={200}
-                  height={64}
-                  style={{ width: "auto" }}
-                  className="h-16 w-auto max-w-50 object-contain dark:hidden"
-                  onError={() => setLogoError(true)}
-                />
-                <Image
-                  src={darkLogo}
-                  alt={companyName}
-                  width={200}
-                  height={64}
-                  style={{ width: "auto" }}
-                  className="h-16 w-auto max-w-50 object-contain hidden dark:block"
-                  onError={() => setLogoError(true)}
-                />
-              </>
-            ) : (
-              <span className="text-3xl font-bold tracking-tight text-gray-900 dark:text-gray-100">
-                {companyName}
-              </span>
-            )}
-          </div>
-          <h2 className="mt-6 text-3xl font-extrabold text-gray-900 dark:text-gray-100">
+          <h2 className="text-3xl font-extrabold text-gray-900 dark:text-gray-100">
             Sign in to your account
           </h2>
           <p className="mt-2 text-sm text-gray-600 dark:text-gray-400">

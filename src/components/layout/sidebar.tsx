@@ -162,6 +162,13 @@ const navigationSections: NavSection[] = [
         featureKey: "rentalIntelligence",
       },
       {
+        title: "Leasing team",
+        href: "/dashboard/leasing/team",
+        icon: Users,
+        roles: [UserRole.ADMIN, UserRole.MANAGER],
+        requiredPermissions: ["property_management", "property_view"],
+      },
+      {
         title: "nav.tenants",
         href: "/dashboard/tenants",
         icon: Users,
@@ -519,6 +526,13 @@ const navigationSections: NavSection[] = [
             title: "Control Center",
             href: "/dashboard/admin/control-center",
             icon: SlidersHorizontal,
+            roles: [UserRole.ADMIN],
+            requiredPermissions: ["user_management", "audit_logs"],
+          },
+          {
+            title: "Leasing operations",
+            href: "/dashboard/admin/leasing",
+            icon: Users,
             roles: [UserRole.ADMIN],
             requiredPermissions: ["user_management", "audit_logs"],
           },

@@ -1,0 +1,2 @@
+export type ScopeAssignment={propertyId?:string|null;unitId?:string|null;isActive:boolean;startsAt?:Date;endsAt?:Date|null;capabilities?:string[]};
+export function hasLiveScopedCapability(assignments:ScopeAssignment[],propertyId:string,unitId:string|undefined,capability:string,now=new Date()){return assignments.some(item=>item.isActive&&(!item.startsAt||item.startsAt<=now)&&(!item.endsAt||item.endsAt>now)&&String(item.propertyId)===propertyId&&(!unitId||!item.unitId||String(item.unitId)===unitId)&&(item.capabilities||[]).includes(capability))}

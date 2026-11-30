@@ -7,10 +7,14 @@ import { getPublicSiteConfig } from "@/lib/services/public-site.service";
 
 const PUBLIC_INFORMATION_ROUTES: Record<string, CompanyPageSlug> = {
   investors: "investors",
+  "ai-data": "aiData",
+  "esg-impact": "esgImpact",
+  "defi-world": "defiWorld",
   insights: "insights",
   "rental-market-reports": "rentalMarketReports",
   "landlord-guides": "landlordGuides",
   "tenant-guides": "tenantGuides",
+  "leasing-agent-guides": "leasingAgentGuides",
   "system-status": "systemStatus",
   "privacy-policy": "privacyPolicy",
   "terms-of-service": "termsOfService",

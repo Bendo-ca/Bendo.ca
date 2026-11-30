@@ -9,7 +9,7 @@ export async function getLeasingAccess(propertyId?: string, unitId?: string) {
   if (!session?.user?.isActive) return null;
   const user = session.user;
   if (user.role === "admin" || user.role === "manager") return { user, profile: null, assignments: [], isOwnerOrManager: true, capabilities: ["manage_listing_content", "reply_to_inquiries", "schedule_viewings", "move_workflow", "request_documents", "prepare_leases", "send_for_manager_approval", "invite_agents", "view_limited_screening", "approve_tenancy", "send_lease"] as LeasingCapability[] };
-  const profile = await LeasingAgentProfile.findOne({ userId: user.id, status: "active" }).lean();
+  const profile = await LeasingAgentProfile.findOne({ userId: user.id, status: "active", verificationStatus: "verified" }).lean();
   if (!profile) return null;
   const now = new Date();
   const assignments = await LeasingAssignment.find({ userId: user.id, isActive: true, startsAt: { $lte: now }, $or: [{ endsAt: null }, { endsAt: { $gt: now } }] }).lean();
