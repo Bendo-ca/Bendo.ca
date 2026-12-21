@@ -1,0 +1,12 @@
+.git
+.github
+.agents
+.next
+node_modules
+.env*
+!.env.example
+public/uploads
+private-uploads
+uploads
+*.log
+*.tsbuildinfo

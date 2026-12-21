@@ -1,0 +1,73 @@
+# Déploiement sur un seul serveur.
+#   1. cp .env.example .env.production   puis remplir les valeurs
+#   2. export MYSQL_PASSWORD=...         (mot de passe fort, jamais commité)
+#   3. docker compose up -d --build
+name: bendo
+
+x-db-env: &db-env
+  MYSQL_HOST: mysql
+  MYSQL_PORT: "3306"
+  MYSQL_USER: bendo
+  MYSQL_PASSWORD: ${MYSQL_PASSWORD:?définir MYSQL_PASSWORD}
+  MYSQL_DATABASE: bendo_db
+  # Ignore une éventuelle DATABASE_URL laissée dans .env.production.
+  DATABASE_URL: ""
+  MONGODB_URI: mongodb://mongo:27017/bendo?replicaSet=rs0
+
+services:
+  mysql:
+    image: mysql:8.4
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: bendo_db
+      MYSQL_USER: bendo
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?définir MYSQL_PASSWORD}
+      MYSQL_RANDOM_ROOT_PASSWORD: "yes"
+    volumes: [mysql-data:/var/lib/mysql]
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -u bendo -p\"$$MYSQL_PASSWORD\" --silent"]
+      interval: 5s
+      retries: 30
+
+  # Aucun port publié : MongoDB n'est joignable que par les services de ce fichier.
+  mongo:
+    image: mongo:7
+    restart: unless-stopped
+    command: ["--replSet", "rs0", "--bind_ip_all"]
+    volumes: [mongo-data:/data/db]
+    healthcheck:
+      # Initialise le replica set au premier démarrage, puis vérifie le nœud primaire.
+      test: ["CMD-SHELL", "mongosh --quiet --eval 'try { rs.status() } catch (e) { rs.initiate({_id:\"rs0\",members:[{_id:0,host:\"mongo:27017\"}]}) } quit(db.hello().isWritablePrimary ? 0 : 1)'"]
+      interval: 5s
+      retries: 30
+
+  migrate:
+    build: { context: ., target: build }
+    env_file: .env.production
+    environment: *db-env
+    command: ["npm", "run", "db:setup"]
+    depends_on:
+      mysql: { condition: service_healthy }
+      mongo: { condition: service_healthy }
+
+  app:
+    build:
+      context: .
+      target: runner
+      args:
+        NEXT_PUBLIC_APP_URL: ${NEXT_PUBLIC_APP_URL:-http://localhost:3000}
+    restart: unless-stopped
+    env_file: .env.production
+    environment: *db-env
+    ports: ["127.0.0.1:3000:3000"]
+    volumes:
+      - uploads:/app/public/uploads
+      - private-uploads:/app/private-uploads
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+
+volumes:
+  mysql-data:
+  mongo-data:
+  uploads:
+  private-uploads:
