@@ -14,6 +14,7 @@
  */
 
 import { User } from "@/models";
+import { mirrorUserToSql } from "@/lib/user-sync";
 
 /** True for a MongoDB duplicate-key error raised by the email index. */
 export function isDuplicateEmailError(error: unknown): boolean {
@@ -68,6 +69,9 @@ export async function releaseSoftDeletedEmail(
       },
     }
   );
+
+  // The native write above bypasses model middleware.
+  await mirrorUserToSql({ ...dead, email: tombstone }, ["email"]);
 
   return true;
 }

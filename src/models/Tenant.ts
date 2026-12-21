@@ -1,4 +1,5 @@
 import mongoose, { Schema, Model } from "mongoose";
+import { EMAIL_PATTERN } from "@/lib/validation-email";
 import { ITenant, IEmergencyContact } from "@/types";
 import { isTenantAccessRole } from "@/lib/model-access";
 import {
@@ -31,7 +32,7 @@ const EmergencyContactSchema = new Schema<IEmergencyContact>(
       trim: true,
       lowercase: true,
       match: [
-        /^\w+([.-]?\w+)*@\w+([.-]?\w+)*(\.\w{2,3})+$/,
+        EMAIL_PATTERN,
         "Please enter a valid email address",
       ],
     },

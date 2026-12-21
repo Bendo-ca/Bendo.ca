@@ -11,6 +11,9 @@ import {
   setUserPassword,
   validatePasswordStrength,
 } from "@/lib/auth-credentials";
+import connectDB from "@/lib/mongodb";
+import { User } from "@/models";
+import { removeSqlUser } from "@/lib/user-sync";
 import { ObjectId } from "mongodb";
 import { getAuthUserByEmail, upsertAuthUser } from "@/lib/auth-sql";
 
@@ -73,7 +76,23 @@ export async function POST(request: NextRequest) {
 
     try {
       await setUserPassword(userId, body.password, { revokeSessions: false });
+
+      // The application reads profiles from MongoDB: without this document the
+      // administrator can sign in but cannot own a property or open a profile.
+      await connectDB();
+      await User.create({
+        _id: userId,
+        firstName: body.firstName,
+        lastName: body.lastName,
+        email: body.email,
+        phone: body.phone || undefined,
+        role: UserRole.ADMIN,
+        isActive: true,
+        emailVerified: new Date(),
+      });
     } catch (error) {
+      // Leave nothing half-created so the request can simply be retried.
+      await removeSqlUser(userId);
       throw error;
     }
 

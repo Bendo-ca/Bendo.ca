@@ -13,6 +13,7 @@ dotenv.config({ path: path.resolve(process.cwd(), ".env.local") });
 // Now import other modules after env is loaded
 import mongoose from "mongoose";
 import User from "../models/User";
+import { createDemoUser } from "../lib/users/create-demo-user";
 
 // These accounts sit at well-known email addresses, so their passwords must
 // never live in the source that ships to customers — anyone holding a copy of
@@ -152,8 +153,7 @@ async function seedDemoAccounts() {
     const createdAccounts = [];
     for (const accountData of DEMO_ACCOUNTS) {
       try {
-        const account = new User(accountData);
-        await account.save();
+        const account = await createDemoUser(accountData as Record<string, any>);
         createdAccounts.push(account);
       } catch (error: any) {
         console.error(
@@ -180,6 +180,7 @@ async function seedDemoAccounts() {
     try {
       await (await import("@/lib/mongodb")).waitForDatabaseIndexes();
       await mongoose.connection.close();
+      await (await import("@/lib/mysql")).closeMySqlPool();
     } catch {}
     process.exit(exitCode);
   }

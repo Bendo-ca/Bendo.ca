@@ -97,17 +97,18 @@ export async function upsertAuthUser(
   await pool.execute(
     `
       INSERT INTO users (
-        id, name, email, emailVerified, avatar, role, isActive, isLocked,
+        id, name, email, emailVerified, emailVerifiedFlag, avatar, role, isActive, isLocked,
         tenantStatus, deletedAt, passwordChangedAt, lastLogin,
         failedLoginAttempts, lockedUntil, firstName, lastName, phone,
         bio, location, city, website, address, createdAt, updatedAt
       ) VALUES (
-        ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
+        ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
       )
       ON DUPLICATE KEY UPDATE
         name = VALUES(name),
         email = VALUES(email),
         emailVerified = VALUES(emailVerified),
+        emailVerifiedFlag = VALUES(emailVerifiedFlag),
         avatar = VALUES(avatar),
         role = VALUES(role),
         isActive = VALUES(isActive),
@@ -132,6 +133,7 @@ export async function upsertAuthUser(
       user.id,
       user.name,
       user.email.toLowerCase(),
+      toBoolean(user.emailVerifiedFlag) ? 1 : 0,
       toBoolean(user.emailVerifiedFlag) ? 1 : 0,
       user.avatar ?? null,
       user.role ?? "tenant",

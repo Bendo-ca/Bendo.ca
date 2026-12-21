@@ -329,11 +329,14 @@ function completeDraft(): CheckoutDraft {
   draft.profile = {
     ...draft.profile,
     annualIncome: "96000",
+    netMonthlyIncome: "6200",
+    monthlyDebt: "350",
+    paymentReliabilityEvidence: "payment_history",
     currentAddress: "12 Analytical Way, Portland, OR",
     emergencyContactName: "Charles Babbage",
     emergencyContactPhone: "555-010-1111",
   };
-  draft.consent = { screening: true, terms: true };
+  draft.consent = { screening: true, terms: true, buildingRules: true, privacy: true };
 
   return draft;
 }
@@ -418,16 +421,16 @@ test("employment is all-or-nothing, matching what the User model stores", () => 
 test("submission is blocked until both consents are given", () => {
   const draft = completeDraft();
 
-  draft.consent = { screening: false, terms: true };
+  draft.consent = { screening: false, terms: true, buildingRules: true, privacy: true };
   assert.match(
     isStepComplete("review", draft, CONTEXT, NOW) ? "" : "blocked",
     /blocked/
   );
 
-  draft.consent = { screening: true, terms: false };
+  draft.consent = { screening: true, terms: false, buildingRules: true, privacy: true };
   assert.equal(isStepComplete("review", draft, CONTEXT, NOW), false);
 
-  draft.consent = { screening: true, terms: true };
+  draft.consent = { screening: true, terms: true, buildingRules: true, privacy: true };
   assert.equal(isStepComplete("review", draft, CONTEXT, NOW), true);
 });
 
@@ -442,10 +445,10 @@ test("the stepper walks forward as each step is satisfied", () => {
   assert.equal(firstIncompleteStep(blank, CONTEXT, NOW), "account");
 
   const draft = completeDraft();
-  draft.consent = { screening: false, terms: false };
+  draft.consent = { screening: false, terms: false, buildingRules: true, privacy: true };
   assert.equal(firstIncompleteStep(draft, CONTEXT, NOW), "review");
 
-  draft.consent = { screening: true, terms: true };
+  draft.consent = { screening: true, terms: true, buildingRules: true, privacy: true };
   assert.equal(firstIncompleteStep(draft, CONTEXT, NOW), "review");
   assert.equal(CHECKOUT_STEPS.length, 4);
 });

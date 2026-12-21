@@ -65,6 +65,7 @@ export interface ContactInquiryInput {
   topic: InquiryTopic;
   propertyRef?: string;
   propertyLabel?: string;
+  propertyCount?: number;
   message: string;
 }
 

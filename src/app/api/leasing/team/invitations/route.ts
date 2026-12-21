@@ -41,16 +41,16 @@ export const POST = withDatabase(async (request: NextRequest) => {
     await upsertAuthUser({ id: agentUserId, name: "Leasing Agent", email: loginEmail, emailVerifiedFlag: true, role: "leasing_agent", isActive: true, isLocked: false, firstName, lastName: "Agent", createdAt: new Date(), updatedAt: new Date() });
     await setUserPassword(agentUserId, temporaryPassword, { revokeSessions: false });
     const mongoose = (await import("mongoose")).default;
-    if (mongoose.connection.readyState === 1) await User.create({ _id: agentUserId, firstName, lastName: "Agent", email: loginEmail, role: "leasing_agent", isActive: true });
+    if (mongoose.connection.readyState === 1) await User.create({ _id: agentUserId, firstName, lastName: "Agent", email: loginEmail, role: "leasing_agent", isActive: true, emailVerified: new Date() });
     await LeasingAgentProfile.findOneAndUpdate({ userId: agentUserId }, { $set: { displayName: `${firstName} Agent`, status: "active" } }, { upsert: true, new: true, setDefaultsOnInsert: true });
     const normalizedAssignments = assignments.map((assignment: any) => ({ propertyId: assignment.propertyId, unitId: assignment.unitId || null, capabilities: Array.isArray(assignment.capabilities) ? assignment.capabilities : [], endsAt: assignment.endsAt || null }));
     for (const assignment of normalizedAssignments) await LeasingAssignment.create({ ownerId: access.user.id, userId: agentUserId, role: intendedRole, assignedBy: access.user.id, isActive: true, ...assignment });
     const invitation = await LeasingInvitation.create({ ownerId: access.user.id, email, intendedRole, assignments: normalizedAssignments, invitedBy: access.user.id, agentUserId, tokenHash, expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000) });
     await AuditLog.logEvent({ category: AuditCategory.USER_MANAGEMENT, action: AuditAction.CREATE, severity: AuditSeverity.MEDIUM, userId: access.user.id as any, userEmail: access.user.email, userRole: access.user.role, resourceType: "leasing_invitation", resourceId: invitation._id, description: "Leasing invitation created", details: { intendedRole, assignmentCount: assignments.length }, source: "api", tags: ["leasing", "invitation"] });
     const loginUrl = `${process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000"}/auth/signin`;
-    const delivery = await emailService.sendEmail({ to: email, subject: "Your Bendo Leasing credentials", text: `Your Bendo Leasing account is ready. Login: ${loginEmail}\nTemporary password: ${temporaryPassword}\nSign in: ${loginUrl}\nChange this password immediately after signing in.`, html: `<p>Your Bendo Leasing account is ready.</p><p><strong>Login:</strong> ${loginEmail}<br/><strong>Temporary password:</strong> ${temporaryPassword}</p><p><a href="${loginUrl}">Sign in to Bendo Leasing</a></p><p>Change this temporary password immediately after signing in.</p>` });
+    const emailSent = await emailService.sendLeasingCredentials({ to: email, loginEmail, temporaryPassword, loginUrl });
     // rawToken is delivered only through the invitation email; it is never stored
     // in plain text or returned to the inviter/API client.
-    return createSuccessResponse({ id: invitation._id, email: invitation.email, loginEmail, expiresAt: invitation.expiresAt, emailSent: delivery.success }, delivery.success ? "Leasing account provisioned and credentials sent" : "Leasing account provisioned, but credential email delivery failed", 201);
+    return createSuccessResponse({ id: invitation._id, email: invitation.email, loginEmail, expiresAt: invitation.expiresAt, emailSent }, emailSent ? "Leasing account provisioned and credentials sent" : "Leasing account provisioned, but credential email delivery failed", 201);
   } catch (error) { return handleApiError(error); }
 });

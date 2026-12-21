@@ -7,6 +7,7 @@
  */
 
 import { NextRequest } from "next/server";
+import { EMAIL_PATTERN } from "@/lib/validation-email";
 import { ObjectId } from "mongodb";
 import { User } from "@/models";
 import { UserRole } from "@/types";
@@ -63,7 +64,7 @@ const handleRegister = withDatabase(async (request: NextRequest) => {
       return createErrorResponse("Missing required fields", 400);
     }
 
-    const emailRegex = /^\w+([.-]?\w+)*@\w+([.-]?\w+)*(\.\w{2,3})+$/;
+    const emailRegex = EMAIL_PATTERN;
     if (!emailRegex.test(email)) {
       return createErrorResponse("Invalid email format", 400);
     }

@@ -1,10 +1,12 @@
 import mongoose, { Schema, Model, HydratedDocument } from "mongoose";
+import { EMAIL_PATTERN } from "@/lib/validation-email";
 import { IUser, IUserMethods, UserRole, IEmergencyContact } from "@/types";
 import {
   encryptSensitiveValue,
   isEncryptedSensitiveValue,
 } from "@/lib/sensitive-data";
 import { TENANT_STATUS_TRANSITIONS } from "@/lib/tenants/status-guard";
+import { attachSqlUserMirror } from "@/lib/user-sync";
 
 // Type for User document with methods
 export type UserDocument = HydratedDocument<IUser, IUserMethods>;
@@ -34,7 +36,7 @@ const EmergencyContactSchema = new Schema<IEmergencyContact>(
       trim: true,
       lowercase: true,
       match: [
-        /^\w+([.-]?\w+)*@\w+([.-]?\w+)*(\.\w{2,3})+$/,
+        EMAIL_PATTERN,
         "Please enter a valid email address",
       ],
     },
@@ -84,7 +86,7 @@ const UserSchema = new Schema<
       lowercase: true,
       trim: true,
       match: [
-        /^\w+([.-]?\w+)*@\w+([.-]?\w+)*(\.\w{2,3})+$/,
+        EMAIL_PATTERN,
         "Please enter a valid email address",
       ],
     },
@@ -1024,6 +1026,9 @@ UserSchema.pre("save", async function (this: UserDocument, next) {
 
   next();
 });
+
+// Registered after every other hook so derived fields are copied too.
+attachSqlUserMirror(UserSchema);
 
 // Create and export the model with safer initialization
 let User: Model<IUser>;

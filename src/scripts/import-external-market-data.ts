@@ -35,7 +35,7 @@ async function rowsFromFile(file: string) {
   const missing = required.filter((name) => !headers.includes(name));
   if (missing.length) throw new Error(`Source schema changed or is unsupported. Missing required columns: ${missing.join(", ")}. Expected columns: ${[...required, ...optional].join(", ")}.`);
   const rows: Record<string, unknown>[] = [];
-  sheet.eachRow((row, rowNumber) => { if (rowNumber > 1 && row.values.some((value, i) => i > 0 && String(value ?? "").trim())) { const record: Record<string, unknown> = {}; headers.forEach((header, i) => { if (header) record[header] = row.getCell(i + 1).text; }); rows.push(record); } });
+  sheet.eachRow((row, rowNumber) => { if (rowNumber > 1 && (row.values as unknown[]).some((value, i) => i > 0 && String(value ?? "").trim())) { const record: Record<string, unknown> = {}; headers.forEach((header, i) => { if (header) record[header] = row.getCell(i + 1).text; }); rows.push(record); } });
   return rows;
 }
 

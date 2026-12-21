@@ -32,6 +32,7 @@ import mongoose from "mongoose";
 import bcrypt from "bcryptjs";
 import { autoInvoiceGenerationService } from "@/lib/services/auto-invoice-generation.service";
 import { financeDAL } from "@/lib/dal/finance.dal";
+import { createDemoUser } from "@/lib/users/create-demo-user";
 
 // Demo records carry no dedicated flag, so the fixed identities this service
 // seeds are the scoping key for both installation and cleanup. clearDemoData
@@ -352,8 +353,7 @@ export class DemoDataService {
 
     const createdUsers = [];
     for (const userData of users) {
-      const user = new User(userData);
-      await user.save();
+      const user = await createDemoUser(userData);
       createdUsers.push(user);
     }
 
@@ -508,7 +508,7 @@ export class DemoDataService {
       const template = tenantTemplates[i];
 
       // Create user account for tenant
-      const user = new User({
+      const user = await createDemoUser({
         firstName: template.firstName,
         lastName: template.lastName,
         email: template.email,
@@ -518,8 +518,6 @@ export class DemoDataService {
         isActive: true,
         emailVerified: new Date(),
       });
-
-      await user.save();
 
       // Create tenant profile
       const tenant = new Tenant({

@@ -16,6 +16,8 @@ dotenv.config({ path: path.resolve(process.cwd(), ".env.local") });
 import mongoose from "mongoose";
 import "@/models";
 import { PropertyAuditLogger } from "@/lib/services/property-audit-logger.service";
+import { closeMySqlPool } from "@/lib/mysql";
+import { removeAllSqlUsers } from "@/lib/user-sync";
 
 const RESET_CONFIRMATION = "RESET_BENDO_DEMO_DATABASE";
 
@@ -128,6 +130,8 @@ async function resetDemoData() {
 
     if (!dryRun) {
       await collection.deleteMany({});
+      // Sign-in accounts live in MySQL and must not outlive their profiles.
+      if (collectionName === "users") await removeAllSqlUsers();
     }
 
     results.push({
@@ -164,5 +168,6 @@ if (process.env.BENDO_SCRIPT_IMPORT_ONLY !== "true") {
     .finally(async () => {
       await (await import("@/lib/mongodb")).waitForDatabaseIndexes();
       await mongoose.connection.close().catch(() => undefined);
+      await closeMySqlPool().catch(() => undefined);
     });
 }

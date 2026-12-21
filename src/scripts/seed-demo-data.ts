@@ -74,6 +74,8 @@ import { SYSTEM_ROLE_PERMISSIONS } from "@/lib/permission-catalog";
 import { migrationHelpers } from "@/lib/database/schema-updates";
 import SystemSettingsNew from "@/models/SystemSettingsNew";
 import { AuditAction, AuditCategory, AuditSeverity } from "@/models/AuditLog";
+import { createDemoUser } from "@/lib/users/create-demo-user";
+import { closeMySqlPool } from "@/lib/mysql";
 
 type DemoContext = {
   users: Record<string, any>;
@@ -218,7 +220,7 @@ async function assertDatabaseIsReadyForSeed() {
 }
 
 async function createUsers(): Promise<Record<string, any>> {
-  const users = await User.create([
+  const accounts = [
     {
       firstName: "Avery",
       lastName: "Stone",
@@ -393,7 +395,9 @@ async function createUsers(): Promise<Record<string, any>> {
       backgroundCheckStatus: "pending",
       preferredContactMethod: "email",
     },
-  ]);
+  ];
+
+  const users = await Promise.all(accounts.map(createDemoUser));
 
   return Object.fromEntries(users.map((user: any) => [user.email, user]));
 }
@@ -2445,5 +2449,6 @@ if (process.env.BENDO_SCRIPT_IMPORT_ONLY !== "true") {
     .finally(async () => {
       await (await import("@/lib/mongodb")).waitForDatabaseIndexes();
       await mongoose.connection.close().catch(() => undefined);
+      await closeMySqlPool().catch(() => undefined);
     });
 }

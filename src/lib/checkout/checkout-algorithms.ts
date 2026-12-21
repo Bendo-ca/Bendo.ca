@@ -587,7 +587,7 @@ function profileChecks(
         : "Enter your gross annual income",
     ),
     required("profile.netMonthlyIncome", Number.isFinite(netMonthlyIncome) && netMonthlyIncome > 0 ? null : "Enter your net monthly income"),
-    required("profile.monthlyDebt", Number.isFinite(monthlyDebt) && monthlyDebt >= 0 ? null : "Enter your approximate monthly debt payments"),
+    required("profile.monthlyDebt", profile.monthlyDebt.trim() && Number.isFinite(monthlyDebt) && monthlyDebt >= 0 ? null : "Enter your approximate monthly debt payments"),
     required("profile.paymentReliabilityEvidence", profile.paymentReliabilityEvidence ? null : "Choose payment-reliability evidence"),
     constraint(
       "profile.employment",

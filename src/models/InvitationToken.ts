@@ -1,4 +1,5 @@
 import mongoose, { Schema, Document, Model } from "mongoose";
+import { EMAIL_PATTERN } from "@/lib/validation-email";
 
 export interface IInvitationToken extends Document {
   _id: mongoose.Types.ObjectId;
@@ -62,7 +63,7 @@ const InvitationTokenSchema = new Schema<
       lowercase: true,
       trim: true,
       match: [
-        /^\w+([.-]?\w+)*@\w+([.-]?\w+)*(\.\w{2,3})+$/,
+        EMAIL_PATTERN,
         "Please enter a valid email address",
       ],
     },
@@ -100,7 +101,7 @@ const InvitationTokenSchema = new Schema<
         return this.type === "email_change";
       },
       match: [
-        /^\w+([.-]?\w+)*@\w+([.-]?\w+)*(\.\w{2,3})+$/,
+        EMAIL_PATTERN,
         "Please enter a valid email address",
       ],
     },
@@ -179,7 +180,7 @@ const InvitationTokenSchema = new Schema<
             trim: true,
             lowercase: true,
             match: [
-              /^\w+([.-]?\w+)*@\w+([.-]?\w+)*(\.\w{2,3})+$/,
+              EMAIL_PATTERN,
               "Please enter a valid email address",
             ],
           },

@@ -1667,6 +1667,22 @@ If you have any questions, please contact our support team.
     );
   }
 
+  // Credentials for a newly provisioned leasing agent account.
+  async sendLeasingCredentials(params: {
+    to: string;
+    loginEmail: string;
+    temporaryPassword: string;
+    loginUrl: string;
+  }): Promise<boolean> {
+    await this.refreshBrandName();
+    const { to, loginEmail, temporaryPassword, loginUrl } = params;
+    return this.sendEmail(to, {
+      subject: `Your ${this.appName} Leasing credentials`,
+      text: `Your ${this.appName} Leasing account is ready.\nLogin: ${loginEmail}\nTemporary password: ${temporaryPassword}\nSign in: ${loginUrl}\nChange this password immediately after signing in.`,
+      html: `<p>Your ${escapeHtml(this.appName)} Leasing account is ready.</p><p><strong>Login:</strong> ${escapeHtml(loginEmail)}<br/><strong>Temporary password:</strong> ${escapeHtml(temporaryPassword)}</p><p><a href="${escapeHtml(loginUrl)}">Sign in</a></p><p>Change this temporary password immediately after signing in.</p>`,
+    });
+  }
+
   // Send test email to verify configuration
   async sendTestEmail(recipientEmail: string): Promise<boolean> {
     await this.refreshBrandName();
