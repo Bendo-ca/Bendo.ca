@@ -37,7 +37,13 @@ export const getPublicPaymentConfig = (): Promise<PublicPaymentConfig | null> =>
   return publicConfigPromise;
 };
 
+/** True when the server replaces Stripe with the built-in simulator. */
+export const isSimulatedPayments = async (): Promise<boolean> =>
+  (await getPublicPaymentConfig())?.gateways?.stripe?.simulated === true;
+
 async function resolvePublishableKey(): Promise<string> {
+  // Never load Stripe.js in simulation mode.
+  if (await isSimulatedPayments()) return "";
   const envKey = process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY || "";
   const config = await getPublicPaymentConfig();
   const key = config?.gateways?.stripe?.publishableKey;

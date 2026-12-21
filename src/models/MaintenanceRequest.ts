@@ -398,7 +398,7 @@ MaintenanceRequestSchema.methods.cancel = function (reason?: string) {
 // Query middleware to exclude soft deleted documents
 MaintenanceRequestSchema.pre(/^find/, function () {
   // @ts-ignore
-  this.find({ deletedAt: null });
+  this.where({ deletedAt: null });
 });
 
 // Pre-save middleware for validation

@@ -761,7 +761,7 @@ ConversationSchema.statics.getUserConversations = function (
 // Query middleware to exclude soft deleted documents
 ConversationSchema.pre(/^find/, function () {
   // @ts-ignore
-  this.find({ deletedAt: null });
+  this.where({ deletedAt: null });
 });
 
 // Pre-save middleware

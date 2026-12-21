@@ -527,7 +527,7 @@ ApplicationSchema.methods.reject = function (
 // Query middleware to exclude soft deleted documents
 ApplicationSchema.pre(/^find/, function () {
   // @ts-ignore
-  this.find({ deletedAt: null });
+  this.where({ deletedAt: null });
 });
 
 // Pre-save middleware for validation

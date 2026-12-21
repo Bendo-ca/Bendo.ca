@@ -923,7 +923,7 @@ PaymentSchema.methods.refund = function () {
 // Query middleware to exclude soft deleted documents
 PaymentSchema.pre(/^find/, function () {
   // @ts-ignore
-  this.find({ deletedAt: null });
+  this.where({ deletedAt: null });
 });
 
 // ============================================================================

@@ -1005,8 +1005,10 @@ UserSchema.methods.restore = function (this: UserDocument) {
 
 // Query middleware to exclude soft deleted documents
 UserSchema.pre(/^find/, function () {
+  // where(), not find(): find() renames the query's operation, which silently
+  // stops every post-findOneAndUpdate hook from running.
   // @ts-expect-error - Query middleware typing issue in Mongoose
-  this.find({ deletedAt: null });
+  this.where({ deletedAt: null });
 });
 
 // Prevent duplicate email registration

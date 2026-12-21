@@ -1676,11 +1676,12 @@ If you have any questions, please contact our support team.
   }): Promise<boolean> {
     await this.refreshBrandName();
     const { to, loginEmail, temporaryPassword, loginUrl } = params;
+    // The account already exists at this point: report a failed send, do not fail.
     return this.sendEmail(to, {
       subject: `Your ${this.appName} Leasing credentials`,
       text: `Your ${this.appName} Leasing account is ready.\nLogin: ${loginEmail}\nTemporary password: ${temporaryPassword}\nSign in: ${loginUrl}\nChange this password immediately after signing in.`,
       html: `<p>Your ${escapeHtml(this.appName)} Leasing account is ready.</p><p><strong>Login:</strong> ${escapeHtml(loginEmail)}<br/><strong>Temporary password:</strong> ${escapeHtml(temporaryPassword)}</p><p><a href="${escapeHtml(loginUrl)}">Sign in</a></p><p>Change this temporary password immediately after signing in.</p>`,
-    });
+    }).catch(() => false);
   }
 
   // Send test email to verify configuration

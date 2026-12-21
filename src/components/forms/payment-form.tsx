@@ -6,7 +6,7 @@ import { format } from "date-fns";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Elements, CardElement, useStripe, useElements } from "@stripe/react-stripe-js";
-import { getStripePromise } from "@/lib/stripe-client";
+import { getStripePromise, isSimulatedPayments } from "@/lib/stripe-client";
 import {
   Card,
   CardContent,
@@ -187,7 +187,13 @@ function PaymentFormInner({
   const watchedType = form.watch("type");
   const watchedPaymentMethod = form.watch("paymentMethod");
   const watchedAmount = form.watch("amount");
-  const isStripePayment = enableStripePayment && (watchedPaymentMethod === PaymentMethod.CREDIT_CARD || watchedPaymentMethod === PaymentMethod.DEBIT_CARD);
+  // While payments are simulated there is no card field: a card payment on this
+  // staff form is simply recorded.
+  const [simulated, setSimulated] = useState(false);
+  useEffect(() => {
+    void isSimulatedPayments().then(setSimulated);
+  }, []);
+  const isStripePayment = !simulated && enableStripePayment && (watchedPaymentMethod === PaymentMethod.CREDIT_CARD || watchedPaymentMethod === PaymentMethod.DEBIT_CARD);
 
   // Initialize Stripe when credit card is selected and amount is valid
   useEffect(() => {

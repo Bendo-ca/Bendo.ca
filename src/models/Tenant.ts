@@ -272,7 +272,7 @@ TenantSchema.statics.findByMoveStatus = function (status: string) {
 // Query middleware to exclude soft deleted documents
 TenantSchema.pre(/^find/, function () {
   // @ts-ignore
-  this.find({ deletedAt: null });
+  this.where({ deletedAt: null });
 });
 
 // Pre-save middleware for validation

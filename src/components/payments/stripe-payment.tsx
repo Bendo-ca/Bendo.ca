@@ -7,7 +7,8 @@ import {
   useStripe,
   useElements,
 } from "@stripe/react-stripe-js";
-import { getStripePromise } from "@/lib/stripe-client";
+import { getStripePromise, isSimulatedPayments } from "@/lib/stripe-client";
+import { SimulatedPaymentPanel } from "@/components/payments/simulated-payment-panel";
 import { PaymentGatewayGate } from "@/components/payments/PaymentGatewayGate";
 import { Button } from "@/components/ui/button";
 import {
@@ -262,6 +263,11 @@ function PaymentForm({
   const [clientSecret, setClientSecret] = useState<string | null>(null);
   const [isInitializing, setIsInitializing] = useState(true);
   const [initError, setInitError] = useState<string | null>(null);
+  const [simulated, setSimulated] = useState(false);
+
+  useEffect(() => {
+    void isSimulatedPayments().then(setSimulated);
+  }, []);
 
   // Create payment intent when component mounts
   useEffect(() => {
@@ -348,6 +354,19 @@ function PaymentForm({
           </div>
         </CardContent>
       </Card>
+    );
+  }
+
+  if (simulated) {
+    const intentId = clientSecret.split("_secret_")[0];
+    return (
+      <SimulatedPaymentPanel
+        id={intentId}
+        onResolved={(_payment, outcome) => {
+          if (outcome === "success") onSuccess?.(intentId);
+          else onError?.("Payment canceled");
+        }}
+      />
     );
   }
 

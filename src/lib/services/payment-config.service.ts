@@ -21,6 +21,7 @@ import {
   type GatewayId,
 } from "@/lib/payments/gateway-registry";
 import { hasRequiredDatabaseCredentials } from "@/lib/payments/gateway-readiness";
+import { isPaymentSimulationEnabled } from "@/lib/payments/simulation-mode";
 
 /**
  * Single Stripe API version used by every server-side Stripe client.
@@ -106,6 +107,21 @@ export async function getGatewayConfig(
   providerId: GatewayId,
   force = false
 ): Promise<ResolvedGatewayConfig> {
+  // Simulation replaces Stripe entirely, whatever keys are configured.
+  if (providerId === "stripe" && isPaymentSimulationEnabled()) {
+    return {
+      providerId,
+      enabled: true,
+      configured: true,
+      source: "environment",
+      credentials: {
+        publishableKey: "pk_test_simulated",
+        secretKey: "sk_test_simulated",
+        webhookSecret: "whsec_simulated",
+      },
+    };
+  }
+
   const cached = configCache.get(providerId);
   if (!force && cached && cached.expiresAt > Date.now()) {
     return cached.value;
@@ -152,6 +168,11 @@ export async function getGatewayConfig(
  * (DB-first, env-fallback). Rebuilds automatically when the key changes.
  */
 export async function getStripeClient(force = false): Promise<Stripe> {
+  if (isPaymentSimulationEnabled()) {
+    const { createSimulatedStripe } = await import("@/lib/payments/simulated-stripe");
+    return createSimulatedStripe();
+  }
+
   const config = await getGatewayConfig("stripe", force);
   const secretKey = config.credentials.secretKey;
 
@@ -199,7 +220,7 @@ export interface PublicGatewayConfig {
  */
 export async function getPublicGatewayConfig(): Promise<PublicGatewayConfig> {
   let defaultProvider = "stripe";
-  try {
+  if (!isPaymentSimulationEnabled()) try {
     await connectDB();
     const { default: SystemSettingsNew } = await import(
       "@/models/SystemSettingsNew"
@@ -224,6 +245,9 @@ export async function getPublicGatewayConfig(): Promise<PublicGatewayConfig> {
     gateways[def.id] = {
       configured: config.configured,
       ...publicValues,
+      ...(def.id === "stripe" && isPaymentSimulationEnabled()
+        ? { simulated: true }
+        : {}),
     };
   }
 

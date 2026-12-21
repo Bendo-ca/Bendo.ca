@@ -128,7 +128,10 @@ async function handleSetupPassword(request: NextRequest) {
 
     // Send account activation confirmation email
     const userName = `${tenantData.firstName} ${tenantData.lastName}`;
-    await emailService.sendAccountActivated(invitation.email, userName);
+    // The account is already active; a mail outage must not report a failure.
+    await emailService
+      .sendAccountActivated(invitation.email, userName)
+      .catch((error) => console.error("Activation email failed:", error));
 
     // Remove password from response
     return createSuccessResponse(

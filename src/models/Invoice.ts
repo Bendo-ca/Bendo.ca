@@ -452,7 +452,7 @@ InvoiceSchema.pre("save", function (next) {
 // Query middleware to exclude soft deleted documents
 InvoiceSchema.pre(/^find/, function () {
   // @ts-ignore
-  this.find({ $or: [{ deletedAt: null }, { deletedAt: { $exists: false } }] });
+  this.where({ $or: [{ deletedAt: null }, { deletedAt: { $exists: false } }] });
 });
 
 // Create and export the model

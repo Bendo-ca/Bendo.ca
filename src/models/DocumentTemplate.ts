@@ -371,7 +371,7 @@ DocumentTemplateSchema.methods.restore = function () {
 // Query middleware to exclude soft deleted templates
 DocumentTemplateSchema.pre(/^find/, function () {
   // @ts-ignore
-  this.find({ deletedAt: null });
+  this.where({ deletedAt: null });
 });
 
 // Create and export the model

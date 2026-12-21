@@ -600,7 +600,7 @@ MessageSchema.statics.getUserConversations = function (userId: string) {
 // Query middleware to exclude soft deleted documents
 MessageSchema.pre(/^find/, function () {
   // @ts-ignore
-  this.find({ deletedAt: null });
+  this.where({ deletedAt: null });
 });
 
 function normalizeMessageObjectIds(message: any) {

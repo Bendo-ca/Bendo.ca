@@ -652,7 +652,7 @@ LeaseSchema.methods.sign = function (
 
 // Query middleware to exclude soft deleted documents
 LeaseSchema.pre(/^find/, function (this: any) {
-  this.find({ deletedAt: null });
+  this.where({ deletedAt: null });
 });
 
 // Generate a stable, human-readable identifier before validation. The atomic

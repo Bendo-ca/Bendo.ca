@@ -286,7 +286,7 @@ InspectionSchema.methods.updateItemCondition = function (
 // Query middleware to exclude soft deleted documents
 InspectionSchema.pre(/^find/, function () {
   // @ts-ignore
-  this.find({ deletedAt: null });
+  this.where({ deletedAt: null });
 });
 
 // Pre-save middleware for validation

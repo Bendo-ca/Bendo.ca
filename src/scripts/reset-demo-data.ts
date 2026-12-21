@@ -30,6 +30,7 @@ const EXTRA_COLLECTIONS = [
   "authenticators",
 
   // Collections created by direct MongoDB calls or legacy migrations.
+  "simulated_gateway_objects",
   "payment_logs",
   "stripe_webhook_events",
   "property_status_audit_logs",

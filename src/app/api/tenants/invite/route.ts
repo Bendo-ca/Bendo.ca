@@ -94,7 +94,7 @@ export const POST = withPermissionAndDB("tenant_create")(
         `${tenantData.firstName} ${tenantData.lastName}`,
         result.token,
         inviterName
-      );
+      ).catch(() => false);
 
       return createSuccessResponse(
         { invited: true, emailSent },
