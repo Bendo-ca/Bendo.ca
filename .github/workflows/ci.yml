@@ -1,9 +1,9 @@
-# Trunk-based : chaque push sur master et chaque pull request doit passer ces trois travaux.
+# Trunk-based : chaque push sur main ou master et chaque pull request doit passer ces trois travaux.
 name: CI
 
 on:
   push:
-    branches: [master]
+    branches: [master, main]
   pull_request:
 
 concurrency:
