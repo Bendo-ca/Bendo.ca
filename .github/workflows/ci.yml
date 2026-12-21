@@ -55,6 +55,7 @@ jobs:
       BETTER_AUTH_SECRET: ci-only-secret-not-used-anywhere-else-0123456789
       DATA_ENCRYPTION_KEY: ci-only-encryption-key-not-used-anywhere-0123456789
       SETUP_SECRET: ci-only-setup-secret
+      CRON_SECRET: ci-only-cron-secret
       PAYMENT_PROVIDER: simulated
     steps:
       - uses: actions/checkout@v4
@@ -77,6 +78,8 @@ jobs:
           npx next start -p 3000 > server.log 2>&1 &
           for i in $(seq 1 60); do curl -sf http://localhost:3000/api/health > /dev/null && break; sleep 2; done
           node scripts/e2e-smoke.mjs
+          APP_INTERNAL_URL=http://localhost:3000 node scripts/cron-runner.mjs --once | tee cron.log
+          test "$(grep -c -- '-> 200' cron.log)" = 3
       - name: Journal du serveur
         if: failure()
         run: tail -200 server.log

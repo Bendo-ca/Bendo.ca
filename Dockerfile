@@ -29,6 +29,7 @@ ENV NODE_ENV=production
 COPY --from=prod-deps /app/node_modules ./node_modules
 COPY --from=build /app/.next ./.next
 COPY --from=build /app/public ./public
+COPY --from=build /app/scripts/cron-runner.mjs ./scripts/cron-runner.mjs
 COPY --from=build /app/package.json /app/next.config.ts /app/tsconfig.json ./
 # Dossiers des téléversements locaux (à monter sur des volumes).
 RUN mkdir -p public/uploads private-uploads && chown -R node:node public/uploads private-uploads .next
