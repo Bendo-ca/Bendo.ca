@@ -41,7 +41,7 @@ export const PUT = withPermissionAndDB("profile_management")(
       } catch {
         return createErrorResponse("Invalid avatar URL format", 400);
       }
-      if (!isR2Url(avatar)) {
+      if (!avatar.startsWith("/uploads/") && !isR2Url(avatar)) {
         return createErrorResponse(
           "Avatar must come from the configured image store",
           400

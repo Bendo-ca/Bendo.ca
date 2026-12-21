@@ -16,7 +16,6 @@ import {
 } from "@/lib/api-utils";
 import {
   uploadBrandingAsset,
-  validateR2Config,
   deleteFromR2,
 } from "@/lib/r2-server";
 import { isR2Url, extractObjectKey } from "@/lib/r2";
@@ -27,15 +26,6 @@ import { isR2Url, extractObjectKey } from "@/lib/r2";
 export const POST = withRoleAndDB(UserRole.ADMIN)(
   async (_user: AuthenticatedAccessUser, request: NextRequest) => {
     try {
-
-      // Validate R2 configuration
-      const configValidation = validateR2Config();
-      if (!configValidation.isValid) {
-        return createErrorResponse(
-          `R2 configuration error: ${configValidation.errors.join(", ")}`,
-          500
-        );
-      }
 
       const formData = await request.formData();
       const file = formData.get("file") as File;
@@ -92,7 +82,7 @@ export const POST = withRoleAndDB(UserRole.ADMIN)(
         metadata: uploadResult.metadata,
         optimizedUrls: uploadResult.optimizedUrls,
         validation: uploadResult.validation,
-        message: "File uploaded successfully to R2",
+        message: "File uploaded successfully",
       });
     } catch (error) {
       console.error("Branding upload error:", error);
@@ -108,15 +98,6 @@ export const DELETE = withRoleAndDB(UserRole.ADMIN)(
   async (_user: AuthenticatedAccessUser, request: NextRequest) => {
     try {
 
-      // Validate R2 configuration
-      const configValidation = validateR2Config();
-      if (!configValidation.isValid) {
-        return createErrorResponse(
-          `R2 configuration error: ${configValidation.errors.join(", ")}`,
-          500
-        );
-      }
-
       const { searchParams } = new URL(request.url);
       const url = searchParams.get("url");
       const objectKey = searchParams.get("objectKey");
@@ -126,7 +107,9 @@ export const DELETE = withRoleAndDB(UserRole.ADMIN)(
 
       if (!keyToDelete && url) {
         // Extract objectKey from URL if provided
-        if (isR2Url(url)) {
+        if (url.startsWith("/uploads/")) {
+          keyToDelete = url.slice(1);
+        } else if (isR2Url(url)) {
           keyToDelete = extractObjectKey(url);
         }
       }

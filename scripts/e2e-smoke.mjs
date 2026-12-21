@@ -26,11 +26,11 @@ function client() {
       signal: AbortSignal.timeout(60_000),
       headers: {
         Origin: BASE,
-        ...(body ? { "Content-Type": "application/json" } : {}),
+        ...(body && !(body instanceof FormData) ? { "Content-Type": "application/json" } : {}),
         ...(jar.size ? { Cookie: [...jar].map(([k, v]) => `${k}=${v}`).join("; ") } : {}),
         ...headers,
       },
-      body: body ? JSON.stringify(body) : undefined,
+      body: body instanceof FormData ? body : body ? JSON.stringify(body) : undefined,
     });
     for (const cookie of response.headers.getSetCookie()) {
       const [pair] = cookie.split(";");
@@ -162,6 +162,25 @@ async function main() {
   const leaseId = idOf(record(leaseResponse.data));
   ok("tenant signs the lease",
     await tenant("POST", `/api/leases/${leaseId}/sign`, { signature: "data:image/png;base64,iVBORw0KGgo=" }));
+
+  console.log("Uploads (local disk)");
+  const files = (name, type, bytes) => {
+    const form = new FormData();
+    form.append("files", new Blob([bytes], { type }), name);
+    return form;
+  };
+  const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", "base64");
+  const photo = await admin("POST", "/api/upload/images", files("photo.png", "image/png", png));
+  ok("upload a property photo", photo);
+  check("a photo uploaded after startup is served",
+    (await client()("GET", photo.json?.images?.[0]?.url ?? "/missing")).status === 200);
+  const uploaded = await admin("POST", `/api/leases/${leaseId}/documents/upload`,
+    files("bail.pdf", "application/pdf", Buffer.from("%PDF-1.4 e2e")));
+  ok("upload a lease document", uploaded);
+  const documentUrl = uploaded.data?.documents?.[0]?.fileUrl ?? "/missing";
+  ok("the tenant downloads the lease document", await tenant("GET", documentUrl));
+  check("a visitor cannot download it",
+    [401, 403].includes((await client()("GET", documentUrl)).status));
 
   console.log("Invoice and simulated payments");
   const invoiceResponse = await admin("POST", "/api/invoices", {

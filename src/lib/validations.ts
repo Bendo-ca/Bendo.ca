@@ -972,7 +972,7 @@ export const ticketSchema = z.object({
   attachments: z
     .array(
       z.string().refine(
-        (value) => isTenantDocumentLink(value) || /^https?:\/\//i.test(value),
+        (value) => isTenantDocumentLink(value) || /^(https?:\/\/|\/uploads\/)/i.test(value),
         "Invalid attachment URL"
       )
     )
@@ -988,7 +988,7 @@ export const ticketCommentSchema = z.object({
   attachments: z
     .array(
       z.string().refine(
-        (value) => isTenantDocumentLink(value) || /^https?:\/\//i.test(value),
+        (value) => isTenantDocumentLink(value) || /^(https?:\/\/|\/uploads\/)/i.test(value),
         "Invalid attachment URL"
       )
     )

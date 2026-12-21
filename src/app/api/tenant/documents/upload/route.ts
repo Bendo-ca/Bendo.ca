@@ -38,12 +38,6 @@ export const POST = withPermissionAndDB("document_access")(
       // private-capable backend) using the DB-first resolved credentials — not
       // env-only, and never the public local media folder. Resolve once here.
       const storageConfig = await getStorageConfig();
-      if (!storageConfig.r2.configured) {
-        return createErrorResponse(
-          "Private document storage is not configured. Add Cloudflare R2 credentials in Settings → Storage (or the R2_* environment variables).",
-          500
-        );
-      }
 
       const formData = await request.formData();
       const files = formData.getAll("files") as File[];
@@ -115,6 +109,7 @@ export const POST = withPermissionAndDB("document_access")(
             {
               folder: `Bendo/tenant-documents/${canonicalTenantId}`,
               quality: 85,
+              private: true,
             },
             storageConfig.r2
           );

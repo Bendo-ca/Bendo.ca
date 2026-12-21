@@ -47,6 +47,7 @@ next-env.d.ts
 
 # local media uploads (Storage settings → Local Storage provider)
 /public/uploads
+/private-uploads
 
 # generated PDF files
 *.pdf

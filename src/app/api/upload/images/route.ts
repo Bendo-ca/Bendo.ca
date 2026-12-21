@@ -19,17 +19,6 @@ export const POST = withPermissionAndDB("profile_management")(
       // Resolve R2 credentials DB-first (Settings → Storage), falling back to
       // env, instead of requiring the R2_* environment variables.
       const storageConfig = await getStorageConfig();
-      if (!storageConfig.r2.configured) {
-        return NextResponse.json(
-          {
-            error: "Image storage is not configured",
-            details: [
-              "Add Cloudflare R2 credentials in Settings → Storage, or set the R2_* environment variables.",
-            ],
-          },
-          { status: 500 }
-        );
-      }
 
       // Parse form data
       const formData = await request.formData();

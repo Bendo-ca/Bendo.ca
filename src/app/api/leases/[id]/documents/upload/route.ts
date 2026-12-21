@@ -18,15 +18,12 @@ import {
 import {
   deleteFromR2,
   uploadToR2,
-  validateR2Config,
 } from "@/lib/r2-server";
 import {
   LEASE_DOCUMENT_UPLOAD_ACCESS,
   isLeaseTenantUser,
 } from "@/lib/lease-access";
 import { toSafeDocumentView } from "@/lib/documents/document-view";
-
-const r2ConfigValidation = validateR2Config();
 
 // ============================================================================
 // POST /api/leases/[id]/documents/upload - Upload documents for a lease
@@ -43,14 +40,6 @@ export const POST = withAccessAndDB(LEASE_DOCUMENT_UPLOAD_ACCESS)(
 
     if (!isValidObjectId(id)) {
       return createErrorResponse("Invalid lease ID", 400);
-    }
-
-    // Ensure R2 is configured
-    if (!r2ConfigValidation.isValid) {
-      return createErrorResponse(
-        `R2 storage is not configured. ${r2ConfigValidation.errors.join(", ")}`,
-        500
-      );
     }
 
     // Find the lease
@@ -170,26 +159,17 @@ export const POST = withAccessAndDB(LEASE_DOCUMENT_UPLOAD_ACCESS)(
           error?: string;
         };
 
-        if (r2ConfigValidation.isValid) {
-          // Upload to R2
-          uploadResult = await uploadToR2(file, {
-            folder: `Bendo/lease-documents/${lease._id}`,
-            quality: 85,
-          });
+        uploadResult = await uploadToR2(file, {
+          folder: `Bendo/lease-documents/${lease._id}`,
+          quality: 85,
+          private: true,
+        });
 
-          if (!uploadResult.success || !uploadResult.url) {
-            throw new Error(uploadResult.error || "R2 upload failed");
-          }
-          if (uploadResult.objectKey) {
-            uploadedObjectKeys.push(uploadResult.objectKey);
-          }
-        } else {
-          return createErrorResponse(
-            `R2 storage is not configured. ${r2ConfigValidation.errors.join(
-              ", "
-            )}`,
-            500
-          );
+        if (!uploadResult.success || !uploadResult.url) {
+          throw new Error(uploadResult.error || "R2 upload failed");
+        }
+        if (uploadResult.objectKey) {
+          uploadedObjectKeys.push(uploadResult.objectKey);
         }
 
         // Create document record

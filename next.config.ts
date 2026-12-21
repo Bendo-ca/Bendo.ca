@@ -55,6 +55,25 @@ const nextConfig: NextConfig = {
     ];
   },
 
+  // Un SVG téléversé peut contenir du script : on l'isole (vaut aussi pour les fichiers statiques).
+  async headers() {
+    return [
+      {
+        source: "/uploads/:path*",
+        headers: [{ key: "X-Content-Type-Options", value: "nosniff" }],
+      },
+      {
+        source: "/uploads/:path(.*\\.(?:svg|SVG))",
+        headers: [
+          {
+            key: "Content-Security-Policy",
+            value: "default-src 'none'; style-src 'unsafe-inline'; img-src data:; sandbox",
+          },
+        ],
+      },
+    ];
+  },
+
   // The public browse section moved from /listings to /properties so the URL
   // matches what the site now calls it everywhere else. Permanent so any
   // shared or indexed link lands in the right place.

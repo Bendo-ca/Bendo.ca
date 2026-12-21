@@ -15,6 +15,12 @@ import {
 } from "@aws-sdk/client-s3";
 import { Upload } from "@aws-sdk/lib-storage";
 import sharp from "sharp";
+import {
+  deleteLocalObject,
+  isLocalObjectKey,
+  readLocalObject,
+  saveLocalObject,
+} from "@/lib/storage/local-objects";
 
 /**
  * Optional credential override, allowing callers (e.g. the storage service) to
@@ -48,6 +54,11 @@ function getR2Config(override?: R2ConfigOverride) {
     bucketName,
     publicUrl,
   };
+}
+
+/** Aucun réglage R2 du tout : on écrit sur le disque. Un réglage partiel reste une erreur. */
+function useLocalDisk(config: ReturnType<typeof getR2Config>): boolean {
+  return !config.bucketName && !config.accessKeyId && !config.secretAccessKey;
 }
 
 /**
@@ -95,6 +106,8 @@ export interface UploadOptions {
   width?: number;
   height?: number;
   crop?: string;
+  /** Document confidentiel : en stockage local, il est rangé hors de `public/`. */
+  private?: boolean;
 }
 
 /**
@@ -166,13 +179,12 @@ export async function uploadBrandingAsset(
 ): Promise<R2UploadResult> {
   try {
     const config = getR2Config();
-    if (!config.bucketName || !config.publicUrl) {
+    const local = useLocalDisk(config);
+    if (!local && (!config.bucketName || !config.publicUrl)) {
       throw new Error(
         "R2 configuration missing. Please check environment variables."
       );
     }
-
-    const client = createR2Client();
 
     // Process image
     const { buffer: processedBuffer, metadata } = await processImage(buffer, {
@@ -199,9 +211,20 @@ export async function uploadBrandingAsset(
     };
     const contentType = contentTypeMap[extension] || "application/octet-stream";
 
+    if (local) {
+      const saved = await saveLocalObject(processedBuffer, `Bendo/branding/${type}s`, sanitizedFilename);
+      const info = {
+        width: metadata.width,
+        height: metadata.height,
+        format: metadata.format,
+        bytes: processedBuffer.length,
+      };
+      return { success: true, ...saved, ...info, metadata: info, optimizedUrls: { original: saved.url } };
+    }
+
     // Upload to R2
     const upload = new Upload({
-      client,
+      client: createR2Client(),
       params: {
         Bucket: config.bucketName,
         Key: objectKey,
@@ -255,6 +278,7 @@ export async function deleteFromR2(
   objectKey: string,
   r2Config?: R2ConfigOverride
 ): Promise<boolean> {
+  if (isLocalObjectKey(objectKey)) return deleteLocalObject(objectKey);
   try {
     const config = getR2Config(r2Config);
     if (!config.bucketName) {
@@ -342,6 +366,9 @@ export async function downloadFromR2(
   body: Uint8Array;
   contentType?: string;
 }> {
+  if (isLocalObjectKey(objectKey)) {
+    return { body: await readLocalObject(objectKey) };
+  }
   const config = getR2Config(r2Config);
   if (!config.bucketName) {
     throw new Error("R2 bucket name missing");
@@ -403,14 +430,13 @@ export async function uploadToR2(
 ): Promise<R2UploadResult> {
   try {
     const config = getR2Config(r2Config);
-    if (!config.bucketName || !config.publicUrl) {
+    const local = useLocalDisk(config);
+    if (!local && (!config.bucketName || !config.publicUrl)) {
       return {
         success: false,
         error: "R2 configuration missing. Please check environment variables.",
       };
     }
-
-    const client = createR2Client(config);
 
     // Convert file to buffer
     const bytes = await file.arrayBuffer();
@@ -436,9 +462,21 @@ export async function uploadToR2(
     const folder = options.folder || "Bendo/uploads";
     const objectKey = `${folder}/${filename}`;
 
+    if (local) {
+      const saved = await saveLocalObject(finalBuffer, folder, filename, options.private);
+      return {
+        success: true,
+        ...saved,
+        width: metadata?.width,
+        height: metadata?.height,
+        format: metadata?.format,
+        bytes: finalBuffer.length,
+      };
+    }
+
     // Upload to R2
     const upload = new Upload({
-      client,
+      client: createR2Client(config),
       params: {
         Bucket: config.bucketName,
         Key: objectKey,

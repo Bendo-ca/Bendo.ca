@@ -12,7 +12,7 @@ import {
   createErrorResponse,
   handleApiError,
 } from "@/lib/api-utils";
-import { deleteFromR2, uploadToR2, validateR2Config } from "@/lib/r2-server";
+import { deleteFromR2, uploadToR2 } from "@/lib/r2-server";
 import { extractObjectKey } from "@/lib/r2";
 import { Document, User } from "@/models";
 
@@ -188,14 +188,6 @@ export const POST = withPermissionAndDB([
       return createErrorResponse(validation.error!, 400);
     }
 
-    const r2Validation = validateR2Config();
-    if (!r2Validation.isValid) {
-      return createErrorResponse(
-        `R2 storage is not configured. ${r2Validation.errors.join(", ")}`,
-        500
-      );
-    }
-
     const requestedFolder = folder.trim();
     const safeFolder =
       uploadType === "avatar"
@@ -232,7 +224,7 @@ export const POST = withPermissionAndDB([
       size: uploadResult.bytes ?? file.size,
       type: file.type,
       uploadType,
-      storage: "r2",
+      storage: uploadResult.objectKey?.startsWith("uploads/") ? "local" : "r2",
       message: "File uploaded successfully",
     });
   } catch (error) {
