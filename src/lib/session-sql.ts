@@ -79,7 +79,11 @@ export async function listSessions(params: {
   status?: string | null;
   activeThresholdMs: number;
 }) {
-  const offset = (params.page - 1) * params.limit;
+  // MySQL 8 refuse LIMIT/OFFSET en paramètres d'une requête préparée
+  // (« Incorrect arguments to mysqld_stmt_execute »), contrairement à MariaDB.
+  // Les deux valeurs sont donc réduites à des entiers bornés avant insertion.
+  const limit = Math.min(Math.max(Math.trunc(params.limit) || 12, 1), 100);
+  const offset = (Math.max(Math.trunc(params.page) || 1, 1) - 1) * limit;
   const baseFilters = buildSessionFilters(params);
 
   const activeFilters = buildSessionFilters({
@@ -105,9 +109,9 @@ export async function listSessions(params: {
       LEFT JOIN users u ON u.id = s.userId
       WHERE ${baseFilters.whereSql}
       ORDER BY s.updatedAt DESC
-      LIMIT ? OFFSET ?
+      LIMIT ${limit} OFFSET ${offset}
     `,
-    [...baseFilters.params, params.limit, offset],
+    baseFilters.params,
   );
 
   const [totalRows] = await pool.execute<RowDataPacket[]>(
