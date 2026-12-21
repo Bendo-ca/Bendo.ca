@@ -1,7 +1,7 @@
 # Déploiement sur un seul serveur.
 #   1. cp .env.example .env.production   puis remplir les valeurs
 #      (BETTER_AUTH_URL, BETTER_AUTH_SECRET, DATA_ENCRYPTION_KEY, SETUP_SECRET...)
-#   2. export MYSQL_PASSWORD=... CRON_SECRET=...   (valeurs fortes, jamais commitées)
+#   2. y ajouter MYSQL_PASSWORD et CRON_SECRET (valeurs fortes, jamais commitées)
 #   3. docker compose --env-file .env.production up -d --build
 name: bendo
 

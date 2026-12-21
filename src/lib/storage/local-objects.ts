@@ -18,7 +18,12 @@ const publicRoot = () => path.join(process.cwd(), "public", "uploads");
 const privateRoot = () =>
   path.resolve(process.env.PRIVATE_UPLOAD_DIR || path.join(process.cwd(), "private-uploads"));
 
-export function isLocalObjectKey(key: string): boolean {
+// Les routes de suppression passent parfois l'adresse publique (`/uploads/…`)
+// plutôt que la clé (`uploads/…`) : les deux désignent le même fichier.
+const toKey = (keyOrUrl: string) => keyOrUrl.replace(/^\/(?=uploads\/)/, "");
+
+export function isLocalObjectKey(keyOrUrl: string): boolean {
+  const key = toKey(keyOrUrl);
   return key.startsWith(PRIVATE_PREFIX) || key.startsWith(PUBLIC_PREFIX);
 }
 
@@ -35,7 +40,8 @@ function resolveInside(root: string, relative: string): string {
   return absolute;
 }
 
-function locate(key: string): string {
+function locate(keyOrUrl: string): string {
+  const key = toKey(keyOrUrl);
   if (key.startsWith(PRIVATE_PREFIX)) return resolveInside(privateRoot(), key.slice(PRIVATE_PREFIX.length));
   if (key.startsWith(PUBLIC_PREFIX)) return resolveInside(publicRoot(), key.slice(PUBLIC_PREFIX.length));
   throw new Error("Not a local object key");
