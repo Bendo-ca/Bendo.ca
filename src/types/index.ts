@@ -63,6 +63,12 @@ export interface IUserMethods {
 export interface IUser extends Document, IUserMethods {
   _id: Types.ObjectId;
   email: string;
+  /** Consentement aux conditions et à la politique de confidentialité, donné à l'inscription. */
+  consent?: {
+    termsAcceptedAt?: Date;
+    privacyAcceptedAt?: Date;
+    version?: string;
+  };
   /** Administrator review of a self-registered owner account. Missing = approved. */
   approvalStatus?: ApprovalStatus;
   approvalDecidedAt?: Date;

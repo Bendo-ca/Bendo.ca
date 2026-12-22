@@ -13,6 +13,7 @@
 
 import mongoose from "mongoose";
 import { Application, Lease, Property, User } from "@/models";
+import { depositAmountAllowed, lateFeeAmountAllowed, lateFeesAllowed, securityDepositsAllowed } from "@/lib/legal/quebec-policy";
 import {
   ApplicationSource,
   ApplicationStatus,
@@ -720,17 +721,19 @@ export async function createDraftLeaseFromApplication(
     status: LeaseStatus.DRAFT,
     terms: {
       rentAmount,
-      securityDeposit,
-      lateFee: DRAFT_LEASE_DEFAULTS.lateFeeAmount,
+      securityDeposit: depositAmountAllowed(securityDeposit ?? 0),
+      lateFee: lateFeeAmountAllowed(DRAFT_LEASE_DEFAULTS.lateFeeAmount),
       // Only carried when there are pets — a $0 pet deposit on a pet-free lease
       // is noise in every view that renders the terms.
-      ...(pricing?.petDeposit ? { petDeposit: pricing.petDeposit } : {}),
+      ...(pricing?.petDeposit && securityDepositsAllowed()
+        ? { petDeposit: pricing.petDeposit }
+        : {}),
       utilities: [],
       restrictions: [],
       paymentConfig: {
         rentDueDay: DRAFT_LEASE_DEFAULTS.rentDueDay,
         lateFeeConfig: {
-          enabled: true,
+          enabled: lateFeesAllowed(),
           gracePeriodDays: DRAFT_LEASE_DEFAULTS.lateFeeGracePeriodDays,
           feeType: "fixed",
           feeAmount: DRAFT_LEASE_DEFAULTS.lateFeeAmount,

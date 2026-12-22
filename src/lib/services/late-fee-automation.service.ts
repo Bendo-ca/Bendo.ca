@@ -12,6 +12,7 @@
  */
 
 import { Invoice, Lease } from "@/models";
+import { lateFeesAllowed } from "@/lib/legal/quebec-policy";
 import { InvoiceStatus, ILateFeeConfig } from "@/types";
 
 export interface LateFeeApplication {
@@ -60,6 +61,8 @@ export function computeLateFee(
   daysOverdue: number,
   config: Partial<ILateFeeConfig> | undefined
 ): number {
+  // Au Québec, les frais de retard ne sont pas applicables (voir quebec-policy.ts).
+  if (!lateFeesAllowed()) return 0;
   if (!config || !config.enabled) return 0;
 
   const grace = config.gracePeriodDays ?? DEFAULT_GRACE_DAYS;
@@ -173,6 +176,9 @@ export class LateFeeAutomationService {
       errors: [],
       dryRun,
     };
+
+    // Règles du Québec : rien à appliquer, inutile de parcourir les factures.
+    if (!lateFeesAllowed()) return result;
 
     const query: Record<string, unknown> = {
       status: InvoiceStatus.OVERDUE,

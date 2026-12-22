@@ -61,6 +61,7 @@ import {
   formatVocabularyLabel,
   resolveTypeLabel,
 } from "@/lib/properties/property-config";
+import { depositAmountAllowed, securityDepositsAllowed } from "@/lib/legal/quebec-policy";
 
 // Enhanced form schema
 const enhancedPropertySchema = (t: (key: string, options?: any) => string) =>
@@ -402,7 +403,7 @@ export function EnhancedPropertyForm({
         bathrooms: unit.bathrooms || 1,
         squareFootage: unit.squareFootage || 500,
         rentAmount: unit.rentAmount || 1000,
-        securityDeposit: unit.securityDeposit || 1000,
+        securityDeposit: depositAmountAllowed(unit.securityDeposit || 1000),
         status: unit.status || PropertyStatus.AVAILABLE,
         images: (unit.images || []).map((url: string, imgIndex: number) => ({
           url,
@@ -423,7 +424,7 @@ export function EnhancedPropertyForm({
         bathrooms: 1,
         squareFootage: 500,
         rentAmount: 1000,
-        securityDeposit: 1000,
+        securityDeposit: depositAmountAllowed(1000),
         status: PropertyStatus.AVAILABLE,
         images: [],
         videoUrl: "",
@@ -514,7 +515,7 @@ export function EnhancedPropertyForm({
         unit.bathrooms === 1 &&
         unit.squareFootage === 500 &&
         unit.rentAmount === 1000 &&
-        unit.securityDeposit === 1000 &&
+        unit.securityDeposit === depositAmountAllowed(1000) &&
         unit.images.length === 0;
       if (!pristine) return current;
       return [
@@ -525,7 +526,7 @@ export function EnhancedPropertyForm({
           bathrooms: defaults.bathrooms,
           squareFootage: defaults.squareFootage,
           rentAmount: defaults.rentAmount,
-          securityDeposit: defaults.securityDeposit,
+          securityDeposit: depositAmountAllowed(defaults.securityDeposit),
         },
       ];
     });
@@ -1079,6 +1080,7 @@ export function EnhancedPropertyForm({
                       }}
                     />
                   </div>
+                  {securityDepositsAllowed() && (
                   <div className="space-y-2">
                     <Label>
                       {t("properties.form.units.fields.securityDeposit")}
@@ -1094,6 +1096,7 @@ export function EnhancedPropertyForm({
                       }}
                     />
                   </div>
+                  )}
                   <div className="space-y-2">
                     <Label>{t("properties.form.units.fields.status")}</Label>
                     {unit.status === PropertyStatus.OCCUPIED ? (
@@ -1229,7 +1232,7 @@ export function EnhancedPropertyForm({
                 bathrooms: defaults.bathrooms,
                 squareFootage: defaults.squareFootage,
                 rentAmount: defaults.rentAmount,
-                securityDeposit: defaults.securityDeposit,
+                securityDeposit: depositAmountAllowed(defaults.securityDeposit),
                 status: PropertyStatus.AVAILABLE,
                 images: [] as UploadedImage[],
                 videoUrl: "",

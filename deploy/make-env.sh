@@ -5,6 +5,10 @@
 #
 # 1er argument : l'adresse du site, sans https:// (ex. test.bendo.ca)
 # 2e argument  : un courriel qui reçoit les avis de Let's Encrypt (expiration du certificat)
+# 3e argument (facultatif) : --paiements-simules, pour un serveur d'ESSAI seulement
+#   (un locataire peut alors marquer une facture payée ; jamais avec de vrais locataires).
+#   Sans cet argument, aucun paiement n'est simulé : le propriétaire enregistre lui-même
+#   les loyers reçus (virement, chèque...) et le locataire reçoit son reçu.
 #
 # Refuse d'écraser un fichier existant : le perdre ferait perdre l'accès aux données chiffrées.
 set -euo pipefail
@@ -13,10 +17,19 @@ cd "$(dirname "$0")/.."
 
 site="${1:-}"
 email="${2:-}"
+option="${3:-}"
 
 if [ -z "$site" ] || [ -z "$email" ]; then
-  echo "Usage : $0 <adresse-du-site> <courriel>   (ex. $0 test.exemple.ca vous@exemple.ca)" >&2
+  echo "Usage : $0 <adresse-du-site> <courriel> [--paiements-simules]   (ex. $0 test.exemple.ca vous@exemple.ca)" >&2
   exit 2
+fi
+if [ -n "$option" ] && [ "$option" != "--paiements-simules" ]; then
+  echo "Option inconnue : $option (seule --paiements-simules existe)." >&2
+  exit 2
+fi
+payment_line="# PAYMENT_PROVIDER est volontairement absent : aucun paiement simulé, le propriétaire enregistre les loyers reçus."
+if [ "$option" = "--paiements-simules" ]; then
+  payment_line="PAYMENT_PROVIDER=simulated"
 fi
 if ! [[ "$site" =~ ^[a-z0-9]([a-z0-9.-]*[a-z0-9])?\.[a-z]{2,}$ ]]; then
   echo "L'adresse doit ressembler à test.exemple.ca (sans https://, sans barre oblique)." >&2
@@ -51,9 +64,9 @@ SETUP_SECRET=$(secret)
 MYSQL_PASSWORD=$(secret)
 CRON_SECRET=$(secret)
 
-# Paiements simulés : un locataire peut marquer une facture comme payée.
-# Réservé à un serveur de test, jamais avec de vrais locataires.
-PAYMENT_PROVIDER=simulated
+# Paiements : par défaut aucun paiement n'est simulé. « simulated » (option --paiements-simules)
+# permet à un locataire de marquer une facture payée : serveur d'essai seulement.
+$payment_line
 
 # Courriels : remplir avec les informations SMTP du service choisi
 # (ex. Brevo : smtp-relay.brevo.com, port 587). Tant que c'est vide, aucun courriel ne part.

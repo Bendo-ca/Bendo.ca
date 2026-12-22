@@ -46,6 +46,15 @@ import {
 } from "@/components/ui/searchable-select";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { fetchAllPages, usersSelector } from "@/lib/fetch-all-pages";
+import {
+  DEPOSIT_NOT_ALLOWED_MESSAGE,
+  LATE_FEE_NOT_ALLOWED_MESSAGE,
+  depositAmountAllowed,
+  isQuebecRules,
+  lateFeeAmountAllowed,
+  lateFeesAllowed,
+  securityDepositsAllowed,
+} from "@/lib/legal/quebec-policy";
 
 interface SimplifiedLeaseData {
   // Core Information
@@ -125,10 +134,11 @@ const createInitialLeaseState = (): SimplifiedLeaseData => ({
   rentAmount: 0,
   securityDeposit: 0,
   rentDueDay: 1,
-  lateFeeAmount: 50,
+  // Au Québec, pas de frais de retard (voir quebec-policy.ts) ; ailleurs, 50 $ par défaut.
+  lateFeeAmount: lateFeeAmountAllowed(50),
   lateFeeGracePeriodDays: 5,
   lateFeeType: "fixed",
-  lateFeeEnabled: true,
+  lateFeeEnabled: lateFeesAllowed(),
   autoGenerateInvoices: true,
   autoEmailInvoices: false,
 });
@@ -518,7 +528,7 @@ export default function SimplifiedLeaseCreation({
       if (selectedUnit.rentAmount) {
         handleInputChange("rentAmount", selectedUnit.rentAmount);
       }
-      if (selectedUnit.securityDeposit) {
+      if (selectedUnit.securityDeposit && securityDepositsAllowed()) {
         handleInputChange("securityDeposit", selectedUnit.securityDeposit);
       }
     }
@@ -593,20 +603,25 @@ export default function SimplifiedLeaseCreation({
       endDate: leaseData.endDate,
       terms: {
         rentAmount: leaseData.rentAmount,
-        securityDeposit: leaseData.securityDeposit,
+        securityDeposit: depositAmountAllowed(leaseData.securityDeposit),
         // terms.lateFee is a currency amount — the model caps it at $1,000 and
         // every view renders it with formatCurrency. A percentage rate must not
         // be written here or "5" (meaning 5%) shows the tenant a $5 late fee.
         // The rate itself lives in paymentConfig.lateFeeConfig.feeAmount, which
         // is where computeLateFee reads it from.
         lateFee:
-          leaseData.lateFeeType === "percentage" ? 0 : leaseData.lateFeeAmount,
+          leaseData.lateFeeType === "percentage"
+            ? 0
+            : lateFeeAmountAllowed(leaseData.lateFeeAmount),
         utilities: [],
         restrictions: [],
         paymentConfig: {
           rentDueDay: leaseData.rentDueDay,
           lateFeeConfig: {
-            enabled: leaseData.lateFeeEnabled && leaseData.lateFeeAmount > 0,
+            enabled:
+              lateFeesAllowed() &&
+              leaseData.lateFeeEnabled &&
+              leaseData.lateFeeAmount > 0,
             gracePeriodDays: leaseData.lateFeeGracePeriodDays,
             feeType: leaseData.lateFeeType,
             feeAmount: leaseData.lateFeeAmount,
@@ -948,7 +963,8 @@ export default function SimplifiedLeaseCreation({
                 </div>
               </div>
               {(getSelectedUnit()?.rentAmount ||
-                getSelectedUnit()?.securityDeposit) && (
+                (securityDepositsAllowed() &&
+                  getSelectedUnit()?.securityDeposit)) && (
                 <div className="mt-3 text-xs text-muted-foreground flex items-center gap-1">
                   <CheckCircle className="h-3 w-3" />
                   {t("leases.new.form.sections.selectedUnit.autoFillNote")}
@@ -1115,6 +1131,16 @@ export default function SimplifiedLeaseCreation({
                 )}
               </div>
 
+              {isQuebecRules() && (
+                <div
+                  className="space-y-2 rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 md:col-span-2"
+                  data-testid="quebec-no-deposit-note"
+                >
+                  {DEPOSIT_NOT_ALLOWED_MESSAGE}
+                </div>
+              )}
+
+              {securityDepositsAllowed() && (
               <div className="space-y-2">
                 <Label htmlFor="securityDeposit">
                   {t("leases.details.financial.securityDeposit")}
@@ -1139,6 +1165,7 @@ export default function SimplifiedLeaseCreation({
                   </p>
                 )}
               </div>
+              )}
 
               <div className="space-y-2">
                 <Label htmlFor="rentDueDay">
@@ -1169,7 +1196,18 @@ export default function SimplifiedLeaseCreation({
           </CardContent>
         </Card>
 
-        {/* Late Fee Configuration */}
+        {/* Late Fee Configuration — masquée sous les règles du Québec */}
+        {isQuebecRules() ? (
+          <Card data-testid="quebec-no-late-fee-note">
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <AlertTriangle className="h-5 w-5" />
+                {t("leases.new.form.sections.lateFees.title")}
+              </CardTitle>
+              <CardDescription>{LATE_FEE_NOT_ALLOWED_MESSAGE}</CardDescription>
+            </CardHeader>
+          </Card>
+        ) : (
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
@@ -1261,6 +1299,7 @@ export default function SimplifiedLeaseCreation({
             </div>
           </CardContent>
         </Card>
+        )}
 
         {/* Automation Settings */}
         <Card>

@@ -35,7 +35,7 @@ export function CompanyInfoPage({
               {block.type === "image" && block.src && <img src={block.src} alt={block.title || ""} className="mb-5 h-56 w-full rounded-xl object-cover" />}
               {block.type === "video" && block.src && <video src={block.src} controls className="mb-5 w-full rounded-xl" />}
               {block.title && <h2 className={cn(fontJakarta, "text-xl font-bold")}>{block.title}</h2>}
-              {block.body && <p className="mt-3 leading-7 text-[#475467] dark:text-[#9aa7bd]">{block.body}</p>}
+              {block.body && <p className="mt-3 whitespace-pre-line leading-7 text-[#475467] dark:text-[#9aa7bd]">{block.body}</p>}
               {block.type === "link" && block.href && <a href={block.href} className="mt-5 inline-flex font-semibold text-[#1a8fe3] hover:underline">{block.title || block.href}</a>}
             </section>
           ))}

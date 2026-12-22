@@ -15,6 +15,10 @@ import {
   getMonthlyDueDate,
 } from "@/lib/billing/date-algorithms";
 import {
+  depositAmountAllowed,
+  securityDepositsAllowed,
+} from "@/lib/legal/quebec-policy";
+import {
   PASSWORD_MIN_LENGTH,
   validatePasswordStrength,
 } from "@/lib/password-policy";
@@ -315,16 +319,19 @@ const round2 = (value: number) => Math.round(value * 100) / 100;
  * "you won't be charged yet".
  */
 export function quoteCheckout(input: QuoteInput): CheckoutQuote {
+  // Au Québec, aucun dépôt (garantie, animaux) ne peut être demandé (voir quebec-policy.ts).
+  const securityDeposit = depositAmountAllowed(input.securityDeposit);
   const {
     monthlyRent,
-    securityDeposit,
     moveInDate,
     termMonths,
     pets = 0,
-    petDepositPerAnimal = PET_DEPOSIT_PER_ANIMAL,
     applicationFee = DEFAULT_APPLICATION_FEE,
     prorate = true,
   } = input;
+  const petDepositPerAnimal = depositAmountAllowed(
+    input.petDepositPerAnimal ?? PET_DEPOSIT_PER_ANIMAL,
+  );
 
   // A malformed date reaches here only from a hand-edited param; quote the
   // unprorated month rather than throwing inside a render.
@@ -349,12 +356,16 @@ export function quoteCheckout(input: QuoteInput): CheckoutQuote {
         ? `${proratedDays} of ${daysInMonth} days from ${formatMoveInLabel(start)}`
         : undefined,
     },
-    {
+  ];
+
+  // Au Québec, aucune ligne de dépôt n'apparaît du tout (pas même à 0 $).
+  if (securityDepositsAllowed()) {
+    lines.push({
       id: "security-deposit",
       label: "Security deposit",
       amount: round2(securityDeposit),
-    },
-  ];
+    });
+  }
 
   if (petDeposit > 0) {
     lines.push({

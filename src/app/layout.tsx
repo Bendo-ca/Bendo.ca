@@ -78,10 +78,15 @@ export default function RootLayout({
           strategy="beforeInteractive"
           dangerouslySetInnerHTML={{ __html: appearanceBootScript }}
         />
-        <PlausibleProvider
-          domain="bendo-live.neurolightstudio.com"
-          customDomain="https://analytics.neurolightstudio.com"
-        />
+        {/* Mesure d'audience : désactivée par défaut. Aucune donnée de visite n'est envoyée à un tiers
+            tant que NEXT_PUBLIC_PLAUSIBLE_DOMAIN n'est pas réglée (et il faut alors l'indiquer dans la
+            politique de confidentialité). Valeurs figées à la compilation. */}
+        {process.env.NEXT_PUBLIC_PLAUSIBLE_DOMAIN ? (
+          <PlausibleProvider
+            domain={process.env.NEXT_PUBLIC_PLAUSIBLE_DOMAIN}
+            customDomain={process.env.NEXT_PUBLIC_PLAUSIBLE_HOST || undefined}
+          />
+        ) : null}
       </head>
       <body className={inter.className} suppressHydrationWarning>
         <Providers>

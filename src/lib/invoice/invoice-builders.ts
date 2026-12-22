@@ -1,4 +1,5 @@
 import { LeaseResponse } from "@/lib/services/lease.service";
+import { securityDepositsAllowed } from "@/lib/legal/quebec-policy";
 import {
   InvoiceLineItemInfo,
   InvoiceCompanyInfo,
@@ -44,7 +45,8 @@ function buildDefaultLineItems(
     });
   }
 
-  if (lease.terms?.securityDeposit) {
+  // Au Québec, aucun dépôt ne peut être facturé (voir quebec-policy.ts).
+  if (lease.terms?.securityDeposit && securityDepositsAllowed()) {
     items.push({
       description: "Security Deposit",
       quantity: 1,
@@ -55,7 +57,7 @@ function buildDefaultLineItems(
     });
   }
 
-  if (lease.terms?.petDeposit) {
+  if (lease.terms?.petDeposit && securityDepositsAllowed()) {
     items.push({
       description: "Pet Deposit",
       quantity: 1,

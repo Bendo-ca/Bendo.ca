@@ -259,6 +259,18 @@ const UserSchema = new Schema<
       type: EmploymentInfoSchema,
       default: null,
     },
+    // Consentement donné à l'inscription (Loi 25) : quand, et à quelle version des textes.
+    consent: {
+      type: new Schema(
+        {
+          termsAcceptedAt: { type: Date },
+          privacyAcceptedAt: { type: Date },
+          version: { type: String, trim: true },
+        },
+        { _id: false }
+      ),
+      default: undefined,
+    },
     emergencyContacts: {
       type: [EmergencyContactSchema],
       default: [],

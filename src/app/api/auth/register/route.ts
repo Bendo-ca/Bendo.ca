@@ -26,6 +26,7 @@ import {
   validatePasswordStrength,
 } from "@/lib/auth-credentials";
 import { getAuthUserByEmail, upsertAuthUser } from "@/lib/auth-sql";
+import { LEGAL_TEXT_VERSION } from "@/lib/legal/quebec-policy";
 
 const parseOptionalDate = (value: unknown): Date | null | undefined => {
   if (value === undefined || value === null || value === "") return undefined;
@@ -55,6 +56,7 @@ const handleRegister = withDatabase(async (request: NextRequest) => {
       dateOfBirth,
       employmentInfo,
       emergencyContact,
+      acceptTerms,
     } = body;
 
     const role = requestedRole === UserRole.MANAGER
@@ -63,6 +65,15 @@ const handleRegister = withDatabase(async (request: NextRequest) => {
 
     if (!firstName || !lastName || !email || !password) {
       return createErrorResponse("Missing required fields", 400);
+    }
+
+    // Loi 25 : le consentement doit être manifeste, libre et éclairé. Il est demandé et conservé
+    // (date + version du texte) à chaque inscription publique.
+    if (acceptTerms !== true) {
+      return createErrorResponse(
+        "You must accept the Terms of Service and the Privacy Policy to create an account (Vous devez accepter les conditions d'utilisation et la politique de confidentialité).",
+        400,
+      );
     }
 
     const emailRegex = EMAIL_PATTERN;
@@ -188,6 +199,11 @@ const handleRegister = withDatabase(async (request: NextRequest) => {
             ? { approvalStatus: ApprovalStatus.PENDING }
             : {}),
           emailVerified: null,
+          consent: {
+            termsAcceptedAt: now,
+            privacyAcceptedAt: now,
+            version: LEGAL_TEXT_VERSION,
+          },
           ...(dob ? { dateOfBirth: dob } : {}),
           ...(employment ? { employmentInfo: employment } : {}),
           ...(emergencyContacts ? { emergencyContacts } : {}),

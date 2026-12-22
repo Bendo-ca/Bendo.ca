@@ -48,6 +48,7 @@ import {
 import { useLocalization } from "@/hooks/use-localization";
 import { usePropertyConfig } from "@/hooks/usePropertyConfig";
 import { resolveTypeLabel } from "@/lib/properties/property-config";
+import { depositAmountAllowed, securityDepositsAllowed } from "@/lib/legal/quebec-policy";
 
 interface AddUnitDialogProps {
   open: boolean;
@@ -76,7 +77,7 @@ export function AddUnitDialog({
       bathrooms: 1,
       squareFootage: 500,
       rentAmount: 1000,
-      securityDeposit: 1000,
+      securityDeposit: depositAmountAllowed(1000),
       status: "available",
       floor: undefined,
 
@@ -141,7 +142,7 @@ export function AddUnitDialog({
       bathrooms: defaults.bathrooms,
       squareFootage: defaults.squareFootage,
       rentAmount: defaults.rentAmount,
-      securityDeposit: defaults.securityDeposit,
+      securityDeposit: depositAmountAllowed(defaults.securityDeposit),
     });
   }, [open, propertyConfig, form]);
 
@@ -494,6 +495,7 @@ export function AddUnitDialog({
                     )}
                   />
 
+                  {securityDepositsAllowed() && (
                   <FormField
                     control={form.control}
                     name="securityDeposit"
@@ -518,6 +520,7 @@ export function AddUnitDialog({
                       </FormItem>
                     )}
                   />
+                  )}
                 </div>
               </CardContent>
             </Card>

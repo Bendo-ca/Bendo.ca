@@ -91,6 +91,7 @@ export function SignUpClient({
   const [error, setError] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [submitted, setSubmitted] = useState(false);
+  const [acceptTerms, setAcceptTerms] = useState(false);
   const nameAutoAdvanced = useRef(false);
   const totalSteps = role === "tenant" ? 6 : 3;
   const progress = role ? Math.round((step / totalSteps) * 100) : 0;
@@ -163,6 +164,12 @@ export function SignUpClient({
       setError(validationError);
       return;
     }
+    if (!acceptTerms) {
+      setError(
+        "Vous devez accepter les conditions d'utilisation et la politique de confidentialité. / You must accept the Terms of Service and the Privacy Policy.",
+      );
+      return;
+    }
     setIsLoading(true);
     setError("");
     try {
@@ -171,6 +178,7 @@ export function SignUpClient({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           role,
+          acceptTerms: true,
           firstName: form.firstName.trim(),
           lastName: form.lastName.trim(),
           email: form.email.trim(),
@@ -512,6 +520,47 @@ export function SignUpClient({
                       </>
                     )}
                   </div>
+                  {step === totalSteps && (
+                    <label
+                      htmlFor="acceptTerms"
+                      className="flex items-start gap-3 rounded-md border p-3 text-sm"
+                    >
+                      <input
+                        id="acceptTerms"
+                        type="checkbox"
+                        className="mt-1 h-4 w-4 shrink-0"
+                        checked={acceptTerms}
+                        onChange={(event) => {
+                          setAcceptTerms(event.target.checked);
+                          setError("");
+                        }}
+                      />
+                      <span>
+                        J&apos;ai lu et j&apos;accepte les{" "}
+                        <Link
+                          href="/terms-of-service"
+                          target="_blank"
+                          className="underline"
+                        >
+                          conditions d&apos;utilisation
+                        </Link>{" "}
+                        et la{" "}
+                        <Link
+                          href="/privacy-policy"
+                          target="_blank"
+                          className="underline"
+                        >
+                          politique de confidentialité
+                        </Link>
+                        , y compris la collecte et l&apos;utilisation de mes
+                        renseignements personnels qui y sont décrites. /{" "}
+                        <span className="text-muted-foreground">
+                          I have read and accept the Terms of Service and the
+                          Privacy Policy.
+                        </span>
+                      </span>
+                    </label>
+                  )}
                   <div className="flex items-center justify-between gap-3 border-t pt-5">
                     <Button
                       type="button"

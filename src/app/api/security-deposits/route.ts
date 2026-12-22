@@ -18,6 +18,10 @@ import {
 } from "@/lib/api-utils";
 import { Types } from "mongoose";
 import { securityDepositAccountingService } from "@/lib/services/security-deposit-accounting.service";
+import {
+  DEPOSIT_NOT_ALLOWED_MESSAGE,
+  securityDepositsAllowed,
+} from "@/lib/legal/quebec-policy";
 
 // ============================================================================
 // GET /api/security-deposits - List security deposits
@@ -230,6 +234,11 @@ export const POST = withPermissionAndDB("financial_management")(async (
 
     if (typeof leaseId !== "string" || !Types.ObjectId.isValid(leaseId)) {
       return createErrorResponse("A valid lease ID is required", 400);
+    }
+
+    // Aucun nouveau suivi de dépôt au Québec (les dépôts existants restent consultables et remboursables).
+    if (!securityDepositsAllowed()) {
+      return createErrorResponse(DEPOSIT_NOT_ALLOWED_MESSAGE, 409);
     }
 
     try {

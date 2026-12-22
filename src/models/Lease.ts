@@ -11,6 +11,7 @@ import {
   InvoiceStatus,
 } from "@/types";
 import { isTenantAccessRole } from "@/lib/model-access";
+import { isQuebecRules } from "@/lib/legal/quebec-policy";
 import { calculateLeaseDurationMonths } from "@/lib/billing/date-algorithms";
 import {
   ENDED_LEASE_CANCELLABLE_INVOICE_STATUSES,
@@ -662,6 +663,20 @@ LeaseSchema.pre("validate", async function () {
   if (!this.leaseNumber) {
     this.leaseNumber = await generateLeaseNumber(this.createdAt ?? new Date());
   }
+});
+
+// Règles du Québec : aucun dépôt (garantie, animaux) ni frais de retard sur un bail résidentiel
+// (art. 1904 C.c.Q.). Dernier filet : quel que soit le chemin d'écriture (formulaire, approbation
+// d'une candidature, renouvellement, script), ces montants ne sont jamais enregistrés.
+// Voir src/lib/legal/quebec-policy.ts.
+LeaseSchema.pre("validate", function () {
+  if (!isQuebecRules() || !this.terms) return;
+  if (!this.isNew && !this.isModified("terms")) return;
+  this.terms.securityDeposit = 0;
+  this.terms.lateFee = 0;
+  if (this.terms.petDeposit) this.terms.petDeposit = 0;
+  const lateFeeConfig = this.terms.paymentConfig?.lateFeeConfig;
+  if (lateFeeConfig) lateFeeConfig.enabled = false;
 });
 
 // Pre-save middleware for validation

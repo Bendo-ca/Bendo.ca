@@ -132,7 +132,7 @@ export default function DashboardError({ error, reset }: DashboardErrorProps) {
 
           {/* Action Suggestion */}
           <div className="bg-muted/50 rounded-lg p-4 shadow-[0_1px_2px_rgba(15,23,42,0.04),0_6px_18px_rgba(15,23,42,0.025)] dark:shadow-none">
-            <Link href="https://support.neurolightstudio.com/" target="_blank">
+            <Link href="/contact">
               <p className="text-sm font-medium mb-2 flex items-center gap-2">
                 <Settings className="size-4" />
                 Suggested Action
@@ -220,8 +220,7 @@ export default function DashboardError({ error, reset }: DashboardErrorProps) {
               className="flex-1 gap-2 bg-blue-50 hover:bg-blue-100"
             >
               <Link
-                href="https://support.neurolightstudio.com/"
-                target="_blank"
+                href="/contact"
                 className="flex gap-2 items-center"
               >
                 <MessageSquare className="size-4" />

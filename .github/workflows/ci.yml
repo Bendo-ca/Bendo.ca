@@ -123,6 +123,15 @@ jobs:
           ./deploy/make-env.sh test.exemple.ca ci@exemple.ca
           test "$(stat -c %a .env.production)" = 600
           test "$(grep -cE '^(BETTER_AUTH_SECRET|DATA_ENCRYPTION_KEY|SETUP_SECRET|MYSQL_PASSWORD|CRON_SECRET)=.{64}$' .env.production)" = 5
+          # Par défaut aucun paiement simulé ; l'option explicite l'active.
+          ! grep -q '^PAYMENT_PROVIDER=' .env.production
+          rm .env.production
+          ./deploy/make-env.sh test.exemple.ca ci@exemple.ca --paiements-simules
+          grep -q '^PAYMENT_PROVIDER=simulated$' .env.production
+          # Une option inconnue est refusée.
+          rm .env.production
+          ! ./deploy/make-env.sh test.exemple.ca ci@exemple.ca --nimporte-quoi
+          ./deploy/make-env.sh test.exemple.ca ci@exemple.ca
           docker compose --env-file .env.production -f docker-compose.yml config -q
           docker compose --env-file .env.production -f docker-compose.yml -f docker-compose.server.yml config -q
           rm .env.production

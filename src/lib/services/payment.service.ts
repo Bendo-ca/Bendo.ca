@@ -14,6 +14,7 @@ import {
   ILeasePaymentConfig,
 } from "@/types";
 import { Payment, Lease, Tenant, Property } from "@/models";
+import { lateFeesAllowed } from "@/lib/legal/quebec-policy";
 import mongoose, { Types } from "mongoose";
 import {
   getMonthlyDueDate,
@@ -271,6 +272,7 @@ class PaymentService {
    */
   private async applyLateFees(payment: IPayment): Promise<void> {
     if (
+      !lateFeesAllowed() ||
       !payment.lateFeeConfig?.enabled ||
       (payment.lateFeeApplied ?? 0) > 0
     ) {

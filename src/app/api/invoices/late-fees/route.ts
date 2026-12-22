@@ -12,6 +12,10 @@ import { NextRequest } from "next/server";
 import { Types } from "mongoose";
 import { Invoice, Lease } from "@/models";
 import { InvoiceStatus } from "@/types";
+import {
+  LATE_FEE_NOT_ALLOWED_MESSAGE,
+  lateFeesAllowed,
+} from "@/lib/legal/quebec-policy";
 import { lateFeeAutomationService } from "@/lib/services/late-fee-automation.service";
 import {
   createSuccessResponse,
@@ -203,6 +207,10 @@ export const PUT = withPermissionAndDB("financial_management")(
 
       if (!lateFeeAmount || lateFeeAmount <= 0) {
         return createErrorResponse("Valid late fee amount is required", 400);
+      }
+
+      if (!lateFeesAllowed()) {
+        return createErrorResponse(LATE_FEE_NOT_ALLOWED_MESSAGE, 409);
       }
 
       const invoice = await Invoice.findById(invoiceId);

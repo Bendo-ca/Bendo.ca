@@ -23,6 +23,7 @@ import {
   PASSWORD_MIN_LENGTH,
 } from "@/lib/password-policy";
 import { parseISODate } from "@/lib/checkout/checkout-algorithms";
+import { depositAmountAllowed, lateFeeAmountAllowed, lateFeesAllowed } from "@/lib/legal/quebec-policy";
 import { isPlayableVideoUrl, VIDEO_URL_HINT } from "@/lib/listings/video";
 
 // ============================================================================
@@ -292,7 +293,8 @@ export const unitSchema = z.object({
   bathrooms: z.number().min(0).max(20),
   squareFootage: z.number().min(50).max(50000),
   rentAmount: z.number().min(0).max(100000),
-  securityDeposit: z.number().min(0).max(50000),
+  // Au Québec, aucun dépôt n'est permis : la valeur enregistrée est 0 (voir quebec-policy.ts).
+  securityDeposit: z.number().min(0).max(50000).transform(depositAmountAllowed),
   status: z.nativeEnum(PropertyStatus).default(PropertyStatus.AVAILABLE),
 
   // Outdoor Features
@@ -489,7 +491,7 @@ export const propertyConfigurationSchema = z.object({
     bathrooms: z.number().min(0).max(20),
     squareFootage: z.number().min(50).max(50000),
     rentAmount: z.number().min(0).max(100000),
-    securityDeposit: z.number().min(0).max(50000),
+    securityDeposit: z.number().min(0).max(50000).transform(depositAmountAllowed),
   }),
   defaultCountry: z.string().trim().min(1).max(100),
 });
@@ -614,7 +616,11 @@ export const tenantSchema = z.object({
 // ============================================================================
 
 export const lateFeeConfigSchema = z.object({
-  enabled: z.boolean().default(false),
+  // Au Québec, les frais de retard ne sont pas applicables : jamais activés (voir quebec-policy.ts).
+  enabled: z
+    .boolean()
+    .default(false)
+    .transform((enabled) => enabled && lateFeesAllowed()),
   gracePeriodDays: z
     .number()
     .min(0, "Grace period cannot be negative")
@@ -710,15 +716,18 @@ export const leaseTermsSchema = z.object({
   securityDeposit: z
     .number()
     .min(0, "Security deposit cannot be negative")
-    .max(50000, "Security deposit too high"),
+    .max(50000, "Security deposit too high")
+    .transform(depositAmountAllowed),
   lateFee: z
     .number()
     .min(0, "Late fee cannot be negative")
-    .max(1000, "Late fee too high"),
+    .max(1000, "Late fee too high")
+    .transform(lateFeeAmountAllowed),
   petDeposit: z
     .number()
     .min(0, "Pet deposit cannot be negative")
     .max(5000, "Pet deposit too high")
+    .transform(depositAmountAllowed)
     .optional(),
   utilities: z
     .array(

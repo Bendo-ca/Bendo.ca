@@ -5,6 +5,7 @@
 
 import { NextRequest } from "next/server";
 import { Lease } from "@/models";
+import { securityDepositsAllowed } from "@/lib/legal/quebec-policy";
 import { autoInvoiceGenerationService } from "@/lib/services/auto-invoice-generation.service";
 import {
   AuthenticatedAccessUser,
@@ -208,7 +209,11 @@ function calculateInvoicePreview(
   let totalAmount = 0;
 
   // Security deposit invoice
-  if (config.generateSecurityDeposit && lease.terms.securityDeposit > 0) {
+  if (
+    config.generateSecurityDeposit &&
+    securityDepositsAllowed() &&
+    lease.terms.securityDeposit > 0
+  ) {
     const dueDate = new Date(lease.startDate);
     dueDate.setDate(dueDate.getDate() - 7);
 

@@ -131,6 +131,13 @@ async function main() {
 
   console.log("2. Le propriétaire crée son compte, l'administrateur le valide");
   const ownerEmail = "proprio@journey.example";
+  // Depuis une autre adresse IP (plage de documentation) : la limite de 5 inscriptions par heure et par
+  // adresse est partagée avec les autres étapes et ne doit pas être entamée par ce refus.
+  const noConsent = await client()("POST", "/api/auth/register", {
+    firstName: "Sans", lastName: "Consentement", email: "sans-consentement@journey.example", password,
+    confirmPassword: password, role: "manager", phone: "+15142345699" },
+    { "X-Forwarded-For": "203.0.113.77" });
+  check("l'inscription sans consentement est refusée", noConsent.status === 400, noConsent);
   ok("inscription publique du propriétaire",
     await anonymous("POST", "/api/auth/register", {
       firstName: "Olivia", lastName: "Propriétaire", email: ownerEmail, password,
@@ -614,6 +621,51 @@ async function main() {
   const stolenView = stolenId ? await other("GET", `/api/properties/${stolenId}`) : null;
   check("créer une propriété avec le ownerId d'un autre la garde à l'utilisateur connecté",
     stolen.status >= 400 || ((stolenView?.text || "").includes(otherEmail) && !(stolenView?.text || "").includes(ownerEmail)), stolen);
+
+  console.log("10. Règles du Québec (aucun dépôt, aucun frais de retard, consentement)");
+  const approvalQueue = await admin("GET", "/api/approvals");
+  check("aucun compte n'a été créé sans consentement",
+    approvalQueue.status === 200 && !(approvalQueue.text || "").includes("sans-consentement@journey.example"), approvalQueue);
+
+  const depositName = `Dépôt interdit ${randomBytes(3).toString("hex")}`;
+  const depositProperty = await other("POST", "/api/properties", {
+    name: depositName, description: "Propriété créée avec un dépôt de garantie, qui doit être ramené à zéro.",
+    type: "apartment", status: "available",
+    address: { street: "12 rue Test", city: "Montreal", state: "QC", zipCode: "H2V 4E7", country: "Canada" },
+    isMultiUnit: false, bedrooms: 1, bathrooms: 1, squareFootage: 600, rentAmount: 1200, securityDeposit: 1500,
+    units: [{ unitNumber: "1", unitType: "apartment", bedrooms: 1, bathrooms: 1, squareFootage: 600,
+      rentAmount: 1200, securityDeposit: 1500, status: "available", images: [] }],
+    amenities: [], images: [], attachments: [], laundry: "none", furnished: false, leaseTerm: "twelve_months_plus",
+  });
+  ok("une propriété créée avec un dépôt de 1500 $ est acceptée", depositProperty);
+  const depositPropertyId = idOf(depositProperty.data?.property ?? depositProperty.data);
+  const depositView = await other("GET", `/api/properties/${depositPropertyId}`);
+  check("le dépôt de garantie est enregistré à zéro",
+    !/"securityDeposit":\s*1500/.test(depositView.text || "") && /"securityDeposit":\s*0/.test(depositView.text || ""), depositView);
+
+  const lateFee = await owner("PUT", "/api/invoices/late-fees", { invoiceId, lateFeeAmount: 50, reason: "essai" });
+  check("des frais de retard manuels sont refusés", lateFee.status === 409, lateFee);
+  const depositTracker = await owner("POST", "/api/security-deposits", { leaseId });
+  check("aucun nouveau suivi de dépôt ne peut être créé", depositTracker.status === 409, depositTracker);
+
+  const termsUpdate = await owner("PUT", `/api/leases/${leaseId}`, {
+    terms: { securityDeposit: 1500, lateFee: 50, petDeposit: 300,
+      paymentConfig: { lateFeeConfig: { enabled: true, gracePeriodDays: 5, feeType: "fixed", feeAmount: 50 } } } });
+  if (termsUpdate.status >= 200 && termsUpdate.status < 300) {
+    const leaseAfter = await owner("GET", `/api/leases/${leaseId}`);
+    const termsText = leaseAfter.text || "";
+    check("un bail modifié avec dépôt et frais de retard les garde à zéro",
+      !/"securityDeposit":\s*1500/.test(termsText) && !/"lateFee":\s*50/.test(termsText) && !/"petDeposit":\s*300/.test(termsText), leaseAfter);
+  } else {
+    note(`modification du bail refusée (${termsUpdate.status}) : la vérification des montants à zéro est couverte par les tests unitaires`);
+  }
+
+  const privacyPage = await client()("GET", "/privacy-policy");
+  check("la politique de confidentialité est publiée en français",
+    privacyPage.status === 200 && /Politique de confidentialité/.test(privacyPage.text || "") && /renseignements personnels/.test(privacyPage.text || ""), privacyPage);
+  const termsPage = await client()("GET", "/terms-of-service");
+  check("les conditions d'utilisation sont publiées en français",
+    termsPage.status === 200 && /Conditions d(?:'|&#x27;|&#39;)utilisation/.test(termsPage.text || ""), termsPage);
 
   console.log(`\n${passes} réussies, ${failures} échecs`);
   process.exitCode = failures ? 1 : 0;

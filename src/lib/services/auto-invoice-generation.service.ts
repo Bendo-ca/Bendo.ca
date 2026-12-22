@@ -5,6 +5,7 @@
 
 import mongoose, { ClientSession, HydratedDocument } from "mongoose";
 import { CommunicationLog, Invoice, Lease, Payment } from "@/models";
+import { securityDepositsAllowed } from "@/lib/legal/quebec-policy";
 import {
   InvoiceStatus,
   InvoiceType,
@@ -166,6 +167,7 @@ export class AutoInvoiceGenerationService {
 
       if (
         finalConfig.generateSecurityDeposit &&
+        securityDepositsAllowed() &&
         lease.terms.securityDeposit > 0
       ) {
         if (standaloneDepositPayments > 0) {

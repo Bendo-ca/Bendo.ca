@@ -63,6 +63,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useLocalizationContext } from "@/components/providers/LocalizationProvider";
 import { LeaseLedger } from "@/components/leases/LeaseLedger";
 import { LeaseDepositCard } from "@/components/leases/LeaseDepositCard";
+import { securityDepositsAllowed } from "@/lib/legal/quebec-policy";
 import { useAuthorization } from "@/hooks/useAuthorization";
 import { cn } from "@/lib/utils";
 
@@ -787,7 +788,9 @@ export default function LeaseDetailsPage({ params }: LeaseDetailsPageProps) {
               </Card>
 
               {/* Security Deposit */}
-              {!isTenant && (
+              {/* Au Québec, la carte n'apparaît que pour un ancien bail qui porte encore un dépôt. */}
+              {!isTenant &&
+                (securityDepositsAllowed() || lease.terms.securityDeposit > 0) && (
                 <LeaseDepositCard
                   leaseId={lease._id}
                   fallbackAmount={lease.terms.securityDeposit}

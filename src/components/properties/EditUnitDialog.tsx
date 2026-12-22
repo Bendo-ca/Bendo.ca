@@ -56,6 +56,7 @@ import {
   resolveTypeLabel,
 } from "@/lib/properties/property-config";
 import type { IEmbeddedUnit as Unit } from "@/types";
+import { depositAmountAllowed, securityDepositsAllowed } from "@/lib/legal/quebec-policy";
 
 // Unit schema for validation
 const unitSchema = (t: (key: string, options?: any) => string) =>
@@ -148,7 +149,7 @@ export function EditUnitDialog({
       bathrooms: 1,
       squareFootage: 500,
       rentAmount: 1000,
-      securityDeposit: 1000,
+      securityDeposit: depositAmountAllowed(1000),
       status: "available",
       balcony: false,
       patio: false,
@@ -177,7 +178,7 @@ export function EditUnitDialog({
         bathrooms: unit.bathrooms || 1,
         squareFootage: unit.squareFootage || 500,
         rentAmount: unit.rentAmount || 1000,
-        securityDeposit: unit.securityDeposit || 1000,
+        securityDeposit: depositAmountAllowed(unit.securityDeposit || 1000),
         status: (unit.status as any) || "available",
         balcony: unit.balcony || false,
         patio: unit.patio || false,
@@ -547,6 +548,7 @@ export function EditUnitDialog({
                     )}
                   />
 
+                  {securityDepositsAllowed() && (
                   <FormField
                     control={form.control}
                     name="securityDeposit"
@@ -574,6 +576,7 @@ export function EditUnitDialog({
                       </FormItem>
                     )}
                   />
+                  )}
 
                   <FormField
                     control={form.control}

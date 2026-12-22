@@ -49,6 +49,7 @@ import {
   slugifyVocabularyValue,
 } from "@/lib/properties/property-config";
 import { clearPropertyConfigClientCache } from "@/hooks/usePropertyConfig";
+import { securityDepositsAllowed } from "@/lib/legal/quebec-policy";
 
 type FormState = PropertyConfiguration;
 
@@ -502,7 +503,12 @@ export function PropertyConfigurationForm() {
                 max: 50000,
               },
             ] as const
-          ).map((field) => (
+          )
+            .filter(
+              (field) =>
+                field.key !== "securityDeposit" || securityDepositsAllowed()
+            )
+            .map((field) => (
             <div key={field.key} className="space-y-1.5">
               <Label htmlFor={`default-${field.key}`}>{field.label}</Label>
               <Input

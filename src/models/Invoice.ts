@@ -1,6 +1,11 @@
 import mongoose, { Schema, Model } from "mongoose";
 import { Types } from "mongoose";
 import {
+  LATE_FEE_NOT_ALLOWED_MESSAGE,
+  QuebecRuleError,
+  lateFeesAllowed,
+} from "@/lib/legal/quebec-policy";
+import {
   IInvoice,
   IInvoiceLineItem,
   InvoiceStatus,
@@ -328,6 +333,9 @@ InvoiceSchema.methods.addPayment = function (
 };
 
 InvoiceSchema.methods.addLateFee = function (amount: number) {
+  if (!lateFeesAllowed()) {
+    throw new QuebecRuleError(LATE_FEE_NOT_ALLOWED_MESSAGE);
+  }
   this.lateFeeAmount += amount;
   this.totalAmount += amount;
   this.balanceRemaining += amount;

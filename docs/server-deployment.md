@@ -110,11 +110,14 @@ un service de surveillance gratuit comme UptimeRobot).
 
 ## Paiements, données et lieu d'hébergement
 
-- `PAYMENT_PROVIDER=simulated` (valeur par défaut posée par `make-env.sh`) permet à un locataire de marquer une
-  facture comme payée : **réservé aux essais, jamais avec de vrais locataires**.
+- Par défaut, `make-env.sh` ne simule aucun paiement : le locataire paie son propriétaire directement et le
+  propriétaire enregistre le loyer reçu dans Bendo (le locataire reçoit son reçu). Pour un serveur d'**essai**
+  seulement, `./deploy/make-env.sh <adresse> <courriel> --paiements-simules` écrit `PAYMENT_PROVIDER=simulated`,
+  qui permet à un locataire de marquer une facture comme payée : jamais avec de vrais locataires.
 - Loi 25 : héberger les renseignements personnels hors du Québec exige une évaluation des facteurs relatifs à
   la vie privée. Pour de vrais clients, préférer un hébergeur au Québec ou au moins au Canada et garder la trace
-  de ce choix.
+  de ce choix. La liste complète de ce qu'il reste à faire avant le lancement est dans
+  [`docs/quebec-compliance.md`](quebec-compliance.md).
 
 ## Limites connues
 

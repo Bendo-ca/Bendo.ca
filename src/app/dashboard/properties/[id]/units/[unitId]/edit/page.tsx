@@ -30,6 +30,7 @@ import { PropertyStatus } from "@/types";
 import { MANUALLY_ASSIGNABLE_UNIT_STATUSES } from "@/lib/properties/unit-input";
 import { usePropertyConfig } from "@/hooks/usePropertyConfig";
 import { formatVocabularyLabel } from "@/lib/properties/property-config";
+import { depositAmountAllowed, securityDepositsAllowed } from "@/lib/legal/quebec-policy";
 
 // Unit form schema
 const unitEditSchema = z.object({
@@ -75,7 +76,7 @@ export default function UnitEditPage() {
       bathrooms: 1,
       squareFootage: 500,
       rentAmount: 1000,
-      securityDeposit: 1000,
+      securityDeposit: depositAmountAllowed(1000),
       status: PropertyStatus.AVAILABLE,
       balcony: false,
       patio: false,
@@ -120,7 +121,7 @@ export default function UnitEditPage() {
           bathrooms: unitData.bathrooms,
           squareFootage: unitData.squareFootage,
           rentAmount: unitData.rentAmount,
-          securityDeposit: unitData.securityDeposit,
+          securityDeposit: depositAmountAllowed(unitData.securityDeposit ?? 0),
           status: unitData.status,
           balcony: unitData.balcony || false,
           patio: unitData.patio || false,
@@ -395,6 +396,7 @@ export default function UnitEditPage() {
                 )}
               </div>
 
+              {securityDepositsAllowed() && (
               <div className="space-y-2">
                 <Label htmlFor="securityDeposit">Security Deposit ($) *</Label>
                 <Input
@@ -411,6 +413,7 @@ export default function UnitEditPage() {
                   </p>
                 )}
               </div>
+              )}
             </div>
           </CardContent>
         </Card>

@@ -1,3 +1,6 @@
+// Ce fichier teste le calcul général (hors règles du Québec) ; le comportement québécois
+// est couvert dans quebec-policy-algorithms.test.ts. L'import ci-dessous doit rester le premier.
+import "./legal-jurisdiction-none";
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
