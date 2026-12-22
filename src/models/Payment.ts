@@ -322,6 +322,13 @@ const PaymentSchema = new Schema<IPayment>(
       trim: true,
       // Unique+sparse index declared in the indexes section below.
     },
+    // Reference of a payment collected through the generic provider layer
+    // (src/lib/payments/providers), stored as "<providerId>:<reference>".
+    providerReference: {
+      type: String,
+      trim: true,
+      // Unique+sparse index declared in the indexes section below.
+    },
     gatewayAttempt: {
       key: {
         type: String,
@@ -329,7 +336,7 @@ const PaymentSchema = new Schema<IPayment>(
       },
       provider: {
         type: String,
-        enum: ["stripe", "paypal", "razorpay", "paystack"],
+        enum: ["stripe", "paypal", "razorpay", "paystack", "sandbox"],
       },
       flow: {
         type: String,
@@ -623,6 +630,15 @@ PaymentSchema.index(
     unique: true,
     sparse: true,
     name: "paystack_reference_lookup",
+  },
+);
+
+PaymentSchema.index(
+  { providerReference: 1 },
+  {
+    unique: true,
+    sparse: true,
+    name: "provider_reference_lookup",
   },
 );
 
@@ -1304,6 +1320,7 @@ const gatewayUniqueIndexes: Array<{
   { spec: { paypalOrderId: 1 }, name: "paypal_order_lookup" },
   { spec: { razorpayOrderId: 1 }, name: "razorpay_order_lookup" },
   { spec: { paystackReference: 1 }, name: "paystack_reference_lookup" },
+  { spec: { providerReference: 1 }, name: "provider_reference_lookup" },
 ];
 
 // Ensure a unique+sparse index on `spec`, migrating any legacy non-unique index

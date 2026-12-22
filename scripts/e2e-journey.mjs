@@ -340,7 +340,69 @@ async function main() {
       (await tenant("POST", "/api/maintenance", maintenanceBody)).status === 403);
   }
 
-  console.log("9. Étanchéité : chaque propriétaire ne voit que ses propres données");
+  console.log("9. Paiement par un fournisseur remplaçable (couche générique)");
+  const providers = await tenant("GET", "/api/payments/providers");
+  check("le locataire voit le fournisseur d'essai dans la liste",
+    providers.status === 200 && (providers.text || "").includes('"sandbox"'), providers);
+  const extra = await owner("POST", "/api/invoices", {
+    tenantId, propertyId, unitId, leaseId, category: "rent",
+    issueDate: `${day(0)}T12:00:00.000Z`, dueDate: `${day(10)}T12:00:00.000Z`,
+    lineItems: [{ description: "Stationnement", amount: 120, type: "other", quantity: 1, unitPrice: 120 }],
+    subtotal: 120, totalAmount: 120,
+  });
+  ok("le propriétaire crée une deuxième facture de 120 $", extra);
+  const extraId = idOf(extra.data?.invoice ?? extra.data);
+  const payUrl = `/api/invoices/${extraId}/pay`;
+  for (const [label, body] of [
+    ["un fournisseur inconnu", { provider: "nope", amount: 120 }],
+    ["un montant nul", { provider: "sandbox", amount: 0 }],
+    ["un montant supérieur au solde", { provider: "sandbox", amount: 121 }],
+    ["un montant avec trois décimales", { provider: "sandbox", amount: 12.345 }],
+  ]) {
+    check(`le paiement refuse ${label}`, (await tenant("POST", payUrl, body)).status === 400);
+  }
+  const started = await tenant("POST", payUrl, { provider: "sandbox", amount: 120 });
+  ok("le locataire démarre le paiement avec le fournisseur d'essai", started);
+  const reference = started.data?.reference;
+  check("le fournisseur renvoie une référence", /^sbx_[0-9a-f]+$/.test(reference || ""), started);
+  const again = await tenant("POST", payUrl, { provider: "sandbox", amount: 120 });
+  check("redémarrer le même paiement réutilise le premier essai",
+    again.status === 200 && again.data?.reused === true && again.data?.reference === reference, again);
+  check("un autre montant pendant l'essai actif est refusé (409)",
+    (await tenant("POST", payUrl, { provider: "sandbox", amount: 60 })).status === 409);
+
+  check("un avis non signé est refusé",
+    (await anonymous("POST", "/api/payments/webhook/sandbox", { id: "e1", reference, status: "succeeded", amount: 120 })).status === 400);
+  check("un avis pour un fournisseur inconnu est refusé",
+    (await anonymous("POST", "/api/payments/webhook/inconnu", {})).status === 404);
+
+  const confirmUrl = `${payUrl}/confirm`;
+  const waiting = await tenant("POST", confirmUrl, { provider: "sandbox", reference, payload: {} });
+  check("sans réponse du fournisseur, le paiement reste en attente",
+    waiting.status === 200 && waiting.data?.status === "pending" && waiting.data?.invoice?.status !== "paid", waiting);
+  const declined = await tenant("POST", confirmUrl, { provider: "sandbox", reference, payload: { outcome: "failed" } });
+  check("un refus du fournisseur échoue le paiement et libère la facture",
+    declined.status === 200 && declined.data?.status === "failed" && declined.data?.invoice?.status !== "paid", declined);
+  const retry = await tenant("POST", payUrl, { provider: "sandbox", amount: 120 });
+  ok("le locataire peut recommencer après un refus", retry);
+  const retryReference = retry.data?.reference;
+  check("la nouvelle tentative a sa propre référence", retryReference && retryReference !== reference, retry);
+  const settled = await tenant("POST", confirmUrl, { provider: "sandbox", reference: retryReference, payload: { outcome: "success" } });
+  check("la confirmation règle le paiement et la facture",
+    settled.status === 200 && settled.data?.status === "paid" && settled.data?.invoice?.status === "paid"
+      && settled.data?.invoice?.balanceRemaining === 0, settled);
+  const replay = await tenant("POST", confirmUrl, { provider: "sandbox", reference: retryReference, payload: { outcome: "success" } });
+  check("confirmer une seconde fois ne paie pas deux fois",
+    replay.status === 200 && replay.data?.status === "paid" && replay.data?.applied === false
+      && replay.data?.invoice?.balanceRemaining === 0, replay);
+  const extraView = await owner("GET", `/api/invoices/${extraId}`);
+  check("le propriétaire voit la facture payée", /"status":"paid"/.test(extraView.text || ""), extraView);
+  check("une facture payée ne peut plus être payée",
+    (await tenant("POST", payUrl, { provider: "sandbox", amount: 1 })).status === 400);
+  check("une référence inconnue est introuvable",
+    (await tenant("POST", confirmUrl, { provider: "sandbox", reference: "sbx_inconnue", payload: {} })).status === 404);
+
+  console.log("10. Étanchéité : chaque propriétaire ne voit que ses propres données");
   const otherEmail = "autre@journey.example";
   // Créé par l'administrateur : l'inscription publique est limitée à 5 par heure et par adresse IP.
   ok("l'administrateur crée un autre propriétaire", await admin("POST", "/api/users", {
@@ -411,6 +473,9 @@ async function main() {
     ["décider de sa candidature", "POST", `/api/applications/${applicationId}/owner-decision`, { decision: "rejected" }],
     ["mettre fin à son bail", "POST", `/api/leases/${leaseId}/terminate`, { reason: "test" }],
     ["lancer les frais de retard sur sa propriété", "POST", "/api/invoices/late-fees", { propertyId, dryRun: true }],
+    ["payer sa facture par un fournisseur", "POST", `/api/invoices/${extraId}/pay`, { provider: "sandbox", amount: 1 }],
+    ["confirmer un paiement de sa facture", "POST", `/api/invoices/${extraId}/pay/confirm`,
+      { provider: "sandbox", reference: retryReference, payload: { outcome: "success" } }],
   ];
   for (const [label, method, path, body] of attempts) {
     const response = await other(method, path, body);

@@ -6,7 +6,8 @@ export type InvoiceGatewayProvider =
   | "stripe"
   | "paypal"
   | "razorpay"
-  | "paystack";
+  | "paystack"
+  | "sandbox";
 
 const MONEY_EPSILON = 0.005;
 export const ACTIVE_GATEWAY_ATTEMPT_STATUSES = [

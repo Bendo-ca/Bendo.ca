@@ -1002,9 +1002,11 @@ export interface IPayment extends Document {
   razorpayOrderId?: string;
   razorpayPaymentId?: string;
   paystackReference?: string;
+  /** "<providerId>:<reference>" for payments made through src/lib/payments/providers. */
+  providerReference?: string;
   gatewayAttempt?: {
     key: string;
-    provider: "stripe" | "paypal" | "razorpay" | "paystack";
+    provider: "stripe" | "paypal" | "razorpay" | "paystack" | "sandbox";
     flow?: "checkout" | "intent";
     balanceSnapshot?: number;
     checkoutUrl?: string;
