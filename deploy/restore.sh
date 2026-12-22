@@ -55,6 +55,7 @@ echo "Arrêt de l'app et des tâches planifiées..."
 compose stop app cron > /dev/null 2>&1 || true
 
 echo "MySQL..."
+# shellcheck disable=SC2016  # voulu : ces variables sont lues par le shell du conteneur, pas par celui-ci
 gunzip -c "$src/mysql.sql.gz" \
   | compose exec -T mysql sh -c 'MYSQL_PWD="$MYSQL_PASSWORD" mysql --default-character-set=utf8mb4 -u"$MYSQL_USER" "$MYSQL_DATABASE"'
 

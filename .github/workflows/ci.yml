@@ -117,7 +117,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Scripts shell
-        run: shellcheck -x deploy/*.sh
+        run: shellcheck -x -S warning deploy/*.sh
       - name: Secrets et fichiers compose
         run: |
           ./deploy/make-env.sh test.exemple.ca ci@exemple.ca

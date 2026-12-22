@@ -27,6 +27,7 @@ trap cleanup EXIT
 
 fail() { echo "ÉCHEC : $*" >&2; exit 1; }
 
+# shellcheck disable=SC2016  # voulu : ces variables sont lues par le shell du conteneur, pas par celui-ci
 sql() { compose exec -T mysql sh -c 'MYSQL_PWD="$MYSQL_PASSWORD" mysql --default-character-set=utf8mb4 -N -B -u"$MYSQL_USER" "$MYSQL_DATABASE"'; }
 mongo_eval() { compose exec -T mongo mongosh --quiet bendo --eval "$1"; }
 

@@ -49,6 +49,7 @@ trap 'echo "Échec : la sauvegarde incomplète est supprimée ($dest)." >&2; rm 
 
 echo "MySQL..."
 # MYSQL_PWD évite d'écrire le mot de passe dans la ligne de commande.
+# shellcheck disable=SC2016  # voulu : ces variables sont lues par le shell du conteneur, pas par celui-ci
 compose exec -T mysql sh -c 'MYSQL_PWD="$MYSQL_PASSWORD" mysqldump --single-transaction --routines --triggers --no-tablespaces --default-character-set=utf8mb4 -u"$MYSQL_USER" "$MYSQL_DATABASE"' \
   | gzip -9 > "$dest/mysql.sql.gz"
 
