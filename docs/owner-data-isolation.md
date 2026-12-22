@@ -25,13 +25,22 @@ Owners also cannot:
 - approve their own account, property or application (administrator only);
 - message or add to a conversation anyone but administrators and their own tenants.
 
-## Closed to owners until they are scoped
+## Financial screens
+
+Financial performance, accounting and reports are open to owners and limited to their properties. The financial module restricts non-administrators to the properties they own or manage (`resolvePropertyScope`); the routes that did not do this yet were scoped as part of this work:
+
+- `/api/accounting/transactions` and `/api/reports/financial` filter by the owner's properties; a `propertyId` that is not theirs answers `404`.
+- `/api/financial-performance/vendors` lists only the vendors the owner entered.
+- `/api/accounting/expenses` returns `403`/`404` (not `500`) when a property is not the caller's.
+
+Owners can read all of `/api/financial-performance/*`, and write to the parts that belong to one property (transactions, budgets, mortgages, capital projects, cash accounts, unit rent history, vendors, bank transactions, property valuation, Quebec toolkit, recurring entries). Shared items are read-only for them: categories, company financial settings and exchange rates. Generating recurring entries for the whole company and linking bank accounts stay closed.
+
+## Closed to owners
 
 These return `403` for owners (the sidebar hides the matching entries):
 
-- `/api/financial-performance/*`, `/api/accounting/*`, `/api/reports/*`
 - `/api/admin/*`, `/api/audit/*`, `/api/backups/*`, `/api/approvals`
-- `/api/inquiries/*`, `/api/communications`, `/api/media`, `/api/configuration`
+- `/api/inquiries/*` (leads from the public contact form, which belong to the company), `/api/communications`, `/api/media`, `/api/configuration`
 - company settings under `/api/settings/*` other than the owner's own profile, display, notifications, privacy and security
 - writing to `/api/users`, `/api/roles`, `/api/announcements`
 
@@ -45,4 +54,5 @@ Read-only for owners: `/api/users` (themselves, administrators, custom staff and
 ## Known limits
 
 - The demo account `maintenance@bendo.ca` has the `manager` role but owns no property, so it sees empty lists. Give it a custom staff role if a technician view is needed.
-- Custom staff roles are still company-wide.
+- Custom staff roles are company-wide by design (they are Bendo employees). Only an administrator can create users or roles; owners cannot. Leasing agents invited by an owner have their own `leasing_agent` role, limited by their property assignments.
+- A calendar event can still name any user's email as an attendee; it reveals only that the account exists.

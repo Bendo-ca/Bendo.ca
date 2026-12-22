@@ -24,6 +24,7 @@ import {
   handleApiError,
   withPermissionAndDB,
 } from "@/lib/api-utils";
+import { ownsProperty } from "@/lib/owner-scope";
 
 const MONTH_LABELS = [
   "Jan",
@@ -41,7 +42,7 @@ const MONTH_LABELS = [
 ];
 
 export const GET = withPermissionAndDB("financial_reports")(async (
-  _user: any,
+  user: any,
   request: NextRequest,
 ) => {
   try {
@@ -57,6 +58,13 @@ export const GET = withPermissionAndDB("financial_reports")(async (
       return createErrorResponse("Invalid date range provided", 400);
     }
     const propertyId = searchParams.get("propertyId");
+    // Owners only report on their own properties.
+    if (propertyId && !ownsProperty(user, propertyId)) {
+      return createErrorResponse("Property not found", 404);
+    }
+    const ownedIds: Types.ObjectId[] | null = user.ownerScope
+      ? user.ownerScope.propertyIds
+      : null;
 
     switch (reportType) {
       case "income-expense":
@@ -64,11 +72,17 @@ export const GET = withPermissionAndDB("financial_reports")(async (
           startDate,
           endDate,
           propertyId,
+          ownedIds,
         );
       case "rent-roll":
-        return await generateRentRollReport(propertyId);
+        return await generateRentRollReport(propertyId, ownedIds);
       case "collections":
-        return await generateCollectionsReport(startDate, endDate, propertyId);
+        return await generateCollectionsReport(
+          startDate,
+          endDate,
+          propertyId,
+          ownedIds,
+        );
       default:
         return createErrorResponse(
           "Invalid report type. Valid types: income-expense, rent-roll, collections",
@@ -88,6 +102,7 @@ async function generateIncomeExpenseReport(
   startDate: Date,
   endDate: Date,
   propertyId: string | null,
+  ownedIds: Types.ObjectId[] | null,
 ) {
   const depositInvoiceIds = await getSecurityDepositInvoiceIds(
     propertyId ?? undefined,
@@ -114,6 +129,9 @@ async function generateIncomeExpenseReport(
   if (propertyId) {
     paymentMatch.propertyId = new Types.ObjectId(propertyId);
     expenseMatch.propertyId = new Types.ObjectId(propertyId);
+  } else if (ownedIds) {
+    paymentMatch.propertyId = { $in: ownedIds };
+    expenseMatch.propertyId = { $in: ownedIds };
   }
 
   // Run income and expense aggregations in parallel
@@ -320,7 +338,10 @@ async function generateIncomeExpenseReport(
 // RENT ROLL REPORT
 // ============================================================================
 
-async function generateRentRollReport(propertyId: string | null) {
+async function generateRentRollReport(
+  propertyId: string | null,
+  ownedIds: Types.ObjectId[] | null,
+) {
   const leaseMatch: any = {
     status: LeaseStatus.ACTIVE,
     deletedAt: null,
@@ -328,6 +349,8 @@ async function generateRentRollReport(propertyId: string | null) {
 
   if (propertyId) {
     leaseMatch.propertyId = propertyId;
+  } else if (ownedIds) {
+    leaseMatch.propertyId = { $in: ownedIds };
   }
 
   const rentRoll = await Lease.aggregate([
@@ -404,6 +427,7 @@ async function generateCollectionsReport(
   startDate: Date,
   endDate: Date,
   propertyId: string | null,
+  ownedIds: Types.ObjectId[] | null,
 ) {
   // Invoice is the charge document: amounts due, collected against charges,
   // and receivables aging all come from invoices. Pending Payment documents
@@ -416,6 +440,8 @@ async function generateCollectionsReport(
 
   if (propertyId) {
     baseMatch.propertyId = new Types.ObjectId(propertyId);
+  } else if (ownedIds) {
+    baseMatch.propertyId = { $in: ownedIds };
   }
 
   const now = new Date();

@@ -14,8 +14,9 @@ const schema = z.object({
   categories: z.array(z.string().trim().max(60)).max(20).default([]), notes: z.string().trim().max(2000).optional(),
 });
 
-export const GET = withPermissionAndDB(["financial_property_view", "financial_management"])(async () =>
-  createSuccessResponse(await Vendor.find({ organizationKey: SINGLE_COMPANY_KEY, active: true }).sort({ name: 1 }).lean(), "Vendors retrieved"));
+export const GET = withPermissionAndDB(["financial_property_view", "financial_management"])(async (user: AuthenticatedAccessUser) =>
+  // Owners only see the vendors they entered themselves.
+  createSuccessResponse(await Vendor.find({ organizationKey: SINGLE_COMPANY_KEY, active: true, ...(user.ownerScope ? { createdBy: user.id } : {}) }).sort({ name: 1 }).lean(), "Vendors retrieved"));
 
 export const POST = withPermissionAndDB("financial_transaction_create")(async (user: AuthenticatedAccessUser, request: NextRequest) => {
   try {

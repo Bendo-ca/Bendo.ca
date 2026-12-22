@@ -100,13 +100,16 @@ test("owners reach their own areas and nothing company-wide", () => {
     "/api/notifications",
     "/api/user/profile",
     "/api/upload/images",
+    "/api/financial-performance/overview",
+    "/api/financial-performance/categories",
+    "/api/accounting/expenses",
+    "/api/accounting/transactions",
+    "/api/reports/financial",
   ]) {
     assert.equal(isPathAllowedForOwner(path, "GET"), true, path);
   }
 
   for (const path of [
-    "/api/financial-performance/overview",
-    "/api/accounting/expenses",
     "/api/admin/dashboard",
     "/api/audit",
     "/api/inquiries",
@@ -117,6 +120,34 @@ test("owners reach their own areas and nothing company-wide", () => {
   ]) {
     assert.equal(isPathAllowedForOwner(path, "GET"), false, path);
   }
+});
+
+test("financial areas: owners write to their own parts only", () => {
+  for (const path of [
+    "/api/financial-performance/transactions",
+    "/api/financial-performance/transactions/64b000000000000000000001",
+    "/api/financial-performance/budgets",
+    "/api/financial-performance/mortgages/64b000000000000000000001/payments",
+    "/api/financial-performance/recurring",
+    "/api/accounting/expenses",
+  ]) {
+    assert.equal(isPathAllowedForOwner(path, "POST"), true, path);
+  }
+  for (const path of [
+    "/api/financial-performance/categories",
+    "/api/financial-performance/settings",
+    "/api/financial-performance/exchange-rates",
+    "/api/financial-performance/exchange-rates/sync",
+    "/api/financial-performance/recurring/generate",
+    "/api/financial-performance/bank-connections/plaid/link-token",
+    "/api/financial-performance/bank-connections/64b000000000000000000001/sync",
+    "/api/accounting/revenues",
+    "/api/accounting/transactions",
+    "/api/reports/financial",
+  ]) {
+    assert.equal(isPathAllowedForOwner(path, "POST"), false, path);
+  }
+  assert.equal(isPathAllowedForOwner("/api/financial-performance/settings", "PUT"), false);
 });
 
 test("read-only areas stay read-only for owners", () => {

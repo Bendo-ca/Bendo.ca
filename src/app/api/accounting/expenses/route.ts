@@ -26,6 +26,17 @@ function createErrorResponse(message: string, status: number = 400) {
   return createApiErrorResponse(message, status, message);
 }
 
+/** Access errors thrown by the property scope keep their own status (403/404). */
+function scopeFailure(error: unknown): { message: string; status: number } | null {
+  if (error && typeof error === "object" && "statusCode" in error) {
+    const status = Number((error as { statusCode: unknown }).statusCode);
+    if (status === 400 || status === 403 || status === 404) {
+      return { message: String((error as { message?: unknown }).message ?? "Access denied"), status };
+    }
+  }
+  return null;
+}
+
 export const GET = withPermissionAndDB("financial_management")(
   async (user: any, request: NextRequest) => {
     try {
@@ -80,6 +91,8 @@ export const GET = withPermissionAndDB("financial_management")(
         result.pagination
       );
     } catch (error) {
+      const denied = scopeFailure(error);
+      if (denied) return createErrorResponse(denied.message, denied.status);
       console.error("[Expenses API] Error:", error);
       return createErrorResponse("Failed to fetch expenses", 500);
     }
@@ -112,6 +125,8 @@ export const POST = withPermissionAndDB("financial_management")(
 
       return createSuccessResponse(expense, "Expense created successfully");
     } catch (error) {
+      const denied = scopeFailure(error);
+      if (denied) return createErrorResponse(denied.message, denied.status);
       console.error("[Expenses API] Create error:", error);
       return createErrorResponse("Failed to create expense", 500);
     }

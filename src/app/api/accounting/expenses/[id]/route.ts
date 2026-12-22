@@ -13,6 +13,17 @@ import {
 import { expenseService } from "@/lib/services/expense.service";
 import { requirePropertyAccess } from "@/lib/finance/access";
 
+/** Access errors thrown by the property scope keep their own status (403/404). */
+function scopeFailure(error: unknown): { message: string; status: number } | null {
+  if (error && typeof error === "object" && "statusCode" in error) {
+    const status = Number((error as { statusCode: unknown }).statusCode);
+    if (status === 400 || status === 403 || status === 404) {
+      return { message: String((error as { message?: unknown }).message ?? "Access denied"), status };
+    }
+  }
+  return null;
+}
+
 export const GET = withPermissionAndDB("financial_management")(
   async (
     user: any,
@@ -38,6 +49,8 @@ export const GET = withPermissionAndDB("financial_management")(
 
       return createSuccessResponse(expense, "Expense retrieved successfully");
     } catch (error) {
+      const denied = scopeFailure(error);
+      if (denied) return createErrorResponse(denied.message, denied.status);
       console.error("[Expense API] GET error:", error);
       return createErrorResponse("Failed to fetch expense", 500);
     }
@@ -77,6 +90,8 @@ export const PUT = withPermissionAndDB("financial_management")(
 
       return createSuccessResponse(expense, "Expense updated successfully");
     } catch (error) {
+      const denied = scopeFailure(error);
+      if (denied) return createErrorResponse(denied.message, denied.status);
       console.error("[Expense API] PUT error:", error);
       return createErrorResponse("Failed to update expense", 500);
     }
@@ -110,6 +125,8 @@ export const DELETE = withPermissionAndDB("financial_management")(
 
       return createSuccessResponse(null, "Expense deleted successfully");
     } catch (error) {
+      const denied = scopeFailure(error);
+      if (denied) return createErrorResponse(denied.message, denied.status);
       console.error("[Expense API] DELETE error:", error);
       return createErrorResponse("Failed to delete expense", 500);
     }

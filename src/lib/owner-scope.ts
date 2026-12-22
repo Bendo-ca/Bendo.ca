@@ -167,6 +167,8 @@ interface OwnerAllowRule {
   prefix: string;
   /** Restrict to these methods; absent means every method. */
   methods?: string[];
+  /** Match the path itself only, not what sits under it. */
+  exact?: boolean;
 }
 
 const OWNER_ALLOWED: OwnerAllowRule[] = [
@@ -213,6 +215,37 @@ const OWNER_ALLOWED: OwnerAllowRule[] = [
   { prefix: "/api/settings/company-info", methods: ["GET", "HEAD"] },
   { prefix: "/api/settings/property-configuration", methods: ["GET", "HEAD"] },
   { prefix: "/api/rental-intelligence", methods: ["GET", "HEAD"] },
+  // Financial performance. Every route already limits itself to the
+  // properties the caller owns or manages (resolvePropertyScope); owners read
+  // all of it, and write only to the parts that belong to one property.
+  // Shared settings (categories, company settings, exchange rates), bank
+  // links, recurring generation across the company stay read-only or closed.
+  { prefix: "/api/financial-performance", methods: ["GET", "HEAD"] },
+  ...[
+    "transactions",
+    "budgets",
+    "capital-projects",
+    "cash-accounts",
+    "mortgages",
+    "unit-rent-history",
+    "vendors",
+    "bank-transactions",
+    "property-valuation",
+    "quebec-toolkit",
+  ].map((area) => ({
+    prefix: `/api/financial-performance/${area}`,
+    methods: ["POST", "PUT", "PATCH", "DELETE"],
+  })),
+  {
+    prefix: "/api/financial-performance/recurring",
+    methods: ["POST", "PUT", "PATCH", "DELETE"],
+    exact: true,
+  },
+  // Accounting screens and reports built on the same property scope.
+  { prefix: "/api/accounting/expenses" },
+  { prefix: "/api/accounting/revenues", methods: ["GET", "HEAD"] },
+  { prefix: "/api/accounting/transactions", methods: ["GET", "HEAD"] },
+  { prefix: "/api/reports/financial", methods: ["GET", "HEAD"] },
 ];
 
 export function isPathAllowedForOwner(
@@ -222,7 +255,8 @@ export function isPathAllowedForOwner(
   const upper = method.toUpperCase();
   return OWNER_ALLOWED.some((rule) => {
     const matchesPath =
-      pathname === rule.prefix || pathname.startsWith(`${rule.prefix}/`);
+      pathname === rule.prefix ||
+      (!rule.exact && pathname.startsWith(`${rule.prefix}/`));
     return matchesPath && (!rule.methods || rule.methods.includes(upper));
   });
 }

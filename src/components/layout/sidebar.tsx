@@ -345,7 +345,6 @@ const navigationSections: NavSection[] = [
         title: "nav.accounting.financialPerformance",
         href: "/dashboard/accounting/financial-performance",
         icon: PieChart,
-        hideForOwners: true,
         roles: [UserRole.ADMIN, UserRole.MANAGER],
         requiredPermissions: [
           "financial_dashboard_view",

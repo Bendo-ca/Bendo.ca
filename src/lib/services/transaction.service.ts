@@ -27,6 +27,8 @@ export interface TransactionQueryParams {
   type?: TransactionType;
   category?: string;
   propertyId?: string;
+  // Owner confinement: only these properties are read (ignored when propertyId is set).
+  propertyIds?: string[];
   // A tenant identity may be keyed by the User _id and/or the Tenant-profile
   // _id (documented identity drift), so callers may pass several ids to match.
   tenantId?: string | string[];
@@ -85,6 +87,10 @@ export class TransactionService {
     const match: any = { deletedAt: null };
     if (params.propertyId)
       match.propertyId = new Types.ObjectId(params.propertyId);
+    else if (params.propertyIds)
+      match.propertyId = {
+        $in: params.propertyIds.map((id) => new Types.ObjectId(id)),
+      };
     if (params.tenantId) match.tenantId = buildTenantIdMatch(params.tenantId);
     if (params.bankOnly) {
       match.status = {
@@ -109,6 +115,10 @@ export class TransactionService {
     const match: any = { status: "succeeded" };
     if (params.propertyId)
       match.propertyId = new Types.ObjectId(params.propertyId);
+    else if (params.propertyIds)
+      match.propertyId = {
+        $in: params.propertyIds.map((id) => new Types.ObjectId(id)),
+      };
     if (params.tenantId) match.tenantId = buildTenantIdMatch(params.tenantId);
     if (params.startDate || params.endDate) {
       match.completedAt = {};
@@ -125,6 +135,10 @@ export class TransactionService {
     const match: any = { deletedAt: null };
     if (params.propertyId)
       match.propertyId = new Types.ObjectId(params.propertyId);
+    else if (params.propertyIds)
+      match.propertyId = {
+        $in: params.propertyIds.map((id) => new Types.ObjectId(id)),
+      };
     if (params.tenantId) match.tenantId = buildTenantIdMatch(params.tenantId);
     if (params.startDate || params.endDate) {
       match.createdAt = {};
@@ -141,6 +155,10 @@ export class TransactionService {
     const match: any = { deletedAt: null };
     if (params.propertyId)
       match.propertyId = new Types.ObjectId(params.propertyId);
+    else if (params.propertyIds)
+      match.propertyId = {
+        $in: params.propertyIds.map((id) => new Types.ObjectId(id)),
+      };
     if (params.bankOnly) {
       match.status = ExpenseStatus.PAID;
     }

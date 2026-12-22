@@ -419,16 +419,85 @@ async function main() {
   const intact = await owner("GET", `/api/properties/${propertyId}`);
   check("la propriété du premier propriétaire est intacte", (intact.text || "").includes(propertyName), intact);
 
-  // Les zones « société » restent fermées aux propriétaires tant qu'elles ne sont pas cloisonnées.
+  // Les zones « société » restent fermées aux propriétaires.
   for (const [label, path] of [
-    ["les analyses financières", "/api/financial-performance/overview"],
-    ["la comptabilité", "/api/accounting/expenses"],
     ["les demandes du site public", "/api/inquiries"],
     ["l'historique d'audit", "/api/audit"],
     ["l'administration", "/api/admin/dashboard"],
   ]) {
     check(`${label} sont fermées aux propriétaires`, (await other("GET", path)).status === 403);
   }
+
+  // Écrans financiers : ouverts aux propriétaires, chacun ne voit que ses propres biens.
+  const expenseText = `Toiture ${randomBytes(3).toString("hex")}`;
+  const expense = await owner("POST", "/api/accounting/expenses", {
+    category: "repair", description: expenseText, amount: 1234.56, date: day(-2), propertyId, status: "paid" });
+  ok("le premier propriétaire enregistre une dépense sur sa propriété", expense);
+  const expenseId = idOf(expense.data?.expense ?? expense.data);
+  const ownExpenses = await owner("GET", "/api/accounting/expenses");
+  check("il retrouve sa dépense dans la comptabilité", (ownExpenses.text || "").includes(expenseText), ownExpenses);
+  const ownOverview = await owner("GET", "/api/financial-performance/overview");
+  check("ses analyses financières portent sur sa propriété",
+    ownOverview.status === 200 && (ownOverview.text || "").includes(propertyId), ownOverview);
+  const ownScope = await owner("GET", "/api/financial-performance/properties");
+  check("la liste des propriétés financières contient la sienne",
+    ownScope.status === 200 && (ownScope.text || "").includes(propertyId), ownScope);
+
+  const financeLists = [
+    ["les dépenses", "/api/accounting/expenses?includeSummary=true"],
+    ["les revenus", "/api/accounting/revenues"],
+    ["les transactions comptables", "/api/accounting/transactions"],
+    ["la performance financière", "/api/financial-performance/overview"],
+    ["les propriétés financières", "/api/financial-performance/properties"],
+    ["les rapports de performance", "/api/financial-performance/reports?report=noi"],
+    ["l'exportation comptable", "/api/financial-performance/export"],
+    ["le rapport revenus et dépenses", "/api/reports/financial?type=income-expense"],
+    ["le rapport des loyers", "/api/reports/financial?type=rent-roll"],
+    ["le rapport de perception", "/api/reports/financial?type=collections"],
+    ["les budgets", "/api/financial-performance/budgets"],
+    ["les hypothèques", "/api/financial-performance/mortgages"],
+    ["les projets de capital", "/api/financial-performance/capital-projects"],
+    ["les fournisseurs", "/api/financial-performance/vendors"],
+  ];
+  for (const [label, path] of financeLists) {
+    const response = await other("GET", path);
+    check(`un autre propriétaire ne voit pas ${label} d'un tiers`,
+      [200, 403, 404].includes(response.status)
+        && !(response.text || "").includes(expenseText)
+        && !(response.text || "").includes(propertyName)
+        && !(response.text || "").includes(propertyId), response);
+  }
+  for (const [label, path] of [
+    ["les dépenses de sa propriété", `/api/accounting/expenses?propertyId=${propertyId}`],
+    ["la performance financière de sa propriété", `/api/financial-performance/overview?propertyId=${propertyId}`],
+    ["l'exportation comptable de sa propriété", `/api/financial-performance/export?propertyId=${propertyId}`],
+    ["les transactions comptables de sa propriété", `/api/accounting/transactions?propertyId=${propertyId}`],
+    ["les transactions financières de sa propriété", `/api/financial-performance/transactions?propertyId=${propertyId}`],
+    ["le rapport revenus et dépenses de sa propriété", `/api/reports/financial?type=income-expense&propertyId=${propertyId}`],
+    ["sa dépense", `/api/accounting/expenses/${expenseId}`],
+  ]) {
+    const response = await other("GET", path);
+    check(`un autre propriétaire ne peut pas consulter ${label}`, [403, 404].includes(response.status), response);
+  }
+  for (const [label, method, path, body] of [
+    ["ajouter une dépense à sa propriété", "POST", "/api/accounting/expenses",
+      { category: "repair", description: "Intrusion", amount: 1, date: day(0), propertyId }],
+    ["modifier sa dépense", "PUT", `/api/accounting/expenses/${expenseId}`, { amount: 1 }],
+    ["supprimer sa dépense", "DELETE", `/api/accounting/expenses/${expenseId}`, undefined],
+    ["créer une catégorie financière pour toute l'entreprise", "POST", "/api/financial-performance/categories",
+      { name: "Intrusion", code: "INTRUSION" }],
+    ["modifier les réglages financiers de l'entreprise", "PUT", "/api/financial-performance/settings",
+      { baseCurrency: "USD", timezone: "UTC", taxTrackingEnabled: false, taxMode: "actual" }],
+    ["importer des taux de change", "POST", "/api/financial-performance/exchange-rates", { rates: [] }],
+    ["générer les écritures récurrentes de l'entreprise", "POST", "/api/financial-performance/recurring/generate", {}],
+  ]) {
+    const response = await other(method, path, body);
+    check(`un autre propriétaire ne peut pas ${label}`, [403, 404].includes(response.status), response);
+  }
+  const expenseAfter = await owner("GET", "/api/accounting/expenses");
+  check("la dépense du premier propriétaire est intacte", (expenseAfter.text || "").includes(expenseText), expenseAfter);
+  const adminExpenses = await admin("GET", "/api/accounting/expenses?limit=100");
+  check("l'administrateur voit toujours les dépenses de tous", (adminExpenses.text || "").includes(expenseText), adminExpenses);
 
   // Son propre inventaire : il voit le sien, personne d'autre ne le voit.
   const paulName = `Maison de Paul ${randomBytes(3).toString("hex")}`;

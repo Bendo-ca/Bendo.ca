@@ -19,6 +19,7 @@ import {
 } from "@/lib/api-utils";
 import { transactionService } from "@/lib/services/transaction.service";
 import { tenantScopeIds } from "@/lib/tenant-utils";
+import { ownsProperty } from "@/lib/owner-scope";
 import { parseTransactionQuery } from "@/lib/transactions/transaction-algorithms";
 
 const TRANSACTION_READ_ACCESS = {
@@ -70,6 +71,7 @@ export const GET = withAccessAndDB(TRANSACTION_READ_ACCESS)(
         type,
         category,
         propertyId,
+        propertyIds: undefined as string[] | undefined,
         tenantId: undefined as string | string[] | undefined,
         startDate,
         endDate,
@@ -78,6 +80,14 @@ export const GET = withAccessAndDB(TRANSACTION_READ_ACCESS)(
         bankOnly: !paymentRecordsView,
         sourceType: paymentRecordsView ? ("payment" as const) : undefined,
       };
+
+      if (user.ownerScope) {
+        // Owners only read movements on their own properties.
+        if (propertyId && !ownsProperty(user, propertyId)) {
+          return createErrorResponse("Property not found", 404);
+        }
+        params.propertyIds = user.ownerScope.propertyIds.map(String);
+      }
 
       if (user.isTenant) {
         params.tenantId = tenantScopeIds(
