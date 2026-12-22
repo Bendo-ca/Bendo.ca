@@ -152,18 +152,23 @@ test("note authors fall back to email, then to a generic label", () => {
 // ============================================================================
 
 test("overdue is measured against the priority's own SLA", () => {
+  // One fixed clock for both sides: reading Date.now() twice can straddle a
+  // millisecond, and the elapsed time is rounded up to whole days.
+  const now = new Date();
+  const ago = (days: number) => new Date(now.getTime() - days * DAY_MS);
+
   // A medium-priority request has 7 days; 6 days in it is not yet overdue.
   assert.equal(
-    getDaysOverdue(daysAgo(6), MaintenancePriority.MEDIUM, MaintenanceStatus.SUBMITTED),
+    getDaysOverdue(ago(6), MaintenancePriority.MEDIUM, MaintenanceStatus.SUBMITTED, now),
     0
   );
   assert.equal(
-    getDaysOverdue(daysAgo(10), MaintenancePriority.MEDIUM, MaintenanceStatus.SUBMITTED),
+    getDaysOverdue(ago(10), MaintenancePriority.MEDIUM, MaintenanceStatus.SUBMITTED, now),
     3
   );
   // An emergency has one day, so the same age is far more overdue.
   assert.equal(
-    getDaysOverdue(daysAgo(10), MaintenancePriority.EMERGENCY, MaintenanceStatus.SUBMITTED),
+    getDaysOverdue(ago(10), MaintenancePriority.EMERGENCY, MaintenanceStatus.SUBMITTED, now),
     9
   );
 });

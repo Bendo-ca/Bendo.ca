@@ -5,9 +5,13 @@
 
 export const dynamic = "force-dynamic";
 
-import { NextRequest } from "next/server";
-import { Application, User } from "@/models";
-import { UserRole, ApplicationStatus } from "@/types";
+import { NextRequest, after } from "next/server";
+import { Application, Property, User } from "@/models";
+import { UserRole, ApplicationStatus, ApprovalStatus } from "@/types";
+import {
+  notifyApplicantOfDecision,
+  notifyOwnerOfFinalDecision,
+} from "@/lib/services/approval-workflow.service";
 import {
   AuthenticatedAccessUser,
   createSuccessResponse,
@@ -85,6 +89,34 @@ export const POST = withPermissionAndDB([
           );
         }
 
+        // The property owner decides first. An administrator who owns the
+        // property needs no separate owner step.
+        const property = await Property.findById(application.propertyId)
+          .select("ownerId")
+          .session(session ?? null)
+          .lean<{ ownerId?: unknown }>();
+        const owner = property?.ownerId
+          ? await User.findById(property.ownerId)
+              .select("role isActive")
+              .session(session ?? null)
+              .lean<{ role?: string; isActive?: boolean }>()
+          : null;
+        const ownerMustApproveFirst =
+          Boolean(owner) && owner!.role !== UserRole.ADMIN && owner!.isActive !== false;
+        if (
+          ownerMustApproveFirst &&
+          application.ownerDecision?.status !== ApprovalStatus.APPROVED
+        ) {
+          throw Object.assign(
+            new Error(
+              application.ownerDecision?.status === ApprovalStatus.REJECTED
+                ? "The property owner declined this application. Decline it to inform the applicant"
+                : "The property owner must approve this application first"
+            ),
+            { statusCode: 409 }
+          );
+        }
+
         const applicant = await User.findById(application.applicantId).session(
           session ?? null
         );
@@ -113,9 +145,38 @@ export const POST = withPermissionAndDB([
       });
 
       await application.populate([
-        { path: "propertyId", select: "name address" },
+        { path: "propertyId", select: "name address ownerId" },
         { path: "applicantId", select: "firstName lastName email" },
       ]);
+
+      // Tell the applicant and the owner. After the response, never fatal.
+      const populatedApplicant: any = application.applicantId;
+      const populatedProperty: any = application.propertyId;
+      after(async () => {
+        try {
+          const summary = {
+            id: String(application._id),
+            referenceNumber: application.referenceNumber,
+            applicantName:
+              `${populatedApplicant?.firstName ?? ""} ${populatedApplicant?.lastName ?? ""}`.trim() ||
+              "The applicant",
+            propertyLabel: populatedProperty?.name ?? "the property",
+          };
+          const ownerUser = populatedProperty?.ownerId
+            ? await User.findById(populatedProperty.ownerId)
+                .select("_id firstName lastName email")
+                .lean<any>()
+            : null;
+          await Promise.all([
+            notifyApplicantOfDecision(populatedApplicant ?? {}, summary, "approved"),
+            ownerUser
+              ? notifyOwnerOfFinalDecision(ownerUser, summary, "approved")
+              : Promise.resolve(),
+          ]);
+        } catch (error) {
+          console.error("Application approval notifications failed:", error);
+        }
+      });
 
       return createSuccessResponse(
         { application, lease: draftLease, leaseWarning },

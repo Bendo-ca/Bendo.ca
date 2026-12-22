@@ -1,16 +1,17 @@
 /**
  * Bendo - User Registration API Route
- * Public tenant self-registration. A successful registration creates a TENANT
- * user whose `tenantStatus` defaults to "application_submitted", so the new
- * account immediately surfaces under Tenants â†’ Applications for staff review.
- * The applicant cannot sign in until an admin approves the application.
+ * Public self-registration. A tenant registration creates a TENANT user whose
+ * `tenantStatus` is "application_submitted"; an owner registration creates a
+ * MANAGER user whose `approvalStatus` is "pending". Neither can sign in until
+ * an administrator approves them, and the administrators are notified.
  */
 
-import { NextRequest } from "next/server";
+import { NextRequest, after } from "next/server";
 import { EMAIL_PATTERN } from "@/lib/validation-email";
 import { ObjectId } from "mongodb";
 import { User } from "@/models";
-import { UserRole } from "@/types";
+import { ApprovalStatus, UserRole } from "@/types";
+import { notifyOwnerRegistered } from "@/lib/services/approval-workflow.service";
 import {
   createSuccessResponse,
   createErrorResponse,
@@ -181,6 +182,11 @@ const handleRegister = withDatabase(async (request: NextRequest) => {
           role,
           avatar: avatar || null,
           isActive: true,
+          // An owner cannot sign in until an administrator approves the
+          // account; tenants are held back by their application status.
+          ...(role === UserRole.MANAGER
+            ? { approvalStatus: ApprovalStatus.PENDING }
+            : {}),
           emailVerified: null,
           ...(dob ? { dateOfBirth: dob } : {}),
           ...(employment ? { employmentInfo: employment } : {}),
@@ -199,6 +205,7 @@ const handleRegister = withDatabase(async (request: NextRequest) => {
         isActive: true,
         isLocked: false,
         tenantStatus: role === UserRole.TENANT ? "application_submitted" : null,
+        approvalStatus: role === UserRole.MANAGER ? ApprovalStatus.PENDING : null,
         deletedAt: null,
         passwordChangedAt: null,
         lastLogin: null,
@@ -218,6 +225,22 @@ const handleRegister = withDatabase(async (request: NextRequest) => {
 
       await setUserPassword(userId, password, { revokeSessions: false });
 
+      // Tell the administrators (in-app + email) and acknowledge the owner.
+      // Runs after the response so the visitor never waits on an SMTP handshake.
+      if (role === UserRole.MANAGER) {
+        after(() =>
+          notifyOwnerRegistered({
+            _id: userId,
+            firstName: firstName.trim(),
+            lastName: lastName.trim(),
+            email: normalizedEmail,
+            phone: phone ? normalizePhoneNumber(phone.trim()) : undefined,
+          }).catch((error) =>
+            console.error("Owner registration notifications failed:", error),
+          ),
+        );
+      }
+
       const userResponse = {
         id: userId,
         firstName: firstName.trim(),
@@ -225,17 +248,18 @@ const handleRegister = withDatabase(async (request: NextRequest) => {
         email: normalizedEmail,
         role,
         isActive: true,
+        approvalStatus: role === UserRole.MANAGER ? ApprovalStatus.PENDING : undefined,
       };
 
       return createSuccessResponse(
         {
           user: userResponse,
-          pendingApproval: role === UserRole.TENANT,
+          pendingApproval: true,
           message: role === UserRole.TENANT
             ? "Your application has been submitted and is pending approval."
-            : "Your Bendo workspace account has been created.",
+            : "Your owner account request was received. An administrator will review it and you will be emailed the decision.",
         },
-        role === UserRole.TENANT ? "Application submitted successfully" : "Account created successfully",
+        role === UserRole.TENANT ? "Application submitted successfully" : "Account request submitted successfully",
       );
     } catch (error: any) {
       if (
@@ -276,7 +300,7 @@ export const GET = async () => {
   return createSuccessResponse(
     {
       message: "Registration endpoint is available",
-      note: "Self-registration always creates a tenant application. The applicant cannot sign in until an admin approves it. Staff/admin accounts are provisioned through the admin panel.",
+      note: "Self-registration creates a tenant application or an owner account request. Neither can sign in until an administrator approves it. Staff/admin accounts are provisioned through the admin panel.",
       requirements: {
         firstName: "Required, max 50 characters",
         lastName: "Required, max 50 characters",

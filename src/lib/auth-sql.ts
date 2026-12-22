@@ -12,6 +12,7 @@ export interface AuthSqlUserRow extends RowDataPacket {
   isActive?: number | boolean | null;
   isLocked?: number | boolean | null;
   tenantStatus?: string | null;
+  approvalStatus?: string | null;
   deletedAt?: Date | string | null;
   passwordChangedAt?: Date | string | null;
   lastLogin?: Date | string | null;
@@ -39,6 +40,7 @@ export interface AuthSqlUserInput {
   isActive?: number | boolean | null;
   isLocked?: number | boolean | null;
   tenantStatus?: string | null;
+  approvalStatus?: string | null;
   deletedAt?: Date | string | null;
   passwordChangedAt?: Date | string | null;
   lastLogin?: Date | string | null;
@@ -90,6 +92,11 @@ export async function getAuthUserByEmail(
   return normalizeUserRow(rows[0]);
 }
 
+/**
+ * Note: `approvalStatus` is written on insert only. The approval endpoints are
+ * the one place that changes it afterwards, so a profile sync can never turn a
+ * pending account into an approved one.
+ */
 export async function upsertAuthUser(
   user: AuthSqlUserInput,
 ): Promise<void> {
@@ -98,11 +105,11 @@ export async function upsertAuthUser(
     `
       INSERT INTO users (
         id, name, email, emailVerified, emailVerifiedFlag, avatar, role, isActive, isLocked,
-        tenantStatus, deletedAt, passwordChangedAt, lastLogin,
+        tenantStatus, approvalStatus, deletedAt, passwordChangedAt, lastLogin,
         failedLoginAttempts, lockedUntil, firstName, lastName, phone,
         bio, location, city, website, address, createdAt, updatedAt
       ) VALUES (
-        ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
+        ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
       )
       ON DUPLICATE KEY UPDATE
         name = VALUES(name),
@@ -140,6 +147,7 @@ export async function upsertAuthUser(
       user.isActive == null ? 1 : toBoolean(user.isActive) ? 1 : 0,
       user.isLocked == null ? 0 : toBoolean(user.isLocked) ? 1 : 0,
       user.tenantStatus ?? null,
+      user.approvalStatus ?? null,
       user.deletedAt ?? null,
       user.passwordChangedAt ?? null,
       user.lastLogin ?? null,

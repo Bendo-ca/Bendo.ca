@@ -178,6 +178,20 @@ export const auth = betterAuth({
             });
           }
 
+          // A self-registered owner waits for an administrator. Accounts
+          // created before the review existed have no value and stay in.
+          if (user.approvalStatus === "pending") {
+            throw new APIError("FORBIDDEN", {
+              message:
+                "Your account is pending approval by an administrator. You will receive an email as soon as it is reviewed",
+            });
+          }
+          if (user.approvalStatus === "rejected") {
+            throw new APIError("FORBIDDEN", {
+              message: "Your account request was not approved",
+            });
+          }
+
           if (
             user.role === UserRole.TENANT &&
             (!user.tenantStatus || PENDING_TENANT_STATUSES.has(user.tenantStatus))

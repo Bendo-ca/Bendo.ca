@@ -569,6 +569,15 @@ const PropertySchema = new Schema<IProperty>(
       default: "",
       maxlength: [500, "Video URL cannot exceed 500 characters"],
     },
+    // A listing created by an owner stays "pending" (hidden from the public
+    // site) until an administrator approves it. Left unset on listings created
+    // by an administrator and on older ones, which count as approved.
+    approvalStatus: {
+      type: String,
+      enum: ["pending", "approved", "rejected"],
+    },
+    approvalDecidedAt: { type: Date },
+    approvalNotes: { type: String, trim: true, maxlength: 1000 },
     // Single company architecture - simplified ownership model
     ownerId: {
       type: Schema.Types.ObjectId,

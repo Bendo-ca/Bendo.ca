@@ -523,6 +523,15 @@ const navigationSections: NavSection[] = [
             requiredPermissions: ["user_management"],
           },
           {
+            // Owner accounts and property listings waiting for a decision.
+            title: "Approvals",
+            href: "/dashboard/admin/approvals",
+            icon: ClipboardCheck,
+            countKey: "approvals",
+            roles: [UserRole.ADMIN],
+            requiredPermissions: ["user_management"],
+          },
+          {
             title: "Control Center",
             href: "/dashboard/admin/control-center",
             icon: SlidersHorizontal,

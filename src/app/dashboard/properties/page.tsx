@@ -191,6 +191,19 @@ function PropertyCard({
           >
             {statusLabel}
           </span>
+          {/* A listing the administrator has not approved is not public yet. */}
+          {(property as { approvalStatus?: string })?.approvalStatus ===
+            "pending" && (
+            <span className="ml-2 inline-flex items-center rounded-full border border-amber-300 bg-amber-100 px-2.5 py-0.5 text-xs font-medium text-amber-800">
+              Awaiting approval
+            </span>
+          )}
+          {(property as { approvalStatus?: string })?.approvalStatus ===
+            "rejected" && (
+            <span className="ml-2 inline-flex items-center rounded-full border border-red-300 bg-red-100 px-2.5 py-0.5 text-xs font-medium text-red-800">
+              Not approved
+            </span>
+          )}
         </div>
 
         {/* Type Badge */}

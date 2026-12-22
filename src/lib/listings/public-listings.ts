@@ -542,7 +542,13 @@ export async function queryPublicListings(
     await connectDB();
 
     const now = new Date();
-    const propertyMatch: Record<string, unknown> = { deletedAt: null };
+    // Listings still waiting for (or refused by) an administrator stay hidden.
+    // `$nin` also matches properties that predate the review: they have no
+    // approvalStatus at all and count as approved.
+    const propertyMatch: Record<string, unknown> = {
+      deletedAt: null,
+      approvalStatus: { $nin: ["pending", "rejected"] },
+    };
 
     if (occupiedVisible) {
       // Any unit matching the unit-level filters keeps the property in view,
@@ -812,10 +818,16 @@ export const getPublicListingById = cache(
 
       const property = await Property.findById(id)
         .select(
-          "name description type address units images videoUrl amenities totalUnits createdAt",
+          "name description type address units images videoUrl amenities totalUnits createdAt approvalStatus",
         )
         .lean<Record<string, any>>();
       if (!property) return null;
+      if (
+        property.approvalStatus === "pending" ||
+        property.approvalStatus === "rejected"
+      ) {
+        return null;
+      }
 
       const allUnits: Record<string, any>[] = property.units ?? [];
       const available = allUnits.filter(

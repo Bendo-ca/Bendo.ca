@@ -5,9 +5,10 @@
 
 export const dynamic = "force-dynamic";
 
-import { NextRequest } from "next/server";
+import { NextRequest, after } from "next/server";
 import { Property } from "@/models";
-import { UserRole, PropertyStatus, LeaseStatus } from "@/types";
+import { UserRole, PropertyStatus, LeaseStatus, ApprovalStatus } from "@/types";
+import { notifyPropertySubmitted } from "@/lib/services/approval-workflow.service";
 import {
   AuthenticatedAccessUser,
   createSuccessResponse,
@@ -379,6 +380,12 @@ export const POST = withPermissionAndDB("property_create")(
       // Set default owner to the creating user if not specified
       newPropertyData.ownerId = propertyData.ownerId || user.id;
 
+      // A listing created by anyone but an administrator is reviewed before it
+      // is public. Administrators publish their own directly.
+      if (!user.isAdmin) {
+        newPropertyData.approvalStatus = ApprovalStatus.PENDING;
+      }
+
       // Managers can optionally assign themselves as manager
       if (user.isManager && propertyData.managerId) {
         newPropertyData.managerId = propertyData.managerId;
@@ -454,6 +461,24 @@ export const POST = withPermissionAndDB("property_create")(
 
       // Return the complete property with embedded units
       const responseData = property.toObject ? property.toObject() : property;
+
+      // Tell the administrators everything they need to approve it: in-app
+      // and by email, after the response so the owner never waits on SMTP.
+      if (!user.isAdmin) {
+        const submitted = property.toObject();
+        after(() =>
+          notifyPropertySubmitted(
+            { ...submitted, _id: property._id },
+            {
+              firstName: user.firstName,
+              lastName: user.lastName,
+              email: user.email,
+            },
+          ).catch((error) =>
+            console.error("Property submission notification failed:", error),
+          ),
+        );
+      }
 
       // Get units count from the embedded units array
       const unitsCount = property.units?.length || 0;

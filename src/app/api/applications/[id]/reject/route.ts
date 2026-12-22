@@ -5,7 +5,7 @@
 
 export const dynamic = "force-dynamic";
 
-import { NextRequest } from "next/server";
+import { NextRequest, after } from "next/server";
 import { Application, Lease, User } from "@/models";
 import { UserRole, ApplicationStatus } from "@/types";
 import {
@@ -19,6 +19,10 @@ import {
 } from "@/lib/api-utils";
 import { withOptionalTransaction } from "@/lib/optional-transaction";
 import { getLeaseDerivedStatusViolation } from "@/lib/tenants/status-guard";
+import {
+  notifyApplicantOfDecision,
+  notifyOwnerOfFinalDecision,
+} from "@/lib/services/approval-workflow.service";
 
 // ============================================================================
 // POST /api/applications/[id]/reject - Reject an application
@@ -114,9 +118,38 @@ export const POST = withPermissionAndDB([
         await application.reject(user.id, notes);
       });
       await application.populate([
-        { path: "propertyId", select: "name address" },
+        { path: "propertyId", select: "name address ownerId" },
         { path: "applicantId", select: "firstName lastName email" },
       ]);
+
+      // Tell the applicant and the owner. After the response, never fatal.
+      const populatedApplicant: any = application.applicantId;
+      const populatedProperty: any = application.propertyId;
+      after(async () => {
+        try {
+          const summary = {
+            id: String(application._id),
+            referenceNumber: application.referenceNumber,
+            applicantName:
+              `${populatedApplicant?.firstName ?? ""} ${populatedApplicant?.lastName ?? ""}`.trim() ||
+              "The applicant",
+            propertyLabel: populatedProperty?.name ?? "the property",
+          };
+          const ownerUser = populatedProperty?.ownerId
+            ? await User.findById(populatedProperty.ownerId)
+                .select("_id firstName lastName email")
+                .lean<any>()
+            : null;
+          await Promise.all([
+            notifyApplicantOfDecision(populatedApplicant ?? {}, summary, "rejected"),
+            ownerUser
+              ? notifyOwnerOfFinalDecision(ownerUser, summary, "rejected")
+              : Promise.resolve(),
+          ]);
+        } catch (error) {
+          console.error("Application rejection notifications failed:", error);
+        }
+      });
 
       return createSuccessResponse(
         { application },

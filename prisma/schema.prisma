@@ -79,6 +79,7 @@ model User {
   lockedUntil         DateTime?
   failedLoginAttempts Int       @default(0)
   tenantStatus        String?   @db.VarChar(64)
+  approvalStatus      String?   @db.VarChar(16)
   bio                 String?   @db.Text
   location            String?   @db.VarChar(255)
   city                String?   @db.VarChar(100)

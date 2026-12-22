@@ -455,6 +455,17 @@ const ApplicationSchema = new Schema<IApplication>(
       trim: true,
       maxlength: [2000, "Review notes too long"],
     },
+    // The property owner decides first; the administrator's final decision is
+    // only possible once the owner has approved (see the approve route).
+    ownerDecision: {
+      status: {
+        type: String,
+        enum: ["pending", "approved", "rejected"],
+      },
+      decidedBy: { type: Schema.Types.ObjectId, ref: "User" },
+      decidedAt: { type: Date },
+      notes: { type: String, trim: true, maxlength: [2000, "Notes too long"] },
+    },
     deletedAt: {
       type: Date,
       default: null,

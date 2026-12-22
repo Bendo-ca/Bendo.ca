@@ -63,6 +63,9 @@ export interface IUserMethods {
 export interface IUser extends Document, IUserMethods {
   _id: Types.ObjectId;
   email: string;
+  /** Administrator review of a self-registered owner account. Missing = approved. */
+  approvalStatus?: ApprovalStatus;
+  approvalDecidedAt?: Date;
   /** Address this account signed up with, kept when a soft-deleted user's email was released for reuse. */
   originalEmail?: string;
   password?: string;
@@ -359,6 +362,10 @@ export type PropertyTypeValue = PropertyType | (string & {});
 
 export interface IProperty extends Document {
   _id: Types.ObjectId;
+  /** Administrator review before the listing is public. Missing = approved. */
+  approvalStatus?: ApprovalStatus;
+  approvalDecidedAt?: Date;
+  approvalNotes?: string;
   name: string;
   description?: string;
   type: PropertyTypeValue;
@@ -451,6 +458,25 @@ export interface ITenant extends Document {
 // ============================================================================
 // APPLICATION TYPES
 // ============================================================================
+
+/**
+ * Review state of something an administrator must approve before it takes
+ * effect: a self-registered owner account, a property listing, or the owner's
+ * own decision on a rental application. A record without the field predates
+ * the workflow and counts as approved.
+ */
+export enum ApprovalStatus {
+  PENDING = "pending",
+  APPROVED = "approved",
+  REJECTED = "rejected",
+}
+
+export interface IOwnerDecision {
+  status: ApprovalStatus;
+  decidedBy?: Types.ObjectId;
+  decidedAt?: Date;
+  notes?: string;
+}
 
 export enum ApplicationStatus {
   DRAFT = "draft",
@@ -548,6 +574,8 @@ export interface IApplicationScreening {
 
 export interface IApplication extends Document {
   _id: Types.ObjectId;
+  /** The property owner's decision, taken before the administrator's final one. */
+  ownerDecision?: IOwnerDecision;
   /** Quotable on the confirmation panel and in email — "APP-A1B2C3D4". */
   referenceNumber?: string;
   propertyId: Types.ObjectId;

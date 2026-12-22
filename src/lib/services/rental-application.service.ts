@@ -130,7 +130,11 @@ async function resolveRentableUnit(propertyId: string, unitId: string) {
   }
 
   const property = await Property.findById(propertyId);
-  if (!property) {
+  if (
+    !property ||
+    property.approvalStatus === "pending" ||
+    property.approvalStatus === "rejected"
+  ) {
     throw new RentalApplicationError("That home could not be found", 404, "not_found");
   }
 
@@ -509,11 +513,23 @@ interface ApplicationNotificationContext {
  * Staff who should hear about a new application: every active admin and
  * manager, matched on base role, exactly as inquiries are routed.
  */
-async function findNotifiableStaff() {
+/**
+ * Who hears about a new application: every administrator (final decision) and
+ * the owner and manager of that property (first decision). Other owners must
+ * not receive someone else's applicant data. Accounts still waiting for, or
+ * refused by, an administrator are left out.
+ */
+async function findNotifiableStaff(propertyId: unknown) {
+  const property = await Property.findById(propertyId)
+    .select("ownerId managerId")
+    .lean<{ ownerId?: unknown; managerId?: unknown }>();
+  const propertyStaff = [property?.ownerId, property?.managerId].filter(Boolean);
+
   return User.find({
-    role: { $in: [UserRole.ADMIN, UserRole.MANAGER] },
     isActive: true,
     deletedAt: null,
+    approvalStatus: { $nin: ["pending", "rejected"] },
+    $or: [{ role: UserRole.ADMIN }, { _id: { $in: propertyStaff } }],
   })
     .select("_id firstName lastName email")
     .lean();
@@ -551,7 +567,7 @@ async function notifyStaffOfApplication(
   applicant: { firstName: string; lastName: string; email: string; phone?: string },
   context: ApplicationNotificationContext
 ): Promise<void> {
-  const staff = await findNotifiableStaff();
+  const staff = await findNotifiableStaff(application.propertyId);
   if (staff.length === 0) return;
 
   const applicantName = `${applicant.firstName} ${applicant.lastName}`.trim();

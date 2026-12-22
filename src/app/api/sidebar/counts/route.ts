@@ -60,6 +60,7 @@ export async function GET(request: NextRequest) {
     updates: 0,
     tickets: 0,
     inquiries: 0,
+    approvals: 0,
   };
 
   try {
@@ -106,6 +107,22 @@ export async function GET(request: NextRequest) {
         return createSuccessResponse(counts, "Sidebar counts retrieved successfully");
       } catch (e) {
         return createSuccessResponse(counts, "Sidebar counts fallback");
+      }
+    }
+
+    // What an administrator still has to approve: owner accounts and listings.
+    if (userRole === "ADMIN") {
+      try {
+        const { default: connectDB } = await import("@/lib/mongodb");
+        await connectDB();
+        const { User, Property } = await import("@/models");
+        const [accounts, properties] = await Promise.all([
+          User.countDocuments({ approvalStatus: "pending", deletedAt: null }),
+          Property.countDocuments({ approvalStatus: "pending", deletedAt: null }),
+        ]);
+        counts.approvals = accounts + properties;
+      } catch {
+        // A failed badge must never break the sidebar.
       }
     }
 

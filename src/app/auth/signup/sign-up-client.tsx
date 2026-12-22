@@ -80,7 +80,6 @@ const ageFromDob = (value: string): number | null => {
     : (Date.now() - date.getTime()) / (365.25 * 24 * 60 * 60 * 1000);
 };
 const isEmail = (value: string) => /^\S+@\S+\.\S+$/.test(value);
-const CALENDLY_ONBOARDING_URL = "https://calendly.com/bendostartup/30min";
 
 export function SignUpClient({
   initialBranding,
@@ -233,12 +232,12 @@ export function SignUpClient({
               <CardTitle>
                 {tenant
                   ? "You&apos;re ready to find a home"
-                  : "Book your onboarding appointment"}
+                  : "Your account request was received"}
               </CardTitle>
               <CardDescription>
                 {tenant
                   ? `Thanks, ${form.firstName || "there"}. Browse available rentals and apply to the home that fits you.`
-                  : `Thanks, ${form.firstName || "there"}. Schedule your 30-minute onboarding call to get your workspace moving.`}
+                  : `Thanks, ${form.firstName || "there"}. An administrator will review your owner account.`}
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
@@ -258,23 +257,14 @@ export function SignUpClient({
                 </>
               ) : (
                 <>
-                  <Button asChild className="w-full">
-                    <a
-                      href={CALENDLY_ONBOARDING_URL}
-                      target="_blank"
-                      rel="noreferrer"
-                    >
-                      Book a 30-minute onboarding call{" "}
-                      <ArrowRight className="ml-2 h-4 w-4" />
-                    </a>
-                  </Button>
                   <p className="rounded-xl bg-blue-50 px-4 py-3 text-center text-sm leading-6 text-blue-900 dark:bg-blue-950/40 dark:text-blue-100">
-                    An Experience Onboarding Rep will get back to you shortly.
+                    You will receive an email as soon as an administrator has
+                    reviewed your account. Once it is approved you can sign in,
+                    add your properties with photos and prices, and submit them
+                    for publication.
                   </p>
                   <Button asChild variant="outline" className="w-full">
-                    <Link href="/auth/signin">
-                      I&apos;ve booked my appointment
-                    </Link>
+                    <Link href="/auth/signin">Go to sign in</Link>
                   </Button>
                 </>
               )}
@@ -344,7 +334,7 @@ export function SignUpClient({
                   Landlord or Property Manager
                 </h2>
                 <p className="mt-2 text-sm leading-6 text-gray-600 dark:text-gray-400">
-                  Set up a workspace to manage homes, residents, and operations.
+                  Create an owner account, list your properties and manage your residents. An administrator approves each new account.
                 </p>
                 <span className="mt-5 inline-flex items-center text-sm font-semibold text-blue-600">
                   Get started <ArrowRight className="ml-1 h-4 w-4" />
@@ -390,7 +380,7 @@ export function SignUpClient({
               <p className="text-sm font-semibold text-blue-600">
                 {role === "tenant"
                   ? "Tenant application"
-                  : "Create your workspace"}
+                  : "Create your owner account"}
               </p>
               <h1 className="mt-1 text-3xl font-extrabold text-gray-900 dark:text-gray-100">
                 {stepTitle}
@@ -547,7 +537,7 @@ export function SignUpClient({
                         ) : role === "tenant" ? (
                           "Submit application"
                         ) : (
-                          "Create workspace"
+                          "Request my owner account"
                         )}
                       </Button>
                     ) : (

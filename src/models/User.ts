@@ -177,6 +177,13 @@ const UserSchema = new Schema<
       type: Boolean,
       default: true,
     },
+    // A self-registered owner stays "pending" until an administrator approves
+    // the account. Left unset for everyone else (treated as approved).
+    approvalStatus: {
+      type: String,
+      enum: ["pending", "approved", "rejected"],
+    },
+    approvalDecidedAt: { type: Date },
     emailVerified: {
       type: Date,
       default: null,

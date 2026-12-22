@@ -28,6 +28,7 @@ const FIELD_COLUMNS: Record<string, string[]> = {
   isActive: ["isActive"],
   isLocked: ["isLocked"],
   tenantStatus: ["tenantStatus"],
+  approvalStatus: ["approvalStatus"],
   deletedAt: ["deletedAt"],
   phone: ["phone"],
   avatar: ["avatar"],
@@ -48,6 +49,7 @@ export function toSqlUserColumns(user: RawUser): Record<string, unknown> {
     isLocked: user.isLocked ? 1 : 0,
     tenantStatus:
       (user.role ?? "tenant") === "tenant" ? (user.tenantStatus ?? null) : null,
+    approvalStatus: user.approvalStatus ?? null,
     deletedAt: user.deletedAt ?? null,
     phone: user.phone ?? null,
     avatar: user.avatar ?? null,

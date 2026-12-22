@@ -80,9 +80,35 @@ jobs:
           node scripts/e2e-smoke.mjs
           APP_INTERNAL_URL=http://localhost:3000 node scripts/cron-runner.mjs --once | tee cron.log
           test "$(grep -c -- '-> 200' cron.log)" = 3
+      # Le vrai parcours : le propriétaire s'inscrit, l'administrateur le valide, il publie
+      # une propriété (validée aussi), un locataire postule, le propriétaire puis
+      # l'administrateur approuvent, le loyer est payé. Base vide dédiée (un seul administrateur
+      # est permis par base) et boîte de réception de test : aucun courriel ne sort.
+      - name: Parcours propriétaire, administrateur, locataire (base vide)
+        env:
+          MYSQL_DATABASE: bendo_journey
+          MONGODB_URI: mongodb://127.0.0.1:27017/bendo_journey?replicaSet=rs0
+          BETTER_AUTH_URL: http://localhost:3001
+          APP_URL: http://localhost:3001
+          EMAIL_SERVER_HOST: 127.0.0.1
+          EMAIL_SERVER_PORT: "2525"
+          EMAIL_SERVER_USER: test
+          EMAIL_SERVER_PASSWORD: test
+          EMAIL_FROM: noreply@journey.example
+        run: |
+          mysql -h127.0.0.1 -uroot -pci-only-password -e "CREATE DATABASE bendo_journey CHARACTER SET utf8mb4"
+          npm run db:setup
+          npm install --prefix /tmp/mail-sink smtp-server mailparser
+          MAIL_SINK_MODULES=/tmp/mail-sink MAIL_SINK_FILE=/tmp/mails.jsonl node scripts/mail-sink.mjs > sink.log 2>&1 &
+          npx next start -p 3001 > journey-server.log 2>&1 &
+          for i in $(seq 1 60); do curl -sf http://localhost:3001/api/health > /dev/null && break; sleep 2; done
+          BASE_URL=http://localhost:3001 MAIL_SINK_FILE=/tmp/mails.jsonl JOURNEY_PUBLIC_LISTING=1 node scripts/e2e-journey.mjs
       - name: Journal du serveur
         if: failure()
-        run: tail -200 server.log
+        run: |
+          tail -200 server.log
+          echo "--- parcours ---"
+          tail -200 journey-server.log || true
 
   image:
     name: Construction de l'image Docker

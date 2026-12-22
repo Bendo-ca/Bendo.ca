@@ -39,6 +39,8 @@ interface ApplicationDetails {
   submittedAt?: string;
   reviewedAt?: string;
   reviewNotes?: string;
+  /** The property owner decides first; the administrator's decision follows. */
+  ownerDecision?: { status?: "pending" | "approved" | "rejected"; notes?: string };
   /** The lease the applicant asked for. Absent on pre-checkout applications. */
   leaseTerms?: {
     moveInDate?: string;
@@ -200,7 +202,7 @@ export default function ApplicationDetailsPage() {
   );
   const [loading, setLoading] = useState(true);
   const [actionLoading, setActionLoading] = useState<
-    "approve" | "reject" | null
+    "approve" | "reject" | "owner-approved" | "owner-rejected" | null
   >(null);
 
   const isStaff = useMemo(() => {
@@ -208,14 +210,25 @@ export default function ApplicationDetailsPage() {
     return role !== "tenant";
   }, [session?.user?.role]);
 
-  const canProcess = useMemo(() => {
+  const isAdmin = useMemo(
+    () => String(session?.user?.role || "").toLowerCase() === "admin",
+    [session?.user?.role],
+  );
+
+  const isOpen = useMemo(() => {
     const status = (application?.status || "").toLowerCase();
-    return (
-      isStaff &&
-      (status === "submitted" || status === "under_review") &&
-      !!application
-    );
-  }, [application, isStaff]);
+    return (status === "submitted" || status === "under_review") && !!application;
+  }, [application]);
+
+  // The administrator takes the final decision...
+  const canProcess = isStaff && isAdmin && isOpen;
+  // ...after the property owner has taken theirs.
+  const ownerDecisionStatus = application?.ownerDecision?.status;
+  const canDecideAsOwner =
+    isStaff &&
+    !isAdmin &&
+    isOpen &&
+    (!ownerDecisionStatus || ownerDecisionStatus === "pending");
 
   const fetchApplication = useCallback(async () => {
     if (!applicationId) return;
@@ -288,6 +301,33 @@ export default function ApplicationDetailsPage() {
     [application, fetchApplication, session?.user?.name],
   );
 
+  const handleOwnerDecision = async (decision: "approved" | "rejected") => {
+    if (!application) return;
+    try {
+      setActionLoading(decision === "approved" ? "owner-approved" : "owner-rejected");
+      const response = await fetch(
+        `/api/applications/${application._id}/owner-decision`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ decision }),
+        },
+      );
+      const payload = await response.json();
+      if (!response.ok || !payload.success) {
+        throw new Error(payload.error || "Failed to record your decision");
+      }
+      toast.success(payload.message || "Decision recorded");
+      fetchApplication();
+    } catch (error) {
+      toast.error(
+        error instanceof Error ? error.message : "Failed to record your decision",
+      );
+    } finally {
+      setActionLoading(null);
+    }
+  };
+
   if (loading) {
     return (
       <div className="space-y-4">
@@ -356,8 +396,49 @@ export default function ApplicationDetailsPage() {
               ? `Reference: ${application.referenceNumber}`
               : `ID: ${application._id}`}
           </p>
+          {isStaff && ownerDecisionStatus && ownerDecisionStatus !== "pending" && (
+            <p className="text-sm text-muted-foreground">
+              Owner decision:{" "}
+              <span className="font-medium">
+                {ownerDecisionStatus === "approved" ? "approved" : "declined"}
+              </span>
+              {isAdmin && isOpen && ownerDecisionStatus === "approved"
+                ? " — waiting for your final decision"
+                : ""}
+            </p>
+          )}
+          {isStaff && isAdmin && isOpen && !ownerDecisionStatus && (
+            <p className="text-sm text-muted-foreground">
+              Owner decision: pending (not needed when you own the property)
+            </p>
+          )}
         </div>
         <div className="flex items-center gap-2">
+          {canDecideAsOwner && (
+            <>
+              <Button
+                size="sm"
+                onClick={() => handleOwnerDecision("approved")}
+                disabled={actionLoading !== null}
+              >
+                <Check className="mr-2 h-4 w-4" />
+                {actionLoading === "owner-approved"
+                  ? "Saving..."
+                  : "Approve as owner"}
+              </Button>
+              <Button
+                size="sm"
+                variant="destructive"
+                onClick={() => handleOwnerDecision("rejected")}
+                disabled={actionLoading !== null}
+              >
+                <X className="mr-2 h-4 w-4" />
+                {actionLoading === "owner-rejected"
+                  ? "Saving..."
+                  : "Decline as owner"}
+              </Button>
+            </>
+          )}
           {canProcess && (
             <>
               <Button

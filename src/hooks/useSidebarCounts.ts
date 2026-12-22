@@ -20,6 +20,8 @@ export interface SidebarCounts {
   tickets: number;
   /** Website contact-form messages still sitting in "new". */
   inquiries: number;
+  /** Owner accounts and properties waiting for an administrator (admins only). */
+  approvals: number;
 }
 
 interface UseSidebarCountsReturn {
@@ -41,6 +43,7 @@ const defaultCounts: SidebarCounts = {
   updates: 0,
   tickets: 0,
   inquiries: 0,
+  approvals: 0,
 };
 
 export function useSidebarCounts(

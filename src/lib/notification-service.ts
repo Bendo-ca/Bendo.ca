@@ -30,6 +30,8 @@ export enum NotificationType {
   PROPERTY_UPDATE = "property_update",
   CONTACT_INQUIRY = "contact_inquiry",
   RENTAL_APPLICATION = "rental_application",
+  ACCOUNT_APPROVAL = "account_approval",
+  PROPERTY_APPROVAL = "property_approval",
 }
 
 // Notification priority levels
