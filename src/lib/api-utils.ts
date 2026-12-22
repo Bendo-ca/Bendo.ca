@@ -17,6 +17,13 @@ import { resolveAccessProfile } from "./server-permissions";
 import { getDatabaseRestoreMaintenanceState } from "./backups/operation-lock";
 import { getSchemaVersionState, schemaUpgradeMessage } from "./schema-version";
 import { synchronizeCachesAfterDatabaseRestore } from "./backups/post-restore";
+import {
+  guardOwnerRequest,
+  isOwnerScoped,
+  isPathAllowedForOwner,
+  loadOwnerScope,
+  type OwnerScope,
+} from "./owner-scope";
 // Import will be done dynamically to avoid circular dependencies
 
 export { formatCurrency } from "@/lib/utils/formatting";
@@ -302,6 +309,13 @@ export interface AuthenticatedAccessUser extends AccessProfile {
   firstName?: string;
   lastName?: string;
   sessionId?: string;
+  /**
+   * Set for owners (system role "manager"): the properties they own or manage.
+   * Absent for administrators, tenants and custom staff roles, who are not
+   * restricted by ownership. Handlers filter their queries with it (see
+   * owner-scope.ts).
+   */
+  ownerScope?: OwnerScope | null;
 }
 
 export interface AccessRequirement {
@@ -405,6 +419,18 @@ export function withAccessAndDB(requirement: AccessRequirement) {
 
         if (!hasAccess(user, requirement)) {
           return createErrorResponse("Insufficient permissions", 403);
+        }
+
+        // Owner data isolation: an owner only reaches API areas that are
+        // scoped to their properties or hold their own data, and by-id /
+        // body references to other owners' records are refused.
+        if (isOwnerScoped(user)) {
+          if (!isPathAllowedForOwner(request.nextUrl.pathname, request.method)) {
+            return createErrorResponse("Insufficient permissions", 403);
+          }
+          user.ownerScope = await loadOwnerScope(user.id);
+          const blocked = await guardOwnerRequest(user, request);
+          if (blocked) return blocked;
         }
 
         let tenantIdentityContext: TenantIdentityContext | null = null;

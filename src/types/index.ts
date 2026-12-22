@@ -66,6 +66,8 @@ export interface IUser extends Document, IUserMethods {
   /** Administrator review of a self-registered owner account. Missing = approved. */
   approvalStatus?: ApprovalStatus;
   approvalDecidedAt?: Date;
+  /** Who created this account (an owner adding a tenant). */
+  createdBy?: Types.ObjectId;
   /** Address this account signed up with, kept when a soft-deleted user's email was released for reuse. */
   originalEmail?: string;
   password?: string;

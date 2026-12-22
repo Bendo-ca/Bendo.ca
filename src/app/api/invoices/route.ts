@@ -19,6 +19,7 @@ import {
   getInvoiceUnitNumber,
 } from "@/lib/invoice/invoice-shared";
 import { Types } from "mongoose";
+import { ownerPropertyFilter } from "@/lib/owner-scope";
 import {
   formatInvoiceUpdateValidationError,
   invoiceCreateSchema,
@@ -47,7 +48,7 @@ export const GET = withPermissionAndDB("financial_management")(async (
     const now = new Date();
 
     const mongoose = (await import("mongoose")).default;
-    if (mongoose.connection.readyState !== 1) {
+    if (mongoose.connection.readyState !== 1 && !user.ownerScope) {
       try {
         const { mysqlQuery } = await import("@/lib/mysql");
         let sql = "SELECT * FROM invoices";
@@ -80,7 +81,7 @@ export const GET = withPermissionAndDB("financial_management")(async (
     }
 
     // Build filter query
-    const filter: any = {};
+    let filter: any = {};
 
     if (user.isTenant) {
       if (requestedTenantId && requestedTenantId !== user.id) {
@@ -116,6 +117,12 @@ export const GET = withPermissionAndDB("financial_management")(async (
       if (dueAfter) dueRange.$gte = new Date(dueAfter);
       if (dueBefore) dueRange.$lt = new Date(dueBefore);
       filter.dueDate = dueRange;
+    }
+
+    // Owners only see invoices on their own properties (applied last so the
+    // propertyId query parameter cannot widen it).
+    if (user.ownerScope) {
+      filter = { $and: [filter, ownerPropertyFilter(user)] };
     }
 
     // Calculate pagination

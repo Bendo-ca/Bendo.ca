@@ -184,6 +184,9 @@ const UserSchema = new Schema<
       enum: ["pending", "approved", "rejected"],
     },
     approvalDecidedAt: { type: Date },
+    // Who created this account (an owner adding a tenant). Lets an owner keep
+    // seeing the tenants they added before a lease or application exists.
+    createdBy: { type: Schema.Types.ObjectId, ref: "User", default: undefined },
     emailVerified: {
       type: Date,
       default: null,

@@ -21,6 +21,7 @@ import {
   parseRequestBody,
 } from "@/lib/api-utils";
 import { buildTenantServerBaseQuery } from "@/lib/tenant-query.server";
+import { withOwnerTenants } from "@/lib/owner-scope";
 import {
   userSchema,
   paginationSchema,
@@ -198,8 +199,11 @@ export const GET = withPermissionAndDB("tenant_view")(
         }
       }
 
+      // Owners only see tenants linked to their properties (applied last).
+      query = await withOwnerTenants(user, query);
+
       const mongoose = (await import("mongoose")).default;
-      if (mongoose.connection.readyState !== 1) {
+      if (mongoose.connection.readyState !== 1 && !user.ownerScope) {
         try {
           const { mysqlQuery } = await import("@/lib/mysql");
           const rows = await mysqlQuery<any[]>(
@@ -299,7 +303,10 @@ export const POST = withPermissionAndDB("tenant_create")(
         return createErrorResponse("User with this email already exists", 409);
       }
 
-      const result = await tenantIdentityDAL.createTenant(userData);
+      const result = await tenantIdentityDAL.createTenant({
+        ...userData,
+        createdBy: user.id,
+      });
 
       return createSuccessResponse(
         result.data,

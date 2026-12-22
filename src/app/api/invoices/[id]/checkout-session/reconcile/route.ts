@@ -17,6 +17,7 @@ import {
   handleApiError,
 } from "@/lib/api-utils";
 import { resolveAccessProfile } from "@/lib/server-permissions";
+import { guardOwnerSession } from "@/lib/owner-scope";
 import { financeDAL } from "@/lib/dal";
 import { fromMinorUnits } from "@/lib/payments/amounts";
 import { resolveTenantIdentityContext, isOwnedTenantId } from "@/lib/tenant-utils";
@@ -33,6 +34,8 @@ export async function POST(
       return createErrorResponse("Authentication required", 401);
     }
     const accessProfile = await resolveAccessProfile(session.user.role);
+    const ownerBlock = await guardOwnerSession(session.user, accessProfile, request);
+    if (ownerBlock) return ownerBlock;
     const userId = session.user.id;
 
     const { id: invoiceId } = await params;

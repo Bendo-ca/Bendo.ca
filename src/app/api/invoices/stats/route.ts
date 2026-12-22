@@ -7,6 +7,7 @@ export const dynamic = "force-dynamic";
 
 import { NextRequest } from "next/server";
 import { Types } from "mongoose";
+import { withOwnerScope } from "@/lib/owner-scope";
 import { Invoice, Property } from "@/models";
 import { InvoiceStatus } from "@/types";
 import {
@@ -95,6 +96,9 @@ export const GET = withPermissionAndDB("financial_reports")(async (
 
       baseQuery.createdAt = { $gte: startDate };
     }
+
+    // Owners only count invoices on their own properties.
+    baseQuery = withOwnerScope(user, baseQuery);
 
     // Get status counts
     const statusCounts = await Invoice.aggregate([

@@ -196,12 +196,16 @@ export const GET = withAccessAndDB(CALENDAR_READ_ACCESS)(async (
       params.attendeeId = user.id.toString();
     }
 
-    // For property managers and owners, filter by their properties
-    if (user.isManager && !user.isAdmin) {
-      // TODO: Add property filtering based on user's assigned properties
-    }
-
-    const result = await calendarService.getEvents(params);
+    // Owners only see their own events and those on their properties.
+    const result = await calendarService.getEvents({
+      ...params,
+      ownerScope: user.ownerScope
+        ? {
+            userId: user.id,
+            propertyIds: user.ownerScope.propertyIds,
+          }
+        : undefined,
+    });
 
     return createSuccessResponse(result, "Events retrieved successfully");
   } catch (error) {

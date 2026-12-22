@@ -4,6 +4,7 @@
  */
 
 import { NextRequest } from "next/server";
+import { withOwnerScope } from "@/lib/owner-scope";
 import { Inspection, Property, User } from "@/models";
 import { UserRole } from "@/types";
 import { escapeRegex } from "@/lib/tenant-query";
@@ -136,7 +137,12 @@ export const GET = withPermissionAndDB([...INSPECTION_READ_PERMISSIONS])(
       }
     }
 
-    const result = await paginateQuery(Inspection, query, queryParams);
+    // Owners only see inspections on their own properties (applied last).
+    const result = await paginateQuery(
+      Inspection,
+      withOwnerScope(user, query),
+      queryParams
+    );
 
     // Populate references
     const populatedData = await Inspection.populate(result.data as any[], [

@@ -12,6 +12,7 @@
 
 import { NextRequest } from "next/server";
 import { Inspection } from "@/models";
+import { ownerPropertyFilter } from "@/lib/owner-scope";
 import {
   AuthenticatedAccessUser,
   createSuccessResponse,
@@ -27,12 +28,12 @@ const INSPECTION_READ_PERMISSIONS = [
 ] as const;
 
 export const GET = withPermissionAndDB([...INSPECTION_READ_PERMISSIONS])(
-  async (_user: AuthenticatedAccessUser, _request: NextRequest) => {
+  async (user: AuthenticatedAccessUser, _request: NextRequest) => {
     try {
       // The model's pre-find hook excludes soft-deleted rows, but aggregate()
       // does NOT run that middleware — the match stage has to say so itself.
       const [row] = await Inspection.aggregate([
-        { $match: { deletedAt: null } },
+        { $match: { deletedAt: null, ...ownerPropertyFilter(user) } },
         {
           $group: {
             _id: null,

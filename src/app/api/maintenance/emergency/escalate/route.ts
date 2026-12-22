@@ -8,6 +8,7 @@ export const dynamic = "force-dynamic";
 import { NextRequest } from "next/server";
 import { Types } from "mongoose";
 import { MaintenanceRequest, User } from "@/models";
+import { ownerPropertyFilter } from "@/lib/owner-scope";
 import {
   appendMaintenanceNote,
   checkTransition,
@@ -246,6 +247,7 @@ export const GET = withPermissionAndDB("maintenance_management")(async (user: Au
       priority: "emergency",
       escalationLogs: { $exists: true, $ne: [] },
       deletedAt: null,
+      ...ownerPropertyFilter(user),
       ...query,
     })
       .populate("propertyId", "name address")

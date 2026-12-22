@@ -3,6 +3,7 @@ export const dynamic = "force-dynamic";
 import { NextRequest } from "next/server";
 import { Property } from "@/models";
 import {
+  AuthenticatedAccessUser,
   createSuccessResponse,
   createErrorResponse,
   handleApiError,
@@ -10,9 +11,10 @@ import {
   parsePaginationParams,
 } from "@/lib/api-utils";
 import { PropertyStatus } from "@/types";
+import { ownerPropertyFilter } from "@/lib/owner-scope";
 
 export const GET = withPermissionAndDB("property_view")(
-  async (_user: unknown, request: NextRequest) => {
+  async (user: AuthenticatedAccessUser, request: NextRequest) => {
     try {
       const { searchParams } = new URL(request.url);
       const paginationParams = parsePaginationParams(searchParams);
@@ -38,7 +40,10 @@ export const GET = withPermissionAndDB("property_view")(
       const state = searchParams.get("state") || undefined;
       const city = searchParams.get("city") || undefined;
 
-      const match: any = { deletedAt: null };
+      const match: any = {
+        deletedAt: null,
+        ...ownerPropertyFilter(user, "_id"),
+      };
 
       // Property types are admin-configurable — filter by any provided value
       // (an unknown type simply matches nothing).

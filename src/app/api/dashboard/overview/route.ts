@@ -4,6 +4,7 @@
  */
 
 import {
+  AuthenticatedAccessUser,
   createSuccessResponse,
   handleApiError,
   withPermissionAndDB,
@@ -40,6 +41,7 @@ import {
   DashboardOverviewResponse,
 } from "@/types/dashboard";
 import { buildEffectiveOverdueInvoiceFilter } from "@/lib/invoice/invoice-shared";
+import { ownerPropertyFilter, ownerTenantFilter } from "@/lib/owner-scope";
 import {
   financeMoney,
   getSecurityDepositInvoiceIds,
@@ -85,9 +87,14 @@ const buildDayKey = (year: number, month: number, day: number) =>
 // roles still resolve to isManager and pass.
 export const GET = withPermissionAndDB("profile_management", {
   roles: [UserRole.ADMIN, UserRole.MANAGER],
-})(async () => {
+})(async (user: AuthenticatedAccessUser) => {
   try {
     const now = new Date();
+    // Owners only see figures for their own properties and tenants; for
+    // everyone else these are empty filters.
+    const ownProperty = ownerPropertyFilter(user);
+    const ownPropertyId = ownerPropertyFilter(user, "_id");
+    const ownTenants = await ownerTenantFilter(user);
     const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
     const startOfNextMonth = new Date(now.getFullYear(), now.getMonth() + 1, 1);
     const startOfYear = new Date(now.getFullYear(), 0, 1);
@@ -111,7 +118,7 @@ export const GET = withPermissionAndDB("profile_management", {
     // Core portfolio information (properties, units, rent distribution)
     // -----------------------------------------------------------------------
     const mongoose = (await import("mongoose")).default;
-    if (mongoose.connection.readyState !== 1) {
+    if (mongoose.connection.readyState !== 1 && !user.ownerScope) {
       try {
         const { mysqlQuery } = await import("@/lib/mysql");
         const propRows = await mysqlQuery<any[]>("SELECT COUNT(*) as c FROM properties");
@@ -167,7 +174,7 @@ export const GET = withPermissionAndDB("profile_management", {
       }
     }
 
-    const properties = await Property.find({ deletedAt: null })
+    const properties = await Property.find({ deletedAt: null, ...ownPropertyId })
       .select("type totalUnits units rentAmount isMultiUnit")
       .lean();
 
@@ -219,12 +226,14 @@ export const GET = withPermissionAndDB("profile_management", {
           status: LeaseStatus.ACTIVE,
           endDate: { $gte: now, $lte: thirtyDaysFromNow },
           deletedAt: null,
+          ...ownProperty,
         }),
         User.aggregate([
           {
             $match: {
               role: UserRole.TENANT,
               deletedAt: null,
+              ...ownTenants,
             },
           },
           {
@@ -236,6 +245,7 @@ export const GET = withPermissionAndDB("profile_management", {
         ]),
         Application.countDocuments({
           deletedAt: null,
+          ...ownProperty,
           status: {
             $in: [ApplicationStatus.SUBMITTED, ApplicationStatus.UNDER_REVIEW],
           },
@@ -266,6 +276,7 @@ export const GET = withPermissionAndDB("profile_management", {
       {
         $match: {
           deletedAt: null,
+          ...ownProperty,
         },
       },
       {
@@ -380,6 +391,7 @@ export const GET = withPermissionAndDB("profile_management", {
       {
         $match: {
           deletedAt: null,
+          ...ownProperty,
           status: { $ne: InvoiceStatus.CANCELLED },
           category: { $ne: InvoiceType.SECURITY_DEPOSIT },
           dueDate: { $gte: startOfMonth, $lt: startOfNextMonth },
@@ -475,6 +487,7 @@ export const GET = withPermissionAndDB("profile_management", {
       {
         $match: {
           deletedAt: null,
+          ...ownProperty,
           status: { $in: RECEIVED_REVENUE_PAYMENT_STATUSES },
           $expr: {
             $and: [
@@ -501,6 +514,7 @@ export const GET = withPermissionAndDB("profile_management", {
       {
         $match: {
           deletedAt: null,
+          ...ownProperty,
           status: { $in: RECEIVED_REVENUE_PAYMENT_STATUSES },
           $expr: {
             $and: [
@@ -540,6 +554,7 @@ export const GET = withPermissionAndDB("profile_management", {
         {
           $match: {
             deletedAt: null,
+            ...ownProperty,
             status: { $in: RECEIVED_REVENUE_PAYMENT_STATUSES },
             $expr: {
               $and: [
@@ -569,6 +584,7 @@ export const GET = withPermissionAndDB("profile_management", {
         {
           $match: {
             deletedAt: null,
+            ...ownProperty,
             status: { $in: RECEIVED_REVENUE_PAYMENT_STATUSES },
             $expr: {
               $and: [
@@ -599,6 +615,7 @@ export const GET = withPermissionAndDB("profile_management", {
         {
           $match: {
             deletedAt: null,
+            ...ownProperty,
             status: { $in: RECEIVED_REVENUE_PAYMENT_STATUSES },
             $expr: {
               $and: [
@@ -628,6 +645,7 @@ export const GET = withPermissionAndDB("profile_management", {
         {
           $match: {
             deletedAt: null,
+            ...ownProperty,
             status: ExpenseStatus.PAID,
             date: { $gte: twelveMonthsAgo, $lte: now },
           },
@@ -648,6 +666,7 @@ export const GET = withPermissionAndDB("profile_management", {
         {
           $match: {
             deletedAt: null,
+            ...ownProperty,
             status: ExpenseStatus.PAID,
             date: { $gte: thirtyDaysAgo, $lte: now },
           },
@@ -669,6 +688,7 @@ export const GET = withPermissionAndDB("profile_management", {
         {
           $match: {
             deletedAt: null,
+            ...ownProperty,
             status: ExpenseStatus.PAID,
             date: { $gte: startOfLastYear, $lte: endOfLastYear },
           },
@@ -831,6 +851,7 @@ export const GET = withPermissionAndDB("profile_management", {
       [
         Payment.find({
           deletedAt: null,
+          ...ownProperty,
           status: { $in: [PaymentStatus.PAID, PaymentStatus.PARTIAL] },
         })
           .sort({ updatedAt: -1 })
@@ -843,13 +864,13 @@ export const GET = withPermissionAndDB("profile_management", {
             { path: "propertyId", select: "name" },
           ])
           .lean(),
-        MaintenanceRequest.find({ deletedAt: null })
+        MaintenanceRequest.find({ deletedAt: null, ...ownProperty })
           .sort({ updatedAt: -1 })
           .limit(5)
           .select("title priority status updatedAt propertyId")
           .populate({ path: "propertyId", select: "name" })
           .lean(),
-        Lease.find({ deletedAt: null })
+        Lease.find({ deletedAt: null, ...ownProperty })
           .sort({ updatedAt: -1 })
           .limit(5)
           .select("status startDate endDate updatedAt tenantId propertyId")
@@ -962,6 +983,16 @@ export const GET = withPermissionAndDB("profile_management", {
         deletedAt: null,
         status: { $in: [EventStatus.SCHEDULED, EventStatus.CONFIRMED] },
         startDate: { $gte: now },
+        ...(user.ownerScope
+          ? {
+              $or: [
+                { organizer: user.id },
+                { createdBy: user.id },
+                { "attendees.userId": user.id },
+                { propertyId: { $in: user.ownerScope.propertyIds } },
+              ],
+            }
+          : {}),
       })
         .sort({ startDate: 1 })
         .limit(5)
@@ -971,6 +1002,7 @@ export const GET = withPermissionAndDB("profile_management", {
         status: LeaseStatus.ACTIVE,
         endDate: { $gte: now, $lte: thirtyDaysFromNow },
         deletedAt: null,
+        ...ownProperty,
       })
         .sort({ endDate: 1 })
         .limit(3)
@@ -982,6 +1014,7 @@ export const GET = withPermissionAndDB("profile_management", {
         .lean(),
       MaintenanceRequest.find({
         deletedAt: null,
+        ...ownProperty,
         status: {
           $in: [MaintenanceStatus.SUBMITTED, MaintenanceStatus.ASSIGNED],
         },
@@ -1045,6 +1078,7 @@ export const GET = withPermissionAndDB("profile_management", {
 
     const overdueInvoicesCount = await Invoice.countDocuments({
       deletedAt: null,
+      ...ownProperty,
       ...buildEffectiveOverdueInvoiceFilter(now),
     });
 

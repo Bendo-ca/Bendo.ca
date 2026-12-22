@@ -54,11 +54,15 @@ export const GET = withAccessAndDB(PAYMENT_READ_ACCESS)(
           startDate,
           endDate,
         },
-        { id: user.id, isTenant: user.isTenant }
+        {
+          id: user.id,
+          isTenant: user.isTenant,
+          ownerPropertyIds: user.ownerScope?.propertyIds,
+        }
       );
 
       const mongoose = (await import("mongoose")).default;
-      if (mongoose.connection.readyState !== 1) {
+      if (mongoose.connection.readyState !== 1 && !user.ownerScope) {
         try {
           const { mysqlQuery } = await import("@/lib/mysql");
           let sql = "SELECT * FROM payments";

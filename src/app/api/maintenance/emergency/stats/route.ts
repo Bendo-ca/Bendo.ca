@@ -8,6 +8,7 @@ export const dynamic = "force-dynamic";
 import { NextRequest } from "next/server";
 import { MaintenanceRequest } from "@/models";
 import { MaintenancePriority, MaintenanceStatus } from "@/types";
+import { ownerPropertyFilter } from "@/lib/owner-scope";
 import {
   AuthenticatedAccessUser,
   createSuccessResponse,
@@ -41,7 +42,10 @@ export const GET = withPermissionAndDB("maintenance_management")(async (user: Au
     }
 
     // Manager-equivalent roles are limited to their assigned and unassigned emergencies.
-    if (user.isManager && !user.isAdmin) {
+    if (user.ownerScope) {
+      // Owners see every emergency on their own properties.
+      baseQuery.$and = [ownerPropertyFilter(user)];
+    } else if (user.isManager && !user.isAdmin) {
       baseQuery.$or = [
         { assignedTo: user.id },
         { assignedTo: { $exists: false } },

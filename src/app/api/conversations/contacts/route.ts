@@ -12,6 +12,7 @@ import {
 } from "@/lib/api-utils";
 import { UserRole } from "@/types";
 import { User } from "@/models";
+import { ownerTenantFilter } from "@/lib/owner-scope";
 
 const DEFAULT_VISIBLE_ROLES: Partial<Record<UserRole, UserRole[]>> = {
   [UserRole.TENANT]: [UserRole.ADMIN, UserRole.MANAGER],
@@ -22,7 +23,11 @@ const DEFAULT_VISIBLE_ROLES: Partial<Record<UserRole, UserRole[]>> = {
 const ALLOWED_ROLES = Object.values(UserRole);
 
 export const GET = withPermissionAndDB("profile_management")(
-  async (user: AuthenticatedAccessUser, request: NextRequest) => {
+  async (
+    user: AuthenticatedAccessUser,
+    request: NextRequest,
+    context?: { tenantIdentityIds?: unknown[] }
+  ) => {
     try {
       const { searchParams } = new URL(request.url);
       const search = searchParams.get("search")?.trim() ?? "";
@@ -34,9 +39,13 @@ export const GET = withPermissionAndDB("profile_management")(
       const rolesParam = searchParams.get("roles");
       const excludeRolesParam = searchParams.get("excludeRoles");
 
-      const visibleRoles =
-        DEFAULT_VISIBLE_ROLES[(user.systemRole ?? UserRole.TENANT) as UserRole] ??
-        [];
+      // An owner talks to administrators and to their own tenants only —
+      // never to other owners.
+      const visibleRoles = user.ownerScope
+        ? [UserRole.ADMIN, UserRole.TENANT]
+        : DEFAULT_VISIBLE_ROLES[
+            (user.systemRole ?? UserRole.TENANT) as UserRole
+          ] ?? [];
       const requestedRoles = rolesParam
         ? rolesParam
             .split(",")
@@ -77,6 +86,40 @@ export const GET = withPermissionAndDB("profile_management")(
           { firstName: { $regex: search, $options: "i" } },
           { lastName: { $regex: search, $options: "i" } },
           { email: { $regex: search, $options: "i" } },
+        ];
+      }
+
+      if (user.ownerScope) {
+        filter.$and = [
+          {
+            $or: [
+              { role: UserRole.ADMIN },
+              await ownerTenantFilter(user),
+            ],
+          },
+        ];
+      } else if (user.isTenant) {
+        // A tenant sees administrators and the owners/managers of the
+        // properties they rent, not every owner on the platform.
+        const [{ Lease, Property }, tenantIds] = [
+          await import("@/models"),
+          context?.tenantIdentityIds?.length
+            ? context.tenantIdentityIds
+            : [user.id],
+        ];
+        const leases = await Lease.find({ tenantId: { $in: tenantIds } })
+          .select("propertyId")
+          .lean();
+        const properties = await Property.find({
+          _id: { $in: leases.map((lease: any) => lease.propertyId) },
+        })
+          .select("ownerId managerId")
+          .lean();
+        const staffIds = properties
+          .flatMap((property: any) => [property.ownerId, property.managerId])
+          .filter(Boolean);
+        filter.$and = [
+          { $or: [{ role: UserRole.ADMIN }, { _id: { $in: staffIds } }] },
         ];
       }
 

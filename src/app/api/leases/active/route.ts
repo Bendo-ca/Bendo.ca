@@ -6,6 +6,7 @@
 import { NextRequest } from "next/server";
 import { Lease } from "@/models";
 import { LeaseStatus } from "@/types";
+import { withOwnerScope } from "@/lib/owner-scope";
 import {
   AuthenticatedAccessUser,
   createSuccessResponse,
@@ -66,6 +67,9 @@ export const GET = withAccessAndDB(LEASE_READ_ACCESS)(
     if (filters.search?.trim()) {
       query.$and = [await buildLeaseSearchClause(filters.search)];
     }
+
+    // Owners only see leases on their own properties.
+    query = withOwnerScope(user, query);
 
     // Execute paginated query
     const result = await paginateQuery(Lease, query, filters);

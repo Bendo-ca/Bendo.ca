@@ -16,6 +16,7 @@ import {
   createPaginationInfo,
   withAccessAndDB,
 } from "@/lib/api-utils";
+import { withOwnerScope } from "@/lib/owner-scope";
 import {
   buildTenantTicketFilter,
   tenantOwnsRecord,
@@ -119,8 +120,11 @@ export const GET = withAccessAndDB(TICKET_READ_ACCESS)(async (
       sort.createdAt = -1;
     }
 
+    // Owners only see tickets on their own properties (applied last).
+    const scopedQuery = withOwnerScope(user, query);
+
     const [tickets, total] = await Promise.all([
-      Ticket.find(query)
+      Ticket.find(scopedQuery)
         .sort(sort)
         .skip(skip)
         .limit(limit)
@@ -129,7 +133,7 @@ export const GET = withAccessAndDB(TICKET_READ_ACCESS)(async (
         .populate("assignedTo", "firstName lastName email avatar")
         .populate("createdBy.userId", "firstName lastName email avatar")
         .lean(),
-      Ticket.countDocuments(query),
+      Ticket.countDocuments(scopedQuery),
     ]);
 
     const pagination = createPaginationInfo(page, limit, total);

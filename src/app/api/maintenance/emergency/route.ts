@@ -8,6 +8,7 @@ export const dynamic = "force-dynamic";
 import { NextRequest } from "next/server";
 import { MaintenanceRequest, Property, User } from "@/models";
 import { UserRole, MaintenancePriority, MaintenanceStatus } from "@/types";
+import { ownerPropertyFilter } from "@/lib/owner-scope";
 import {
   AuthenticatedAccessUser,
   createSuccessResponse,
@@ -101,8 +102,10 @@ export const GET = withPermissionAndDB("maintenance_management")(async (user: Au
       }
     }
 
-    // Role-based access control
-    // Single company architecture - Managers can view all emergency maintenance requests
+    // Owners only see emergencies on their own properties.
+    if (user.ownerScope) {
+      baseQuery.$and = [ownerPropertyFilter(user)];
+    }
 
     const escapedSearch = search
       ? search.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
@@ -358,6 +361,7 @@ export const GET = withPermissionAndDB("maintenance_management")(async (user: Au
         $match: {
           priority: MaintenancePriority.EMERGENCY,
           deletedAt: null,
+          ...ownerPropertyFilter(user),
           status: {
             $nin: [MaintenanceStatus.COMPLETED, MaintenanceStatus.CANCELLED],
           },

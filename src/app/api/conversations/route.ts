@@ -19,6 +19,7 @@ import {
 } from "@/lib/api-utils";
 import { z } from "zod";
 import { isCompanyStaffAccessRole } from "@/lib/model-access";
+import { ownerMayContactAll } from "@/lib/owner-scope";
 
 const CONVERSATION_ADMIN_ROLE = "admin" as const;
 const CONVERSATION_MEMBER_ROLE = "member" as const;
@@ -300,6 +301,13 @@ export const POST = withPermissionAndDB("profile_management")(async (
     ) {
       return createErrorResponse(
         "Tenants can only contact active company staff",
+        403
+      );
+    }
+
+    if (!(await ownerMayContactAll(user, participantUsers))) {
+      return createErrorResponse(
+        "You can only contact administrators and your own tenants",
         403
       );
     }

@@ -26,6 +26,7 @@ import {
   validateSchema,
 } from "@/lib/validations";
 import { escapeRegex } from "@/lib/tenant-query";
+import { withOwnerScope } from "@/lib/owner-scope";
 import { buildOverdueConditions, OPEN_STATUSES } from "@/lib/maintenance/overdue";
 import {
   isMaintenanceAssignableRole,
@@ -152,7 +153,7 @@ export const GET = withAccessAndDB(MAINTENANCE_READ_ACCESS)(
       }
 
       const mongoose = (await import("mongoose")).default;
-      if (mongoose.connection.readyState !== 1) {
+      if (mongoose.connection.readyState !== 1 && !user.ownerScope) {
         const { mysqlQuery } = await import("@/lib/mysql");
         const rows = await mysqlQuery<any[]>(
           "SELECT * FROM maintenance_requests ORDER BY createdAt DESC"
@@ -351,10 +352,12 @@ export const GET = withAccessAndDB(MAINTENANCE_READ_ACCESS)(
         query.$and = andConditions;
       }
 
+      // Owners only see requests on their own properties (applied last).
+      const scopedQuery = withOwnerScope(user, query);
       const result =
         queryParams.sortBy === "priority"
-          ? await paginateByPriority(query, queryParams)
-          : await paginateQuery(MaintenanceRequest, query, queryParams);
+          ? await paginateByPriority(scopedQuery, queryParams)
+          : await paginateQuery(MaintenanceRequest, scopedQuery, queryParams);
 
       const populatedData = await MaintenanceRequest.populate(result.data, [
         {

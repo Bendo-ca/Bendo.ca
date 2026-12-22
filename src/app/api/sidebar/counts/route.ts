@@ -71,7 +71,9 @@ export async function GET(request: NextRequest) {
     }
 
     const userRole = (session.user.role || "").toUpperCase();
-    const canViewOperationalCounts = ["ADMIN", "LANDLORD", "PROPERTY_MANAGER", "MANAGER"].includes(userRole);
+    // Owners ("MANAGER") are excluded: the SQL fallback below counts the whole
+    // company, and an owner must only ever see figures for their own properties.
+    const canViewOperationalCounts = ["ADMIN", "LANDLORD", "PROPERTY_MANAGER"].includes(userRole);
 
     const mongoose = (await import("mongoose")).default;
     if (mongoose.connection.readyState !== 1) {

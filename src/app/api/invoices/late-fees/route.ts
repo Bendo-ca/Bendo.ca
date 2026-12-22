@@ -24,8 +24,42 @@ import {
 // ============================================================================
 // POST /api/invoices/late-fees - Process late fees for eligible overdue invoices
 // ============================================================================
+/**
+ * Runs the late-fee service. An owner without an explicit lease or property
+ * is limited to their own properties, never the whole company.
+ */
+async function processLateFeesFor(
+  user: AuthenticatedAccessUser,
+  params: { dryRun?: boolean; leaseId?: string; propertyId?: string }
+) {
+  if (!user.ownerScope || params.leaseId || params.propertyId) {
+    return lateFeeAutomationService.processLateFees(params);
+  }
+  const merged = {
+    totalProcessed: 0,
+    feesApplied: 0,
+    totalFeeAmount: 0,
+    skipped: 0,
+    errors: [] as any[],
+    applications: [] as any[],
+  };
+  for (const propertyId of user.ownerScope.propertyIds) {
+    const partial: any = await lateFeeAutomationService.processLateFees({
+      ...params,
+      propertyId: String(propertyId),
+    });
+    merged.totalProcessed += partial.totalProcessed ?? 0;
+    merged.feesApplied += partial.feesApplied ?? 0;
+    merged.totalFeeAmount += partial.totalFeeAmount ?? 0;
+    merged.skipped += partial.skipped ?? 0;
+    merged.errors.push(...(partial.errors ?? []));
+    merged.applications.push(...(partial.applications ?? []));
+  }
+  return merged;
+}
+
 export const POST = withPermissionAndDB("financial_management")(
-  async (_user: AuthenticatedAccessUser, request: NextRequest) => {
+  async (user: AuthenticatedAccessUser, request: NextRequest) => {
     try {
       const body = await request.json().catch(() => ({}));
       const { dryRun = false, leaseId, propertyId } = body;
@@ -37,7 +71,7 @@ export const POST = withPermissionAndDB("financial_management")(
         return createErrorResponse("Invalid property ID", 400);
       }
 
-      const result = await lateFeeAutomationService.processLateFees({
+      const result = await processLateFeesFor(user, {
         dryRun,
         leaseId,
         propertyId,
@@ -72,7 +106,7 @@ export const POST = withPermissionAndDB("financial_management")(
 // GET /api/invoices/late-fees - Preview late fees / read a lease's fee config
 // ============================================================================
 export const GET = withPermissionAndDB("financial_management")(
-  async (_user: AuthenticatedAccessUser, request: NextRequest) => {
+  async (user: AuthenticatedAccessUser, request: NextRequest) => {
     try {
       const { searchParams } = new URL(request.url);
       const leaseId = searchParams.get("leaseId");
@@ -83,7 +117,7 @@ export const GET = withPermissionAndDB("financial_management")(
       }
 
       if (preview) {
-        const result = await lateFeeAutomationService.processLateFees({
+        const result = await processLateFeesFor(user, {
           dryRun: true,
           leaseId: leaseId ?? undefined,
         });

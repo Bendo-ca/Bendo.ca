@@ -33,6 +33,7 @@ import {
 import { isEnabledType } from "@/lib/properties/property-config";
 import { getPropertyConfig } from "@/lib/services/property-config.service";
 import mongoose from "mongoose";
+import { ownerPropertyFilter } from "@/lib/owner-scope";
 
 // ============================================================================
 // GET /api/properties - Get all properties with pagination and filtering
@@ -86,10 +87,9 @@ export const GET = withPermissionAndDB("property_view")(
       // Build query based on user role and filters
       let query: any = {
         deletedAt: null, // Exclude soft-deleted properties
+        // Owners only see the properties they own or manage.
+        ...ownerPropertyFilter(user, "_id"),
       };
-
-      // Single company architecture - Admin and Manager see all properties
-      // No role-based filtering needed for company staff
 
       // Apply filters
       if (filters.type) query.type = filters.type;
@@ -190,7 +190,9 @@ export const GET = withPermissionAndDB("property_view")(
         const rows = await mysqlQuery<any[]>(
           "SELECT * FROM properties ORDER BY createdAt DESC"
         );
-        const properties = (rows || []).map((row) => {
+        const properties = (rows || [])
+          .filter((row) => !user.ownerScope || String(row.ownerId) === user.id)
+          .map((row) => {
           let details: any = {};
           try {
             details = JSON.parse(row.detailsJson || "{}");
@@ -378,7 +380,11 @@ export const POST = withPermissionAndDB("property_create")(
 
       // Single company architecture - Admin and Manager can create properties
       // Set default owner to the creating user if not specified
-      newPropertyData.ownerId = propertyData.ownerId || user.id;
+      // An owner always creates properties for themselves: they cannot
+      // attach a listing to another owner or manager.
+      newPropertyData.ownerId = user.ownerScope
+        ? user.id
+        : propertyData.ownerId || user.id;
 
       // A listing created by anyone but an administrator is reviewed before it
       // is public. Administrators publish their own directly.
@@ -387,7 +393,7 @@ export const POST = withPermissionAndDB("property_create")(
       }
 
       // Managers can optionally assign themselves as manager
-      if (user.isManager && propertyData.managerId) {
+      if (user.isManager && propertyData.managerId && !user.ownerScope) {
         newPropertyData.managerId = propertyData.managerId;
       } else if (user.isManager) {
         newPropertyData.managerId = user.id;

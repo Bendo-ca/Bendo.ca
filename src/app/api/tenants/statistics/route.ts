@@ -6,6 +6,7 @@
 import { NextRequest } from "next/server";
 import { User } from "@/models";
 import { UserRole } from "@/types";
+import { ownerTenantFilter } from "@/lib/owner-scope";
 import {
   AuthenticatedAccessUser,
   createSuccessResponse,
@@ -19,13 +20,15 @@ import {
 // ============================================================================
 
 export const GET = withPermissionAndDB("tenant_view")(async (
-  _user: AuthenticatedAccessUser,
+  user: AuthenticatedAccessUser,
   request: NextRequest
 ) => {
   try {
     const { searchParams } = new URL(request.url);
     const timeframe = searchParams.get("timeframe") || "all"; // all, month, quarter, year
     const includeHistory = searchParams.get("includeHistory") === "true";
+    // Owners only see tenants linked to their properties.
+    const tenantFilter = await ownerTenantFilter(user);
 
     // Build date filter based on timeframe
     let dateFilter = {};
@@ -55,6 +58,7 @@ export const GET = withPermissionAndDB("tenant_view")(async (
           role: UserRole.TENANT,
           isActive: true,
           deletedAt: null,
+          ...tenantFilter,
           ...dateFilter,
         },
       },
@@ -73,6 +77,7 @@ export const GET = withPermissionAndDB("tenant_view")(async (
           role: UserRole.TENANT,
           isActive: true,
           deletedAt: null,
+          ...tenantFilter,
           ...dateFilter,
         },
       },
@@ -91,6 +96,7 @@ export const GET = withPermissionAndDB("tenant_view")(async (
           role: UserRole.TENANT,
           isActive: true,
           deletedAt: null,
+          ...tenantFilter,
         },
       },
       {
@@ -141,6 +147,7 @@ export const GET = withPermissionAndDB("tenant_view")(async (
           role: UserRole.TENANT,
           isActive: true,
           deletedAt: null,
+          ...tenantFilter,
           applicationDate: {
             $gte: new Date(
               new Date().setFullYear(new Date().getFullYear() - 1)
@@ -192,6 +199,7 @@ export const GET = withPermissionAndDB("tenant_view")(async (
           role: UserRole.TENANT,
           isActive: true,
           deletedAt: null,
+          ...tenantFilter,
           "statusHistory.0": { $exists: true },
         },
         {

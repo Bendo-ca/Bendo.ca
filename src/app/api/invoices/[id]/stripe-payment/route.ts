@@ -17,6 +17,7 @@ import {
 } from "@/lib/api-utils";
 import { Types } from "mongoose";
 import { resolveAccessProfile } from "@/lib/server-permissions";
+import { guardOwnerSession } from "@/lib/owner-scope";
 import { financeDAL } from "@/lib/dal";
 import { resolveTenantIdentityContext, isOwnedTenantId } from "@/lib/tenant-utils";
 import { getPaymentCurrency } from "@/lib/services/payment-config.service";
@@ -45,6 +46,8 @@ export async function POST(
     }
 
     const accessProfile = await resolveAccessProfile(session.user.role);
+    const ownerBlock = await guardOwnerSession(session.user, accessProfile, request);
+    if (ownerBlock) return ownerBlock;
     const userId = session.user.id;
 
     // Get invoice
@@ -325,6 +328,8 @@ export async function PATCH(
     }
 
     const accessProfile = await resolveAccessProfile(session.user.role);
+    const ownerBlock = await guardOwnerSession(session.user, accessProfile, request);
+    if (ownerBlock) return ownerBlock;
     const userId = session.user.id;
 
     // Get invoice

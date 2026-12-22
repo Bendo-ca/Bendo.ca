@@ -15,6 +15,7 @@ import {
   handleApiError,
   withPermissionAndDB,
 } from "@/lib/api-utils";
+import { ownerPropertyFilter } from "@/lib/owner-scope";
 
 interface StatusCountRow {
   _id?: string;
@@ -27,10 +28,11 @@ function countFor(rows: StatusCountRow[], status: PropertyStatus): number {
 }
 
 export const GET = withPermissionAndDB("property_view")(
-  async (_user: AuthenticatedAccessUser) => {
+  async (user: AuthenticatedAccessUser) => {
     try {
       const mongoose = (await import("mongoose")).default;
-      if (mongoose.connection.readyState !== 1) {
+      // The MySQL fallback only has company-wide totals, so owners never use it.
+      if (mongoose.connection.readyState !== 1 && !user.ownerScope) {
         try {
           const { mysqlQuery } = await import("@/lib/mysql");
           const totalRows = await mysqlQuery<any[]>("SELECT COUNT(*) as c FROM properties");
@@ -63,7 +65,7 @@ export const GET = withPermissionAndDB("property_view")(
       // Aggregations bypass the soft-delete query middleware, so the
       // deletedAt filter must be explicit here.
       const [facets] = await Property.aggregate([
-        { $match: { deletedAt: null } },
+        { $match: { deletedAt: null, ...ownerPropertyFilter(user, "_id") } },
         {
           $facet: {
             byStatus: [{ $group: { _id: "$status", count: { $sum: 1 } } }],

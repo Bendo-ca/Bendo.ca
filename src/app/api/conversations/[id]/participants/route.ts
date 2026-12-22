@@ -18,6 +18,7 @@ import {
 } from "@/lib/api-utils";
 import { z } from "zod";
 import { isCompanyStaffAccessRole } from "@/lib/model-access";
+import { ownerMayContactAll } from "@/lib/owner-scope";
 
 const CONVERSATION_ADMIN_ROLE = "admin" as const;
 const CONVERSATION_MEMBER_ROLE = "member" as const;
@@ -189,6 +190,13 @@ export const POST = withPermissionAndDB("profile_management")(
       if (user.isTenant && !(await isCompanyStaffAccessRole(userToAdd.role))) {
         return createErrorResponse(
           "Tenants can only invite active company staff",
+          403
+        );
+      }
+
+      if (!(await ownerMayContactAll(user, [userToAdd]))) {
+        return createErrorResponse(
+          "You can only add administrators and your own tenants",
           403
         );
       }

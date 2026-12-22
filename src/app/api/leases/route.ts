@@ -33,6 +33,7 @@ import {
   isLeaseDeletableStatus,
   LEASE_BILLING_LOCK_INVOICE_STATUSES,
 } from "@/lib/leases/lifecycle-algorithms";
+import { withOwnerScope } from "@/lib/owner-scope";
 import {
   deleteLeaseWithFinancialRecords,
   getLeaseDeletionBlockers,
@@ -114,8 +115,12 @@ export const GET = withAccessAndDB(LEASE_READ_ACCESS)(
       query.$and = [await buildLeaseSearchClause(filters.search)];
     }
 
+    // Owners only see leases on their own properties (applied last so no
+    // filter above can widen it).
+    query = withOwnerScope(user, query);
+
     const mongoose = (await import("mongoose")).default;
-    if (mongoose.connection.readyState !== 1) {
+    if (mongoose.connection.readyState !== 1 && !user.ownerScope) {
       try {
         const { mysqlQuery } = await import("@/lib/mysql");
         const rows = await mysqlQuery<any[]>("SELECT * FROM leases ORDER BY createdAt DESC");

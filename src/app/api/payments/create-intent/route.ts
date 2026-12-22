@@ -15,6 +15,7 @@ import {
   createErrorResponse as createApiErrorResponse,
 } from "@/lib/api-utils";
 import { resolveAccessProfile } from "@/lib/server-permissions";
+import { guardOwnerSession } from "@/lib/owner-scope";
 
 // Helper functions
 function createSuccessResponse(
@@ -138,6 +139,8 @@ export async function POST(request: NextRequest) {
     }
 
     const accessProfile = await resolveAccessProfile(session.user.role);
+    const ownerBlock = await guardOwnerSession(session.user, accessProfile, request);
+    if (ownerBlock) return ownerBlock;
 
     const body = await request.json();
     const { paymentId } = body;

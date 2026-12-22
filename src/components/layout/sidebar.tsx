@@ -88,6 +88,12 @@ interface NavItem {
   /** For custom roles: at least one of these permissions is required to see this item */
   requiredPermissions?: string[];
   featureKey?: "rentalIntelligence";
+  /**
+   * Company-wide area that is not yet limited to one owner's properties, so
+   * owners (system role "manager") do not get it. Administrators and custom
+   * staff roles are unaffected.
+   */
+  hideForOwners?: boolean;
   children?: NavItem[];
 }
 
@@ -339,6 +345,7 @@ const navigationSections: NavSection[] = [
         title: "nav.accounting.financialPerformance",
         href: "/dashboard/accounting/financial-performance",
         icon: PieChart,
+        hideForOwners: true,
         roles: [UserRole.ADMIN, UserRole.MANAGER],
         requiredPermissions: [
           "financial_dashboard_view",
@@ -488,6 +495,7 @@ const navigationSections: NavSection[] = [
             href: "/dashboard/inquiries",
             icon: MailQuestionMark,
             countKey: "inquiries",
+            hideForOwners: true,
             roles: [UserRole.ADMIN, UserRole.MANAGER],
             requiredPermissions: [
               "application_processing",
@@ -813,6 +821,9 @@ export function Sidebar({ className, isCollapsed = false }: SidebarProps) {
     (item: NavItem): boolean => {
       if (item.featureKey && !enabledFeatures[item.featureKey]) return false;
       if (!userRole) {
+        return false;
+      }
+      if (item.hideForOwners && accessProfile.systemRole === UserRole.MANAGER) {
         return false;
       }
 

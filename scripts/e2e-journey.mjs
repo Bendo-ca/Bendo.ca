@@ -340,24 +340,145 @@ async function main() {
       (await tenant("POST", "/api/maintenance", maintenanceBody)).status === 403);
   }
 
-  console.log("9. Limite connue : l'étanchéité entre propriétaires");
-  // Informatif, pas une vérification : l'application est conçue pour UNE entreprise,
-  // un propriétaire approuvé n'est pas cloisonné des données des autres.
+  console.log("9. Étanchéité : chaque propriétaire ne voit que ses propres données");
   const otherEmail = "autre@journey.example";
   // Créé par l'administrateur : l'inscription publique est limitée à 5 par heure et par adresse IP.
   ok("l'administrateur crée un autre propriétaire", await admin("POST", "/api/users", {
     firstName: "Paul", lastName: "Autre", email: otherEmail, password, role: "manager" }));
   const { session: other, response: otherIn } = await signIn(otherEmail);
   ok("il se connecte", otherIn);
-  for (const [label, path, needle] of [
-    ["le bail", "/api/leases", leaseId],
-    ["la propriété", "/api/properties", propertyName],
-    ["le locataire", "/api/tenants", tenantEmail],
-    ["la facture", "/api/invoices", invoiceId],
+
+  // Un propriétaire sans aucune propriété ne voit rien de ce qui appartient à un tiers.
+  const lists = [
+    ["les propriétés", "/api/properties", propertyName],
+    ["les logements", "/api/units", propertyName],
+    ["les baux", "/api/leases", leaseId],
+    ["les baux actifs", "/api/leases/active", leaseId],
+    ["les locataires", "/api/tenants", tenantEmail],
+    ["les factures", "/api/invoices?status=all", invoiceId],
+    ["les paiements", "/api/payments", tenantEmail],
+    ["les demandes d'entretien", "/api/maintenance", "Porte de balcon"],
+    ["les candidatures", "/api/applications", applicationId],
+    ["les inspections", "/api/inspections", propertyName],
+    ["les dépôts de garantie", "/api/security-deposits", leaseId],
+    ["le répertoire des utilisateurs", "/api/users?limit=100", tenantEmail],
+    ["le répertoire des utilisateurs (autre propriétaire)", "/api/users?limit=100", ownerEmail],
+    ["les contacts de messagerie", "/api/conversations/contacts", tenantEmail],
+    ["le tableau de bord", "/api/dashboard/overview", propertyName],
+  ];
+  for (const [label, path, needle] of lists) {
+    const response = await other("GET", path);
+    check(`un autre propriétaire ne voit pas ${label} d'un tiers`,
+      [200, 403].includes(response.status) && !(response.text || "").includes(needle), response);
+  }
+  for (const [label, path, field] of [
+    ["propriétés", "/api/properties/stats", "total"],
+    ["locataires", "/api/tenants/summary", "total"],
+    ["baux", "/api/leases/stats", "total"],
   ]) {
     const response = await other("GET", path);
-    note(`un AUTRE propriétaire approuvé voit ${label} d'un tiers : ${(response.text || "").includes(needle) ? "OUI" : "non"} (${path} -> ${response.status})`);
+    check(`ses statistiques de ${label} sont à zéro`, response.status === 200 && response.data?.[field] === 0, response);
   }
+  const otherBoard = await other("GET", "/api/dashboard/overview");
+  check("son tableau de bord ne compte aucune propriété ni locataire",
+    otherBoard.data?.overview?.totalProperties === 0 && otherBoard.data?.overview?.totalTenants === 0, otherBoard);
+
+  // Accès direct par identifiant : refusé, jamais un contenu.
+  for (const [label, path] of [
+    ["la propriété", `/api/properties/${propertyId}`],
+    ["le bail", `/api/leases/${leaseId}`],
+    ["la facture", `/api/invoices/${invoiceId}`],
+    ["le locataire", `/api/tenants/${tenantId}`],
+    ["le profil du locataire", `/api/users/${tenantId}`],
+    ["la candidature", `/api/applications/${applicationId}`],
+  ]) {
+    const response = await other("GET", path);
+    check(`l'accès direct à ${label} d'un tiers est refusé`, [403, 404].includes(response.status), response);
+  }
+
+  // Écritures sur les données d'un tiers : refusées.
+  const attempts = [
+    ["modifier la propriété", "PUT", `/api/properties/${propertyId}`, { name: "Piratée" }],
+    ["supprimer la propriété", "DELETE", `/api/properties/${propertyId}`, undefined],
+    ["créer une facture sur sa propriété", "POST", "/api/invoices", {
+      tenantId, propertyId, unitId, leaseId, category: "rent",
+      issueDate: `${day(0)}T12:00:00.000Z`, dueDate: `${day(10)}T12:00:00.000Z`,
+      lineItems: [{ description: "Loyer", amount: 1, type: "rent", quantity: 1, unitPrice: 1 }],
+      subtotal: 1, totalAmount: 1 }],
+    ["lancer le paiement de sa facture", "POST", `/api/invoices/${invoiceId}/checkout-session`, { amount: 1 }],
+    ["enregistrer un paiement pour son locataire", "POST", "/api/payments/record",
+      { tenantId, leaseId, amount: 1, paymentMethod: "cash" }],
+    ["décider de sa candidature", "POST", `/api/applications/${applicationId}/owner-decision`, { decision: "rejected" }],
+    ["mettre fin à son bail", "POST", `/api/leases/${leaseId}/terminate`, { reason: "test" }],
+    ["lancer les frais de retard sur sa propriété", "POST", "/api/invoices/late-fees", { propertyId, dryRun: true }],
+  ];
+  for (const [label, method, path, body] of attempts) {
+    const response = await other(method, path, body);
+    check(`un autre propriétaire ne peut pas ${label}`, [403, 404].includes(response.status), response);
+  }
+  const intact = await owner("GET", `/api/properties/${propertyId}`);
+  check("la propriété du premier propriétaire est intacte", (intact.text || "").includes(propertyName), intact);
+
+  // Les zones « société » restent fermées aux propriétaires tant qu'elles ne sont pas cloisonnées.
+  for (const [label, path] of [
+    ["les analyses financières", "/api/financial-performance/overview"],
+    ["la comptabilité", "/api/accounting/expenses"],
+    ["les demandes du site public", "/api/inquiries"],
+    ["l'historique d'audit", "/api/audit"],
+    ["l'administration", "/api/admin/dashboard"],
+  ]) {
+    check(`${label} sont fermées aux propriétaires`, (await other("GET", path)).status === 403);
+  }
+
+  // Son propre inventaire : il voit le sien, personne d'autre ne le voit.
+  const paulName = `Maison de Paul ${randomBytes(3).toString("hex")}`;
+  const paulProperty = await other("POST", "/api/properties", {
+    name: paulName, description: "Maison de ville familiale avec cour arrière et stationnement privé.",
+    type: "apartment", status: "available",
+    address: { street: "88 avenue du Parc", city: "Montreal", state: "QC", zipCode: "H2V 4E7", country: "Canada" },
+    isMultiUnit: false, bedrooms: 2, bathrooms: 1, squareFootage: 800, rentAmount: 1500, securityDeposit: 0,
+    units: [{ unitNumber: "1", unitType: "apartment", bedrooms: 2, bathrooms: 1, squareFootage: 800,
+      rentAmount: 1500, securityDeposit: 0, status: "available", images: [] }],
+    amenities: [], images: [], attachments: [], laundry: "none", furnished: false, leaseTerm: "twelve_months_plus",
+  });
+  ok("l'autre propriétaire crée sa propre propriété", paulProperty);
+  const paulPropertyId = idOf(paulProperty.data?.property ?? paulProperty.data);
+  const paulList = await other("GET", "/api/properties");
+  check("il retrouve sa propriété et seulement la sienne",
+    (paulList.text || "").includes(paulName) && !(paulList.text || "").includes(propertyName), paulList);
+  const ownerAfter = await owner("GET", "/api/properties");
+  check("le premier propriétaire ne voit pas la propriété de l'autre",
+    (ownerAfter.text || "").includes(propertyName) && !(ownerAfter.text || "").includes(paulName), ownerAfter);
+  const adminAfter = await admin("GET", "/api/properties?limit=100");
+  check("l'administrateur voit les propriétés des deux propriétaires",
+    (adminAfter.text || "").includes(propertyName) && (adminAfter.text || "").includes(paulName), adminAfter);
+  const adminLeases = await admin("GET", "/api/leases");
+  check("l'administrateur voit toujours tous les baux", (adminLeases.text || "").includes(leaseId), adminLeases);
+  const adminTenants = await admin("GET", "/api/tenants");
+  check("l'administrateur voit toujours tous les locataires", (adminTenants.text || "").includes(tenantEmail), adminTenants);
+
+  // Un propriétaire ne peut ni s'approuver lui-même ni s'attribuer la propriété d'un autre.
+  const oliviaId = String(property?.ownerId?._id ?? property?.ownerId);
+  await other("PUT", `/api/properties/${paulPropertyId}`, { approvalStatus: "approved", ownerId: oliviaId });
+  const paulCheck = await admin("GET", "/api/approvals");
+  check("la propriété de l'autre propriétaire reste en attente malgré une tentative d'auto-approbation",
+    (paulCheck.data?.properties ?? []).some((p) => idOf(p) === paulPropertyId), paulCheck);
+  const paulView = await other("GET", `/api/properties/${paulPropertyId}`);
+  check("il ne peut pas la céder au premier propriétaire en modifiant ownerId",
+    (paulView.text || "").includes(otherEmail) && !(paulView.text || "").includes(ownerEmail), paulView);
+  const stolen = await other("POST", "/api/properties", {
+    name: `Vol ${randomBytes(2).toString("hex")}`, description: "Tentative d'attribution à un autre propriétaire.",
+    type: "apartment", status: "available", ownerId: oliviaId,
+    address: { street: "1 rue Test", city: "Montreal", state: "QC", zipCode: "H2V 4E7", country: "Canada" },
+    isMultiUnit: false, bedrooms: 1, bathrooms: 1, squareFootage: 500, rentAmount: 1000, securityDeposit: 0,
+    units: [{ unitNumber: "1", unitType: "apartment", bedrooms: 1, bathrooms: 1, squareFootage: 500,
+      rentAmount: 1000, securityDeposit: 0, status: "available", images: [] }],
+    amenities: [], images: [], attachments: [], laundry: "none", furnished: false, leaseTerm: "twelve_months_plus",
+  });
+  const stolenId = idOf(stolen.data?.property ?? stolen.data);
+  const stolenView = stolenId ? await other("GET", `/api/properties/${stolenId}`) : null;
+  check("créer une propriété avec le ownerId d'un autre la garde à l'utilisateur connecté",
+    stolen.status >= 400 || ((stolenView?.text || "").includes(otherEmail) && !(stolenView?.text || "").includes(ownerEmail)), stolen);
 
   console.log(`\n${passes} réussies, ${failures} échecs`);
   process.exitCode = failures ? 1 : 0;

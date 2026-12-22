@@ -13,9 +13,10 @@ import { NextRequest } from "next/server";
 import { Property, Lease, User, MaintenanceRequest, Payment } from "@/models";
 import { formatCurrency } from "@/lib/utils/formatting";
 import { UserRole } from "@/types";
+import { ownerPropertyFilter, ownerTenantFilter } from "@/lib/owner-scope";
 
 export const POST = withPermissionAndDB("data_export")(
-  async (_user: AuthenticatedAccessUser, request: NextRequest) => {
+  async (user: AuthenticatedAccessUser, request: NextRequest) => {
     try {
       const {
         format = "json",
@@ -32,13 +33,14 @@ export const POST = withPermissionAndDB("data_export")(
       // Fetch dashboard data
       const [properties, leases, tenants, maintenance, payments] =
         await Promise.all([
-          Property.find({ deletedAt: null })
+          Property.find({ deletedAt: null, ...ownerPropertyFilter(user, "_id") })
             .select(
               includeDetails ? "" : "name type totalUnits rentAmount"
             )
             .lean(),
           Lease.find({
             deletedAt: null,
+            ...ownerPropertyFilter(user),
             createdAt: { $gte: startDate, $lte: endDate },
           })
             .select(
@@ -58,6 +60,7 @@ export const POST = withPermissionAndDB("data_export")(
           User.find({
             role: UserRole.TENANT,
             deletedAt: null,
+            ...(await ownerTenantFilter(user)),
             createdAt: { $gte: startDate, $lte: endDate },
           })
             .select(
@@ -68,6 +71,7 @@ export const POST = withPermissionAndDB("data_export")(
             .lean(),
           MaintenanceRequest.find({
             deletedAt: null,
+            ...ownerPropertyFilter(user),
             createdAt: { $gte: startDate, $lte: endDate },
           })
             .select(
@@ -81,6 +85,7 @@ export const POST = withPermissionAndDB("data_export")(
             .lean(),
           Payment.find({
             deletedAt: null,
+            ...ownerPropertyFilter(user),
             createdAt: { $gte: startDate, $lte: endDate },
           })
             .select(

@@ -63,7 +63,11 @@ export const GET = withAccessAndDB(PAYMENT_READ_ACCESS)(
           startDate: searchParams.get("startDate"),
           endDate: searchParams.get("endDate"),
         },
-        { id: user.id, isTenant: user.isTenant }
+        {
+          id: user.id,
+          isTenant: user.isTenant,
+          ownerPropertyIds: user.ownerScope?.propertyIds,
+        }
       );
 
       const now = new Date();

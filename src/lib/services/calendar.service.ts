@@ -58,6 +58,11 @@ export interface EventQueryParams {
   limit?: number;
   sortBy?: string;
   sortOrder?: "asc" | "desc";
+  /**
+   * Owners only see events they organise, created, attend, or that sit on one
+   * of their properties.
+   */
+  ownerScope?: { userId: string; propertyIds: mongoose.Types.ObjectId[] };
 }
 
 export interface CalendarViewParams {
@@ -227,6 +232,21 @@ export class CalendarService {
         { description: { $regex: search, $options: "i" } },
         { location: { $regex: search, $options: "i" } },
         { notes: { $regex: search, $options: "i" } },
+      ];
+    }
+
+    if (params.ownerScope) {
+      const me = new mongoose.Types.ObjectId(params.ownerScope.userId);
+      query.$and = [
+        ...(query.$and ?? []),
+        {
+          $or: [
+            { organizer: me },
+            { createdBy: me },
+            { "attendees.userId": me },
+            { propertyId: { $in: params.ownerScope.propertyIds } },
+          ],
+        },
       ];
     }
 

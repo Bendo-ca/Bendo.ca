@@ -26,13 +26,14 @@ import {
   type TenantSummary,
 } from "@/lib/tenant-query";
 import { buildTenantServerBaseQuery } from "@/lib/tenant-query.server";
+import { ownerTenantFilter } from "@/lib/owner-scope";
 
 // ============================================================================
 // GET /api/tenants/summary - Counters for the tenant stat cards
 // ============================================================================
 
 export const GET = withPermissionAndDB("tenant_view")(async (
-  _user: AuthenticatedAccessUser,
+  user: AuthenticatedAccessUser,
   _request: NextRequest
 ) => {
   try {
@@ -43,7 +44,7 @@ export const GET = withPermissionAndDB("tenant_view")(async (
     const lastMonthEnd = new Date(now.getFullYear(), now.getMonth(), 0);
 
     const mongoose = (await import("mongoose")).default;
-    if (mongoose.connection.readyState !== 1) {
+    if (mongoose.connection.readyState !== 1 && !user.ownerScope) {
       try {
         const { mysqlQuery } = await import("@/lib/mysql");
         const totalRows = await mysqlQuery<any[]>("SELECT COUNT(*) as c FROM users WHERE role = 'TENANT'");
@@ -73,7 +74,12 @@ export const GET = withPermissionAndDB("tenant_view")(async (
     }
 
     const [result] = await User.aggregate<TenantSummary>([
-      { $match: await buildTenantServerBaseQuery() },
+      {
+        $match: {
+          ...(await buildTenantServerBaseQuery()),
+          ...(await ownerTenantFilter(user)),
+        },
+      },
       {
         $group: {
           _id: null,

@@ -33,6 +33,7 @@ import {
   type TenantOption,
 } from "@/lib/tenant-query";
 import { buildTenantServerBaseQuery } from "@/lib/tenant-query.server";
+import { ownerTenantFilter } from "@/lib/owner-scope";
 
 /** Hard ceiling on rows returned. A dropdown never needs more. */
 const MAX_LIMIT = 25;
@@ -47,7 +48,7 @@ const toOption = (doc: any): TenantOption => ({
 });
 
 export const GET = withPermissionAndDB("tenant_view")(async (
-  _user: AuthenticatedAccessUser,
+  user: AuthenticatedAccessUser,
   request: NextRequest
 ) => {
   try {
@@ -61,7 +62,11 @@ export const GET = withPermissionAndDB("tenant_view")(async (
       MAX_LIMIT
     );
 
-    const tenantBaseQuery = await buildTenantServerBaseQuery();
+    const tenantBaseQuery = {
+      ...(await buildTenantServerBaseQuery()),
+      // Owners only pick from tenants linked to their properties.
+      ...(await ownerTenantFilter(user)),
+    };
 
     // Projection: three fields, nothing else. A tenant document carries
     // employment info, history arrays and settings that a dropdown never reads.
@@ -80,7 +85,9 @@ export const GET = withPermissionAndDB("tenant_view")(async (
       }
 
       const docs = await User.find(
-        { ...tenantBaseQuery, _id: { $in: validIds } },
+        {
+          $and: [tenantBaseQuery, { _id: { $in: validIds } }],
+        },
         projection
       ).lean();
 

@@ -15,6 +15,7 @@ import { NextRequest } from "next/server";
 import { Types } from "mongoose";
 import { MaintenanceRequest } from "@/models";
 import { MaintenancePriority, MaintenanceStatus, UserRole } from "@/types";
+import { ownerPropertyFilter } from "@/lib/owner-scope";
 import {
   AuthenticatedAccessUser,
   createSuccessResponse,
@@ -49,7 +50,7 @@ export const GET = withAccessAndDB(MAINTENANCE_READ_ACCESS)(
       const now = Date.now();
 
       const mongoose = (await import("mongoose")).default;
-      if (mongoose.connection.readyState !== 1) {
+      if (mongoose.connection.readyState !== 1 && !user.ownerScope) {
         try {
           const { mysqlQuery } = await import("@/lib/mysql");
           let sql = "SELECT COUNT(*) as total, SUM(CASE WHEN status = 'OPEN' THEN 1 ELSE 0 END) as `open`, SUM(CASE WHEN status = 'IN_PROGRESS' THEN 1 ELSE 0 END) as in_progress, SUM(CASE WHEN status = 'RESOLVED' THEN 1 ELSE 0 END) as resolved FROM maintenance_requests";
@@ -82,7 +83,11 @@ export const GET = withAccessAndDB(MAINTENANCE_READ_ACCESS)(
       // A tenant reaches this route too (the read permission is not staff-only),
       // and an unscoped aggregation would hand them company-wide counts for
       // requests that are not theirs.
-      const scope: Record<string, unknown> = { deletedAt: null };
+      const scope: Record<string, unknown> = {
+        deletedAt: null,
+        // Owners only count requests on their own properties.
+        ...ownerPropertyFilter(user),
+      };
       if (user.isTenant) {
         const tenantIds = context?.tenantIdentityIds?.length
           ? context.tenantIdentityIds

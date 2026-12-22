@@ -8,6 +8,7 @@ export const dynamic = "force-dynamic";
 import { NextRequest } from "next/server";
 import { SecurityDeposit } from "@/models";
 import { SecurityDepositStatus } from "@/types";
+import { withOwnerScope } from "@/lib/owner-scope";
 import {
   AuthenticatedAccessUser,
   createSuccessResponse,
@@ -40,7 +41,7 @@ export const GET = withPermissionAndDB("financial_management")(async (
       ? Math.min(100, Math.max(1, requestedLimit))
       : 20;
 
-    const filter: any = { deletedAt: null };
+    let filter: any = { deletedAt: null };
 
     // Tenant can only see their own deposits
     if (user.isTenant) {
@@ -63,6 +64,9 @@ export const GET = withPermissionAndDB("financial_management")(async (
     ) {
       filter.status = status;
     }
+
+    // Owners only see deposits on their own properties (applied last).
+    filter = withOwnerScope(user, filter);
 
     const skip = (page - 1) * limit;
     const [deposits, total] = await Promise.all([

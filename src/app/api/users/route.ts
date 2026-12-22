@@ -4,6 +4,8 @@
  */
 
 import { NextRequest } from "next/server";
+import { Types } from "mongoose";
+import { ownerTenantFilter } from "@/lib/owner-scope";
 import { Lease, User, Role } from "@/models";
 import { LeaseStatus, UserRole } from "@/types";
 import {
@@ -56,7 +58,7 @@ export const GET = withPermissionAndDB(["user_view", "user_management"])(
     }
 
     const mongoose = (await import("mongoose")).default;
-    if (mongoose.connection.readyState !== 1) {
+    if (mongoose.connection.readyState !== 1 && !user.ownerScope) {
       try {
         const { mysqlQuery } = await import("@/lib/mysql");
         const rows = await mysqlQuery<any[]>(
@@ -171,6 +173,24 @@ export const GET = withPermissionAndDB(["user_view", "user_management"])(
       filter.$and = [
         ...((filter.$and as any[]) ?? []),
         { role: { $nin: excludedRoles } },
+      ];
+    }
+
+    // An owner sees themselves, administrators, custom staff accounts and their
+    // own tenants — never other owners or other owners' tenants.
+    if (user.ownerScope) {
+      const tenantRoleNames = [...roleAccessMap]
+        .filter(([, access]) => access.isTenant)
+        .map(([roleName]) => roleName);
+      filter.$and = [
+        ...((filter.$and as any[]) ?? []),
+        {
+          $or: [
+            { _id: new Types.ObjectId(user.id) },
+            await ownerTenantFilter(user),
+            { role: { $nin: [UserRole.MANAGER, ...tenantRoleNames] } },
+          ],
+        },
       ];
     }
 

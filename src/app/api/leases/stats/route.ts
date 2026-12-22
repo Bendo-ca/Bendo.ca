@@ -7,6 +7,7 @@ import { NextRequest } from "next/server";
 import { Types } from "mongoose";
 import { Lease } from "@/models";
 import { UserRole, LeaseStatus } from "@/types";
+import { ownerPropertyFilter } from "@/lib/owner-scope";
 import {
   AuthenticatedAccessUser,
   createSuccessResponse,
@@ -50,10 +51,11 @@ export const GET = withAccessAndDB(LEASE_READ_ACCESS)(
       // For tenant users, filter leases by their user ID directly
       baseQuery.tenantId = user.id;
     }
-    // Admin and Manager can see all company leases - no filtering needed
+    // Owners only count leases on their own properties.
+    baseQuery = { ...baseQuery, ...ownerPropertyFilter(user) };
 
     const mongoose = (await import("mongoose")).default;
-    if (mongoose.connection.readyState !== 1) {
+    if (mongoose.connection.readyState !== 1 && !user.ownerScope) {
       try {
         const { mysqlQuery } = await import("@/lib/mysql");
         const totalRows = await mysqlQuery<any[]>("SELECT COUNT(*) as c FROM leases");

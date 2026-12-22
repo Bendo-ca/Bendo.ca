@@ -8,6 +8,7 @@ export const dynamic = "force-dynamic";
 import { NextRequest } from "next/server";
 import { Application, Document, Property, User } from "@/models";
 import { UserRole, ApplicationStatus } from "@/types";
+import { withOwnerScope } from "@/lib/owner-scope";
 import {
   AuthenticatedAccessUser,
   createSuccessResponse,
@@ -95,7 +96,7 @@ export const GET = withAccessAndDB(APPLICATION_ACCESS)(
       }
 
       const mongoose = (await import("mongoose")).default;
-      if (mongoose.connection.readyState !== 1) {
+      if (mongoose.connection.readyState !== 1 && !user.ownerScope) {
         try {
           const { mysqlQuery } = await import("@/lib/mysql");
           let sql = "SELECT id, id as _id, name, firstName, lastName, email, phone, role, tenantStatus, status, isActive, createdAt, updatedAt FROM users WHERE role = 'TENANT'";
@@ -154,7 +155,12 @@ export const GET = withAccessAndDB(APPLICATION_ACCESS)(
         }
       }
 
-      const result = await paginateQuery(Application, query, paginationParams);
+      // Owners only see applications for their own properties (applied last).
+      const result = await paginateQuery(
+        Application,
+        withOwnerScope(user, query),
+        paginationParams
+      );
 
       const populatedData = await Application.populate(result.data, [
         { path: "propertyId", select: "name address type rentAmount" },
