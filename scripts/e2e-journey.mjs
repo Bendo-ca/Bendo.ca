@@ -340,6 +340,25 @@ async function main() {
       (await tenant("POST", "/api/maintenance", maintenanceBody)).status === 403);
   }
 
+  console.log("9. Limite connue : l'étanchéité entre propriétaires");
+  // Informatif, pas une vérification : l'application est conçue pour UNE entreprise,
+  // un propriétaire approuvé n'est pas cloisonné des données des autres.
+  const otherEmail = "autre@journey.example";
+  // Créé par l'administrateur : l'inscription publique est limitée à 5 par heure et par adresse IP.
+  ok("l'administrateur crée un autre propriétaire", await admin("POST", "/api/users", {
+    firstName: "Paul", lastName: "Autre", email: otherEmail, password, role: "manager" }));
+  const { session: other, response: otherIn } = await signIn(otherEmail);
+  ok("il se connecte", otherIn);
+  for (const [label, path, needle] of [
+    ["le bail", "/api/leases", leaseId],
+    ["la propriété", "/api/properties", propertyName],
+    ["le locataire", "/api/tenants", tenantEmail],
+    ["la facture", "/api/invoices", invoiceId],
+  ]) {
+    const response = await other("GET", path);
+    note(`un AUTRE propriétaire approuvé voit ${label} d'un tiers : ${(response.text || "").includes(needle) ? "OUI" : "non"} (${path} -> ${response.status})`);
+  }
+
   console.log(`\n${passes} réussies, ${failures} échecs`);
   process.exitCode = failures ? 1 : 0;
 }
