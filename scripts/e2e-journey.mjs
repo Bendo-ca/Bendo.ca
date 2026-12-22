@@ -346,7 +346,8 @@ async function main() {
     providers.status === 200 && (providers.text || "").includes('"sandbox"'), providers);
   const extra = await owner("POST", "/api/invoices", {
     tenantId, propertyId, unitId, leaseId, category: "rent",
-    issueDate: `${day(0)}T12:00:00.000Z`, dueDate: `${day(10)}T12:00:00.000Z`,
+    // Une période de loyer est unique par bail : une autre échéance pour une facture distincte.
+    issueDate: `${day(0)}T12:00:00.000Z`, dueDate: `${day(40)}T12:00:00.000Z`,
     lineItems: [{ description: "Stationnement", amount: 120, type: "other", quantity: 1, unitPrice: 120 }],
     subtotal: 120, totalAmount: 120,
   });
