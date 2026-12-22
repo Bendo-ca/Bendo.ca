@@ -110,6 +110,26 @@ jobs:
           echo "--- parcours ---"
           tail -200 journey-server.log || true
 
+  deploiement:
+    name: Déploiement (scripts, fichiers de serveur, sauvegardes)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Scripts shell
+        run: shellcheck -x deploy/*.sh
+      - name: Secrets et fichiers compose
+        run: |
+          ./deploy/make-env.sh test.exemple.ca ci@exemple.ca
+          test "$(stat -c %a .env.production)" = 600
+          test "$(grep -cE '^(BETTER_AUTH_SECRET|DATA_ENCRYPTION_KEY|SETUP_SECRET|MYSQL_PASSWORD|CRON_SECRET)=.{64}$' .env.production)" = 5
+          docker compose --env-file .env.production -f docker-compose.yml config -q
+          docker compose --env-file .env.production -f docker-compose.yml -f docker-compose.server.yml config -q
+          rm .env.production
+      # Vraies bases MySQL et MongoDB : écrire, sauvegarder, tout effacer, restaurer, comparer.
+      - name: Sauvegarde, effacement, restauration
+        run: bash deploy/test-backup-restore.sh
+
   image:
     name: Construction de l'image Docker
     runs-on: ubuntu-latest

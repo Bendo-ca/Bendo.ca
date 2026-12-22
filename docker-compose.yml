@@ -1,8 +1,9 @@
-# Déploiement sur un seul serveur.
-#   1. cp .env.example .env.production   puis remplir les valeurs
-#      (BETTER_AUTH_URL, BETTER_AUTH_SECRET, DATA_ENCRYPTION_KEY, SETUP_SECRET...)
-#   2. y ajouter MYSQL_PASSWORD et CRON_SECRET (valeurs fortes, jamais commitées)
-#   3. docker compose --env-file .env.production up -d --build
+# Déploiement sur un seul serveur. Guide complet : docs/server-deployment.md
+#   1. ./deploy/make-env.sh <adresse> <courriel>   crée .env.production avec des secrets neufs
+#      (à la main : cp .env.example .env.production, puis remplir BETTER_AUTH_URL,
+#      BETTER_AUTH_SECRET, DATA_ENCRYPTION_KEY, SETUP_SECRET, MYSQL_PASSWORD et CRON_SECRET)
+#   2. docker compose --env-file .env.production up -d --build
+#      (avec le HTTPS automatique : ajouter -f docker-compose.yml -f docker-compose.server.yml)
 name: bendo
 
 x-db-env: &db-env
@@ -14,6 +15,11 @@ x-db-env: &db-env
   # Ignore une éventuelle DATABASE_URL laissée dans .env.production.
   DATABASE_URL: ""
   MONGODB_URI: mongodb://mongo:27017/bendo?replicaSet=rs0
+
+# Le même argument partout : l'image n'est compilée qu'une fois (sinon app, migrate et cron
+# déclenchent chacun leur propre compilation, ce qui double le temps et la mémoire utilisée).
+x-app-build-args: &app-build-args
+  NEXT_PUBLIC_APP_URL: ${NEXT_PUBLIC_APP_URL:-http://localhost:3000}
 
 services:
   mysql:
@@ -43,7 +49,7 @@ services:
       retries: 30
 
   migrate:
-    build: { context: ., target: build }
+    build: { context: ., target: build, args: *app-build-args }
     env_file: .env.production
     environment: *db-env
     command: ["npm", "run", "db:setup"]
@@ -55,8 +61,7 @@ services:
     build:
       context: .
       target: runner
-      args:
-        NEXT_PUBLIC_APP_URL: ${NEXT_PUBLIC_APP_URL:-http://localhost:3000}
+      args: *app-build-args
     restart: unless-stopped
     env_file: .env.production
     environment:
@@ -71,7 +76,7 @@ services:
 
   # Tâches horaires : expiration des baux, factures, frais de retard, rappels.
   cron:
-    build: { context: ., target: runner }
+    build: { context: ., target: runner, args: *app-build-args }
     restart: unless-stopped
     environment:
       APP_INTERNAL_URL: http://app:3000

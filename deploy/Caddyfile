@@ -1,0 +1,26 @@
+# Configuration de Caddy (voir docker-compose.server.yml).
+{
+	email {$ACME_EMAIL}
+}
+
+{$SITE_ADDRESS} {
+	encode zstd gzip
+
+	# Les téléversements de photos et de documents peuvent être volumineux.
+	request_body {
+		max_size 60MB
+	}
+
+	# flush_interval -1 : ne pas mettre en tampon les flux d'événements (notifications en direct).
+	# Sans trusted_proxies, Caddy remplace tout X-Forwarded-For envoyé par le visiteur par
+	# l'adresse qu'il observe lui-même : l'app (limites de débit, journal) peut s'y fier.
+	reverse_proxy app:3000 {
+		flush_interval -1
+	}
+
+	header {
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+		-Server
+	}
+}

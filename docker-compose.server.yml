@@ -1,0 +1,32 @@
+# Surcouche pour un vrai serveur : ajoute le HTTPS automatique (Caddy) devant l'app.
+#
+#   docker compose --env-file .env.production \
+#     -f docker-compose.yml -f docker-compose.server.yml up -d --build
+#
+# Le fichier .env.production se crée avec deploy/make-env.sh (il y met SITE_ADDRESS et
+# ACME_EMAIL). Caddy obtient et renouvelle seul le certificat Let's Encrypt : l'adresse doit
+# déjà pointer vers ce serveur et les ports 80 et 443 doivent être ouverts.
+#
+# Seuls 80 et 443 sont publiés. MySQL, MongoDB et l'app restent sur le réseau interne
+# (l'app n'est jamais joignable sans passer par Caddy, qui ajoute l'adresse IP réelle du visiteur).
+services:
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:?définir SITE_ADDRESS (ex. test.exemple.ca)}
+      ACME_EMAIL: ${ACME_EMAIL:?définir ACME_EMAIL}
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on:
+      app: { condition: service_healthy }
+
+volumes:
+  caddy-data:
+  caddy-config:
