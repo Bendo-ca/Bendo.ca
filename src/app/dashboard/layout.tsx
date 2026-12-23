@@ -15,6 +15,7 @@ import { useSettings } from "@/components/providers/SettingsProvider";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { NotificationBell } from "@/components/notifications/notification-bell";
 import { PreferencesDrawer } from "@/components/layout/preferences/preferences-drawer";
+import { WorkspaceSwitcher } from "@/components/layout/workspace-switcher";
 
 interface DashboardLayoutProps {
   children: React.ReactNode;
@@ -167,6 +168,7 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
             </Button>
 
             <GlobalSearch />
+            <WorkspaceSwitcher />
           </div>
 
           {/* Right Side */}

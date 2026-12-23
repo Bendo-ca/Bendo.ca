@@ -39,6 +39,8 @@ export { default as ApplicantWorkflow } from "./ApplicantWorkflow";
 export { default as LeasingDocumentRequest } from "./LeasingDocumentRequest";
 export { default as LeasePreparation } from "./LeasePreparation";
 export { default as LeasingAgentKyc } from "./LeasingAgentKyc";
+export { default as Organization } from "./Organization";
+export { default as OrganizationMember } from "./OrganizationMember";
 
 export { default as Event } from "./Event";
 export { default as Announcement } from "./Announcement";
