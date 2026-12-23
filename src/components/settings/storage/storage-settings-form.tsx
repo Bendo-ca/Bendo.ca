@@ -32,6 +32,7 @@ import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { cn } from "@/lib/utils";
 
+import { useLocalizationContext } from "@/components/providers/LocalizationProvider";
 type Provider = "cloudflare_r2" | "local";
 
 interface R2Form {
@@ -89,6 +90,7 @@ const PROVIDERS: {
 ];
 
 export function StorageSettingsForm() {
+  const { t } = useLocalizationContext();
   const [form, setForm] = useState<StorageForm>(DEFAULT_FORM);
   const [hasSecret, setHasSecret] = useState(false);
   const [active, setActive] = useState<ActiveInfo | null>(null);
@@ -201,46 +203,46 @@ export function StorageSettingsForm() {
               ) : (
                 <HardDrive className="h-4 w-4 text-muted-foreground" />
               )}
-              <span className="text-sm font-medium">Active storage:</span>
+              <span className="text-sm font-medium">{t("pages.comp.settings.storage.storageSettingsForm.activeStorage")}</span>
               <Badge
                 variant={
                   active.provider === "cloudflare_r2" ? "default" : "secondary"
                 }
               >
                 {active.provider === "cloudflare_r2"
-                  ? "Cloudflare R2"
-                  : "Local Storage"}
+                  ? t("pages.comp.settings.storage.storageSettingsForm.cloudflareR2")
+                  : t("pages.comp.settings.storage.storageSettingsForm.localStorage")}
               </Badge>
             </div>
             {active.provider === "cloudflare_r2" ? (
               <div className="flex items-center gap-2 text-sm">
                 {active.r2Configured ? (
                   <span className="flex items-center gap-1 text-emerald-600">
-                    <CheckCircle2 className="h-4 w-4" /> Connected
+                    <CheckCircle2 className="h-4 w-4" /> {" "}{t("admin.settings.dbConnected")}
                   </span>
                 ) : (
                   <span className="flex items-center gap-1 text-amber-600">
-                    <AlertTriangle className="h-4 w-4" /> Not configured
+                    <AlertTriangle className="h-4 w-4" /> {" "}{t("pages.comp.settings.storage.storageSettingsForm.notConfigured")}
                   </span>
                 )}
               </div>
             ) : (
               <span className="flex items-center gap-1 text-sm text-emerald-600">
-                <CheckCircle2 className="h-4 w-4" /> Ready
+                <CheckCircle2 className="h-4 w-4" /> {" "}{t("pages.comp.settings.storage.storageSettingsForm.ready")}
               </span>
             )}
           </div>
           {active.provider === "cloudflare_r2" && (
             <p className="mt-2 text-xs text-muted-foreground">
-              R2 credentials source:{" "}
+              {t("pages.comp.settings.storage.storageSettingsForm.r2CredentialsSource")}
               <span className="font-medium">
                 {active.r2Source === "database"
-                  ? "Database (this page)"
-                  : "Environment (.env)"}
+                  ? t("pages.comp.settings.storage.storageSettingsForm.databaseThisPage")
+                  : t("pages.comp.settings.storage.storageSettingsForm.environmentEnv")}
               </span>
               . Database credentials take priority when enabled; otherwise the
               app falls back to environment variables
-              {envR2Configured ? " (currently detected)." : " (not detected)."}
+              {envR2Configured ? t("pages.comp.settings.storage.storageSettingsForm.currentlyDetected") : t("pages.comp.settings.storage.storageSettingsForm.notDetected")}
             </p>
           )}
         </div>
@@ -249,10 +251,9 @@ export function StorageSettingsForm() {
       {/* Provider selection */}
       <Card>
         <CardHeader>
-          <CardTitle>Storage Provider</CardTitle>
+          <CardTitle>{t("pages.comp.settings.storage.storageSettingsForm.storageProvider")}</CardTitle>
           <CardDescription>
-            Choose where newly uploaded files are stored. Existing files keep
-            working regardless of the active provider.
+            {t("pages.comp.settings.storage.storageSettingsForm.chooseWhereNewlyUploadedFiles")}
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -304,21 +305,19 @@ export function StorageSettingsForm() {
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <Cloud className="h-5 w-5" /> Cloudflare R2 Configuration
+            <Cloud className="h-5 w-5" /> {" "}{t("pages.comp.settings.storage.storageSettingsForm.cloudflareR2Configuration")}
           </CardTitle>
           <CardDescription>
-            Credentials for your R2 bucket. Required when Cloudflare R2 is the
-            active provider.
+            {t("pages.comp.settings.storage.storageSettingsForm.credentialsForYourR2Bucket")}
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-6">
           {/* Enable DB creds toggle */}
           <div className="flex items-start justify-between gap-4 rounded-lg p-4 shadow-[0_1px_2px_rgba(15,23,42,0.04),0_6px_18px_rgba(15,23,42,0.025)] dark:shadow-none">
             <div className="space-y-0.5">
-              <Label className="text-base">Use database R2 credentials</Label>
+              <Label className="text-base">{t("pages.comp.settings.storage.storageSettingsForm.useDatabaseR2Credentials")}</Label>
               <p className="text-sm text-muted-foreground">
-                When on, the credentials below override the R2 environment
-                variables.
+                {t("pages.comp.settings.storage.storageSettingsForm.whenOnTheCredentialsBelow")}
               </p>
             </div>
             <Switch
@@ -330,7 +329,7 @@ export function StorageSettingsForm() {
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-2">
               <Label htmlFor="accountId" className="flex items-center gap-1.5">
-                <UserIcon className="h-3.5 w-3.5" /> Account ID
+                <UserIcon className="h-3.5 w-3.5" /> {" "}{t("pages.comp.settings.storage.storageSettingsForm.accountId")}
               </Label>
               <Input
                 id="accountId"
@@ -339,12 +338,12 @@ export function StorageSettingsForm() {
                 onChange={(e) => setR2("accountId", e.target.value)}
               />
               <p className="text-xs text-muted-foreground">
-                Cloudflare Dashboard → R2 → Overview.
+                {t("pages.comp.settings.storage.storageSettingsForm.cloudflareDashboardR2Overview")}
               </p>
             </div>
             <div className="space-y-2">
               <Label htmlFor="bucketName" className="flex items-center gap-1.5">
-                <HardDrive className="h-3.5 w-3.5" /> Bucket Name
+                <HardDrive className="h-3.5 w-3.5" /> {" "}{t("pages.comp.settings.storage.storageSettingsForm.bucketName")}
               </Label>
               <Input
                 id="bucketName"
@@ -360,7 +359,7 @@ export function StorageSettingsForm() {
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-2">
               <Label htmlFor="accessKeyId" className="flex items-center gap-1.5">
-                <KeyRound className="h-3.5 w-3.5" /> Access Key ID
+                <KeyRound className="h-3.5 w-3.5" /> {" "}{t("pages.comp.settings.storage.storageSettingsForm.accessKeyId")}
               </Label>
               <Input
                 id="accessKeyId"
@@ -376,7 +375,7 @@ export function StorageSettingsForm() {
                 htmlFor="secretAccessKey"
                 className="flex items-center gap-1.5"
               >
-                <KeyRound className="h-3.5 w-3.5" /> Secret Access Key
+                <KeyRound className="h-3.5 w-3.5" /> {" "}{t("pages.comp.settings.storage.storageSettingsForm.secretAccessKey")}
               </Label>
               <div className="relative">
                 <Input
@@ -405,7 +404,7 @@ export function StorageSettingsForm() {
               </div>
               {hasSecret && (
                 <p className="text-xs text-muted-foreground">
-                  Leave blank to keep the saved secret.
+                  {t("pages.comp.settings.storage.storageSettingsForm.leaveBlankToKeepThe")}
                 </p>
               )}
             </div>
@@ -415,7 +414,7 @@ export function StorageSettingsForm() {
 
           <div className="space-y-2">
             <Label htmlFor="publicUrl" className="flex items-center gap-1.5">
-              <Globe className="h-3.5 w-3.5" /> Public URL / CDN
+              <Globe className="h-3.5 w-3.5" /> {" "}{t("pages.comp.settings.storage.storageSettingsForm.publicUrlCdn")}
             </Label>
             <Input
               id="publicUrl"
@@ -424,7 +423,7 @@ export function StorageSettingsForm() {
               onChange={(e) => setR2("publicUrl", e.target.value)}
             />
             <p className="text-xs text-muted-foreground">
-              The public bucket URL used to serve uploaded files.
+              {t("pages.comp.settings.storage.storageSettingsForm.thePublicBucketUrlUsed")}
             </p>
           </div>
 
@@ -437,11 +436,11 @@ export function StorageSettingsForm() {
             >
               {testing ? (
                 <>
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" /> Testing…
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" /> {" "}{t("pages.comp.settings.storage.storageSettingsForm.testing")}
                 </>
               ) : (
                 <>
-                  <PlugZap className="mr-2 h-4 w-4" /> Test Connection
+                  <PlugZap className="mr-2 h-4 w-4" /> {" "}{t("pages.comp.settings.storage.storageSettingsForm.testConnection")}
                 </>
               )}
             </Button>
@@ -452,15 +451,15 @@ export function StorageSettingsForm() {
       {/* Upload limits */}
       <Card>
         <CardHeader>
-          <CardTitle>Upload Limits</CardTitle>
+          <CardTitle>{t("pages.comp.settings.storage.storageSettingsForm.uploadLimits")}</CardTitle>
           <CardDescription>
-            Applies to every file uploaded through the Media library.
+            {t("pages.comp.settings.storage.storageSettingsForm.appliesToEveryFileUploaded")}
           </CardDescription>
         </CardHeader>
         <CardContent>
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-2">
-              <Label htmlFor="maxFileSizeMB">Maximum file size (MB)</Label>
+              <Label htmlFor="maxFileSizeMB">{t("pages.comp.settings.storage.storageSettingsForm.maximumFileSizeMb")}</Label>
               <Input
                 id="maxFileSizeMB"
                 type="number"
@@ -484,23 +483,23 @@ export function StorageSettingsForm() {
         <p className="text-xs text-muted-foreground">
           {form.provider === "local" ? (
             <span className="flex items-center gap-1.5">
-              <Database className="h-3.5 w-3.5" /> Files are stored on this
-              server under <code className="text-[11px]">/uploads</code>.
+              <Database className="h-3.5 w-3.5" />{" "}
+              {t("pages.comp.settings.storage.storageSettingsForm.storedOnServerPre")}{" "}
+              <code className="text-[11px]">/uploads</code>.
             </span>
           ) : (
             <span className="flex items-center gap-1.5">
-              <Cloud className="h-3.5 w-3.5" /> New uploads will go to your R2
-              bucket.
+              <Cloud className="h-3.5 w-3.5" /> {" "}{t("pages.comp.settings.storage.storageSettingsForm.newUploadsWillGoTo")}
             </span>
           )}
         </p>
         <Button onClick={handleSave} disabled={saving}>
           {saving ? (
             <>
-              <Loader2 className="mr-2 h-4 w-4 animate-spin" /> Saving…
+              <Loader2 className="mr-2 h-4 w-4 animate-spin" /> {" "}{t("pages.comp.invoice.PaymentRecordDialog.saving")}
             </>
           ) : (
-            "Save Settings"
+            t("calendar.settingsModal.save")
           )}
         </Button>
       </div>

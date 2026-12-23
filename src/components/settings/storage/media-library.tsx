@@ -23,6 +23,7 @@ import { Badge } from "@/components/ui/badge";
 import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
 import { cn } from "@/lib/utils";
 
+import { useLocalizationContext } from "@/components/providers/LocalizationProvider";
 type MediaType = "image" | "video" | "file";
 
 interface MediaItem {
@@ -85,6 +86,7 @@ function absoluteUrl(url: string): string {
 }
 
 export function MediaLibrary() {
+  const { t } = useLocalizationContext();
   const [items, setItems] = useState<MediaItem[]>([]);
   const [pagination, setPagination] = useState<Pagination | null>(null);
   const [activeProvider, setActiveProvider] = useState<
@@ -157,7 +159,7 @@ export function MediaLibrary() {
       }
       if (data?.errors?.length) {
         data.errors.forEach((e: { filename: string; error: string }) =>
-          toast.error(`${e.filename}: ${e.error}`)
+          toast.error(t("pages.comp.settings.storage.mediaLibrary.text", { filename: e.filename, error: e.error }))
         );
       }
       setPage(1);
@@ -182,7 +184,7 @@ export function MediaLibrary() {
       });
       const json = await res.json();
       if (!res.ok) throw new Error(json?.error || "Failed to delete");
-      toast.success("File deleted");
+      toast.success(t("pages.comp.settings.storage.mediaLibrary.fileDeleted"));
       if (items.length === 1 && page > 1) {
         setPage((p) => p - 1);
       } else {
@@ -198,9 +200,9 @@ export function MediaLibrary() {
   const handleCopy = async (url: string) => {
     try {
       await navigator.clipboard.writeText(absoluteUrl(url));
-      toast.success("URL copied to clipboard");
+      toast.success(t("pages.comp.settings.storage.mediaLibrary.urlCopiedToClipboard"));
     } catch {
-      toast.error("Could not copy URL");
+      toast.error(t("pages.comp.settings.storage.mediaLibrary.couldNotCopyUrl"));
     }
   };
 
@@ -210,10 +212,10 @@ export function MediaLibrary() {
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="space-y-1">
           <p className="text-sm text-muted-foreground">
-            Every file in your storage — copy a URL to reuse it anywhere.
+            {t("pages.comp.settings.storage.mediaLibrary.everyFileInYourStorage")}
           </p>
           <div className="flex items-center gap-2 text-xs text-muted-foreground">
-            <span>New uploads go to:</span>
+            <span>{t("pages.comp.settings.storage.mediaLibrary.newUploadsGoTo")}</span>
             <Badge variant="secondary" className="gap-1">
               {activeProvider === "cloudflare_r2" ? (
                 <Cloud className="h-3 w-3" />
@@ -221,8 +223,8 @@ export function MediaLibrary() {
                 <HardDrive className="h-3 w-3" />
               )}
               {activeProvider === "cloudflare_r2"
-                ? "Cloudflare R2"
-                : "Local Storage"}
+                ? t("pages.comp.settings.storage.mediaLibrary.cloudflareR2")
+                : t("pages.comp.settings.storage.mediaLibrary.localStorage")}
             </Badge>
           </div>
         </div>
@@ -240,11 +242,11 @@ export function MediaLibrary() {
           >
             {uploading ? (
               <>
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" /> Uploading…
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" /> {" "}{t("pages.comp.settings.storage.mediaLibrary.uploading")}
               </>
             ) : (
               <>
-                <Upload className="mr-2 h-4 w-4" /> Upload files
+                <Upload className="mr-2 h-4 w-4" /> {" "}{t("pages.comp.settings.storage.mediaLibrary.uploadFiles")}
               </>
             )}
           </Button>
@@ -256,7 +258,7 @@ export function MediaLibrary() {
         <div className="relative flex-1">
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
           <Input
-            placeholder="Search files…"
+            placeholder={t("pages.comp.settings.storage.mediaLibrary.searchFiles")}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             className="pl-9"
@@ -287,8 +289,7 @@ export function MediaLibrary() {
       {truncated && (
         <div className="flex items-center gap-2 rounded-md border border-amber-300/50 bg-amber-50 px-3 py-2 text-xs text-amber-700 dark:bg-amber-950/30">
           <AlertTriangle className="h-3.5 w-3.5" />
-          Showing the most recent files — your storage has more than can be
-          listed at once.
+          {t("pages.comp.settings.storage.mediaLibrary.showingTheMostRecentFiles")}
         </div>
       )}
 
@@ -305,13 +306,13 @@ export function MediaLibrary() {
           <div className="space-y-1">
             <p className="text-sm font-medium">
               {debouncedSearch || typeFilter
-                ? "No files match your filters"
-                : "No media yet"}
+                ? t("pages.comp.settings.storage.mediaLibrary.noFilesMatchYourFilters")
+                : t("pages.comp.settings.storage.mediaLibrary.noMediaYet")}
             </p>
             <p className="text-xs text-muted-foreground">
               {debouncedSearch || typeFilter
-                ? "Try a different search or filter."
-                : "Upload files to build your media library."}
+                ? t("pages.comp.settings.storage.mediaLibrary.tryADifferentSearchOr")
+                : t("pages.comp.settings.storage.mediaLibrary.uploadFilesToBuildYour")}
             </p>
           </div>
           {!debouncedSearch && !typeFilter && (
@@ -321,7 +322,7 @@ export function MediaLibrary() {
               onClick={() => fileInputRef.current?.click()}
               disabled={uploading}
             >
-              <Upload className="mr-2 h-4 w-4" /> Upload files
+              <Upload className="mr-2 h-4 w-4" /> {" "}{t("pages.comp.settings.storage.mediaLibrary.uploadFiles")}
             </Button>
           )}
         </div>
@@ -343,8 +344,7 @@ export function MediaLibrary() {
       {pagination && pagination.totalPages > 1 && (
         <div className="flex items-center justify-between pt-2">
           <p className="text-xs text-muted-foreground">
-            {pagination.total} file{pagination.total === 1 ? "" : "s"} · page{" "}
-            {pagination.page} of {pagination.totalPages}
+            {t("pages.comp.settings.storage.mediaLibrary.file", { total: pagination.total })}{pagination.total === 1 ? "" : "s"} {" "}{t("pages.comp.settings.storage.mediaLibrary.pageOf", { page: pagination.page, totalPages: pagination.totalPages })}
           </p>
           <div className="flex items-center gap-2">
             <Button
@@ -353,7 +353,7 @@ export function MediaLibrary() {
               onClick={() => setPage((p) => Math.max(1, p - 1))}
               disabled={!pagination.hasPrev || loading}
             >
-              <ChevronLeft className="h-4 w-4" /> Prev
+              <ChevronLeft className="h-4 w-4" /> {" "}{t("properties.pagination.prevShort")}
             </Button>
             <Button
               variant="outline"
@@ -361,7 +361,7 @@ export function MediaLibrary() {
               onClick={() => setPage((p) => p + 1)}
               disabled={!pagination.hasNext || loading}
             >
-              Next <ChevronRight className="h-4 w-4" />
+              {t("common.next")}{" "} <ChevronRight className="h-4 w-4" />
             </Button>
           </div>
         </div>
@@ -381,6 +381,7 @@ function MediaCard({
   onDelete: () => void;
   deleting: boolean;
 }) {
+  const { t } = useLocalizationContext();
   const [imgError, setImgError] = useState(false);
   const showImage = item.type === "image" && !imgError;
   const ext = (item.filename.split(".").pop() || "file").toUpperCase();
@@ -418,7 +419,7 @@ function MediaCard({
           ) : (
             <HardDrive className="h-3 w-3" />
           )}
-          {item.provider === "cloudflare_r2" ? "R2" : "Local"}
+          {item.provider === "cloudflare_r2" ? "R2" : t("pages.comp.settings.storage.mediaLibrary.local")}
         </Badge>
       </div>
 
@@ -441,13 +442,13 @@ function MediaCard({
           onClick={onCopy}
           className="flex flex-1 items-center justify-center gap-1.5 py-2 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
         >
-          <Copy className="h-3.5 w-3.5" /> Copy URL
+          <Copy className="h-3.5 w-3.5" /> {" "}{t("pages.comp.settings.storage.mediaLibrary.copyUrl")}
         </button>
         <div className="h-6 w-px bg-border" />
         <ConfirmationDialog
-          title="Delete file"
-          description={`"${item.originalName}" will be permanently removed from storage. If this file is used elsewhere in the app (e.g. a property photo), that reference will break. This cannot be undone.`}
-          confirmText="Delete"
+          title={t("pages.comp.settings.storage.mediaLibrary.deleteFile")}
+          description={t("pages.comp.settings.storage.mediaLibrary.willBePermanentlyRemovedFrom", { originalName: item.originalName })}
+          confirmText={t("admin.usersPage.deleteDialog.confirm")}
           variant="destructive"
           onConfirm={onDelete}
           loading={deleting}
@@ -464,7 +465,7 @@ function MediaCard({
             ) : (
               <Trash2 className="h-3.5 w-3.5" />
             )}
-            Delete
+            {t("admin.usersPage.deleteDialog.confirm")}
           </button>
         </ConfirmationDialog>
       </div>

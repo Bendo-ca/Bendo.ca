@@ -266,6 +266,7 @@
   "properties.form.units.fields.unitNumber": "Unit number",
   "properties.form.units.fields.unitType": "Unit type",
   "properties.form.units.fields.video": "Unit Video Tour",
+  "properties.form.units.imagesUploaded": "{count} image(s) uploaded",
   "properties.form.units.intro": "Configure the rental units for this property.",
   "properties.form.units.placeholders.floor": "e.g., 3",
   "properties.form.units.status.leaseManaged": "Occupied is controlled by the active lease. Terminate or expire the lease to release this unit.",

@@ -377,8 +377,7 @@ export function EventDetailsDialog({
                   {t("calendar.details.property")}
                 </div>
                 <p className="text-sm text-muted-foreground">
-                  {t("calendar.details.property")} ID:{" "}
-                  {event.propertyId.toString()}
+                  {t("calendar.details.property")} {" "}{t("pages.dash.maintenance.emergency.id", { value: event.propertyId.toString() })}
                   {event.unitNumber &&
                     ` - ${t("calendar.details.unit")} ${event.unitNumber}`}
                 </p>

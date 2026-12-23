@@ -35,6 +35,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 
+import { useLocalizationContext } from "@/components/providers/LocalizationProvider";
 interface CommunicationRecord {
   id: string;
   kind: string;
@@ -84,17 +85,18 @@ const KIND_ICONS: Record<string, React.ComponentType<{ className?: string }>> = 
 };
 
 function StatusBadge({ record }: { record: CommunicationRecord }) {
+  const { t } = useLocalizationContext();
   if (record.status === "sent") {
     return (
       <Badge variant="secondary" className="gap-1">
-        <CheckCircle2 className="h-3 w-3" /> Sent
+        <CheckCircle2 className="h-3 w-3" /> {" "}{t("pages.comp.communications.CommunicationHistory.sent")}
       </Badge>
     );
   }
   if (record.status === "failed") {
     return (
       <Badge variant="destructive" className="gap-1">
-        <AlertTriangle className="h-3 w-3" /> Failed
+        <AlertTriangle className="h-3 w-3" /> {" "}{t("transactions.status.failed")}
       </Badge>
     );
   }
@@ -102,7 +104,7 @@ function StatusBadge({ record }: { record: CommunicationRecord }) {
   // process died mid-send — worth showing rather than hiding.
   return (
     <Badge variant="outline" className="gap-1">
-      <Loader2 className="h-3 w-3" /> In progress
+      <Loader2 className="h-3 w-3" /> {" "}{t("inquiries.status.in_progress")}
     </Badge>
   );
 }
@@ -116,6 +118,7 @@ export function CommunicationHistory({
   pageSize = 10,
   bare = false,
 }: CommunicationHistoryProps) {
+  const { t } = useLocalizationContext();
   const [records, setRecords] = useState<CommunicationRecord[]>([]);
   const [total, setTotal] = useState(0);
   const [limit, setLimit] = useState(pageSize);
@@ -167,12 +170,12 @@ export function CommunicationHistory({
         <div className="flex items-center justify-between gap-3 rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-800">
           <span>{error}</span>
           <Button variant="outline" size="sm" onClick={() => load(limit)}>
-            <RefreshCw className="mr-2 h-3 w-3" /> Retry
+            <RefreshCw className="mr-2 h-3 w-3" /> {" "}{t("announcements.actions.retry")}
           </Button>
         </div>
       ) : records.length === 0 ? (
         <p className="py-8 text-center text-sm text-muted-foreground">
-          No emails have been sent yet.
+          {t("pages.comp.communications.CommunicationHistory.noEmailsHaveBeenSent")}
         </p>
       ) : (
         <ul className="space-y-3">
@@ -209,13 +212,13 @@ export function CommunicationHistory({
                   <p className="flex items-center gap-1 text-xs text-muted-foreground">
                     {record.automatic ? (
                       <>
-                        <Clock className="h-3 w-3" /> Sent automatically
-                        {record.slotIndex ? ` (notice #${record.slotIndex})` : ""}
+                        <Clock className="h-3 w-3" /> {" "}{t("pages.comp.communications.CommunicationHistory.sentAutomatically")}
+                        {record.slotIndex ? t("pages.comp.communications.CommunicationHistory.notice", { slotIndex: record.slotIndex }) : ""}
                       </>
                     ) : (
                       <>
-                        <User className="h-3 w-3" /> Sent manually
-                        {record.sentByEmail ? ` by ${record.sentByEmail}` : ""}
+                        <User className="h-3 w-3" /> {" "}{t("pages.comp.communications.CommunicationHistory.sentManually")}
+                        {record.sentByEmail ? t("pages.comp.communications.CommunicationHistory.by", { sentByEmail: record.sentByEmail }) : ""}
                       </>
                     )}
                   </p>
@@ -223,7 +226,7 @@ export function CommunicationHistory({
                   {record.error && (
                     <p className="text-xs text-red-600">
                       {record.error}
-                      {record.attempts > 1 ? ` (${record.attempts} attempts)` : ""}
+                      {record.attempts > 1 ? t("pages.comp.communications.CommunicationHistory.attempts", { attempts: record.attempts }) : ""}
                     </p>
                   )}
                 </div>
@@ -244,7 +247,7 @@ export function CommunicationHistory({
             {loading ? (
               <Loader2 className="mr-2 h-3 w-3 animate-spin" />
             ) : null}
-            Show more ({total - records.length} remaining)
+            {t("pages.comp.communications.CommunicationHistory.showMoreRemaining", { value: total - records.length })}
           </Button>
         </div>
       )}

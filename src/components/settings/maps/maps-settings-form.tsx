@@ -37,6 +37,7 @@ import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 
+import { useLocalizationContext } from "@/components/providers/LocalizationProvider";
 type Provider = "leaflet" | "google" | "disabled";
 
 interface MapsForm {
@@ -83,6 +84,7 @@ const PROVIDERS: {
 ];
 
 export function MapsSettingsForm() {
+  const { t } = useLocalizationContext();
   const [form, setForm] = useState<MapsForm>({
     provider: "leaflet",
     googleApiKey: "",
@@ -162,14 +164,14 @@ export function MapsSettingsForm() {
                 {PROVIDERS.find((p) => p.id === active.provider)?.title ??
                   active.provider}
               </span>
-              <span className="text-muted-foreground">is live</span>
+              <span className="text-muted-foreground">{t("pages.comp.settings.maps.mapsSettingsForm.isLive")}</span>
             </div>
             <Badge variant="secondary">
               {active.source === "database"
-                ? "From settings"
+                ? t("pages.comp.settings.maps.mapsSettingsForm.fromSettings")
                 : active.source === "environment"
-                  ? "From environment"
-                  : "Default"}
+                  ? t("pages.comp.settings.maps.mapsSettingsForm.fromEnvironment")
+                  : t("pages.comp.settings.maps.mapsSettingsForm.default")}
             </Badge>
           </div>
         </div>
@@ -177,10 +179,9 @@ export function MapsSettingsForm() {
 
       <Card>
         <CardHeader>
-          <CardTitle>Map provider</CardTitle>
+          <CardTitle>{t("pages.comp.settings.maps.mapsSettingsForm.mapProvider")}</CardTitle>
           <CardDescription>
-            Used by the public listing maps and by the address search in the
-            property form.
+            {t("pages.comp.settings.maps.mapsSettingsForm.usedByThePublicListing")}
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-3">
@@ -231,16 +232,17 @@ export function MapsSettingsForm() {
       {form.provider === "google" && (
         <Card>
           <CardHeader>
-            <CardTitle>Google Maps API key</CardTitle>
+            <CardTitle>{t("pages.comp.settings.maps.mapsSettingsForm.googleMapsApiKey")}</CardTitle>
             <CardDescription>
-              Enable <strong>Maps JavaScript API</strong> and{" "}
-              <strong>Places API</strong> on the key, then restrict it by HTTP
-              referrer to your own domains.
+              {t("pages.comp.settings.maps.mapsSettingsForm.enableBody1")} <strong>{t("pages.comp.settings.maps.mapsSettingsForm.mapsJavascriptApi")}</strong>{" "}
+              {t("pages.comp.settings.maps.mapsSettingsForm.enableAnd")}{" "}
+              <strong>{t("pages.comp.settings.maps.mapsSettingsForm.placesApi")}</strong>{" "}
+              {t("pages.comp.settings.maps.mapsSettingsForm.enableBody2")}
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="space-y-2">
-              <Label htmlFor="google-api-key">API key</Label>
+              <Label htmlFor="google-api-key">{t("pages.comp.settings.maps.mapsSettingsForm.apiKey")}</Label>
               <div className="relative">
                 <Input
                   id="google-api-key"
@@ -273,20 +275,16 @@ export function MapsSettingsForm() {
                   to every visitor's browser anyway, and an admin who cannot
                   see it cannot tell whether the right one is saved. */}
               <p className="text-xs text-muted-foreground">
-                This key is sent to visitors&apos; browsers — that is how the
-                Maps JavaScript API works. Referrer restrictions, not secrecy,
-                are what protect it.
+                {t("pages.comp.settings.maps.mapsSettingsForm.thisKeyIsSentTo")}
               </p>
             </div>
 
             <div className="flex items-start gap-2 rounded-md bg-amber-50 p-3 text-sm text-amber-900 dark:bg-amber-950/40 dark:text-amber-200">
               <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
               <div className="space-y-1">
-                <p className="font-medium">Google Maps is a paid service.</p>
+                <p className="font-medium">{t("pages.comp.settings.maps.mapsSettingsForm.googleMapsIsAPaid")}</p>
                 <p>
-                  A billing account is required even inside the free tier. Set a
-                  daily quota cap in the Google Cloud console so unexpected
-                  traffic cannot run up a bill.
+                  {t("pages.comp.settings.maps.mapsSettingsForm.aBillingAccountIsRequired")}
                 </p>
                 <a
                   href="https://console.cloud.google.com/google/maps-apis/quotas"
@@ -294,7 +292,7 @@ export function MapsSettingsForm() {
                   rel="noreferrer noopener"
                   className="inline-flex items-center gap-1 font-medium underline underline-offset-2"
                 >
-                  Open quota settings <ExternalLink className="h-3 w-3" />
+                  {t("pages.comp.settings.maps.mapsSettingsForm.openQuotaSettings")}{" "} <ExternalLink className="h-3 w-3" />
                 </a>
               </div>
             </div>
@@ -305,12 +303,12 @@ export function MapsSettingsForm() {
       <div className="flex items-center justify-end gap-3">
         {googleSelectedWithoutKey && (
           <p className="text-sm text-muted-foreground">
-            Add a key, or pick OpenStreetMap.
+            {t("pages.comp.settings.maps.mapsSettingsForm.addAKeyOrPick")}
           </p>
         )}
         <Button onClick={handleSave} disabled={saving}>
           {saving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-          Save changes
+          {t("properties.form.actions.update")}
         </Button>
       </div>
     </div>

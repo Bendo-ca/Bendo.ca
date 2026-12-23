@@ -431,11 +431,11 @@ export default function TenantMaintenanceRequestsPage() {
                   <SelectItem value="all">
                     {t("maintenance.myRequests.filters.allCategories")}
                   </SelectItem>
-                  <SelectItem value="Plumbing">Plumbing</SelectItem>
-                  <SelectItem value="Electrical">Electrical</SelectItem>
+                  <SelectItem value="Plumbing">{t("maintenance.categories.plumbing")}</SelectItem>
+                  <SelectItem value="Electrical">{t("maintenance.categories.electrical")}</SelectItem>
                   <SelectItem value="HVAC">HVAC</SelectItem>
-                  <SelectItem value="Appliances">Appliances</SelectItem>
-                  <SelectItem value="Other">Other</SelectItem>
+                  <SelectItem value="Appliances">{t("maintenance.categories.appliances")}</SelectItem>
+                  <SelectItem value="Other">{t("calendar.platform.other")}</SelectItem>
                 </SelectContent>
               </Select>
 
@@ -455,7 +455,7 @@ export default function TenantMaintenanceRequestsPage() {
                   className="h-10 px-3 text-gray-500 hover:text-gray-700"
                 >
                   <X className="h-4 w-4 mr-1" />
-                  Clear
+                  {t("expenses.filters.clear")}
                 </Button>
               )}
             </div>

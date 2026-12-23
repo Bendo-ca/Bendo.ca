@@ -327,7 +327,7 @@ export default function ReportsPage() {
               ]),
             },
             {
-              title: "Expenses by Property",
+              title: t("pages.dash.accounting.reports.expensesByProperty"),
               columns: [
                 t("reports.table.property"),
                 "Expenses",
@@ -785,7 +785,7 @@ function IncomeExpenseTab({ data }: { data: IncomeExpenseReport }) {
                 <tbody>
                   {incomeByProperty.map((item) => (
                     <tr key={item?._id || item?.propertyName || "property"} className="border-b last:border-0">
-                      <td className="py-2">{item?.propertyName || "Unknown Property"}</td>
+                      <td className="py-2">{item?.propertyName || t("properties.details.unknownProperty")}</td>
                       <td className="py-2 text-right font-medium text-success">{formatCurrency(item?.amount ?? 0)}</td>
                       <td className="py-2 text-right text-muted-foreground">{item?.count ?? 0}</td>
                     </tr>
@@ -994,7 +994,7 @@ function CollectionsTab({ data }: { data: CollectionsReport }) {
                       <div className="flex items-center justify-between text-sm mb-1">
                         <span className="flex items-center gap-2">
                           <Clock className="h-3 w-3 text-muted-foreground" />
-                          {bucket?.range || "Unknown"}
+                          {bucket?.range || t("admin.userDetail.security.unknown")}
                         </span>
                         <span className="font-medium">{formatCurrency(bucket?.amount ?? 0)} ({bucket?.count ?? 0})</span>
                       </div>
@@ -1042,7 +1042,7 @@ function CollectionsTab({ data }: { data: CollectionsReport }) {
                       return (
                         <div className="bg-white p-3 border rounded-lg shadow-lg text-sm">
                           <p className="font-medium mb-1">
-                            {d?.propertyName || "Unknown Property"}
+                            {d?.propertyName || t("properties.details.unknownProperty")}
                           </p>
                           <p>{t("reports.collections.collected")}: {formatCurrency(d?.collected ?? 0)}</p>
                           <p>{t("reports.collections.totalDue")}: {formatCurrency(d?.totalDue ?? 0)}</p>
@@ -1095,7 +1095,7 @@ function CollectionsTab({ data }: { data: CollectionsReport }) {
                 <tbody>
                   {collectionsByProperty.map((item) => (
                     <tr key={item?._id || item?.propertyName || "property"} className="border-b last:border-0">
-                      <td className="py-2 font-medium">{item?.propertyName || "Unknown Property"}</td>
+                      <td className="py-2 font-medium">{item?.propertyName || t("properties.details.unknownProperty")}</td>
                       <td className="py-2 text-right">{formatCurrency(item?.totalDue ?? 0)}</td>
                       <td className="py-2 text-right text-success">{formatCurrency(item?.collected ?? 0)}</td>
                       <td className="py-2 text-right text-error">{formatCurrency(item?.overdueAmount ?? 0)}</td>

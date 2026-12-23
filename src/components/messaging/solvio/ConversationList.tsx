@@ -10,6 +10,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import type { Conversation } from "./types";
 import { getInitials } from "./normalize";
 
+import { useLocalizationContext } from "@/components/providers/LocalizationProvider";
 type FilterTab = "all" | "unread" | "groups";
 
 interface ConversationListProps {
@@ -27,6 +28,7 @@ export function ConversationList({
   onSelectConversation,
   selectedConversationId,
 }: ConversationListProps) {
+  const { t } = useLocalizationContext();
   const [searchQuery, setSearchQuery] = useState("");
   const [activeTab, setActiveTab] = useState<FilterTab>("all");
 
@@ -62,9 +64,9 @@ export function ConversationList({
   }, [conversations, searchQuery, userId, activeTab]);
 
   const tabs: { key: FilterTab; label: string }[] = [
-    { key: "all", label: "All" },
-    { key: "unread", label: "Unread" },
-    { key: "groups", label: "Groups" },
+    { key: "all", label: t("admin.usersPage.pagination.all") },
+    { key: "unread", label: t("dashboard.notifications.view.unread") },
+    { key: "groups", label: t("pages.comp.messaging.solvio.ConversationList.groups") },
   ];
 
   if (loading) {
@@ -90,7 +92,7 @@ export function ConversationList({
         <Search className="absolute left-4.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
         <Input
           type="text"
-          placeholder="Search Messenger"
+          placeholder={t("pages.comp.messaging.solvio.ConversationList.searchMessenger")}
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
           className="pl-9 h-9 bg-muted/50 border-none rounded-full text-sm placeholder:text-muted-foreground/70"
@@ -121,17 +123,17 @@ export function ConversationList({
         <div className="flex flex-col items-center justify-center py-12 text-center px-4">
           <p className="text-sm text-muted-foreground">
             {searchQuery
-              ? "No conversations found"
+              ? t("messages.interface.empty.noConversations")
               : activeTab === "unread"
-              ? "No unread messages"
+              ? t("pages.comp.messaging.solvio.ConversationList.noUnreadMessages")
               : activeTab === "groups"
-              ? "No group conversations"
-              : "No conversations yet"}
+              ? t("pages.comp.messaging.solvio.ConversationList.noGroupConversations")
+              : t("pages.comp.messaging.solvio.ConversationList.noConversationsYet")}
           </p>
           <p className="text-xs text-muted-foreground mt-1">
             {searchQuery
-              ? "Try a different search term"
-              : "Start a new conversation to get started"}
+              ? t("messages.interface.empty.tryDifferentSearch")
+              : t("pages.comp.messaging.solvio.ConversationList.startANewConversationTo")}
           </p>
         </div>
       ) : (
@@ -190,7 +192,7 @@ export function ConversationList({
                   >
                     {others.length > 0
                       ? others.map((p) => p.name).join(", ")
-                      : "Unnamed Conversation"}
+                      : t("pages.comp.messaging.solvio.ConversationList.unnamedConversation")}
                   </p>
                 </div>
 
@@ -206,12 +208,12 @@ export function ConversationList({
                     {lastContent ? (
                       <>
                         {lastIsSelf && (
-                          <span className="font-medium">You: </span>
+                          <span className="font-medium">{t("pages.comp.messaging.solvio.ConversationList.you")}{" "} </span>
                         )}
                         {lastContent}
                       </>
                     ) : (
-                      <span className="italic">No messages yet</span>
+                      <span className="italic">{t("messages.interface.empty.noMessagesYet")}</span>
                     )}
                   </p>
                   {conversation.lastActivityAt && (

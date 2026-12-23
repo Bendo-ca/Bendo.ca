@@ -457,7 +457,7 @@ export default function NotificationsView() {
                   {notification.title}
                 </p>
                 <p className="truncate text-sm text-muted-foreground">
-                  ID: {notification.id.slice(0, 8)}
+                  {t("pages.dash.maintenance.emergency.id", { value: notification.id.slice(0, 8) })}
                 </p>
               </div>
             </div>

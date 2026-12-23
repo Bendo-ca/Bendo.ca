@@ -77,6 +77,7 @@ export default function InvoiceDocument({
   invoice: InvoiceDocumentData;
   companyInfo?: CompanyInfo | null;
 }) {
+  const { t } = useLocalizationContext();
   const { formatCurrency, formatDate } = useLocalizationContext();
 
   const amountPaid = invoice.amountPaid ?? 0;
@@ -86,7 +87,7 @@ export default function InvoiceDocument({
   return (
     <div className="rounded-lg bg-card p-6 sm:p-8 shadow-[0_1px_2px_rgba(15,23,42,0.04),0_6px_18px_rgba(15,23,42,0.025)] dark:shadow-none">
       <div className="flex items-start justify-between">
-        <h2 className="text-2xl font-semibold">Invoice</h2>
+        <h2 className="text-2xl font-semibold">{t("transactions.sourceTypes.invoice")}</h2>
         {companyInfo?.logo ? (
           <div className="relative h-10 w-10 overflow-hidden rounded-md">
             <Image
@@ -101,22 +102,22 @@ export default function InvoiceDocument({
       </div>
 
       <dl className="mt-6 grid grid-cols-[auto_1fr] gap-x-8 gap-y-2 text-sm">
-        <dt className="font-medium">Invoice number</dt>
+        <dt className="font-medium">{t("pages.comp.invoices.InvoiceDocument.invoiceNumber")}</dt>
         <dd className="text-muted-foreground">{invoice.invoiceNumber}</dd>
 
-        <dt className="font-medium">Date of issue</dt>
+        <dt className="font-medium">{t("pages.comp.invoices.InvoiceDocument.dateOfIssue")}</dt>
         <dd className="text-muted-foreground">
           {formatSafeDate(invoice.issueDate, formatDate)}
         </dd>
 
-        <dt className="font-medium">Date due</dt>
+        <dt className="font-medium">{t("pages.comp.invoices.InvoiceDocument.dateDue")}</dt>
         <dd className="text-muted-foreground">
           {formatSafeDate(invoice.dueDate, formatDate)}
         </dd>
 
         {invoice.status ? (
           <>
-            <dt className="font-medium">Status</dt>
+            <dt className="font-medium">{t("admin.roles.userAssignment.table.status")}</dt>
             <dd>
               <Badge
                 variant="outline"
@@ -134,7 +135,7 @@ export default function InvoiceDocument({
       <div className="mt-6 grid grid-cols-1 gap-6 sm:grid-cols-2">
         <div>
           <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-            Bill From
+            {t("pages.comp.invoices.InvoiceDocument.billFrom")}
           </p>
           <div className="mt-2 space-y-0.5 text-sm">
             <p className="font-semibold">{companyInfo?.name || "—"}</p>
@@ -152,7 +153,7 @@ export default function InvoiceDocument({
 
         <div>
           <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-            Bill To
+            {t("pages.comp.invoices.InvoiceDocument.billTo")}
           </p>
           <div className="mt-2 space-y-0.5 text-sm">
             <p className="font-semibold">{invoice.billTo.name || "—"}</p>
@@ -172,7 +173,7 @@ export default function InvoiceDocument({
       </div>
 
       <div className="mt-8">
-        <h3 className="text-sm font-semibold">Invoice details</h3>
+        <h3 className="text-sm font-semibold">{t("pages.comp.invoices.InvoiceDocument.invoiceDetails")}</h3>
         <div className="mt-3 overflow-x-auto rounded-md border">
           <table className="w-full text-sm">
             <thead>
@@ -181,21 +182,21 @@ export default function InvoiceDocument({
                   #
                 </th>
                 <th className="px-3 py-2 font-medium text-muted-foreground">
-                  Description
+                  {t("admin.roles.dialog.description")}
                 </th>
                 {invoice.unitNumber ? (
                   <th className="px-3 py-2 font-medium text-muted-foreground">
-                    Unit
+                    {t("admin.userDetail.properties.unit")}
                   </th>
                 ) : null}
                 <th className="px-3 py-2 text-right font-medium text-muted-foreground">
-                  Qty
+                  {t("pages.comp.invoices.InvoiceDocument.qty")}
                 </th>
                 <th className="px-3 py-2 text-right font-medium text-muted-foreground">
-                  Unit price
+                  {t("pages.comp.invoices.InvoiceDocument.unitPrice")}
                 </th>
                 <th className="px-3 py-2 text-right font-medium text-muted-foreground">
-                  Total
+                  {t("dashboard.charts.propertyDistribution.total")}
                 </th>
               </tr>
             </thead>
@@ -232,7 +233,7 @@ export default function InvoiceDocument({
                     colSpan={invoice.unitNumber ? 6 : 5}
                     className="px-3 py-6 text-center text-muted-foreground"
                   >
-                    No line items
+                    {t("pages.comp.invoices.InvoiceDocument.noLineItems")}
                   </td>
                 </tr>
               )}
@@ -243,37 +244,37 @@ export default function InvoiceDocument({
         <div className="mt-4 flex justify-end">
           <dl className="w-full max-w-xs space-y-2 text-sm">
             <div className="flex justify-between">
-              <dt className="text-muted-foreground">Subtotal</dt>
+              <dt className="text-muted-foreground">{t("leases.invoices.details.summary.subtotal")}</dt>
               <dd>{formatCurrency(invoice.subtotal ?? 0)}</dd>
             </div>
             {invoice.taxAmount ? (
               <div className="flex justify-between">
-                <dt className="text-muted-foreground">Tax</dt>
+                <dt className="text-muted-foreground">{t("leases.invoices.details.summary.tax")}</dt>
                 <dd>{formatCurrency(invoice.taxAmount)}</dd>
               </div>
             ) : null}
             {invoice.discountAmount ? (
               <div className="flex justify-between">
-                <dt className="text-muted-foreground">Discount</dt>
+                <dt className="text-muted-foreground">{t("pages.comp.invoices.InvoiceDocument.discount")}</dt>
                 <dd className="text-red-600">
                   -{formatCurrency(invoice.discountAmount)}
                 </dd>
               </div>
             ) : null}
             <div className="flex justify-between border-t pt-3 text-base font-semibold">
-              <dt>Total</dt>
+              <dt>{t("dashboard.charts.propertyDistribution.total")}</dt>
               <dd>{formatCurrency(invoice.totalAmount ?? 0)}</dd>
             </div>
             {amountPaid > 0 ? (
               <>
                 <div className="flex justify-between">
-                  <dt className="text-muted-foreground">Amount paid</dt>
+                  <dt className="text-muted-foreground">{t("pages.comp.invoices.InvoiceDocument.amountPaid")}</dt>
                   <dd className="text-emerald-600">
                     {formatCurrency(amountPaid)}
                   </dd>
                 </div>
                 <div className="flex justify-between font-medium">
-                  <dt>Balance due</dt>
+                  <dt>{t("pages.comp.invoices.InvoiceDocument.balanceDue")}</dt>
                   <dd>{formatCurrency(Math.max(0, balanceRemaining))}</dd>
                 </div>
               </>
@@ -283,7 +284,7 @@ export default function InvoiceDocument({
 
         {invoice.notes ? (
           <div className="mt-6 rounded-md bg-muted/30 p-3 text-sm shadow-[0_1px_2px_rgba(15,23,42,0.04),0_6px_18px_rgba(15,23,42,0.025)] dark:shadow-none">
-            <p className="font-medium">Notes</p>
+            <p className="font-medium">{t("calendar.details.notes")}</p>
             <p className="mt-1 whitespace-pre-wrap text-muted-foreground">
               {invoice.notes}
             </p>

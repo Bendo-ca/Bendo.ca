@@ -19,6 +19,7 @@ import {
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import Link from "next/link";
 
+import { useLocalizationContext } from "@/components/providers/LocalizationProvider";
 interface DashboardErrorProps {
   error: Error & { digest?: string };
   reset: () => void;
@@ -72,6 +73,7 @@ function getErrorContext(error: Error) {
 }
 
 export default function DashboardError({ error, reset }: DashboardErrorProps) {
+  const { t } = useLocalizationContext();
   const router = useRouter();
   const errorContext = getErrorContext(error);
   const ErrorIcon = errorContext.icon;
@@ -95,7 +97,7 @@ export default function DashboardError({ error, reset }: DashboardErrorProps) {
     // Track error in analytics
     if (typeof window !== "undefined" && (window as any).gtag) {
       (window as any).gtag("event", "exception", {
-        description: `Dashboard Error: ${error.message}`,
+        description: t("pages.dash.error.dashboardError", { message: error.message }),
         fatal: false,
       });
     }
@@ -124,7 +126,7 @@ export default function DashboardError({ error, reset }: DashboardErrorProps) {
           {/* Error Description */}
           <Alert>
             <AlertCircle className="h-4 w-4" />
-            <AlertTitle>What happened?</AlertTitle>
+            <AlertTitle>{t("auth.error.whatHappened")}</AlertTitle>
             <AlertDescription className="mt-2">
               {errorContext.description}
             </AlertDescription>
@@ -135,7 +137,7 @@ export default function DashboardError({ error, reset }: DashboardErrorProps) {
             <Link href="/contact">
               <p className="text-sm font-medium mb-2 flex items-center gap-2">
                 <Settings className="size-4" />
-                Suggested Action
+                {t("pages.dash.error.suggestedAction")}
               </p>
               <p className="text-sm text-muted-foreground">
                 {errorContext.action}
@@ -151,13 +153,13 @@ export default function DashboardError({ error, reset }: DashboardErrorProps) {
                   <div className="transition-transform group-open:rotate-90">
                     ▶
                   </div>
-                  Technical Details (Development)
+                  {t("pages.dash.error.technicalDetailsDevelopment")}
                 </div>
               </summary>
               <div className="mt-3 p-4 bg-muted/50 rounded-lg space-y-3 shadow-[0_1px_2px_rgba(15,23,42,0.04),0_6px_18px_rgba(15,23,42,0.025)] dark:shadow-none">
                 <div>
                   <div className="text-xs font-semibold text-muted-foreground mb-1">
-                    Error Type
+                    {t("pages.dash.error.errorType")}
                   </div>
                   <code className="text-xs bg-background px-2 py-1 rounded border">
                     {errorContext.type}
@@ -165,7 +167,7 @@ export default function DashboardError({ error, reset }: DashboardErrorProps) {
                 </div>
                 <div>
                   <div className="text-xs font-semibold text-muted-foreground mb-1">
-                    Error Message
+                    {t("pages.dash.error.errorMessage")}
                   </div>
                   <code className="text-xs bg-background px-2 py-1 rounded border block">
                     {error.message}
@@ -174,7 +176,7 @@ export default function DashboardError({ error, reset }: DashboardErrorProps) {
                 {error.digest && (
                   <div>
                     <div className="text-xs font-semibold text-muted-foreground mb-1">
-                      Error Digest
+                      {t("pages.dash.error.errorDigest")}
                     </div>
                     <code className="text-xs bg-background px-2 py-1 rounded border block">
                       {error.digest}
@@ -184,7 +186,7 @@ export default function DashboardError({ error, reset }: DashboardErrorProps) {
                 {error.stack && (
                   <div>
                     <div className="text-xs font-semibold text-muted-foreground mb-1">
-                      Stack Trace
+                      {t("pages.dash.error.stackTrace")}
                     </div>
                     <pre className="text-xs bg-background p-3 rounded border overflow-auto max-h-48">
                       {error.stack}
@@ -199,12 +201,12 @@ export default function DashboardError({ error, reset }: DashboardErrorProps) {
           {process.env.NODE_ENV === "production" && error.digest && (
             <div className="text-center text-xs text-muted-foreground">
               <p>
-                Error ID:{" "}
+                {t("pages.dash.error.errorId")}
                 <code className="font-mono bg-muted px-2 py-1 rounded">
                   {error.digest}
                 </code>
               </p>
-              <p className="mt-1">Include this ID when contacting support</p>
+              <p className="mt-1">{t("pages.dash.error.includeThisIdWhenContacting")}</p>
             </div>
           )}
 
@@ -212,7 +214,7 @@ export default function DashboardError({ error, reset }: DashboardErrorProps) {
           <div className="flex flex-col sm:flex-row gap-3 pt-2">
             <Button onClick={() => reset()} className="flex-1 gap-2" size="lg">
               <RefreshCw className="size-4" />
-              Try Again
+              {t("dashboard.tenant.tryAgain")}
             </Button>
             <Button
               size="lg"
@@ -224,7 +226,7 @@ export default function DashboardError({ error, reset }: DashboardErrorProps) {
                 className="flex gap-2 items-center"
               >
                 <MessageSquare className="size-4" />
-                Contact with Us
+                {t("pages.dash.error.contactWithUs")}
               </Link>
             </Button>
           </div>
@@ -236,7 +238,7 @@ export default function DashboardError({ error, reset }: DashboardErrorProps) {
               className="flex-1 gap-2"
             >
               <ArrowLeft className="size-4" />
-              Go Back
+              {t("admin.createUser.goBack")}
             </Button>
             <Button
               onClick={() => router.push("/dashboard")}
@@ -244,27 +246,27 @@ export default function DashboardError({ error, reset }: DashboardErrorProps) {
               className="flex-1 gap-2"
             >
               <LayoutDashboard className="size-4" />
-              Dashboard Home
+              {t("pages.dash.error.dashboardHome")}
             </Button>
           </div>
 
           {/* Quick Links */}
           <div className="pt-4 border-t border-border/50">
             <p className="text-xs text-muted-foreground text-center mb-3">
-              Quick access to other sections:
+              {t("pages.dash.error.quickAccessToOtherSections")}
             </p>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
               <Button asChild variant="outline" size="sm" className="text-xs">
-                <Link href="/dashboard/properties">Properties</Link>
+                <Link href="/dashboard/properties">{t("admin.stats.properties")}</Link>
               </Button>
               <Button asChild variant="outline" size="sm" className="text-xs">
-                <Link href="/dashboard/tenants">Tenants</Link>
+                <Link href="/dashboard/tenants">{t("nav.tenants")}</Link>
               </Button>
               <Button asChild variant="outline" size="sm" className="text-xs">
-                <Link href="/dashboard/maintenance">Maintenance</Link>
+                <Link href="/dashboard/maintenance">{t("admin.roles.permissions.maintenance_assign.category")}</Link>
               </Button>
               <Button asChild variant="outline" size="sm" className="text-xs">
-                <Link href="/dashboard/settings">Settings</Link>
+                <Link href="/dashboard/settings">{t("admin.tabs.settings")}</Link>
               </Button>
             </div>
           </div>

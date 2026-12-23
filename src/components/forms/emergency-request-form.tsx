@@ -240,12 +240,12 @@ export function EmergencyRequestForm({
     try {
       const validFiles = Array.from(files).filter((file) => {
         if (file.size > 5 * 1024 * 1024) {
-          toast.error(`File ${file.name} is too large. Maximum size is 5MB.`);
+          toast.error(t("pages.comp.forms.emergencyRequestForm.fileIsTooLargeMaximum", { name: file.name }));
           return false;
         }
 
         if (!file.type.startsWith("image/")) {
-          toast.error(`File ${file.name} is not an image.`);
+          toast.error(t("pages.comp.forms.emergencyRequestForm.fileIsNotAnImage", { name: file.name }));
           return false;
         }
 
@@ -281,10 +281,10 @@ export function EmergencyRequestForm({
       form.setValue("images", updatedImages);
 
       if (newImages.length > 0) {
-        toast.success(`Uploaded ${newImages.length} image(s) successfully`);
+        toast.success(t("pages.comp.forms.emergencyRequestForm.uploadedImageSSuccessfully", { count: newImages.length }));
       }
     } catch (error) {
-      toast.error("Failed to upload images");
+      toast.error(t("pages.comp.forms.emergencyRequestForm.failedToUploadImages"));
     } finally {
       setUploadingImages(false);
     }
@@ -458,7 +458,7 @@ export function EmergencyRequestForm({
                           : "bg-yellow-100 text-yellow-700"
                       }`}
                     >
-                      {selectedType.severity.toUpperCase()} PRIORITY
+                      {t("pages.comp.forms.emergencyRequestForm.priority", { value: selectedType.severity.toUpperCase() })}
                     </span>
                   </div>
                 </div>
@@ -703,7 +703,7 @@ export function EmergencyRequestForm({
                     {t("maintenance.emergency.form.photos.description")}
                   </div>
                   <div className="text-xs text-muted-foreground">
-                    PNG, JPG up to 5MB each
+                    {t("pages.comp.forms.emergencyRequestForm.pngJpgUpTo5mb")}
                   </div>
                 </label>
               </div>
@@ -720,7 +720,7 @@ export function EmergencyRequestForm({
                     <div key={index} className="relative group">
                       <img
                         src={image}
-                        alt={`Emergency photo ${index + 1}`}
+                        alt={t("pages.comp.forms.emergencyRequestForm.emergencyPhoto", { value: index + 1 })}
                         className="w-full h-24 object-cover rounded-lg border"
                       />
                       <button

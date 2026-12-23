@@ -266,6 +266,7 @@
   "properties.form.units.fields.unitNumber": "Numéro d'unité",
   "properties.form.units.fields.unitType": "Type d'unité",
   "properties.form.units.fields.video": "Visite vidéo de l'unité",
+  "properties.form.units.imagesUploaded": "{count} image(s) téléversée(s)",
   "properties.form.units.intro": "Configurez les unités locatives pour cette propriété.",
   "properties.form.units.placeholders.floor": "Ex. : 3",
   "properties.form.units.status.leaseManaged": "L'occupation est contrôlée par le bail actif. Résiliez ou laissez expirer le bail pour libérer cette unité.",

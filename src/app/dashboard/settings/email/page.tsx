@@ -38,6 +38,7 @@ import {
 import { useAuthorization } from "@/hooks/useAuthorization";
 import { clearCompanyInfoCache } from "@/lib/utils/company-info";
 
+import { useLocalizationContext } from "@/components/providers/LocalizationProvider";
 type Encryption = "none" | "tls" | "ssl";
 
 interface EmailForm {
@@ -74,6 +75,7 @@ const DEFAULT_FORM: EmailForm = {
 };
 
 export default function EmailSettingsPage() {
+  const { t } = useLocalizationContext();
   const router = useRouter();
   const { data: session, status } = useSession();
   const { isAdmin } = useAuthorization();
@@ -165,7 +167,7 @@ export default function EmailSettingsPage() {
 
   const handleTest = async () => {
     if (!testRecipient) {
-      toast.error("Enter a recipient email address");
+      toast.error(t("pages.dash.settings.email.enterARecipientEmailAddress"));
       return;
     }
     try {
@@ -201,10 +203,10 @@ export default function EmailSettingsPage() {
       {/* Header */}
       <div className="space-y-1">
         <h1 className="text-2xl font-semibold tracking-tight">
-          Email Configuration
+          {t("pages.dash.settings.email.emailConfiguration")}
         </h1>
         <p className="text-sm text-muted-foreground">
-          Configure the SMTP server used to send all outgoing emails.
+          {t("pages.dash.settings.email.configureTheSmtpServerUsed")}
         </p>
       </div>
 
@@ -218,31 +220,30 @@ export default function EmailSettingsPage() {
               ) : (
                 <HardDrive className="h-4 w-4 text-muted-foreground" />
               )}
-              <span className="text-sm font-medium">Active source:</span>
+              <span className="text-sm font-medium">{t("pages.dash.settings.email.activeSource")}</span>
               <Badge
                 variant={active.source === "database" ? "default" : "secondary"}
               >
                 {active.source === "database"
-                  ? "Database (this page)"
-                  : "Environment (.env)"}
+                  ? t("pages.dash.settings.email.databaseThisPage")
+                  : t("pages.dash.settings.email.environmentEnv")}
               </Badge>
             </div>
             <div className="flex items-center gap-2 text-sm">
               {active.configured ? (
                 <span className="flex items-center gap-1 text-emerald-600">
-                  <CheckCircle2 className="h-4 w-4" /> Ready to send
+                  <CheckCircle2 className="h-4 w-4" /> {" "}{t("pages.dash.settings.email.readyToSend")}
                 </span>
               ) : (
                 <span className="flex items-center gap-1 text-amber-600">
-                  <AlertTriangle className="h-4 w-4" /> Not configured
+                  <AlertTriangle className="h-4 w-4" /> {" "}{t("pages.dash.settings.email.notConfigured")}
                 </span>
               )}
             </div>
           </div>
           <p className="mt-2 text-xs text-muted-foreground">
-            Database settings take priority when enabled. Otherwise the app
-            falls back to environment variables
-            {envConfigured ? " (currently configured)." : " (not detected)."}
+            {t("pages.dash.settings.email.databaseSettingsTakePriorityWhen")}
+            {envConfigured ? t("pages.dash.settings.email.currentlyConfigured") : t("pages.dash.settings.email.notDetected")}
           </p>
         </div>
       )}
@@ -251,20 +252,19 @@ export default function EmailSettingsPage() {
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <Server className="h-5 w-5" /> SMTP Server
+            <Server className="h-5 w-5" /> {" "}{t("pages.dash.settings.email.smtpServer")}
           </CardTitle>
           <CardDescription>
-            Credentials for your email provider (e.g. Gmail, SendGrid, Mailgun,
-            Amazon SES).
+            {t("pages.dash.settings.email.credentialsForYourEmailProvider")}
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-6">
           {/* Enable toggle */}
           <div className="flex items-start justify-between gap-4 rounded-lg p-4 shadow-[0_1px_2px_rgba(15,23,42,0.04),0_6px_18px_rgba(15,23,42,0.025)] dark:shadow-none">
             <div className="space-y-0.5">
-              <Label className="text-base">Use database SMTP settings</Label>
+              <Label className="text-base">{t("pages.dash.settings.email.useDatabaseSmtpSettings")}</Label>
               <p className="text-sm text-muted-foreground">
-                When on, these settings override the environment variables.
+                {t("pages.dash.settings.email.whenOnTheseSettingsOverride")}
               </p>
             </div>
             <Switch
@@ -281,7 +281,7 @@ export default function EmailSettingsPage() {
             <>
               <div className="grid gap-4 sm:grid-cols-3">
                 <div className="space-y-2 sm:col-span-2">
-                  <Label htmlFor="smtpHost">SMTP Host</Label>
+                  <Label htmlFor="smtpHost">{t("pages.dash.settings.email.smtpHost")}</Label>
                   <Input
                     id="smtpHost"
                     placeholder="smtp.gmail.com"
@@ -290,7 +290,7 @@ export default function EmailSettingsPage() {
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="smtpPort">Port</Label>
+                  <Label htmlFor="smtpPort">{t("pages.dash.settings.email.port")}</Label>
                   <Input
                     id="smtpPort"
                     type="number"
@@ -304,7 +304,7 @@ export default function EmailSettingsPage() {
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="encryption">Encryption</Label>
+                <Label htmlFor="encryption">{t("pages.dash.settings.email.encryption")}</Label>
                 <Select
                   value={form.encryption}
                   onValueChange={(v) => setField("encryption", v as Encryption)}
@@ -313,16 +313,16 @@ export default function EmailSettingsPage() {
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="tls">STARTTLS (587)</SelectItem>
-                    <SelectItem value="ssl">SSL/TLS (465)</SelectItem>
-                    <SelectItem value="none">None</SelectItem>
+                    <SelectItem value="tls">{t("pages.dash.settings.email.starttls587")}</SelectItem>
+                    <SelectItem value="ssl">{t("pages.dash.settings.email.sslTls465")}</SelectItem>
+                    <SelectItem value="none">{t("expenses.categories.none")}</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
 
               <div className="grid gap-4 sm:grid-cols-2">
                 <div className="space-y-2">
-                  <Label htmlFor="smtpUser">SMTP Username</Label>
+                  <Label htmlFor="smtpUser">{t("pages.dash.settings.email.smtpUsername")}</Label>
                   <Input
                     id="smtpUser"
                     autoComplete="off"
@@ -332,7 +332,7 @@ export default function EmailSettingsPage() {
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="smtpPassword">SMTP Password</Label>
+                  <Label htmlFor="smtpPassword">{t("pages.dash.settings.email.smtpPassword")}</Label>
                   <div className="relative">
                     <Input
                       id="smtpPassword"
@@ -360,7 +360,7 @@ export default function EmailSettingsPage() {
                   </div>
                   {hasPassword && (
                     <p className="text-xs text-muted-foreground">
-                      Leave blank to keep the saved password.
+                      {t("pages.dash.settings.email.leaveBlankToKeepThe")}
                     </p>
                   )}
                 </div>
@@ -370,16 +370,16 @@ export default function EmailSettingsPage() {
 
               <div className="grid gap-4 sm:grid-cols-2">
                 <div className="space-y-2">
-                  <Label htmlFor="fromName">From Name</Label>
+                  <Label htmlFor="fromName">{t("pages.dash.settings.email.fromName")}</Label>
                   <Input
                     id="fromName"
-                    placeholder="Bendo"
+                    placeholder={t("app.name")}
                     value={form.fromName}
                     onChange={(e) => setField("fromName", e.target.value)}
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="fromEmail">From Email</Label>
+                  <Label htmlFor="fromEmail">{t("pages.dash.settings.email.fromEmail")}</Label>
                   <Input
                     id="fromEmail"
                     type="email"
@@ -391,7 +391,7 @@ export default function EmailSettingsPage() {
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="adminEmail">Admin / Reply-To Email</Label>
+                <Label htmlFor="adminEmail">{t("pages.dash.settings.email.adminReplyToEmail")}</Label>
                 <Input
                   id="adminEmail"
                   type="email"
@@ -400,7 +400,7 @@ export default function EmailSettingsPage() {
                   onChange={(e) => setField("adminEmail", e.target.value)}
                 />
                 <p className="text-xs text-muted-foreground">
-                  Used as the Reply-To address on outgoing emails.
+                  {t("pages.dash.settings.email.usedAsTheReplyTo")}
                 </p>
               </div>
 
@@ -408,10 +408,10 @@ export default function EmailSettingsPage() {
                 <Button onClick={handleSave} disabled={saving}>
                   {saving ? (
                     <>
-                      <Loader2 className="mr-2 h-4 w-4 animate-spin" /> Saving…
+                      <Loader2 className="mr-2 h-4 w-4 animate-spin" /> {" "}{t("pages.comp.invoice.PaymentRecordDialog.saving")}
                     </>
                   ) : (
-                    "Save Settings"
+                    t("calendar.settingsModal.save")
                   )}
                 </Button>
               </div>
@@ -424,17 +424,16 @@ export default function EmailSettingsPage() {
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <Send className="h-5 w-5" /> Send Test Email
+            <Send className="h-5 w-5" /> {" "}{t("calendar.settingsModal.email.sendTest")}
           </CardTitle>
           <CardDescription>
-            Sends a test message using the settings currently entered above
-            (you don&apos;t need to save first).
+            {t("pages.dash.settings.email.sendsATestMessageUsing")}
           </CardDescription>
         </CardHeader>
         <CardContent>
           <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
             <div className="flex-1 space-y-2">
-              <Label htmlFor="testRecipient">Recipient</Label>
+              <Label htmlFor="testRecipient">{t("pages.dash.settings.email.recipient")}</Label>
               <Input
                 id="testRecipient"
                 type="email"
@@ -451,11 +450,11 @@ export default function EmailSettingsPage() {
             >
               {testing ? (
                 <>
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" /> Sending…
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" /> {" "}{t("inquiries.actions.sending")}
                 </>
               ) : (
                 <>
-                  <Send className="mr-2 h-4 w-4" /> Send Test
+                  <Send className="mr-2 h-4 w-4" /> {" "}{t("pages.dash.settings.email.sendTest")}
                 </>
               )}
             </Button>

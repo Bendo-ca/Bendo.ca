@@ -6,6 +6,7 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { useAuthorization } from "@/hooks/useAuthorization";
 import { usePaymentGatewayStatus } from "@/hooks/usePaymentGatewayStatus";
 
+import { useLocalizationContext } from "@/components/providers/LocalizationProvider";
 interface PaymentGatewayGateProps {
   /** Gateway to require. Defaults to the active default provider (Stripe). */
   provider?: string;
@@ -22,6 +23,7 @@ export function PaymentGatewayGate({
   provider = "stripe",
   children,
 }: PaymentGatewayGateProps) {
+  const { t } = useLocalizationContext();
   const { loading, configured } = usePaymentGatewayStatus(provider);
   const { isAdmin } = useAuthorization();
 
@@ -37,11 +39,11 @@ export function PaymentGatewayGate({
     return (
       <Alert variant="destructive">
         <AlertTriangle className="h-4 w-4" />
-        <AlertTitle>Online payments unavailable</AlertTitle>
+        <AlertTitle>{t("pages.comp.payments.PaymentGatewayGate.onlinePaymentsUnavailable")}</AlertTitle>
         <AlertDescription>
           {isAdmin
-            ? "No payment gateway is configured yet. Add your credentials in Settings → Payments to start accepting online payments."
-            : "Online card payments aren’t available right now. Please contact your property manager to arrange payment."}
+            ? t("pages.comp.payments.PaymentGatewayGate.noPaymentGatewayIsConfigured")
+            : t("pages.comp.payments.PaymentGatewayGate.onlineCardPaymentsArenT")}
         </AlertDescription>
       </Alert>
     );

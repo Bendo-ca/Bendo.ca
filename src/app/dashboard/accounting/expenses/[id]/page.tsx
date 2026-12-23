@@ -74,7 +74,7 @@ export default function ExpenseDetailPage() {
         }
       } catch (error) {
         console.error("Failed to fetch expense:", error);
-        toast.error("Failed to load expense");
+        toast.error(t("pages.dash.accounting.expenses.id.failedToLoadExpense"));
         router.push("/dashboard/accounting/expenses");
       } finally {
         setLoading(false);
@@ -108,10 +108,10 @@ export default function ExpenseDetailPage() {
         );
         router.push("/dashboard/accounting/expenses");
       } else {
-        toast.error("Failed to delete expense");
+        toast.error(t("pages.dash.accounting.expenses.id.failedToDeleteExpense"));
       }
     } catch (error) {
-      toast.error("Failed to delete expense");
+      toast.error(t("pages.dash.accounting.expenses.id.failedToDeleteExpense"));
     }
   };
 

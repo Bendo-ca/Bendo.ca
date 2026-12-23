@@ -37,6 +37,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 
+import { useLocalizationContext } from "@/components/providers/LocalizationProvider";
 const bulkOperationSchema = z.object({
   operation: z.enum([
     "mark_paid",
@@ -75,6 +76,7 @@ export default function BulkOperationsDialog({
   selectedInvoices,
   onOperationComplete,
 }: BulkOperationsDialogProps) {
+  const { t } = useLocalizationContext();
   const [submitting, setSubmitting] = useState(false);
   const [result, setResult] = useState<OperationResult | null>(null);
 
@@ -121,14 +123,14 @@ export default function BulkOperationsDialog({
       const responseData = await response.json();
       if (responseData.success) {
         setResult(responseData.data);
-        toast.success(`Bulk operation completed successfully`);
+        toast.success(t("pages.comp.invoice.BulkOperationsDialog.bulkOperationCompletedSuccessfully"));
         onOperationComplete();
       } else {
         toast.error(responseData.error || "Failed to perform bulk operation");
       }
     } catch (error) {
       console.error("Error performing bulk operation:", error);
-      toast.error("Failed to perform bulk operation");
+      toast.error(t("pages.comp.invoice.BulkOperationsDialog.failedToPerformBulkOperation"));
     } finally {
       setSubmitting(false);
     }
@@ -166,9 +168,9 @@ export default function BulkOperationsDialog({
     <Dialog open={open} onOpenChange={handleClose}>
       <DialogContent className="sm:max-w-[600px] max-h-[80vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>Bulk Operations</DialogTitle>
+          <DialogTitle>{t("admin.bulk.title")}</DialogTitle>
           <DialogDescription>
-            Perform operations on {selectedInvoices.length} selected invoice(s)
+            {t("pages.comp.invoice.BulkOperationsDialog.performOperationsOnSelectedInvoice", { count: selectedInvoices.length })}
           </DialogDescription>
         </DialogHeader>
 
@@ -180,27 +182,27 @@ export default function BulkOperationsDialog({
                 name="operation"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Operation</FormLabel>
+                    <FormLabel>{t("pages.comp.invoice.BulkOperationsDialog.operation")}</FormLabel>
                     <Select
                       onValueChange={field.onChange}
                       defaultValue={field.value}
                     >
                       <FormControl>
                         <SelectTrigger>
-                          <SelectValue placeholder="Select operation" />
+                          <SelectValue placeholder={t("pages.comp.invoice.BulkOperationsDialog.selectOperation")} />
                         </SelectTrigger>
                       </FormControl>
                       <SelectContent>
                         <SelectItem value="mark_paid">
                           <div className="flex items-center gap-2">
                             <CreditCard className="h-4 w-4" />
-                            Mark as Paid
+                            {t("leases.invoices.bulk.markAsPaid")}
                           </div>
                         </SelectItem>
                         <SelectItem value="add_late_fees">
                           <div className="flex items-center gap-2">
                             <DollarSign className="h-4 w-4" />
-                            Add Late Fees
+                            {t("pages.comp.invoice.BulkOperationsDialog.addLateFees")}
                           </div>
                         </SelectItem>
                       </SelectContent>
@@ -231,26 +233,26 @@ export default function BulkOperationsDialog({
                   name="paymentMethod"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Payment Method</FormLabel>
+                      <FormLabel>{t("leases.details.payments.fields.paymentMethod")}</FormLabel>
                       <Select
                         onValueChange={field.onChange}
                         defaultValue={field.value}
                       >
                         <FormControl>
                           <SelectTrigger>
-                            <SelectValue placeholder="Select payment method" />
+                            <SelectValue placeholder={t("payments.new.form.paymentDetails.methodPlaceholder")} />
                           </SelectTrigger>
                         </FormControl>
                         <SelectContent>
-                          <SelectItem value="cash">Cash</SelectItem>
-                          <SelectItem value="check">Check</SelectItem>
+                          <SelectItem value="cash">{t("financial.cash")}</SelectItem>
+                          <SelectItem value="check">{t("leases.details.payments.methods.check")}</SelectItem>
                           <SelectItem value="bank_transfer">
-                            Bank Transfer
+                            {t("leases.details.payments.methods.bank_transfer")}
                           </SelectItem>
                           <SelectItem value="credit_card">
-                            Credit Card
+                            {t("leases.details.payments.methods.credit_card")}
                           </SelectItem>
-                          <SelectItem value="manual">Manual Entry</SelectItem>
+                          <SelectItem value="manual">{t("pages.comp.invoice.BulkOperationsDialog.manualEntry")}</SelectItem>
                         </SelectContent>
                       </Select>
                       <FormMessage />
@@ -266,7 +268,7 @@ export default function BulkOperationsDialog({
                     name="lateFeeAmount"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Late Fee Amount</FormLabel>
+                        <FormLabel>{t("leases.new.form.sections.lateFees.labels.amount")}</FormLabel>
                         <FormControl>
                           <Input
                             type="number"
@@ -288,9 +290,9 @@ export default function BulkOperationsDialog({
                     name="notes"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Reason</FormLabel>
+                        <FormLabel>{t("tenants.bulkStatusDialog.reason.label")}</FormLabel>
                         <FormControl>
-                          <Input placeholder="Late payment fee" {...field} />
+                          <Input placeholder={t("payments.new.form.paymentTypeDescriptions.lateFee")} {...field} />
                         </FormControl>
                         <FormMessage />
                       </FormItem>
@@ -306,10 +308,10 @@ export default function BulkOperationsDialog({
                   onClick={handleClose}
                   disabled={submitting}
                 >
-                  Cancel
+                  {t("common.cancel")}
                 </Button>
                 <Button type="submit" disabled={submitting}>
-                  {submitting ? "Processing..." : "Execute Operation"}
+                  {submitting ? t("leases.invoices.details.quickActions.processing") : t("pages.comp.invoice.BulkOperationsDialog.executeOperation")}
                 </Button>
               </DialogFooter>
             </form>
@@ -318,9 +320,9 @@ export default function BulkOperationsDialog({
           // Results display
           <div className="space-y-4">
             <div className="text-center">
-              <h3 className="text-lg font-semibold">Operation Complete</h3>
+              <h3 className="text-lg font-semibold">{t("pages.comp.invoice.BulkOperationsDialog.operationComplete")}</h3>
               <p className="text-sm text-gray-600">
-                Processed {result.totalProcessed} invoice(s)
+                {t("pages.comp.invoice.BulkOperationsDialog.processedInvoiceS", { totalProcessed: result.totalProcessed })}
               </p>
             </div>
 
@@ -329,7 +331,7 @@ export default function BulkOperationsDialog({
                 <div className="flex items-center gap-2 mb-2">
                   <CheckCircle className="h-4 w-4 text-green-600" />
                   <span className="text-sm font-medium text-green-900">
-                    Successful
+                    {t("pages.comp.invoice.BulkOperationsDialog.successful")}
                   </span>
                 </div>
                 <p className="text-lg font-bold text-green-600">
@@ -341,7 +343,7 @@ export default function BulkOperationsDialog({
                 <div className="flex items-center gap-2 mb-2">
                   <XCircle className="h-4 w-4 text-red-600" />
                   <span className="text-sm font-medium text-red-900">
-                    Failed
+                    {t("transactions.status.failed")}
                   </span>
                 </div>
                 <p className="text-lg font-bold text-red-600">
@@ -353,7 +355,7 @@ export default function BulkOperationsDialog({
             {result.failed.length > 0 && (
               <div>
                 <h4 className="font-medium text-red-900 mb-2">
-                  Failed Operations:
+                  {t("pages.comp.invoice.BulkOperationsDialog.failedOperations")}
                 </h4>
                 <div className="space-y-1 max-h-32 overflow-y-auto">
                   {result.failed.map((failure, index) => (
@@ -367,7 +369,7 @@ export default function BulkOperationsDialog({
             )}
 
             <DialogFooter>
-              <Button onClick={handleClose}>Close</Button>
+              <Button onClick={handleClose}>{t("leases.documents.actions.close")}</Button>
             </DialogFooter>
           </div>
         )}

@@ -124,26 +124,26 @@ export default function InvoiceTable({
   const getStatusBadge = (invoice: TenantInvoice) => {
     switch (invoice.status.toLowerCase()) {
       case "paid":
-        return <StatusBadge status="paid" label="Paid" />;
+        return <StatusBadge status="paid" label={t("expenses.status.paid")} />;
       case "overdue":
-        return <StatusBadge status="overdue" label="Overdue" />;
+        return <StatusBadge status="overdue" label={t("nav.payments.overdue")} />;
       case "partial":
-        return <StatusBadge status="partial" label="Partial" />;
+        return <StatusBadge status="partial" label={t("transactions.status.partial")} />;
       case "issued":
       default:
-        return <StatusBadge status="issued" label="Issued" />;
+        return <StatusBadge status="issued" label={t("transactions.status.issued")} />;
     }
   };
 
   const getOverdueDisplay = (invoice: TenantInvoice) => {
     if (invoice.status === "paid") {
-      return <span className="text-sm text-green-600">Paid</span>;
+      return <span className="text-sm text-green-600">{t("expenses.status.paid")}</span>;
     }
 
     if (invoice.daysOverdue > 0) {
       return (
         <span className="text-sm text-red-600 font-medium">
-          {invoice.daysOverdue} days overdue
+          {t("pages.comp.tenant.InvoiceTable.daysOverdue", { daysOverdue: invoice.daysOverdue })}
         </span>
       );
     }
@@ -155,12 +155,12 @@ export default function InvoiceTable({
 
     if (daysUntilDue === 0) {
       return (
-        <span className="text-sm text-orange-600 font-medium">Due today</span>
+        <span className="text-sm text-orange-600 font-medium">{t("pages.comp.tenant.InvoiceTable.dueToday")}</span>
       );
     } else if (daysUntilDue > 0) {
       return (
         <span className="text-sm text-muted-foreground">
-          Due in {daysUntilDue} days
+          {t("pages.comp.tenant.InvoiceTable.dueInDays", { daysUntilDue })}
         </span>
       );
     }
@@ -191,19 +191,19 @@ export default function InvoiceTable({
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <FileText className="h-5 w-5" />
-            All Invoices ({invoices.length})
+            {t("pages.comp.tenant.InvoiceTable.allInvoices", { count: invoices.length })}
           </CardTitle>
           <CardDescription>
-            View and manage invoices across all your leases
+            {t("pages.comp.tenant.InvoiceTable.viewAndManageInvoicesAcross")}
           </CardDescription>
         </CardHeader>
         <CardContent>
           {invoices.length === 0 ? (
             <div className="text-center py-8">
               <FileText className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
-              <h3 className="text-lg font-semibold mb-2">No Invoices Found</h3>
+              <h3 className="text-lg font-semibold mb-2">{t("tenants.details.invoiceHistory.emptyTitle")}</h3>
               <p className="text-muted-foreground">
-                You don't have any invoices at this time.
+                {t("pages.comp.tenant.InvoiceTable.youDonTHaveAny")}
               </p>
             </div>
           ) : (
@@ -212,16 +212,16 @@ export default function InvoiceTable({
                 <Table>
                   <TableHeader>
                     <TableRow>
-                      <TableHead>Invoice #</TableHead>
-                      <TableHead>Property</TableHead>
+                      <TableHead>{t("leases.invoices.table.invoiceNumber")}</TableHead>
+                      <TableHead>{t("admin.userDetail.properties.property")}</TableHead>
                       <TableHead>
                         {t("properties.form.units.fields.unitNumber")}
                       </TableHead>
-                      <TableHead>Amount</TableHead>
-                      <TableHead>Due Date</TableHead>
-                      <TableHead>Status</TableHead>
-                      <TableHead>Days Overdue</TableHead>
-                      <TableHead className="text-right">Actions</TableHead>
+                      <TableHead>{t("expenses.table.amount")}</TableHead>
+                      <TableHead>{t("leases.details.payments.fields.dueDate")}</TableHead>
+                      <TableHead>{t("admin.roles.userAssignment.table.status")}</TableHead>
+                      <TableHead>{t("payments.overdue.filters.sortDaysOverdue")}</TableHead>
+                      <TableHead className="text-right">{t("admin.roles.userAssignment.table.actions")}</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -233,7 +233,7 @@ export default function InvoiceTable({
                               {invoice.invoiceNumber}
                             </div>
                             <div className="text-xs text-muted-foreground">
-                              Issued: {formatDate(invoice.issueDate)}
+                              {t("pages.comp.tenant.InvoiceTable.issued", { formatDate: formatDate(invoice.issueDate) })}
                             </div>
                           </div>
                         </TableCell>
@@ -257,8 +257,7 @@ export default function InvoiceTable({
                               invoice.balanceRemaining <
                                 invoice.totalAmount && (
                                 <div className="text-xs text-muted-foreground">
-                                  Balance:{" "}
-                                  {formatCurrency(invoice.balanceRemaining)}
+                                  {t("pages.comp.tenant.InvoiceTable.balance", { formatCurrency: formatCurrency(invoice.balanceRemaining) })}
                                 </div>
                               )}
                           </div>
@@ -275,7 +274,7 @@ export default function InvoiceTable({
                           <DropdownMenu>
                             <DropdownMenuTrigger asChild>
                               <Button variant="ghost" className="h-8 w-8 p-0">
-                                <span className="sr-only">Open menu</span>
+                                <span className="sr-only">{t("leases.documents.actions.openMenu")}</span>
                                 <MoreHorizontal className="h-4 w-4" />
                               </Button>
                             </DropdownMenuTrigger>
@@ -286,7 +285,7 @@ export default function InvoiceTable({
                                 }
                               >
                                 <Eye className="mr-2 h-4 w-4" />
-                                View Details
+                                {t("admin.users.viewDetails")}
                               </DropdownMenuItem>
                               <DropdownMenuItem
                                 onClick={() =>
@@ -294,7 +293,7 @@ export default function InvoiceTable({
                                 }
                               >
                                 <Download className="mr-2 h-4 w-4" />
-                                Download PDF
+                                {t("leases.expiring.table.downloadPdf")}
                               </DropdownMenuItem>
                               {invoice.status !== "paid" && (
                                 <DropdownMenuItem
@@ -303,7 +302,7 @@ export default function InvoiceTable({
                                   }
                                 >
                                   <CreditCard className="mr-2 h-4 w-4" />
-                                  Make Payment
+                                  {t("pages.comp.tenant.InvoiceTable.makePayment")}
                                 </DropdownMenuItem>
                               )}
                             </DropdownMenuContent>
@@ -340,10 +339,10 @@ export default function InvoiceTable({
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <FileText className="h-5 w-5" />
-              Invoice Details - {selectedInvoice?.invoiceNumber}
+              {t("pages.comp.tenant.InvoiceTable.invoiceDetails", { invoiceNumber: selectedInvoice?.invoiceNumber })}
             </DialogTitle>
             <DialogDescription>
-              Complete invoice information and line items
+              {t("pages.comp.tenant.InvoiceTable.completeInvoiceInformationAndLine")}
             </DialogDescription>
           </DialogHeader>
 
@@ -352,12 +351,12 @@ export default function InvoiceTable({
               {/* Invoice Header */}
               <Card>
                 <CardHeader>
-                  <CardTitle className="text-lg">Invoice Information</CardTitle>
+                  <CardTitle className="text-lg">{t("leases.invoices.edit.summary.title")}</CardTitle>
                 </CardHeader>
                 <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div>
                     <label className="text-sm font-medium text-muted-foreground">
-                      Invoice Number
+                      {t("leases.invoices.edit.form.invoiceNumber.label")}
                     </label>
                     <p className="text-lg font-semibold">
                       {selectedInvoice.invoiceNumber}
@@ -365,7 +364,7 @@ export default function InvoiceTable({
                   </div>
                   <div>
                     <label className="text-sm font-medium text-muted-foreground">
-                      Property
+                      {t("admin.userDetail.properties.property")}
                     </label>
                     <p className="font-semibold">
                       {selectedInvoice.propertyId?.name || "N/A"}
@@ -381,19 +380,19 @@ export default function InvoiceTable({
                   </div>
                   <div>
                     <label className="text-sm font-medium text-muted-foreground">
-                      Issue Date
+                      {t("leases.invoices.details.info.issueDate")}
                     </label>
                     <p>{formatDate(selectedInvoice.issueDate)}</p>
                   </div>
                   <div>
                     <label className="text-sm font-medium text-muted-foreground">
-                      Due Date
+                      {t("leases.details.payments.fields.dueDate")}
                     </label>
                     <p>{formatDate(selectedInvoice.dueDate)}</p>
                   </div>
                   <div>
                     <label className="text-sm font-medium text-muted-foreground">
-                      Status
+                      {t("admin.roles.userAssignment.table.status")}
                     </label>
                     <div className="mt-1">
                       {getStatusBadge(selectedInvoice)}
@@ -401,7 +400,7 @@ export default function InvoiceTable({
                   </div>
                   <div>
                     <label className="text-sm font-medium text-muted-foreground">
-                      Total Amount
+                      {t("leases.invoices.details.summary.totalAmount")}
                     </label>
                     <p className="text-lg font-semibold">
                       {formatCurrency(selectedInvoice.totalAmount)}
@@ -413,7 +412,7 @@ export default function InvoiceTable({
               {/* Line Items */}
               <Card>
                 <CardHeader>
-                  <CardTitle className="text-lg">Line Items</CardTitle>
+                  <CardTitle className="text-lg">{t("leases.invoices.details.lineItems.title")}</CardTitle>
                 </CardHeader>
                 <CardContent>
                   <div className="space-y-2">
@@ -430,14 +429,14 @@ export default function InvoiceTable({
                     ))}
                   </div>
                   <div className="flex justify-between items-center pt-4 border-t font-semibold text-lg">
-                    <span>Total</span>
+                    <span>{t("dashboard.charts.propertyDistribution.total")}</span>
                     <span>{formatCurrency(selectedInvoice.totalAmount)}</span>
                   </div>
                   {selectedInvoice.balanceRemaining > 0 &&
                     selectedInvoice.balanceRemaining <
                       selectedInvoice.totalAmount && (
                       <div className="flex justify-between items-center pt-2 text-orange-600">
-                        <span>Balance Remaining</span>
+                        <span>{t("leases.invoices.details.summary.balanceRemaining")}</span>
                         <span className="font-semibold">
                           {formatCurrency(selectedInvoice.balanceRemaining)}
                         </span>
@@ -452,7 +451,7 @@ export default function InvoiceTable({
                   onClick={() => handleAction("download-pdf", selectedInvoice)}
                 >
                   <Download className="mr-2 h-4 w-4" />
-                  Download PDF
+                  {t("leases.expiring.table.downloadPdf")}
                 </Button>
                 {selectedInvoice.status !== "paid" && (
                   <Button
@@ -461,7 +460,7 @@ export default function InvoiceTable({
                     }
                   >
                     <CreditCard className="mr-2 h-4 w-4" />
-                    Make Payment
+                    {t("pages.comp.tenant.InvoiceTable.makePayment")}
                   </Button>
                 )}
               </div>

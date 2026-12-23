@@ -352,8 +352,7 @@ export function SettingsLayout({
         <Alert className="border-red-500 bg-red-50">
           <AlertCircle className="h-4 w-4 text-red-600" />
           <AlertDescription className="text-red-800">
-            Access denied. This section is only available to administrators and
-            managers.
+            {t("pages.comp.settings.settingsLayout.accessDeniedThisSectionIs")}
           </AlertDescription>
         </Alert>
       </div>

@@ -32,6 +32,7 @@ import { usePropertyConfig } from "@/hooks/usePropertyConfig";
 import { formatVocabularyLabel } from "@/lib/properties/property-config";
 import { depositAmountAllowed, securityDepositsAllowed } from "@/lib/legal/quebec-policy";
 
+import { useLocalizationContext } from "@/components/providers/LocalizationProvider";
 // Unit form schema
 const unitEditSchema = z.object({
   unitNumber: z.string().min(1, "Unit number is required").max(20),
@@ -56,6 +57,7 @@ const unitEditSchema = z.object({
 type UnitEditFormData = z.infer<typeof unitEditSchema>;
 
 export default function UnitEditPage() {
+  const { t } = useLocalizationContext();
   const router = useRouter();
   const params = useParams<{ id: string; unitId: string }>();
   const propertyId = params.id;
@@ -161,7 +163,7 @@ export default function UnitEditPage() {
         throw new Error(errorData.error || "Failed to update unit");
       }
 
-      toast.success("Unit updated successfully");
+      toast.success(t("pages.dash.properties.id.units.unitId.edit.unitUpdatedSuccessfully"));
       router.push(`/dashboard/properties/${propertyId}?tab=units`);
     } catch (error: any) {
       toast.error(error.message || "Failed to update unit");
@@ -190,14 +192,14 @@ export default function UnitEditPage() {
           }
         >
           <ArrowLeft className="h-4 w-4 mr-2" />
-          Back to Property
+          {t("pages.dash.properties.id.units.unitId.edit.backToProperty")}
         </Button>
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">
-            Edit Unit {unit?.unitNumber}
+            {t("properties.units.form.editTitle", { unitNumber: unit?.unitNumber })}
           </h1>
           <p className="text-sm text-muted-foreground">
-            {property?.name} - Update unit details
+            {t("pages.dash.properties.id.units.unitId.edit.updateUnitDetails", { name: property?.name })}
           </p>
         </div>
       </div>
@@ -208,15 +210,15 @@ export default function UnitEditPage() {
           {/* Basic Information */}
           <Card>
             <CardHeader>
-              <CardTitle>Basic Information</CardTitle>
+              <CardTitle>{t("properties.unitDetails.sections.basicInformation")}</CardTitle>
               <CardDescription>
-                Update the basic details of this unit
+                {t("pages.dash.properties.id.units.unitId.edit.updateTheBasicDetailsOf")}
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
-                  <Label htmlFor="unitNumber">Unit Number *</Label>
+                  <Label htmlFor="unitNumber">{t("pages.dash.properties.id.units.unitId.edit.unitNumber")}</Label>
                   <Input
                     id="unitNumber"
                     {...form.register("unitNumber")}
@@ -230,7 +232,7 @@ export default function UnitEditPage() {
                 </div>
 
                 <div className="space-y-2">
-                  <Label htmlFor="unitType">Unit Type *</Label>
+                  <Label htmlFor="unitType">{t("pages.dash.properties.id.units.unitId.edit.unitType")}</Label>
                   <Select
                     value={form.watch("unitType")}
                     onValueChange={(value) =>
@@ -269,7 +271,7 @@ export default function UnitEditPage() {
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="floor">Floor</Label>
+                <Label htmlFor="floor">{t("properties.form.units.fields.floor")}</Label>
                 <Input
                   id="floor"
                   type="number"
@@ -281,16 +283,15 @@ export default function UnitEditPage() {
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="status">Status *</Label>
+                <Label htmlFor="status">{t("pages.dash.properties.id.units.unitId.edit.status")}</Label>
                 {unit?.status === PropertyStatus.OCCUPIED ? (
                   <div className="rounded-md bg-muted/40 px-3 py-2 shadow-[0_1px_2px_rgba(15,23,42,0.04),0_6px_18px_rgba(15,23,42,0.025)] dark:shadow-none">
                     <div className="flex items-center gap-2 text-sm font-medium">
                       <LockKeyhole className="h-4 w-4 text-muted-foreground" />
-                      Occupied
+                      {t("units.status.occupied")}
                     </div>
                     <p className="mt-1 text-xs text-muted-foreground">
-                      Occupancy is controlled by the active lease. Terminate or
-                      expire the lease before releasing this unit.
+                      {t("pages.dash.properties.id.units.unitId.edit.occupancyIsControlledByThe")}
                     </p>
                   </div>
                 ) : (
@@ -319,15 +320,15 @@ export default function UnitEditPage() {
           {/* Unit Details */}
           <Card>
             <CardHeader>
-              <CardTitle>Unit Details</CardTitle>
+              <CardTitle>{t("leases.details.property.unitDetailsTitle")}</CardTitle>
               <CardDescription>
-                Configure the physical characteristics
+                {t("pages.dash.properties.id.units.unitId.edit.configureThePhysicalCharacteristics")}
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
-                  <Label htmlFor="bedrooms">Bedrooms *</Label>
+                  <Label htmlFor="bedrooms">{t("pages.dash.properties.id.units.unitId.edit.bedrooms")}</Label>
                   <Input
                     id="bedrooms"
                     type="number"
@@ -338,7 +339,7 @@ export default function UnitEditPage() {
                 </div>
 
                 <div className="space-y-2">
-                  <Label htmlFor="bathrooms">Bathrooms *</Label>
+                  <Label htmlFor="bathrooms">{t("pages.dash.properties.id.units.unitId.edit.bathrooms")}</Label>
                   <Input
                     id="bathrooms"
                     type="number"
@@ -351,7 +352,7 @@ export default function UnitEditPage() {
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="squareFootage">Square Footage *</Label>
+                <Label htmlFor="squareFootage">{t("pages.dash.properties.id.units.unitId.edit.squareFootage")}</Label>
                 <Input
                   id="squareFootage"
                   type="number"
@@ -372,15 +373,15 @@ export default function UnitEditPage() {
         {/* Financial Information */}
         <Card>
           <CardHeader>
-            <CardTitle>Financial Information</CardTitle>
+            <CardTitle>{t("properties.units.form.sections.financialInfo")}</CardTitle>
             <CardDescription>
-              Set the rental and deposit amounts
+              {t("pages.dash.properties.id.units.unitId.edit.setTheRentalAndDeposit")}
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
-                <Label htmlFor="rentAmount">Monthly Rent ($) *</Label>
+                <Label htmlFor="rentAmount">{t("pages.dash.properties.id.units.unitId.edit.monthlyRent")}</Label>
                 <Input
                   id="rentAmount"
                   type="number"
@@ -398,7 +399,7 @@ export default function UnitEditPage() {
 
               {securityDepositsAllowed() && (
               <div className="space-y-2">
-                <Label htmlFor="securityDeposit">Security Deposit ($) *</Label>
+                <Label htmlFor="securityDeposit">{t("pages.dash.properties.id.units.unitId.edit.securityDeposit")}</Label>
                 <Input
                   id="securityDeposit"
                   type="number"
@@ -421,9 +422,9 @@ export default function UnitEditPage() {
         {/* Unit Features */}
         <Card>
           <CardHeader>
-            <CardTitle>Unit Features</CardTitle>
+            <CardTitle>{t("properties.unitDetails.sections.unitFeatures")}</CardTitle>
             <CardDescription>
-              Select the features available in this unit
+              {t("pages.dash.properties.id.units.unitId.edit.selectTheFeaturesAvailableIn")}
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -436,7 +437,7 @@ export default function UnitEditPage() {
                     form.setValue("balcony", checked as boolean)
                   }
                 />
-                <Label htmlFor="balcony">Balcony</Label>
+                <Label htmlFor="balcony">{t("properties.unitDetails.features.balcony")}</Label>
               </div>
 
               <div className="flex items-center space-x-2">
@@ -447,7 +448,7 @@ export default function UnitEditPage() {
                     form.setValue("patio", checked as boolean)
                   }
                 />
-                <Label htmlFor="patio">Patio</Label>
+                <Label htmlFor="patio">{t("properties.unitDetails.features.patio")}</Label>
               </div>
 
               <div className="flex items-center space-x-2">
@@ -458,7 +459,7 @@ export default function UnitEditPage() {
                     form.setValue("garden", checked as boolean)
                   }
                 />
-                <Label htmlFor="garden">Garden</Label>
+                <Label htmlFor="garden">{t("properties.unitDetails.features.garden")}</Label>
               </div>
 
               <div className="flex items-center space-x-2">
@@ -469,7 +470,7 @@ export default function UnitEditPage() {
                     form.setValue("fireplace", checked as boolean)
                   }
                 />
-                <Label htmlFor="fireplace">Fireplace</Label>
+                <Label htmlFor="fireplace">{t("properties.amenities.items.fireplace")}</Label>
               </div>
 
               <div className="flex items-center space-x-2">
@@ -480,7 +481,7 @@ export default function UnitEditPage() {
                     form.setValue("walkInCloset", checked as boolean)
                   }
                 />
-                <Label htmlFor="walkInCloset">Walk-in Closet</Label>
+                <Label htmlFor="walkInCloset">{t("pages.dash.properties.id.units.unitId.edit.walkInCloset")}</Label>
               </div>
             </div>
           </CardContent>
@@ -489,15 +490,15 @@ export default function UnitEditPage() {
         {/* Notes */}
         <Card>
           <CardHeader>
-            <CardTitle>Additional Notes</CardTitle>
+            <CardTitle>{t("leases.details.terms.additionalNotes")}</CardTitle>
             <CardDescription>
-              Add any additional information about this unit
+              {t("pages.dash.properties.id.units.unitId.edit.addAnyAdditionalInformationAbout")}
             </CardDescription>
           </CardHeader>
           <CardContent>
             <Textarea
               {...form.register("notes")}
-              placeholder="Enter any additional notes about this unit..."
+              placeholder={t("pages.dash.properties.id.units.unitId.edit.enterAnyAdditionalNotesAbout")}
               rows={4}
             />
           </CardContent>
@@ -513,18 +514,18 @@ export default function UnitEditPage() {
             }
             disabled={isSaving}
           >
-            Cancel
+            {t("common.cancel")}
           </Button>
           <Button type="submit" disabled={isSaving}>
             {isSaving ? (
               <>
                 <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                Saving...
+                {t("common.saving")}
               </>
             ) : (
               <>
                 <Save className="h-4 w-4 mr-2" />
-                Save Changes
+                {t("admin.editUser.actions.save")}
               </>
             )}
           </Button>

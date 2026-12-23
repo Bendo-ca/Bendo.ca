@@ -209,12 +209,12 @@ export default function TenantFilters({
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                 <div className="space-y-2">
                   <Label className="text-sm font-medium">
-                    Credit Score Range
+                    {t("pages.comp.tenants.TenantFilters.creditScoreRange")}
                   </Label>
                   <div className="flex gap-2">
                     <Input
                       type="number"
-                      placeholder="Min"
+                      placeholder={t("pages.comp.tenants.TenantFilters.min")}
                       min="300"
                       max="850"
                       value={filters.creditScoreMin || ""}
@@ -227,7 +227,7 @@ export default function TenantFilters({
                     />
                     <Input
                       type="number"
-                      placeholder="Max"
+                      placeholder={t("pages.comp.tenants.TenantFilters.max")}
                       min="300"
                       max="850"
                       value={filters.creditScoreMax || ""}
@@ -243,12 +243,12 @@ export default function TenantFilters({
 
                 <div className="space-y-2">
                   <Label className="text-sm font-medium">
-                    Annual Income Range
+                    {t("pages.comp.tenants.TenantFilters.annualIncomeRange")}
                   </Label>
                   <div className="flex gap-2">
                     <Input
                       type="number"
-                      placeholder="Min"
+                      placeholder={t("pages.comp.tenants.TenantFilters.min")}
                       value={filters.incomeMin || ""}
                       onChange={(e) =>
                         handleFilterChange(
@@ -259,7 +259,7 @@ export default function TenantFilters({
                     />
                     <Input
                       type="number"
-                      placeholder="Max"
+                      placeholder={t("pages.comp.tenants.TenantFilters.max")}
                       value={filters.incomeMax || ""}
                       onChange={(e) =>
                         handleFilterChange(
@@ -273,7 +273,7 @@ export default function TenantFilters({
 
                 <div className="space-y-2">
                   <Label className="text-sm font-medium">
-                    Application Date From
+                    {t("tenants.filters.applicationDate.from")}
                   </Label>
                   <Popover>
                     <PopoverTrigger asChild>
@@ -285,7 +285,7 @@ export default function TenantFilters({
                         {filters.applicationDateFrom ? (
                           format(filters.applicationDateFrom, "PPP")
                         ) : (
-                          <span>Pick a date</span>
+                          <span>{t("tenants.form.fields.dateOfBirth.placeholder")}</span>
                         )}
                       </Button>
                     </PopoverTrigger>
@@ -304,7 +304,7 @@ export default function TenantFilters({
 
                 <div className="space-y-2">
                   <Label className="text-sm font-medium">
-                    Application Date To
+                    {t("tenants.filters.applicationDate.to")}
                   </Label>
                   <Popover>
                     <PopoverTrigger asChild>
@@ -316,7 +316,7 @@ export default function TenantFilters({
                         {filters.applicationDateTo ? (
                           format(filters.applicationDateTo, "PPP")
                         ) : (
-                          <span>Pick a date</span>
+                          <span>{t("tenants.form.fields.dateOfBirth.placeholder")}</span>
                         )}
                       </Button>
                     </PopoverTrigger>
@@ -335,7 +335,7 @@ export default function TenantFilters({
 
                 <div className="space-y-2">
                   <Label className="text-sm font-medium">
-                    Employment Status
+                    {t("pages.comp.tenants.TenantFilters.employmentStatus")}
                   </Label>
                   <Select
                     value={
@@ -351,12 +351,12 @@ export default function TenantFilters({
                     }
                   >
                     <SelectTrigger>
-                      <SelectValue placeholder="Any status" />
+                      <SelectValue placeholder={t("pages.comp.tenants.TenantFilters.anyStatus")} />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="ANY_STATUS">Any Status</SelectItem>
-                      <SelectItem value="true">Employed</SelectItem>
-                      <SelectItem value="false">Unemployed</SelectItem>
+                      <SelectItem value="ANY_STATUS">{t("pages.comp.tenants.TenantFilters.anyStatus2")}</SelectItem>
+                      <SelectItem value="true">{t("pages.comp.tenants.TenantFilters.employed")}</SelectItem>
+                      <SelectItem value="false">{t("pages.comp.tenants.TenantFilters.unemployed")}</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>

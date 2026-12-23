@@ -8,6 +8,7 @@ import { FileIcon, FileText, Image as ImageIcon } from "lucide-react";
 import type { Message } from "./types";
 import { getInitials } from "./normalize";
 
+import { useLocalizationContext } from "@/components/providers/LocalizationProvider";
 interface MessageThreadProps {
   messages: Message[];
   loading: boolean;
@@ -21,6 +22,7 @@ export function MessageThread({
   userId,
   formatTimestamp,
 }: MessageThreadProps) {
+  const { t } = useLocalizationContext();
   const endRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -47,7 +49,7 @@ export function MessageThread({
     return (
       <div className="flex-1 flex items-center justify-center p-4">
         <p className="text-muted-foreground text-center text-sm">
-          No messages yet. Start the conversation!
+          {t("pages.comp.messaging.solvio.MessageThread.noMessagesYetStartThe")}
         </p>
       </div>
     );
@@ -107,7 +109,7 @@ export function MessageThread({
                   )}
                 >
                   {message.isDeleted ? (
-                    <p className="italic text-xs">[Message deleted]</p>
+                    <p className="italic text-xs">{t("pages.comp.messaging.solvio.MessageThread.messageDeleted")}</p>
                   ) : (
                     <p className="text-sm whitespace-pre-wrap leading-relaxed">
                       {message.content}
@@ -169,7 +171,7 @@ export function MessageThread({
                   {formatTimestamp(new Date(message.createdAt))}
                   {isOwn && message.status === "read" && (
                     <span className="ml-1.5 text-blue-600 dark:text-blue-400 font-medium">
-                      Seen
+                      {t("pages.comp.messaging.solvio.MessageThread.seen")}
                     </span>
                   )}
                 </span>

@@ -7,7 +7,9 @@ import { Loader2 } from "lucide-react";
 import { useAuthorization } from "@/hooks/useAuthorization";
 import { PropertyConfigurationForm } from "@/components/settings/properties/property-configuration-form";
 
+import { useLocalizationContext } from "@/components/providers/LocalizationProvider";
 export default function PropertyConfigurationSettingsPage() {
+  const { t } = useLocalizationContext();
   const router = useRouter();
   const { status } = useSession();
   const { isAdmin } = useAuthorization();
@@ -31,12 +33,10 @@ export default function PropertyConfigurationSettingsPage() {
     <div className="container mx-auto max-w-5xl space-y-6 p-4 sm:p-6">
       <div className="space-y-1">
         <h1 className="text-2xl font-semibold tracking-tight">
-          Property Configuration
+          {t("pages.dash.settings.properties.propertyConfiguration")}
         </h1>
         <p className="text-sm text-muted-foreground">
-          Configure the property and unit types offered across the app, the
-          amenity quick-pick catalog, and the defaults used when creating new
-          units.
+          {t("pages.dash.settings.properties.configureThePropertyAndUnit")}
         </p>
       </div>
 

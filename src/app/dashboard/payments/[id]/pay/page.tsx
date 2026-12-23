@@ -196,7 +196,7 @@ export default function PaymentProcessingPage({
         <div className="text-center space-y-3">
           <Loader2 className="h-8 w-8 animate-spin mx-auto text-primary" />
           <p className="text-muted-foreground">
-            Completing your PayPal payment…
+            {t("pages.dash.payments.id.pay.completingYourPaypalPayment")}
           </p>
         </div>
       </div>
@@ -403,7 +403,7 @@ export default function PaymentProcessingPage({
               <div>
                 <p className="font-medium">
                   {payment.tenantId?.firstName || ""}{" "}
-                  {payment.tenantId?.lastName || "Tenant"}
+                  {payment.tenantId?.lastName || t("admin.createUser.roles.tenant.label")}
                 </p>
                 <p className="text-sm text-muted-foreground">
                   {payment.tenantId?.email || "N/A"}
@@ -440,10 +440,10 @@ export default function PaymentProcessingPage({
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
                   <DollarSign className="h-5 w-5" />
-                  PayPal
+                  {t("pages.dash.payments.id.pay.paypal")}
                 </CardTitle>
                 <CardDescription>
-                  Pay securely with your PayPal account.
+                  {t("pages.dash.payments.id.pay.paySecurelyWithYourPaypal")}
                 </CardDescription>
               </CardHeader>
               <CardContent>
@@ -462,17 +462,17 @@ export default function PaymentProcessingPage({
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
                   <DollarSign className="h-5 w-5" />
-                  Razorpay
+                  {t("pages.dash.payments.id.pay.razorpay")}
                 </CardTitle>
                 <CardDescription>
-                  Pay with cards, UPI, netbanking and wallets.
+                  {t("pages.dash.payments.id.pay.payWithCardsUpiNetbanking")}
                 </CardDescription>
               </CardHeader>
               <CardContent>
                 <RazorpayPayButton
                   createUrl={`/api/payments/${payment._id}/razorpay/create-order`}
                   verifyUrl={`/api/payments/${payment._id}/razorpay/verify`}
-                  label={`Pay ${formatCurrency(payment.amount)} with Razorpay`}
+                  label={t("pages.dash.payments.id.pay.payWithRazorpay", { formatCurrency: formatCurrency(payment.amount) })}
                   description={`${payment.type.replace("_", " ")} payment`}
                   onSuccess={handlePaymentSuccess}
                   onError={handlePaymentError}
@@ -486,17 +486,17 @@ export default function PaymentProcessingPage({
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
                   <DollarSign className="h-5 w-5" />
-                  Paystack
+                  {t("pages.dash.payments.id.pay.paystack")}
                 </CardTitle>
                 <CardDescription>
-                  Pay with cards, bank transfer and mobile money.
+                  {t("pages.dash.payments.id.pay.payWithCardsBankTransfer")}
                 </CardDescription>
               </CardHeader>
               <CardContent>
                 <PaystackPayButton
                   createUrl={`/api/payments/${payment._id}/paystack/initialize`}
                   verifyUrl={`/api/payments/${payment._id}/paystack/verify`}
-                  label={`Pay ${formatCurrency(payment.amount)} with Paystack`}
+                  label={t("pages.dash.payments.id.pay.payWithPaystack", { formatCurrency: formatCurrency(payment.amount) })}
                   onSuccess={handlePaymentSuccess}
                   onError={handlePaymentError}
                 />
@@ -515,8 +515,7 @@ export default function PaymentProcessingPage({
               <Alert variant="destructive">
                 <AlertTriangle className="h-4 w-4" />
                 <AlertDescription>
-                  Online payments aren’t available right now. Please contact
-                  your property manager to arrange payment.
+                  {t("pages.dash.payments.id.pay.onlinePaymentsArenTAvailable")}
                 </AlertDescription>
               </Alert>
             )}

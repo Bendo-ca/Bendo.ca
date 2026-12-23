@@ -7,6 +7,7 @@ import {
 } from "@/components/analytics/AnalyticsCard";
 import { CalendarDays, Clock, TrendingUp, Users } from "lucide-react";
 
+import { useLocalizationContext } from "@/components/providers/LocalizationProvider";
 interface CalendarStatsData {
   totalEvents: number;
   upcomingEvents: number;
@@ -26,6 +27,7 @@ const defaultStats: CalendarStatsData = {
 };
 
 export function CalendarStats() {
+  const { t } = useLocalizationContext();
   const [stats, setStats] = useState<CalendarStatsData>(defaultStats);
   const isMountedRef = React.useRef(true);
 
@@ -54,25 +56,25 @@ export function CalendarStats() {
   return (
     <AnalyticsCardGrid className="md:grid-cols-2 lg:grid-cols-4">
       <AnalyticsCard
-        title="Total Events"
+        title={t("pages.comp.calendar.CalendarStats.totalEvents")}
         value={stats.totalEvents}
         icon={CalendarDays}
         iconColor="primary"
       />
       <AnalyticsCard
-        title="Upcoming"
+        title={t("dashboard.tenant.status.upcoming")}
         value={stats.upcomingEvents}
         icon={Clock}
         iconColor="success"
       />
       <AnalyticsCard
-        title="Today"
+        title={t("calendar.nav.today")}
         value={stats.todayEvents}
         icon={TrendingUp}
         iconColor="warning"
       />
       <AnalyticsCard
-        title="Pending RSVPs"
+        title={t("pages.comp.calendar.CalendarStats.pendingRsvps")}
         value={stats.pendingRSVPs}
         icon={Users}
         iconColor="info"

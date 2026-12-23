@@ -32,6 +32,7 @@ import {
   Phone,
 } from "lucide-react";
 
+import { useLocalizationContext } from "@/components/providers/LocalizationProvider";
 interface SortOption {
   field: string;
   label: string;
@@ -61,28 +62,29 @@ export default function TenantSearchSort({
   totalCount,
   filteredCount,
 }: TenantSearchSortProps) {
+  const { t } = useLocalizationContext();
   const [showAdvancedSearch, setShowAdvancedSearch] = useState(false);
 
   const sortOptions: SortOption[] = [
-    { field: "name", label: "Name", icon: User },
-    { field: "email", label: "Email", icon: Mail },
-    { field: "phone", label: "Phone", icon: Phone },
-    { field: "applicationDate", label: "Application Date", icon: Calendar },
-    { field: "moveInDate", label: "Move-in Date", icon: Calendar },
-    { field: "creditScore", label: "Credit Score", icon: DollarSign },
-    { field: "income", label: "Income", icon: DollarSign },
-    { field: "createdAt", label: "Created Date", icon: Calendar },
+    { field: "name", label: t("auth.signup.field.emergencyName"), icon: User },
+    { field: "email", label: t("admin.roles.userAssignment.table.email"), icon: Mail },
+    { field: "phone", label: t("admin.userDetail.accountInfo.phone"), icon: Phone },
+    { field: "applicationDate", label: t("tenants.applications.table.applicationDate"), icon: Calendar },
+    { field: "moveInDate", label: t("tenants.details.moveDates.moveInDate"), icon: Calendar },
+    { field: "creditScore", label: t("tenants.card.creditScore"), icon: DollarSign },
+    { field: "income", label: t("transactions.types.income"), icon: DollarSign },
+    { field: "createdAt", label: t("maintenance.emergency.list.filters.createdDate"), icon: Calendar },
   ];
 
   const statusOptions = [
-    { value: "all", label: "All Statuses" },
-    { value: "application_submitted", label: "Application Submitted" },
-    { value: "under_review", label: "Under Review" },
-    { value: "approved", label: "Approved" },
-    { value: "active", label: "Active" },
-    { value: "inactive", label: "Inactive" },
-    { value: "moved_out", label: "Moved Out" },
-    { value: "terminated", label: "Terminated" },
+    { value: "all", label: t("announcements.filter.status.all") },
+    { value: "application_submitted", label: t("tenants.filters.status.applicationSubmitted") },
+    { value: "under_review", label: t("tenants.applications.status.underReview") },
+    { value: "approved", label: t("expenses.status.approved") },
+    { value: "active", label: t("admin.roles.userAssignment.active") },
+    { value: "inactive", label: t("admin.roles.userAssignment.inactive") },
+    { value: "moved_out", label: t("tenants.filters.status.movedOut") },
+    { value: "terminated", label: t("dashboard.tenant.status.terminated") },
   ];
 
   const handleSortClick = (field: string) => {
@@ -112,7 +114,7 @@ export default function TenantSearchSort({
         <div className="flex-1 relative">
           <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
           <Input
-            placeholder="Search tenants by name, email, or phone..."
+            placeholder={t("pages.comp.tenants.TenantSearchSort.searchTenantsByNameEmail")}
             value={searchTerm}
             onChange={(e) => onSearchChange(e.target.value)}
             className="pl-10 pr-10"
@@ -131,7 +133,7 @@ export default function TenantSearchSort({
 
         <Select value={statusFilter} onValueChange={onStatusFilterChange}>
           <SelectTrigger className="w-full sm:w-48">
-            <SelectValue placeholder="Filter by status" />
+            <SelectValue placeholder={t("admin.usersPage.filters.statusFilterPlaceholder")} />
           </SelectTrigger>
           <SelectContent>
             {statusOptions.map((option) => (
@@ -150,13 +152,13 @@ export default function TenantSearchSort({
               ) : (
                 <SortDesc className="h-4 w-4 mr-2" />
               )}
-              Sort by{" "}
+              {t("leases.filters.sortBy")}
               {sortOptions.find((opt) => opt.field === sortField)?.label ||
-                "Name"}
+                t("auth.signup.field.emergencyName")}
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-56">
-            <DropdownMenuLabel>Sort Options</DropdownMenuLabel>
+            <DropdownMenuLabel>{t("pages.comp.tenants.TenantSearchSort.sortOptions")}</DropdownMenuLabel>
             <DropdownMenuSeparator />
             {sortOptions.map((option) => {
               const Icon = option.icon;
@@ -190,7 +192,7 @@ export default function TenantSearchSort({
           className="w-full sm:w-auto"
         >
           <Filter className="h-4 w-4 mr-2" />
-          Advanced
+          {t("pages.comp.tenants.TenantSearchSort.advanced")}
         </Button>
       </div>
 
@@ -199,12 +201,12 @@ export default function TenantSearchSort({
           <div className="flex items-center gap-2">
             {isFiltered && (
               <Badge variant="secondary" className="text-xs">
-                Showing {filteredCount} of {totalCount} tenants
+                {t("pages.comp.tenants.TenantSearchSort.showingOfTenants", { filteredCount, totalCount })}
               </Badge>
             )}
             {searchTerm && (
               <Badge variant="outline" className="text-xs">
-                Search: "{searchTerm}"
+                {t("pages.comp.tenants.TenantSearchSort.search", { searchTerm })}
                 <Button
                   variant="ghost"
                   size="sm"
@@ -217,7 +219,7 @@ export default function TenantSearchSort({
             )}
             {statusFilter !== "all" && (
               <Badge variant="outline" className="text-xs">
-                Status:{" "}
+                {t("leases.details.status.label")}
                 {statusOptions.find((opt) => opt.value === statusFilter)?.label}
                 <Button
                   variant="ghost"
@@ -238,7 +240,7 @@ export default function TenantSearchSort({
               onClick={clearAllFilters}
               className="text-muted-foreground hover:text-foreground"
             >
-              Clear all filters
+              {t("tenants.filters.clearAll")}
             </Button>
           )}
         </div>
@@ -249,31 +251,31 @@ export default function TenantSearchSort({
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             <div>
               <label className="text-sm font-medium mb-2 block">
-                Credit Score Range
+                {t("pages.comp.tenants.TenantSearchSort.creditScoreRange")}
               </label>
               <div className="flex gap-2">
-                <Input placeholder="Min" type="number" />
-                <Input placeholder="Max" type="number" />
+                <Input placeholder={t("pages.comp.tenants.TenantSearchSort.min")} type="number" />
+                <Input placeholder={t("pages.comp.tenants.TenantSearchSort.max")} type="number" />
               </div>
             </div>
 
             <div>
               <label className="text-sm font-medium mb-2 block">
-                Income Range
+                {t("pages.comp.tenants.TenantSearchSort.incomeRange")}
               </label>
               <div className="flex gap-2">
-                <Input placeholder="Min" type="number" />
-                <Input placeholder="Max" type="number" />
+                <Input placeholder={t("pages.comp.tenants.TenantSearchSort.min")} type="number" />
+                <Input placeholder={t("pages.comp.tenants.TenantSearchSort.max")} type="number" />
               </div>
             </div>
 
             <div>
               <label className="text-sm font-medium mb-2 block">
-                Application Date
+                {t("tenants.applications.table.applicationDate")}
               </label>
               <div className="flex gap-2">
-                <Input placeholder="From" type="date" />
-                <Input placeholder="To" type="date" />
+                <Input placeholder={t("inquiries.table.sender")} type="date" />
+                <Input placeholder={t("pages.comp.tenants.TenantSearchSort.to")} type="date" />
               </div>
             </div>
           </div>
@@ -283,9 +285,9 @@ export default function TenantSearchSort({
               variant="outline"
               onClick={() => setShowAdvancedSearch(false)}
             >
-              Cancel
+              {t("common.cancel")}
             </Button>
-            <Button>Apply Filters</Button>
+            <Button>{t("pages.comp.tenants.TenantSearchSort.applyFilters")}</Button>
           </div>
         </div>
       )}

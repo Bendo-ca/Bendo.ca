@@ -50,6 +50,7 @@ import { usePropertyConfig } from "@/hooks/usePropertyConfig";
 import { resolveTypeLabel } from "@/lib/properties/property-config";
 import { depositAmountAllowed, securityDepositsAllowed } from "@/lib/legal/quebec-policy";
 
+import { useLocalizationContext } from "@/components/providers/LocalizationProvider";
 interface AddUnitDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -873,11 +874,11 @@ export function AddUnitDialog({
             </Card>
 
             <Card>
-              <CardHeader><CardTitle>Marketplace details</CardTitle><p className="text-sm text-muted-foreground">These details appear in rental search filters when this unit is published.</p></CardHeader>
+              <CardHeader><CardTitle>{t("pages.comp.properties.AddUnitDialog.marketplaceDetails")}</CardTitle><p className="text-sm text-muted-foreground">{t("pages.comp.properties.AddUnitDialog.theseDetailsAppearInRental")}</p></CardHeader>
               <CardContent className="space-y-4">
                 <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-                  <FormField control={form.control} name="laundry" render={({ field }) => <FormItem><FormLabel>Laundry</FormLabel><Select onValueChange={field.onChange} value={field.value}><FormControl><SelectTrigger><SelectValue /></SelectTrigger></FormControl><SelectContent><SelectItem value="none">None</SelectItem><SelectItem value="in_unit">In-unit</SelectItem><SelectItem value="in_building">In-building</SelectItem></SelectContent></Select></FormItem>} />
-                  <FormField control={form.control} name="leaseTerm" render={({ field }) => <FormItem><FormLabel>Lease term</FormLabel><Select onValueChange={field.onChange} value={field.value}><FormControl><SelectTrigger><SelectValue /></SelectTrigger></FormControl><SelectContent><SelectItem value="month_to_month">Month-to-month</SelectItem><SelectItem value="six_months">6 months</SelectItem><SelectItem value="twelve_months_plus">12 months+</SelectItem></SelectContent></Select></FormItem>} />
+                  <FormField control={form.control} name="laundry" render={({ field }) => <FormItem><FormLabel>{t("properties.amenities.categories.laundry")}</FormLabel><Select onValueChange={field.onChange} value={field.value}><FormControl><SelectTrigger><SelectValue /></SelectTrigger></FormControl><SelectContent><SelectItem value="none">{t("expenses.categories.none")}</SelectItem><SelectItem value="in_unit">{t("pages.comp.properties.AddUnitDialog.inUnit")}</SelectItem><SelectItem value="in_building">{t("pages.comp.properties.AddUnitDialog.inBuilding")}</SelectItem></SelectContent></Select></FormItem>} />
+                  <FormField control={form.control} name="leaseTerm" render={({ field }) => <FormItem><FormLabel>{t("pages.comp.properties.AddUnitDialog.leaseTerm")}</FormLabel><Select onValueChange={field.onChange} value={field.value}><FormControl><SelectTrigger><SelectValue /></SelectTrigger></FormControl><SelectContent><SelectItem value="month_to_month">{t("pages.comp.properties.AddUnitDialog.monthToMonth")}</SelectItem><SelectItem value="six_months">{t("pages.comp.properties.AddUnitDialog.6Months")}</SelectItem><SelectItem value="twelve_months_plus">{t("pages.comp.properties.AddUnitDialog.12Months")}</SelectItem></SelectContent></Select></FormItem>} />
                 </div>
                 <div className="grid gap-3 md:grid-cols-4">{[["furnished", "Furnished"], ["evCharging", "EV charging"], ["elevator", "Elevator"], ["wheelchairAccessible", "Wheelchair accessible"]].map(([name, label]) => <FormField key={name} control={form.control} name={name as keyof UnitFormData} render={({ field }) => <FormItem className="flex items-center gap-2 space-y-0"><FormControl><Checkbox checked={Boolean(field.value)} onCheckedChange={field.onChange} /></FormControl><FormLabel className="font-normal">{label}</FormLabel></FormItem>} />)}</div>
               </CardContent>

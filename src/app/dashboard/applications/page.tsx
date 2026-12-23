@@ -46,6 +46,7 @@ import { useState, useEffect, useCallback } from "react";
 import { GlobalSearch } from "@/components/ui/global-search";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 
+import { useLocalizationContext } from "@/components/providers/LocalizationProvider";
 interface Application {
   _id: string;
   status: string;
@@ -74,6 +75,7 @@ interface Application {
 }
 
 export default function ApplicationsPage() {
+  const { t } = useLocalizationContext();
   const { data: session } = useSession();
   const [applications, setApplications] = useState<Application[]>([]);
   const [loading, setLoading] = useState(true);
@@ -126,7 +128,7 @@ export default function ApplicationsPage() {
       setApplications(Array.isArray(data?.data) ? data.data : []);
       setTotalPages(data?.pagination?.totalPages ?? 1);
     } catch (err) {
-      setError("Failed to load applications");
+      setError(t("pages.dash.applications.failedToLoadApplications"));
     } finally {
       setLoading(false);
       setIsSearching(false);
@@ -183,7 +185,7 @@ export default function ApplicationsPage() {
     return (
       <div className="space-y-6">
         <div className="flex items-center justify-between">
-          <h1 className="text-2xl font-semibold tracking-tight">Applications</h1>
+          <h1 className="text-2xl font-semibold tracking-tight">{t("admin.roles.permissions.application_processing.category")}</h1>
         </div>
         <div className="animate-pulse space-y-4">
           <div className="h-32 bg-gray-200 rounded"></div>
@@ -198,9 +200,9 @@ export default function ApplicationsPage() {
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Applications</h1>
+          <h1 className="text-2xl font-semibold tracking-tight">{t("admin.roles.permissions.application_processing.category")}</h1>
           <p className="text-sm text-muted-foreground">
-            Review and manage tenant applications
+            {t("tenants.applications.header.subtitle")}
           </p>
         </div>
       </div>
@@ -210,7 +212,7 @@ export default function ApplicationsPage() {
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">
-              Total Applications
+              {t("pages.dash.applications.totalApplications")}
             </CardTitle>
             <FileText className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
@@ -221,7 +223,7 @@ export default function ApplicationsPage() {
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">
-              Pending Review
+              {t("tenants.stats.pending.title")}
             </CardTitle>
             <Clock className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
@@ -237,7 +239,7 @@ export default function ApplicationsPage() {
         </Card>
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Approved</CardTitle>
+            <CardTitle className="text-sm font-medium">{t("expenses.status.approved")}</CardTitle>
             <Check className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
@@ -248,7 +250,7 @@ export default function ApplicationsPage() {
         </Card>
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">This Month</CardTitle>
+            <CardTitle className="text-sm font-medium">{t("calendar.filters.month")}</CardTitle>
             <Calendar className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
@@ -271,32 +273,32 @@ export default function ApplicationsPage() {
       {/* Filters */}
       <Card>
         <CardHeader>
-          <CardTitle>Filter Applications</CardTitle>
+          <CardTitle>{t("pages.dash.applications.filterApplications")}</CardTitle>
         </CardHeader>
         <CardContent>
           <div className="flex flex-col sm:flex-row gap-4">
             {/* Global Search Component with 300ms debounce */}
             <GlobalSearch
-              placeholder="Search by applicant name or email..."
+              placeholder={t("pages.dash.applications.searchByApplicantNameOr")}
               initialValue={searchTerm}
               debounceDelay={300}
               onSearch={handleSearch}
               isLoading={isSearching}
               className="flex-1"
-              ariaLabel="Search applications"
+              ariaLabel={t("pages.dash.applications.searchApplications")}
             />
             <Select value={statusFilter} onValueChange={setStatusFilter}>
               <SelectTrigger className="w-full sm:w-48">
-                <SelectValue placeholder="Filter by status" />
+                <SelectValue placeholder={t("admin.usersPage.filters.statusFilterPlaceholder")} />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="all">All Statuses</SelectItem>
-                <SelectItem value="draft">Draft</SelectItem>
-                <SelectItem value="submitted">Submitted</SelectItem>
-                <SelectItem value="under_review">Under Review</SelectItem>
-                <SelectItem value="screening_in_progress">Screening</SelectItem>
-                <SelectItem value="approved">Approved</SelectItem>
-                <SelectItem value="rejected">Rejected</SelectItem>
+                <SelectItem value="all">{t("announcements.filter.status.all")}</SelectItem>
+                <SelectItem value="draft">{t("announcements.status.draft")}</SelectItem>
+                <SelectItem value="submitted">{t("maintenance.emergency.list.filters.submitted")}</SelectItem>
+                <SelectItem value="under_review">{t("tenants.applications.status.underReview")}</SelectItem>
+                <SelectItem value="screening_in_progress">{t("pages.dash.applications.screening")}</SelectItem>
+                <SelectItem value="approved">{t("expenses.status.approved")}</SelectItem>
+                <SelectItem value="rejected">{t("tenants.applications.filters.status.rejected")}</SelectItem>
               </SelectContent>
             </Select>
           </div>
@@ -313,22 +315,22 @@ export default function ApplicationsPage() {
       {/* Applications Table */}
       <Card>
         <CardHeader>
-          <CardTitle>Applications ({applications.length})</CardTitle>
+          <CardTitle>{t("tenants.applications.list.title", { count: applications.length })}</CardTitle>
           <CardDescription>
-            A list of all rental applications and their current status
+            {t("pages.dash.applications.aListOfAllRental")}
           </CardDescription>
         </CardHeader>
         <CardContent>
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>Applicant</TableHead>
-                <TableHead>Property</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead>Rent</TableHead>
-                <TableHead>Fee Status</TableHead>
-                <TableHead>Submitted</TableHead>
-                <TableHead className="text-right">Actions</TableHead>
+                <TableHead>{t("tenants.applications.table.applicant")}</TableHead>
+                <TableHead>{t("admin.userDetail.properties.property")}</TableHead>
+                <TableHead>{t("admin.roles.userAssignment.table.status")}</TableHead>
+                <TableHead>{t("transactions.categories.rent")}</TableHead>
+                <TableHead>{t("pages.dash.applications.feeStatus")}</TableHead>
+                <TableHead>{t("maintenance.emergency.list.filters.submitted")}</TableHead>
+                <TableHead className="text-right">{t("admin.roles.userAssignment.table.actions")}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -369,7 +371,7 @@ export default function ApplicationsPage() {
                   <TableCell>
                     {application.submittedAt
                       ? formatDate(application.submittedAt)
-                      : "Not submitted"}
+                      : t("pages.dash.applications.notSubmitted")}
                   </TableCell>
                   <TableCell className="text-right">
                     <DropdownMenu>
@@ -379,13 +381,13 @@ export default function ApplicationsPage() {
                         </Button>
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align="end">
-                        <DropdownMenuLabel>Actions</DropdownMenuLabel>
+                        <DropdownMenuLabel>{t("admin.roles.userAssignment.table.actions")}</DropdownMenuLabel>
                         <DropdownMenuItem asChild>
                           <Link
                             href={`/dashboard/applications/${application._id}`}
                           >
                             <Eye className="mr-2 h-4 w-4" />
-                            View Details
+                            {t("admin.users.viewDetails")}
                           </Link>
                         </DropdownMenuItem>
                         {[
@@ -400,7 +402,7 @@ export default function ApplicationsPage() {
                               }
                             >
                               <Check className="mr-2 h-4 w-4" />
-                              Approve
+                              {t("tenants.applications.actions.approve")}
                             </DropdownMenuItem>
                             <DropdownMenuItem
                               onClick={() =>
@@ -408,7 +410,7 @@ export default function ApplicationsPage() {
                               }
                             >
                               <X className="mr-2 h-4 w-4" />
-                              Reject
+                              {t("tenants.applications.actions.reject")}
                             </DropdownMenuItem>
                           </>
                         )}

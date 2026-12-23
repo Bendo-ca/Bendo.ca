@@ -58,6 +58,7 @@ import { formatVocabularyLabel } from "@/lib/properties/property-config";
 import { createAccessProfile } from "@/lib/permissions-manager";
 import { cn } from "@/lib/utils";
 
+import { useLocalizationContext } from "@/components/providers/LocalizationProvider";
 const PROPERTY_TABS = ["overview", "units", "photos", "amenities"] as const;
 type PropertyTab = (typeof PROPERTY_TABS)[number];
 
@@ -307,7 +308,7 @@ export default function PropertyDetailsPage() {
     try {
       setIsDeleting(true);
       await propertyService.deleteProperty(propertyId);
-      toast.success("Property deleted successfully");
+      toast.success(t("pages.dash.properties.id.propertyDeletedSuccessfully"));
       router.push("/dashboard/properties");
     } catch (err: any) {
       toast.error(err.message || "Failed to delete property");
@@ -882,21 +883,19 @@ export default function PropertyDetailsPage() {
       <AlertDialog open={showDeleteDialog} onOpenChange={setShowDeleteDialog}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Delete Property</AlertDialogTitle>
+            <AlertDialogTitle>{t("properties.deleteDialog.confirm")}</AlertDialogTitle>
             <AlertDialogDescription>
-              Are you sure you want to delete &quot;{property?.name}&quot;? This
-              action cannot be undone. All associated data including leases,
-              payments, and maintenance requests will be affected.
+              {t("properties.deleteDialog.description", { name: property?.name })}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel disabled={isDeleting}>Cancel</AlertDialogCancel>
+            <AlertDialogCancel disabled={isDeleting}>{t("common.cancel")}</AlertDialogCancel>
             <AlertDialogAction
               onClick={handleDeleteProperty}
               disabled={isDeleting}
               className="bg-red-600 hover:bg-red-700 focus:ring-red-600"
             >
-              {isDeleting ? "Deleting..." : "Delete Property"}
+              {isDeleting ? t("admin.usersPage.deleteDialog.confirming") : t("properties.deleteDialog.confirm")}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

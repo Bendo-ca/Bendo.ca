@@ -14,6 +14,7 @@ import {
   CommandSeparator,
 } from "@/components/ui/command";
 
+import { useLocalizationContext } from "@/components/providers/LocalizationProvider";
 interface SearchRoute {
   label: string;
   href: string;
@@ -152,6 +153,7 @@ interface GlobalSearchProps {
 }
 
 export function GlobalSearch({ className }: GlobalSearchProps) {
+  const { t } = useLocalizationContext();
   const [open, setOpen] = useState(false);
   const router = useRouter();
 
@@ -180,7 +182,7 @@ export function GlobalSearch({ className }: GlobalSearchProps) {
           "inline-flex h-10 items-center gap-2 rounded-xl bg-muted/70 pl-3 pr-1.5 text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40 dark:bg-muted/60 dark:hover:bg-muted/80",
           className
         )}
-        aria-label="Open search"
+        aria-label={t("pages.comp.layout.globalSearch.openSearch")}
       >
         <Search className="size-5 shrink-0 text-muted-foreground" />
         <kbd className="inline-flex items-center gap-0.5 rounded-lg bg-card px-2.5 py-1.5 text-xs font-semibold text-foreground shadow-sm ring-1 ring-black/[0.04] dark:ring-white/10">
@@ -190,9 +192,9 @@ export function GlobalSearch({ className }: GlobalSearchProps) {
       </button>
 
       <CommandDialog open={open} onOpenChange={setOpen}>
-        <CommandInput placeholder="Search..." />
+        <CommandInput placeholder={t("pages.comp.layout.globalSearch.search")} />
         <CommandList className="max-h-[420px]">
-          <CommandEmpty>No results found.</CommandEmpty>
+          <CommandEmpty>{t("pages.comp.layout.globalSearch.noResultsFound")}</CommandEmpty>
           {searchGroups.map((group, idx) => (
             <div key={group.heading}>
               {idx > 0 && <CommandSeparator />}

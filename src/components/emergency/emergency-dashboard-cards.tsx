@@ -18,6 +18,7 @@ import {
 import { toast } from "sonner";
 import Link from "next/link";
 
+import { useLocalizationContext } from "@/components/providers/LocalizationProvider";
 interface EmergencyStats {
   totalEmergencies: number;
   activeEmergencies: number;
@@ -43,6 +44,7 @@ export function EmergencyDashboardCards({
   showRefresh = true,
   timeframe = 30,
 }: EmergencyDashboardCardsProps) {
+  const { t } = useLocalizationContext();
   const [stats, setStats] = useState<EmergencyStats | null>(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -63,7 +65,7 @@ export function EmergencyDashboardCards({
       setError(null);
     } catch (err) {
       setError(err instanceof Error ? err.message : "An error occurred");
-      toast.error("Failed to load emergency statistics");
+      toast.error(t("pages.comp.emergency.emergencyDashboardCards.failedToLoadEmergencyStatistics"));
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -115,12 +117,12 @@ export function EmergencyDashboardCards({
         <CardContent className="flex flex-col items-center justify-center min-h-[200px] space-y-4">
           <AlertTriangle className="h-12 w-12 text-red-500" />
           <h3 className="text-lg font-semibold">
-            Failed to Load Emergency Statistics
+            {t("pages.comp.emergency.emergencyDashboardCards.failedToLoadEmergencyStatistics2")}
           </h3>
           <p className="text-muted-foreground text-center">{error}</p>
           <Button onClick={handleRefresh} variant="outline">
             <RefreshCw className="mr-2 h-4 w-4" />
-            Try Again
+            {t("dashboard.tenant.tryAgain")}
           </Button>
         </CardContent>
       </Card>
@@ -129,62 +131,62 @@ export function EmergencyDashboardCards({
 
   const cards = [
     {
-      title: "Active Emergencies",
+      title: t("pages.comp.emergency.emergencyDashboardCards.activeEmergencies"),
       value: stats.activeEmergencies,
       icon: Zap,
       color: "text-red-600 dark:text-red-400",
       bgColor: "bg-red-50 dark:bg-red-950/30",
       borderColor: "border-red-200 dark:border-red-800",
-      description: "Requiring immediate attention",
+      description: t("pages.comp.emergency.emergencyDashboardCards.requiringImmediateAttention"),
       trend: stats.activeEmergencies > 0 ? "critical" : "good",
       href: "/dashboard/maintenance/emergency?status=active",
     },
     {
-      title: "Overdue Emergencies",
+      title: t("pages.comp.emergency.emergencyDashboardCards.overdueEmergencies"),
       value: stats.overdueEmergencies,
       icon: AlertTriangle,
       color: "text-orange-600 dark:text-orange-400",
       bgColor: "bg-orange-50 dark:bg-orange-950/30",
       borderColor: "border-orange-200 dark:border-orange-800",
-      description: ">2 hours without response",
+      description: t("pages.comp.emergency.emergencyDashboardCards.2HoursWithoutResponse"),
       trend: stats.overdueEmergencies > 0 ? "warning" : "good",
       href: "/dashboard/maintenance/emergency?responseTime=overdue",
     },
     {
-      title: "Critical Level",
+      title: t("pages.comp.emergency.emergencyDashboardCards.criticalLevel"),
       value: stats.criticalCount,
       icon: AlertCircle,
       color: "text-red-700 dark:text-red-400",
       bgColor: "bg-red-100 dark:bg-red-950/40",
       borderColor: "border-red-300 dark:border-red-800",
-      description: ">4 hours elapsed",
+      description: t("pages.comp.emergency.emergencyDashboardCards.4HoursElapsed"),
       trend: stats.criticalCount > 0 ? "critical" : "good",
       href: "/dashboard/maintenance/emergency?responseTime=critical",
     },
     {
-      title: "Unassigned",
+      title: t("maintenance.emergency.list.filters.unassigned"),
       value: stats.unassignedEmergencies,
       icon: Users,
       color: "text-yellow-600 dark:text-yellow-400",
       bgColor: "bg-yellow-50 dark:bg-yellow-950/30",
       borderColor: "border-yellow-200 dark:border-yellow-800",
-      description: "Awaiting assignment",
+      description: t("maintenance.stats.awaitingAssignment"),
       trend: stats.unassignedEmergencies > 0 ? "warning" : "good",
       href: "/dashboard/maintenance/emergency?assignedTo=unassigned",
     },
     {
-      title: "Completed Today",
+      title: t("pages.comp.emergency.emergencyDashboardCards.completedToday"),
       value: stats.completedEmergencies,
       icon: CheckCircle,
       color: "text-green-600 dark:text-green-400",
       bgColor: "bg-green-50 dark:bg-green-950/30",
       borderColor: "border-green-200 dark:border-green-800",
-      description: "Successfully resolved",
+      description: t("tickets.stats.resolvedDesc"),
       trend: "good",
       href: "/dashboard/maintenance/emergency?status=completed",
     },
     {
-      title: "Avg Response Time",
+      title: t("admin.system.avgResponseTime"),
       value: stats.avgResponseTime
         ? `${Math.round(stats.avgResponseTime)}h`
         : "N/A",
@@ -192,7 +194,7 @@ export function EmergencyDashboardCards({
       color: "text-blue-600 dark:text-blue-400",
       bgColor: "bg-blue-50 dark:bg-blue-950/30",
       borderColor: "border-blue-200 dark:border-blue-800",
-      description: "Average resolution time",
+      description: t("pages.comp.emergency.emergencyDashboardCards.averageResolutionTime"),
       trend:
         stats.avgResponseTime <= 2
           ? "good"
@@ -201,13 +203,13 @@ export function EmergencyDashboardCards({
           : "critical",
     },
     {
-      title: "Completion Rate",
+      title: t("maintenance.stats.completionRate"),
       value: `${Math.round(stats.completionRate)}%`,
       icon: TrendingUp,
       color: "text-purple-600",
       bgColor: "bg-purple-50",
       borderColor: "border-purple-200",
-      description: "Emergency resolution rate",
+      description: t("pages.comp.emergency.emergencyDashboardCards.emergencyResolutionRate"),
       trend:
         stats.completionRate >= 90
           ? "good"
@@ -216,13 +218,13 @@ export function EmergencyDashboardCards({
           : "critical",
     },
     {
-      title: "On-Time Rate",
+      title: t("payments.history.stats.onTimeRate.title"),
       value: `${Math.round(stats.onTimeRate)}%`,
       icon: Clock,
       color: "text-indigo-600",
       bgColor: "bg-indigo-50",
       borderColor: "border-indigo-200",
-      description: "Resolved within SLA",
+      description: t("pages.comp.emergency.emergencyDashboardCards.resolvedWithinSla"),
       trend:
         stats.onTimeRate >= 80
           ? "good"
@@ -252,10 +254,10 @@ export function EmergencyDashboardCards({
         <div>
           <h2 className="text-2xl font-bold tracking-tight text-red-600 flex items-center gap-2">
             <Zap className="h-6 w-6" />
-            Emergency Overview
+            {t("pages.comp.emergency.emergencyDashboardCards.emergencyOverview")}
           </h2>
           <p className="text-muted-foreground">
-            Critical maintenance metrics for the last {timeframe} days
+            {t("pages.comp.emergency.emergencyDashboardCards.criticalMaintenanceMetricsForThe", { timeframe })}
           </p>
         </div>
         {showRefresh && (
@@ -268,7 +270,7 @@ export function EmergencyDashboardCards({
             <RefreshCw
               className={`mr-2 h-4 w-4 ${refreshing ? "animate-spin" : ""}`}
             />
-            Refresh
+            {t("admin.roles.refresh")}
           </Button>
         )}
       </div>
@@ -336,24 +338,24 @@ export function EmergencyDashboardCards({
               <AlertTriangle className="h-5 w-5 text-red-600 dark:text-red-400" />
               <div>
                 <div className="font-medium text-red-700 dark:text-red-400">
-                  Emergency Response Center
+                  {t("pages.comp.emergency.emergencyDashboardCards.emergencyResponseCenter")}
                 </div>
                 <div className="text-sm text-red-600">
                   {stats.activeEmergencies > 0
-                    ? `${stats.activeEmergencies} active emergencies need immediate attention`
-                    : "All emergencies are under control"}
+                    ? t("pages.comp.emergency.emergencyDashboardCards.activeEmergenciesNeedImmediateAttention", { activeEmergencies: stats.activeEmergencies })
+                    : t("pages.comp.emergency.emergencyDashboardCards.allEmergenciesAreUnderControl")}
                 </div>
               </div>
             </div>
             <div className="flex items-center gap-2">
               <Link href="/dashboard/maintenance/emergency">
                 <Button variant="outline" size="sm">
-                  View All
+                  {t("dashboard.mobile.recentActivity.viewAll")}
                 </Button>
               </Link>
               <Link href="/dashboard/maintenance/emergency/new">
                 <Button size="sm" className="bg-red-600 hover:bg-red-700">
-                  Report Emergency
+                  {t("pages.comp.emergency.emergencyDashboardCards.reportEmergency")}
                 </Button>
               </Link>
             </div>

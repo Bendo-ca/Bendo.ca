@@ -37,6 +37,7 @@ import { FormDatePicker } from "@/components/ui/date-picker";
 import { canTerminateLease } from "@/components/leases/LeaseStatusBadge";
 import { TerminateLeaseDialog } from "@/components/leases/TerminateLeaseDialog";
 
+import { useLocalizationContext } from "@/components/providers/LocalizationProvider";
 // Validation schemas
 const signatureSchema = z.object({
   signatureData: z.string().min(1, "Signature is required"),
@@ -71,6 +72,7 @@ export function LeaseActions({
   isTenant = false,
   autoOpenAction = null,
 }: LeaseActionsProps) {
+  const { t } = useLocalizationContext();
   const [isSigningOpen, setIsSigningOpen] = useState(false);
   const [isTerminationOpen, setIsTerminationOpen] = useState(false);
   const [isRenewalOpen, setIsRenewalOpen] = useState(false);
@@ -102,7 +104,7 @@ export function LeaseActions({
     try {
       setIsLoading(true);
       await leaseService.signLease(lease._id, data);
-      toast.success("Lease signed successfully!");
+      toast.success(t("pages.comp.leases.LeaseActions.leaseSignedSuccessfully"));
       setIsSigningOpen(false);
       signatureForm.reset();
       onUpdate();
@@ -133,7 +135,7 @@ export function LeaseActions({
       }
 
       await leaseService.renewLease(lease._id, renewalData);
-      toast.success("Lease renewed successfully!");
+      toast.success(t("pages.comp.leases.LeaseActions.leaseRenewedSuccessfully"));
       setIsRenewalOpen(false);
       renewalForm.reset();
       onUpdate();
@@ -180,14 +182,14 @@ export function LeaseActions({
           <DialogTrigger asChild>
             <Button size="sm" className="cursor-pointer">
               <FileSignature className="mr-2 h-4 w-4" />
-              Sign Lease
+              {t("pages.comp.leases.LeaseActions.signLease")}
             </Button>
           </DialogTrigger>
           <DialogContent className="sm:max-w-md">
             <DialogHeader>
-              <DialogTitle>Sign Lease Agreement</DialogTitle>
+              <DialogTitle>{t("pages.comp.leases.LeaseActions.signLeaseAgreement")}</DialogTitle>
               <DialogDescription>
-                Complete the lease signing process for {propertyName}.
+                {t("pages.comp.leases.LeaseActions.completeTheLeaseSigningProcess", { propertyName })}
               </DialogDescription>
             </DialogHeader>
             <Form {...signatureForm}>
@@ -200,15 +202,15 @@ export function LeaseActions({
                   name="signatureData"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Digital Signature</FormLabel>
+                      <FormLabel>{t("pages.comp.leases.LeaseActions.digitalSignature")}</FormLabel>
                       <FormControl>
                         <Textarea
-                          placeholder="Enter your full name as digital signature"
+                          placeholder={t("pages.comp.leases.LeaseActions.enterYourFullNameAs")}
                           {...field}
                         />
                       </FormControl>
                       <FormDescription>
-                        Type your full name to serve as your digital signature
+                        {t("pages.comp.leases.LeaseActions.typeYourFullNameTo")}
                       </FormDescription>
                       <FormMessage />
                     </FormItem>
@@ -220,10 +222,10 @@ export function LeaseActions({
                     variant="outline"
                     onClick={() => setIsSigningOpen(false)}
                   >
-                    Cancel
+                    {t("common.cancel")}
                   </Button>
                   <Button type="submit" disabled={isLoading}>
-                    {isLoading ? "Signing..." : "Sign Lease"}
+                    {isLoading ? t("pages.comp.leases.LeaseActions.signing") : t("pages.comp.leases.LeaseActions.signLease")}
                   </Button>
                 </DialogFooter>
               </form>
@@ -238,14 +240,14 @@ export function LeaseActions({
           <DialogTrigger asChild>
             <Button size="sm" className="cursor-pointer">
               <RotateCcw className="mr-2 h-4 w-4" />
-              Renew Lease
+              {t("leases.expiring.table.renewLease")}
             </Button>
           </DialogTrigger>
           <DialogContent className="sm:max-w-lg">
             <DialogHeader>
-              <DialogTitle>Renew Lease Agreement</DialogTitle>
+              <DialogTitle>{t("pages.comp.leases.LeaseActions.renewLeaseAgreement")}</DialogTitle>
               <DialogDescription>
-                Create a renewal for the lease at {propertyName}.
+                {t("pages.comp.leases.LeaseActions.createARenewalForThe", { propertyName })}
               </DialogDescription>
             </DialogHeader>
             <Form {...renewalForm}>
@@ -263,7 +265,7 @@ export function LeaseActions({
                     name="newStartDate"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>New Start Date</FormLabel>
+                        <FormLabel>{t("pages.comp.leases.LeaseActions.newStartDate")}</FormLabel>
                         <FormControl>
                           <FormDatePicker
                             value={
@@ -285,7 +287,7 @@ export function LeaseActions({
                                 field.onChange("");
                               }
                             }}
-                            placeholder="Select new start date"
+                            placeholder={t("pages.comp.leases.LeaseActions.selectNewStartDate")}
                             disabled={(date) =>
                               date <
                               new Date(
@@ -303,7 +305,7 @@ export function LeaseActions({
                     name="newEndDate"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>New End Date</FormLabel>
+                        <FormLabel>{t("pages.comp.leases.LeaseActions.newEndDate")}</FormLabel>
                         <FormControl>
                           <FormDatePicker
                             value={
@@ -325,7 +327,7 @@ export function LeaseActions({
                                 field.onChange("");
                               }
                             }}
-                            placeholder="Select new end date"
+                            placeholder={t("pages.comp.leases.LeaseActions.selectNewEndDate")}
                             disabled={(date) => {
                               const startDate =
                                 renewalForm.watch("newStartDate");
@@ -346,7 +348,7 @@ export function LeaseActions({
                   name="newRentAmount"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>New Monthly Rent (Optional)</FormLabel>
+                      <FormLabel>{t("pages.comp.leases.LeaseActions.newMonthlyRentOptional")}</FormLabel>
                       <FormControl>
                         <Input
                           type="number"
@@ -361,8 +363,7 @@ export function LeaseActions({
                         />
                       </FormControl>
                       <FormDescription>
-                        Leave empty to keep current rent of $
-                        {lease.terms.rentAmount}
+                        {t("pages.comp.leases.LeaseActions.leaveEmptyToKeepCurrent", { rentAmount: lease.terms.rentAmount })}
                       </FormDescription>
                       <FormMessage />
                     </FormItem>
@@ -374,10 +375,10 @@ export function LeaseActions({
                   name="notes"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Renewal Notes</FormLabel>
+                      <FormLabel>{t("pages.comp.leases.LeaseActions.renewalNotes")}</FormLabel>
                       <FormControl>
                         <Textarea
-                          placeholder="Add any notes about the renewal..."
+                          placeholder={t("pages.comp.leases.LeaseActions.addAnyNotesAboutThe")}
                           {...field}
                         />
                       </FormControl>
@@ -392,10 +393,10 @@ export function LeaseActions({
                     variant="outline"
                     onClick={() => setIsRenewalOpen(false)}
                   >
-                    Cancel
+                    {t("common.cancel")}
                   </Button>
                   <Button type="submit" disabled={isLoading}>
-                    {isLoading ? "Renewing..." : "Renew Lease"}
+                    {isLoading ? t("pages.comp.leases.LeaseActions.renewing") : t("leases.expiring.table.renewLease")}
                   </Button>
                 </DialogFooter>
               </form>
@@ -414,7 +415,7 @@ export function LeaseActions({
             onClick={() => setIsTerminationOpen(true)}
           >
             <XCircle className="mr-2 h-4 w-4" />
-            Terminate Lease
+            {t("leases.actions.terminate")}
           </Button>
           <TerminateLeaseDialog
             lease={lease}

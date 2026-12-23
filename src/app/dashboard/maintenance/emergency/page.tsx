@@ -468,16 +468,16 @@ export default function EmergencyMaintenancePage() {
   const getUrgencyBadge = (urgencyLevel: string, isOverdue: boolean) => {
     if (urgencyLevel === "critical") {
       return (
-        <StatusBadge status="critical" label="Critical" className="animate-pulse" />
+        <StatusBadge status="critical" label={t("leases.active.urgency.critical")} className="animate-pulse" />
       );
     }
     if (urgencyLevel === "overdue" || isOverdue) {
-      return <StatusBadge status="overdue" label="Overdue" />;
+      return <StatusBadge status="overdue" label={t("nav.payments.overdue")} />;
     }
     if (urgencyLevel === "completed") {
-      return <StatusBadge status="completed" label="Completed" />;
+      return <StatusBadge status="completed" label={t("calendar.status.completed")} />;
     }
-    return <StatusBadge status="normal" label="Normal" />;
+    return <StatusBadge status="normal" label={t("announcements.filter.priority.normal")} />;
   };
 
   const getStatusBadge = (status: MaintenanceStatus) => {
@@ -527,7 +527,7 @@ export default function EmergencyMaintenancePage() {
               </Link>
             </div>
             <div className="text-sm text-muted-foreground">
-              ID: {request._id.slice(-8)}
+              {t("pages.dash.maintenance.emergency.id", { value: request._id.slice(-8) })}
             </div>
           </div>
         );
@@ -617,7 +617,7 @@ export default function EmergencyMaintenancePage() {
         ) : (
           <div className="flex items-center gap-2">
             <AlertCircle className="h-4 w-4 text-orange-500" />
-            <span className="text-sm text-orange-600">Unassigned</span>
+            <span className="text-sm text-orange-600">{t("maintenance.emergency.list.filters.unassigned")}</span>
           </div>
         ),
     },
@@ -777,10 +777,10 @@ export default function EmergencyMaintenancePage() {
         <div className="flex items-center justify-between">
           <div>
             <h1 className="text-2xl font-semibold tracking-tight">
-              Emergency Maintenance
+              {t("maintenance.emergency.list.header.title")}
             </h1>
             <p className="text-sm text-muted-foreground">
-              Critical maintenance requests requiring immediate attention
+              {t("maintenance.emergency.list.header.subtitle")}
             </p>
           </div>
         </div>
@@ -788,12 +788,12 @@ export default function EmergencyMaintenancePage() {
           <CardContent className="flex flex-col items-center justify-center min-h-[400px] space-y-4">
             <AlertTriangle className="h-12 w-12 text-red-500" />
             <h2 className="text-xl font-semibold">
-              Failed to Load Emergency Requests
+              {t("maintenance.emergency.list.error.title")}
             </h2>
             <p className="text-muted-foreground text-center">{error}</p>
             <Button onClick={handleRefresh}>
               <RefreshCw className="mr-2 h-4 w-4" />
-              Try Again
+              {t("dashboard.tenant.tryAgain")}
             </Button>
           </CardContent>
         </Card>
@@ -916,14 +916,14 @@ export default function EmergencyMaintenancePage() {
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-4">
                 <span className="text-sm font-medium">
-                  {selectedRequests.length} request(s) selected
+                  {t("pages.dash.maintenance.emergency.requestSSelected", { count: selectedRequests.length })}
                 </span>
                 <Button
                   variant="outline"
                   size="sm"
                   onClick={() => setSelectedRequests([])}
                 >
-                  Clear Selection
+                  {t("admin.usersPage.selection.clearSelection")}
                 </Button>
               </div>
               <div className="flex items-center gap-2">
@@ -931,7 +931,7 @@ export default function EmergencyMaintenancePage() {
                   <DropdownMenuTrigger asChild>
                     <Button size="sm" disabled={bulkActionLoading}>
                       <UserPlus className="mr-2 h-4 w-4" />
-                      Assign To
+                      {t("maintenance.emergency.list.bulk.assignTo")}
                     </Button>
                   </DropdownMenuTrigger>
                   <DropdownMenuContent>
@@ -954,7 +954,7 @@ export default function EmergencyMaintenancePage() {
                       disabled={bulkActionLoading}
                     >
                       <Settings className="mr-2 h-4 w-4" />
-                      Update Status
+                      {t("maintenance.emergency.list.bulk.updateStatus")}
                     </Button>
                   </DropdownMenuTrigger>
                   <DropdownMenuContent>
@@ -963,21 +963,21 @@ export default function EmergencyMaintenancePage() {
                         handleBulkStatusUpdate(MaintenanceStatus.ASSIGNED)
                       }
                     >
-                      Mark as Assigned
+                      {t("maintenance.emergency.list.bulk.markAsAssigned")}
                     </DropdownMenuItem>
                     <DropdownMenuItem
                       onClick={() =>
                         handleBulkStatusUpdate(MaintenanceStatus.IN_PROGRESS)
                       }
                     >
-                      Mark as In Progress
+                      {t("maintenance.emergency.list.bulk.markAsInProgress")}
                     </DropdownMenuItem>
                     <DropdownMenuItem
                       onClick={() =>
                         handleBulkStatusUpdate(MaintenanceStatus.COMPLETED)
                       }
                     >
-                      Mark as Completed
+                      {t("maintenance.emergency.list.bulk.markAsCompleted")}
                     </DropdownMenuItem>
                   </DropdownMenuContent>
                 </DropdownMenu>
@@ -1349,12 +1349,11 @@ export default function EmergencyMaintenancePage() {
               <div className="flex items-center gap-2">
                 <AlertTriangle className="h-5 w-5 text-yellow-600" />
                 <span className="font-medium text-yellow-800">
-                  Escalation Warning
+                  {t("pages.dash.maintenance.emergency.escalationWarning")}
                 </span>
               </div>
               <p className="text-sm text-yellow-700 mt-1">
-                This will notify management and increase the priority level of
-                this request.
+                {t("pages.dash.maintenance.emergency.thisWillNotifyManagementAnd")}
               </p>
             </div>
             <div className="space-y-2">

@@ -39,6 +39,7 @@ import {
   Info,
 } from "lucide-react";
 
+import { useLocalizationContext } from "@/components/providers/LocalizationProvider";
 const tenantApplicationSchema = z.object({
   firstName: z.string().min(2, "First name must be at least 2 characters"),
   lastName: z.string().min(2, "Last name must be at least 2 characters"),
@@ -92,6 +93,7 @@ export default function TenantApplicationForm({
   initialData,
   isEditing = false,
 }: TenantApplicationFormProps) {
+  const { t } = useLocalizationContext();
   const [currentStep, setCurrentStep] = useState(1);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [uploadedDocuments, setUploadedDocuments] = useState<string[]>([]);
@@ -142,7 +144,7 @@ export default function TenantApplicationForm({
           : "Application submitted successfully"
       );
     } catch (error) {
-      toast.error("Failed to submit application", {
+      toast.error(t("pages.comp.tenants.TenantApplicationForm.failedToSubmitApplication"), {
         description:
           error instanceof Error ? error.message : "Please try again",
       });
@@ -176,16 +178,16 @@ export default function TenantApplicationForm({
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
                 <User className="h-5 w-5" />
-                Personal Information
+                {t("admin.createUser.personalInfo.title")}
               </CardTitle>
               <CardDescription>
-                Please provide your basic personal information
+                {t("pages.comp.tenants.TenantApplicationForm.pleaseProvideYourBasicPersonal")}
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <Label htmlFor="firstName">First Name *</Label>
+                  <Label htmlFor="firstName">{t("admin.createUser.personalInfo.firstName")}</Label>
                   <Input
                     id="firstName"
                     {...register("firstName")}
@@ -198,7 +200,7 @@ export default function TenantApplicationForm({
                   )}
                 </div>
                 <div>
-                  <Label htmlFor="lastName">Last Name *</Label>
+                  <Label htmlFor="lastName">{t("admin.createUser.personalInfo.lastName")}</Label>
                   <Input
                     id="lastName"
                     {...register("lastName")}
@@ -213,7 +215,7 @@ export default function TenantApplicationForm({
               </div>
 
               <div>
-                <Label htmlFor="email">Email Address *</Label>
+                <Label htmlFor="email">{t("admin.createUser.personalInfo.email")}</Label>
                 <Input
                   id="email"
                   type="email"
@@ -229,7 +231,7 @@ export default function TenantApplicationForm({
 
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <Label htmlFor="phone">Phone Number *</Label>
+                  <Label htmlFor="phone">{t("tenants.form.fields.phone.label")}</Label>
                   <Input
                     id="phone"
                     {...register("phone")}
@@ -243,7 +245,7 @@ export default function TenantApplicationForm({
                   )}
                 </div>
                 <div>
-                  <Label htmlFor="dateOfBirth">Date of Birth *</Label>
+                  <Label htmlFor="dateOfBirth">{t("tenants.form.fields.dateOfBirth.label")}</Label>
                   <Input
                     id="dateOfBirth"
                     type="date"
@@ -259,16 +261,15 @@ export default function TenantApplicationForm({
               </div>
 
               <div>
-                <Label htmlFor="ssn">Social Security Number (Optional)</Label>
+                <Label htmlFor="ssn">{t("pages.comp.tenants.TenantApplicationForm.socialSecurityNumberOptional")}</Label>
                 <Input
                   id="ssn"
                   {...register("ssn")}
-                  placeholder="XXX-XX-XXXX"
+                  placeholder={t("tenants.form.fields.ssn.placeholder")}
                   type="password"
                 />
                 <p className="text-xs text-muted-foreground mt-1">
-                  This information is encrypted and used only for background
-                  checks
+                  {t("pages.comp.tenants.TenantApplicationForm.thisInformationIsEncryptedAnd")}
                 </p>
               </div>
             </CardContent>
@@ -281,16 +282,16 @@ export default function TenantApplicationForm({
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
                 <Briefcase className="h-5 w-5" />
-                Employment Information
+                {t("tenants.details.employmentInfo.title")}
               </CardTitle>
               <CardDescription>
-                Please provide your current employment details
+                {t("pages.comp.tenants.TenantApplicationForm.pleaseProvideYourCurrentEmployment")}
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <Label htmlFor="employer">Employer *</Label>
+                  <Label htmlFor="employer">{t("pages.comp.tenants.TenantApplicationForm.employer")}</Label>
                   <Input
                     id="employer"
                     {...register("employmentInfo.employer")}
@@ -305,7 +306,7 @@ export default function TenantApplicationForm({
                   )}
                 </div>
                 <div>
-                  <Label htmlFor="position">Position *</Label>
+                  <Label htmlFor="position">{t("pages.comp.tenants.TenantApplicationForm.position")}</Label>
                   <Input
                     id="position"
                     {...register("employmentInfo.position")}
@@ -323,7 +324,7 @@ export default function TenantApplicationForm({
 
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <Label htmlFor="income">Annual Income *</Label>
+                  <Label htmlFor="income">{t("pages.comp.tenants.TenantApplicationForm.annualIncome")}</Label>
                   <Input
                     id="income"
                     type="number"
@@ -342,7 +343,7 @@ export default function TenantApplicationForm({
                   )}
                 </div>
                 <div>
-                  <Label htmlFor="startDate">Employment Start Date *</Label>
+                  <Label htmlFor="startDate">{t("pages.comp.tenants.TenantApplicationForm.employmentStartDate")}</Label>
                   <Input
                     id="startDate"
                     type="date"
@@ -368,10 +369,10 @@ export default function TenantApplicationForm({
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
                 <Phone className="h-5 w-5" />
-                Emergency Contact
+                {t("settings.profile.emergencyContact.title")}
               </CardTitle>
               <CardDescription>
-                Please provide at least one emergency contact
+                {t("pages.comp.tenants.TenantApplicationForm.pleaseProvideAtLeastOne")}
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
@@ -382,7 +383,7 @@ export default function TenantApplicationForm({
                 >
                   <div className="flex items-center justify-between">
                     <h4 className="font-medium">
-                      Emergency Contact {index + 1}
+                      {t("pages.comp.tenants.TenantApplicationForm.emergencyContact", { value: index + 1 })}
                     </h4>
                     {index > 0 && (
                       <Button
@@ -397,14 +398,14 @@ export default function TenantApplicationForm({
                           setValue("emergencyContacts", contacts);
                         }}
                       >
-                        Remove
+                        {t("tenants.details.documents.actions.remove")}
                       </Button>
                     )}
                   </div>
 
                   <div className="grid grid-cols-2 gap-4">
                     <div>
-                      <Label htmlFor={`contact-name-${index}`}>Name *</Label>
+                      <Label htmlFor={`contact-name-${index}`}>{t("pages.comp.tenants.TenantApplicationForm.name")}</Label>
                       <Input
                         id={`contact-name-${index}`}
                         {...register(`emergencyContacts.${index}.name`)}
@@ -422,7 +423,7 @@ export default function TenantApplicationForm({
                     </div>
                     <div>
                       <Label htmlFor={`contact-relationship-${index}`}>
-                        Relationship *
+                        {t("pages.comp.tenants.TenantApplicationForm.relationship")}
                       </Label>
                       <Select
                         onValueChange={(value) =>
@@ -436,14 +437,14 @@ export default function TenantApplicationForm({
                         }
                       >
                         <SelectTrigger>
-                          <SelectValue placeholder="Select relationship" />
+                          <SelectValue placeholder={t("tenants.form.emergencyContact.relationship.placeholder")} />
                         </SelectTrigger>
                         <SelectContent>
-                          <SelectItem value="parent">Parent</SelectItem>
-                          <SelectItem value="sibling">Sibling</SelectItem>
-                          <SelectItem value="spouse">Spouse</SelectItem>
-                          <SelectItem value="friend">Friend</SelectItem>
-                          <SelectItem value="other">Other</SelectItem>
+                          <SelectItem value="parent">{t("tenants.form.emergencyContact.relationship.parent")}</SelectItem>
+                          <SelectItem value="sibling">{t("auth.signup.field.relationshipPh")}</SelectItem>
+                          <SelectItem value="spouse">{t("tenants.form.emergencyContact.relationship.spouse")}</SelectItem>
+                          <SelectItem value="friend">{t("tenants.form.emergencyContact.relationship.friend")}</SelectItem>
+                          <SelectItem value="other">{t("calendar.platform.other")}</SelectItem>
                         </SelectContent>
                       </Select>
                       {errors.emergencyContacts?.[index]?.relationship && (
@@ -459,7 +460,7 @@ export default function TenantApplicationForm({
 
                   <div className="grid grid-cols-2 gap-4">
                     <div>
-                      <Label htmlFor={`contact-phone-${index}`}>Phone *</Label>
+                      <Label htmlFor={`contact-phone-${index}`}>{t("pages.comp.tenants.TenantApplicationForm.phone")}</Label>
                       <Input
                         id={`contact-phone-${index}`}
                         {...register(`emergencyContacts.${index}.phone`)}
@@ -478,7 +479,7 @@ export default function TenantApplicationForm({
                     </div>
                     <div>
                       <Label htmlFor={`contact-email-${index}`}>
-                        Email (Optional)
+                        {t("pages.comp.tenants.TenantApplicationForm.emailOptional")}
                       </Label>
                       <Input
                         id={`contact-email-${index}`}
@@ -514,7 +515,7 @@ export default function TenantApplicationForm({
                   setValue("emergencyContacts", contacts);
                 }}
               >
-                Add Another Contact
+                {t("pages.comp.tenants.TenantApplicationForm.addAnotherContact")}
               </Button>
             </CardContent>
           </Card>
@@ -526,15 +527,15 @@ export default function TenantApplicationForm({
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
                 <FileText className="h-5 w-5" />
-                Additional Information
+                {t("payments.detail.additional.title")}
               </CardTitle>
               <CardDescription>
-                Optional information to help process your application
+                {t("pages.comp.tenants.TenantApplicationForm.optionalInformationToHelpProcess")}
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
               <div>
-                <Label htmlFor="creditScore">Credit Score (Optional)</Label>
+                <Label htmlFor="creditScore">{t("pages.comp.tenants.TenantApplicationForm.creditScoreOptional")}</Label>
                 <Input
                   id="creditScore"
                   type="number"
@@ -550,14 +551,13 @@ export default function TenantApplicationForm({
                   </p>
                 )}
                 <p className="text-xs text-muted-foreground mt-1">
-                  If you know your credit score, providing it can help expedite
-                  your application
+                  {t("pages.comp.tenants.TenantApplicationForm.ifYouKnowYourCredit")}
                 </p>
               </div>
 
               <div>
                 <Label htmlFor="preferredContactMethod">
-                  Preferred Contact Method
+                  {t("tenants.applicationForm.preferredContact.label")}
                 </Label>
                 <Select
                   onValueChange={(value) =>
@@ -569,22 +569,22 @@ export default function TenantApplicationForm({
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="email">Email</SelectItem>
-                    <SelectItem value="phone">Phone Call</SelectItem>
-                    <SelectItem value="text">Text Message</SelectItem>
-                    <SelectItem value="app">In-App Notification</SelectItem>
+                    <SelectItem value="email">{t("admin.roles.userAssignment.table.email")}</SelectItem>
+                    <SelectItem value="phone">{t("pages.comp.tenants.TenantApplicationForm.phoneCall")}</SelectItem>
+                    <SelectItem value="text">{t("pages.comp.tenants.TenantApplicationForm.textMessage")}</SelectItem>
+                    <SelectItem value="app">{t("pages.comp.tenants.TenantApplicationForm.inAppNotification")}</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
 
               <div>
                 <Label htmlFor="applicationNotes">
-                  Additional Notes (Optional)
+                  {t("tenants.statusManager.dialog.notes.label")}
                 </Label>
                 <Textarea
                   id="applicationNotes"
                   {...register("applicationNotes")}
-                  placeholder="Any additional information you'd like to share..."
+                  placeholder={t("pages.comp.tenants.TenantApplicationForm.anyAdditionalInformationYouD")}
                   rows={4}
                 />
               </div>
@@ -598,33 +598,33 @@ export default function TenantApplicationForm({
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
                 <CheckCircle className="h-5 w-5" />
-                Review & Submit
+                {t("tenants.applicationForm.steps.review")}
               </CardTitle>
               <CardDescription>
-                Please review your information and accept the terms
+                {t("pages.comp.tenants.TenantApplicationForm.pleaseReviewYourInformationAnd")}
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-6">
               {/* Application Summary */}
               <div className="space-y-4">
-                <h4 className="font-medium">Application Summary</h4>
+                <h4 className="font-medium">{t("pages.comp.tenants.TenantApplicationForm.applicationSummary")}</h4>
                 <div className="grid grid-cols-2 gap-4 text-sm">
                   <div>
-                    <span className="text-muted-foreground">Name:</span>
+                    <span className="text-muted-foreground">{t("pages.dash.applications.id.name")}</span>
                     <p>
                       {watchedValues.firstName} {watchedValues.lastName}
                     </p>
                   </div>
                   <div>
-                    <span className="text-muted-foreground">Email:</span>
+                    <span className="text-muted-foreground">{t("pages.dash.applications.id.email")}</span>
                     <p>{watchedValues.email}</p>
                   </div>
                   <div>
-                    <span className="text-muted-foreground">Phone:</span>
+                    <span className="text-muted-foreground">{t("pages.dash.applications.id.phone")}</span>
                     <p>{watchedValues.phone}</p>
                   </div>
                   <div>
-                    <span className="text-muted-foreground">Employer:</span>
+                    <span className="text-muted-foreground">{t("pages.comp.tenants.TenantApplicationForm.employer2")}</span>
                     <p>{watchedValues.employmentInfo?.employer}</p>
                   </div>
                 </div>
@@ -647,11 +647,10 @@ export default function TenantApplicationForm({
                       htmlFor="backgroundCheckConsent"
                       className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
                     >
-                      Background Check Consent *
+                      {t("pages.comp.tenants.TenantApplicationForm.backgroundCheckConsent")}
                     </Label>
                     <p className="text-xs text-muted-foreground">
-                      I consent to a background check being performed as part of
-                      the application process.
+                      {t("pages.comp.tenants.TenantApplicationForm.iConsentToABackground")}
                     </p>
                   </div>
                 </div>
@@ -674,10 +673,10 @@ export default function TenantApplicationForm({
                       htmlFor="termsAccepted"
                       className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
                     >
-                      Terms and Conditions *
+                      {t("pages.comp.tenants.TenantApplicationForm.termsAndConditions")}
                     </Label>
                     <p className="text-xs text-muted-foreground">
-                      I agree to the terms and conditions and privacy policy.
+                      {t("pages.comp.tenants.TenantApplicationForm.iAgreeToTheTerms")}
                     </p>
                   </div>
                 </div>
@@ -704,9 +703,9 @@ export default function TenantApplicationForm({
           <div className="space-y-2">
             <div className="flex justify-between text-sm">
               <span>
-                Step {currentStep} of {totalSteps}
+                {t("pages.comp.tenants.TenantApplicationForm.stepOf", { currentStep, totalSteps })}
               </span>
-              <span>{Math.round(progress)}% Complete</span>
+              <span>{t("pages.comp.tenants.TenantApplicationForm.complete", { value: Math.round(progress) })}</span>
             </div>
             <Progress value={progress} className="w-full" />
           </div>
@@ -724,7 +723,7 @@ export default function TenantApplicationForm({
           onClick={() => setCurrentStep(Math.max(1, currentStep - 1))}
           disabled={currentStep === 1}
         >
-          Previous
+          {t("common.previous")}
         </Button>
 
         <Button
@@ -733,10 +732,10 @@ export default function TenantApplicationForm({
           disabled={isSubmitting}
         >
           {isSubmitting
-            ? "Submitting..."
+            ? t("tickets.new.submitting")
             : currentStep === totalSteps
-            ? "Submit Application"
-            : "Next"}
+            ? t("tenants.applicationForm.submit")
+            : t("common.next")}
         </Button>
       </div>
     </div>

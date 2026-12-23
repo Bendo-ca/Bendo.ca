@@ -313,7 +313,7 @@ export default function TicketsPage() {
               <span className="text-sm text-gray-700 dark:text-gray-300">
                 {typeof ticket.createdBy.userId === "object"
                   ? `${ticket.createdBy.userId.firstName} ${ticket.createdBy.userId.lastName}`
-                  : "Unknown"}
+                  : t("admin.userDetail.security.unknown")}
               </span>
               <Badge variant="secondary" className="capitalize text-xs">
                 {ticket.createdBy.role}
@@ -561,7 +561,7 @@ export default function TicketsPage() {
                 }}
               >
                 <SelectTrigger className="w-35 h-10 border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800">
-                  <SelectValue placeholder="Sort" />
+                  <SelectValue placeholder={t("tickets.my.filters.sort")} />
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="createdAt-desc">

@@ -227,13 +227,13 @@ export function MessagesClient({ userId }: MessagesClientProps) {
         <div className="flex flex-col overflow-hidden border-r border-border/50 bg-card">
           <div className="px-4 py-3 shrink-0">
             <div className="flex items-center justify-between mb-1">
-              <h2 className="text-xl font-bold">Chats</h2>
+              <h2 className="text-xl font-bold">{t("pages.comp.messaging.solvio.MessagesClient.chats")}</h2>
               <Button
                 size="icon"
                 variant="ghost"
                 className="h-8 w-8 rounded-full hover:bg-accent"
                 onClick={() => setShowNewDialog(true)}
-                title="New conversation"
+                title={t("pages.comp.messaging.solvio.MessagesClient.newConversation")}
               >
                 <Plus className="h-4 w-4" />
               </Button>
@@ -293,11 +293,11 @@ export function MessagesClient({ userId }: MessagesClientProps) {
                             ? selectedConversation.participants
                                 .filter((p) => p.id !== userId)
                                 .map((p) => p.name)
-                                .join(", ") || "Group"
-                            : otherParticipant?.name || "User"}
+                                .join(", ") || t("pages.comp.messaging.solvio.MessagesClient.group")
+                            : otherParticipant?.name || t("admin.roles.userAssignment.table.user")}
                         </h2>
                         <p className="text-[11px] text-green-600 dark:text-green-400 font-medium">
-                          Active now
+                          {t("pages.comp.messaging.solvio.MessagesClient.activeNow")}
                         </p>
                       </div>
                     </div>
@@ -307,7 +307,7 @@ export function MessagesClient({ userId }: MessagesClientProps) {
                       variant="ghost"
                       size="icon"
                       className="h-8 w-8 rounded-full text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-950/50"
-                      title="Audio call"
+                      title={t("pages.comp.messaging.solvio.MessagesClient.audioCall")}
                     >
                       <Phone className="h-4 w-4" />
                     </Button>
@@ -315,7 +315,7 @@ export function MessagesClient({ userId }: MessagesClientProps) {
                       variant="ghost"
                       size="icon"
                       className="h-8 w-8 rounded-full text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-950/50"
-                      title="Video call"
+                      title={t("pages.comp.messaging.solvio.MessagesClient.videoCall")}
                     >
                       <Video className="h-4 w-4" />
                     </Button>
@@ -350,17 +350,17 @@ export function MessagesClient({ userId }: MessagesClientProps) {
                 <MessageSquare className="h-9 w-9 text-blue-600 dark:text-blue-400" />
               </div>
               <h3 className="text-lg font-semibold mb-2">
-                No conversation selected
+                {t("pages.comp.messaging.solvio.MessagesClient.noConversationSelected")}
               </h3>
               <p className="text-sm text-muted-foreground mb-5 max-w-xs">
-                Choose a conversation from the sidebar or start a new one to begin messaging
+                {t("pages.comp.messaging.solvio.MessagesClient.chooseAConversationFromThe")}
               </p>
               <Button
                 className="bg-blue-600 hover:bg-blue-700 text-white rounded-full px-6"
                 onClick={() => setShowNewDialog(true)}
               >
                 <Plus className="h-4 w-4 mr-2" />
-                Start New Conversation
+                {t("pages.comp.messaging.solvio.MessagesClient.startNewConversation")}
               </Button>
             </div>
           )}
@@ -400,12 +400,12 @@ export function MessagesClient({ userId }: MessagesClientProps) {
                 </Avatar>
                 <h3 className="text-base font-semibold text-center">
                   {isGroupChat
-                    ? "Group Conversation"
-                    : otherParticipant?.name || "User"}
+                    ? t("messages.interface.labels.groupConversation")
+                    : otherParticipant?.name || t("admin.roles.userAssignment.table.user")}
                 </h3>
                 {!isGroupChat && (
                   <p className="text-xs text-green-600 dark:text-green-400 font-medium mt-0.5">
-                    Active now
+                    {t("pages.comp.messaging.solvio.MessagesClient.activeNow")}
                   </p>
                 )}
               </div>
@@ -413,31 +413,31 @@ export function MessagesClient({ userId }: MessagesClientProps) {
               <div className="flex items-center justify-center gap-1.5 px-4 pb-4 shrink-0">
                 <Lock className="h-3 w-3 text-muted-foreground" />
                 <span className="text-[11px] text-muted-foreground">
-                  End-to-end encrypted
+                  {t("pages.comp.messaging.solvio.MessagesClient.endToEndEncrypted")}
                 </span>
               </div>
 
               <div className="flex items-center justify-center gap-6 px-4 pb-5 shrink-0">
-                <ActionButton icon={User} label="Profile" />
-                <ActionButton icon={BellOff} label="Mute" />
-                <ActionButton icon={Search} label="Search" />
+                <ActionButton icon={User} label={t("admin.roles.permissions.profile_management.category")} />
+                <ActionButton icon={BellOff} label={t("pages.comp.messaging.solvio.MessagesClient.mute")} />
+                <ActionButton icon={Search} label={t("maintenance.emergency.list.filters.search")} />
               </div>
 
               <div className="flex-1 overflow-y-auto px-2">
-                <MenuLink icon={Info} label="Chat info" />
-                <MenuLink icon={Settings} label="Customize chat" />
+                <MenuLink icon={Info} label={t("pages.comp.messaging.solvio.MessagesClient.chatInfo")} />
+                <MenuLink icon={Settings} label={t("pages.comp.messaging.solvio.MessagesClient.customizeChat")} />
                 <MenuLink
                   icon={ImageIcon}
-                  label="Media & files"
+                  label={t("pages.comp.messaging.solvio.MessagesClient.mediaFiles")}
                   onClick={() => setRightPanelView("media")}
                 />
-                <MenuLink icon={Shield} label="Privacy & support" />
+                <MenuLink icon={Shield} label={t("pages.comp.messaging.solvio.MessagesClient.privacySupport")} />
               </div>
 
               {isGroupChat && (
                 <div className="px-4 py-3 border-t border-border/50 shrink-0">
                   <p className="text-xs text-muted-foreground">
-                    {selectedConversation.participants.length} participants in this group
+                    {t("pages.comp.messaging.solvio.MessagesClient.participantsInThisGroup", { count: selectedConversation.participants.length })}
                   </p>
                   <div className="mt-2 space-y-2 max-h-40 overflow-y-auto">
                     {selectedConversation.participants.map((p) => (
@@ -451,7 +451,7 @@ export function MessagesClient({ userId }: MessagesClientProps) {
                           </AvatarFallback>
                         </Avatar>
                         <span className="text-xs">
-                          {p.id === userId ? "You" : p.name}
+                          {p.id === userId ? t("pages.comp.messaging.solvio.MessagesClient.you") : p.name}
                         </span>
                       </div>
                     ))}
@@ -472,7 +472,7 @@ export function MessagesClient({ userId }: MessagesClientProps) {
                 >
                   <ArrowLeft className="h-4 w-4" />
                 </Button>
-                <h3 className="text-sm font-semibold">Media, files and links</h3>
+                <h3 className="text-sm font-semibold">{t("pages.comp.messaging.solvio.MessagesClient.mediaFilesAndLinks")}</h3>
               </div>
 
               <div className="flex border-b border-border/50 shrink-0">
@@ -501,7 +501,7 @@ export function MessagesClient({ userId }: MessagesClientProps) {
                   mediaItems.length === 0 ? (
                     <EmptyMediaState
                       icon={ImageIcon}
-                      text="No media shared yet"
+                      text={t("pages.comp.messaging.solvio.MessagesClient.noMediaSharedYet")}
                     />
                   ) : (
                     <div className="p-2">
@@ -542,7 +542,7 @@ export function MessagesClient({ userId }: MessagesClientProps) {
                   )
                 ) : mediaTab === "files" ? (
                   fileItems.length === 0 ? (
-                    <EmptyMediaState icon={FileIcon} text="No files shared yet" />
+                    <EmptyMediaState icon={FileIcon} text={t("pages.comp.messaging.solvio.MessagesClient.noFilesSharedYet")} />
                   ) : (
                     <div className="p-2">
                       {Object.entries(groupByMonth(fileItems)).map(
@@ -585,7 +585,7 @@ export function MessagesClient({ userId }: MessagesClientProps) {
                     </div>
                   )
                 ) : linkItems.length === 0 ? (
-                  <EmptyMediaState icon={LinkIcon} text="No links shared yet" />
+                  <EmptyMediaState icon={LinkIcon} text={t("pages.comp.messaging.solvio.MessagesClient.noLinksSharedYet")} />
                 ) : (
                   <div className="p-2">
                     {linkItems.map(({ url, message }, idx) => (

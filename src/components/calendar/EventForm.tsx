@@ -169,7 +169,7 @@ export default function EventForm({
 
       // Validate end time is after start time
       if (endDateTime <= startDateTime) {
-        toast.error("End time must be after start time");
+        toast.error(t("pages.comp.calendar.EventForm.endTimeMustBeAfter"));
         return;
       }
 
@@ -223,7 +223,7 @@ export default function EventForm({
       await onSubmit(formattedData);
     } catch (error) {
       console.error("Error submitting form:", error);
-      toast.error("Failed to create event");
+      toast.error(t("calendar.toast.createEventFailed"));
     }
   };
 
@@ -555,33 +555,33 @@ export default function EventForm({
                       name="onlinePlatform"
                       render={({ field }) => (
                         <FormItem>
-                          <FormLabel>Platform</FormLabel>
+                          <FormLabel>{t("calendar.details.platform")}</FormLabel>
                           <Select
                             onValueChange={field.onChange}
                             defaultValue={field.value}
                           >
                             <FormControl>
                               <SelectTrigger>
-                                <SelectValue placeholder="Select platform" />
+                                <SelectValue placeholder={t("pages.comp.calendar.EventForm.selectPlatform")} />
                               </SelectTrigger>
                             </FormControl>
                             <SelectContent>
                               <SelectItem value={OnlinePlatform.ZOOM}>
-                                Zoom
+                                {t("calendar.platform.zoom")}
                               </SelectItem>
                               <SelectItem value={OnlinePlatform.GOOGLE_MEET}>
-                                Google Meet
+                                {t("calendar.platform.googleMeet")}
                               </SelectItem>
                               <SelectItem
                                 value={OnlinePlatform.MICROSOFT_TEAMS}
                               >
-                                Microsoft Teams
+                                {t("calendar.platform.microsoftTeams")}
                               </SelectItem>
                               <SelectItem value={OnlinePlatform.WEBEX}>
-                                Webex
+                                {t("calendar.platform.webex")}
                               </SelectItem>
                               <SelectItem value={OnlinePlatform.OTHER}>
-                                Other
+                                {t("calendar.platform.other")}
                               </SelectItem>
                             </SelectContent>
                           </Select>
@@ -612,7 +612,7 @@ export default function EventForm({
 
                         return (
                           <FormItem>
-                            <FormLabel>Meeting Link</FormLabel>
+                            <FormLabel>{t("pages.comp.calendar.EventForm.meetingLink")}</FormLabel>
                             <FormControl>
                               <Input
                                 placeholder={getPlaceholder()}
@@ -632,9 +632,9 @@ export default function EventForm({
                         name="meetingId"
                         render={({ field }) => (
                           <FormItem>
-                            <FormLabel>Meeting ID (Optional)</FormLabel>
+                            <FormLabel>{t("pages.comp.calendar.EventForm.meetingIdOptional")}</FormLabel>
                             <FormControl>
-                              <Input placeholder="Meeting ID" {...field} />
+                              <Input placeholder={t("calendar.details.meetingId")} {...field} />
                             </FormControl>
                             <FormMessage />
                           </FormItem>
@@ -646,10 +646,10 @@ export default function EventForm({
                         name="passcode"
                         render={({ field }) => (
                           <FormItem>
-                            <FormLabel>Passcode (Optional)</FormLabel>
+                            <FormLabel>{t("pages.comp.calendar.EventForm.passcodeOptional")}</FormLabel>
                             <FormControl>
                               <Input
-                                placeholder="Meeting passcode"
+                                placeholder={t("pages.comp.calendar.EventForm.meetingPasscode")}
                                 {...field}
                               />
                             </FormControl>

@@ -16,7 +16,9 @@ import { Loader2 } from "lucide-react";
 import { useAuthorization } from "@/hooks/useAuthorization";
 import { MapsSettingsForm } from "@/components/settings/maps/maps-settings-form";
 
+import { useLocalizationContext } from "@/components/providers/LocalizationProvider";
 export default function MapsSettingsPage() {
+  const { t } = useLocalizationContext();
   const router = useRouter();
   const { status } = useSession();
   const { isAdmin } = useAuthorization();
@@ -39,10 +41,9 @@ export default function MapsSettingsPage() {
   return (
     <div className="container mx-auto max-w-5xl space-y-6 p-4 sm:p-6">
       <div className="space-y-1">
-        <h1 className="text-2xl font-semibold tracking-tight">Maps</h1>
+        <h1 className="text-2xl font-semibold tracking-tight">{t("nav.settings.maps")}</h1>
         <p className="text-sm text-muted-foreground">
-          Choose which provider renders the maps on your public listing pages
-          and powers the address search when you add a property.
+          {t("pages.dash.settings.maps.chooseWhichProviderRendersThe")}
         </p>
       </div>
 

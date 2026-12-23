@@ -721,7 +721,7 @@ export default function MaintenanceRequestDetailPage() {
                     >
                       <Image
                         src={image}
-                        alt={`Maintenance request image ${index + 1}`}
+                        alt={t("pages.dash.maintenance.id.maintenanceRequestImage", { value: index + 1 })}
                         className="w-full h-full object-cover hover:scale-105 transition-transform cursor-pointer"
                         onClick={() => window.open(image, "_blank")}
                         width={200}

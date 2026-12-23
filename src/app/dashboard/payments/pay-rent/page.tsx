@@ -914,8 +914,7 @@ function PaymentDialog({
               !razorpayStatus.configured &&
               !paystackStatus.configured && (
                 <p className="text-sm text-muted-foreground">
-                  Online payments aren’t available right now. Please contact
-                  your property manager.
+                  {t("pages.dash.payments.payRent.onlinePaymentsArenTAvailable")}
                 </p>
               )}
           </div>

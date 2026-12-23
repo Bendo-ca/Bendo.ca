@@ -95,16 +95,16 @@ export default function EditExpensePage() {
             setNotes(exp.notes || "");
             setTaxDeductible(exp.taxDeductible || false);
           } else {
-            toast.error("Expense not found");
+            toast.error(t("pages.dash.accounting.expenses.id.edit.expenseNotFound"));
             router.push("/dashboard/accounting/expenses");
           }
         } else {
-          toast.error("Failed to load expense");
+          toast.error(t("pages.dash.accounting.expenses.id.edit.failedToLoadExpense"));
           router.push("/dashboard/accounting/expenses");
         }
       } catch (error) {
         console.error("Failed to fetch data:", error);
-        toast.error("Failed to load expense data");
+        toast.error(t("pages.dash.accounting.expenses.id.edit.failedToLoadExpenseData"));
         router.push("/dashboard/accounting/expenses");
       } finally {
         setIsLoading(false);
@@ -120,12 +120,12 @@ export default function EditExpensePage() {
     e.preventDefault();
 
     if (!category || !description || !amount || !date) {
-      toast.error("Please fill in all required fields");
+      toast.error(t("announcements.toasts.fillRequired"));
       return;
     }
 
     if (parseFloat(amount) <= 0) {
-      toast.error("Amount must be greater than 0");
+      toast.error(t("pages.dash.accounting.expenses.id.edit.amountMustBeGreaterThan"));
       return;
     }
 

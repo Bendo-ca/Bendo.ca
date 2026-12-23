@@ -142,7 +142,7 @@ export function LeaseCard({
     try {
       await leaseService.archiveLease(lease._id);
       toast.success(
-        "Lease archived. It's hidden from the list but kept for your records."
+        t("pages.comp.leases.LeaseCard.leaseArchivedItSHidden")
       );
       onUpdate?.();
     } catch (error) {
@@ -155,7 +155,7 @@ export function LeaseCard({
   const handleUnarchive = async () => {
     try {
       await leaseService.unarchiveLease(lease._id);
-      toast.success("Lease restored to the active list.");
+      toast.success(t("pages.comp.leases.LeaseCard.leaseRestoredToTheActive"));
       onUpdate?.();
     } catch (error) {
       toast.error(
@@ -218,25 +218,25 @@ export function LeaseCard({
                     <Button
                       variant="ghost"
                       size="icon"
-                      aria-label={`Actions for lease ${lease.leaseNumber}`}
+                      aria-label={t("pages.comp.leases.LeaseCard.actionsForLease", { leaseNumber: lease.leaseNumber })}
                       className="h-8 w-8 opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100 data-[state=open]:opacity-100"
                     >
                       <MoreHorizontal className="h-4 w-4" />
                     </Button>
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="end" className="w-48">
-                    <DropdownMenuLabel>Actions</DropdownMenuLabel>
+                    <DropdownMenuLabel>{t("admin.roles.userAssignment.table.actions")}</DropdownMenuLabel>
                     <DropdownMenuItem asChild>
                       <Link href={`/dashboard/leases/${lease._id}`}>
                         <Eye className="mr-2 h-4 w-4" />
-                        View Details
+                        {t("admin.users.viewDetails")}
                       </Link>
                     </DropdownMenuItem>
                     {canEditLease(lease.status) && (
                       <DropdownMenuItem asChild>
                         <Link href={`/dashboard/leases/${lease._id}/edit`}>
                           <Edit className="mr-2 h-4 w-4" />
-                          Edit Lease
+                          {t("leases.actions.editLease")}
                         </Link>
                       </DropdownMenuItem>
                     )}
@@ -249,14 +249,14 @@ export function LeaseCard({
                         className="text-orange-600 focus:text-orange-600"
                       >
                         <XCircle className="mr-2 h-4 w-4" />
-                        Terminate Lease
+                        {t("leases.actions.terminate")}
                       </DropdownMenuItem>
                     )}
                     <DropdownMenuSeparator />
                     <DropdownMenuItem asChild>
                       <Link href={`/dashboard/leases/invoices?leaseId=${lease._id}`}>
                         <FileText className="mr-2 h-4 w-4" />
-                        View Invoices
+                        {t("leases.details.actions.viewInvoices")}
                       </Link>
                     </DropdownMenuItem>
                     <DropdownMenuSeparator />
@@ -269,7 +269,7 @@ export function LeaseCard({
                         }}
                       >
                         <ArchiveRestore className="mr-2 h-4 w-4" />
-                        Restore
+                        {t("leases.actions.unarchive")}
                       </DropdownMenuItem>
                     )}
 
@@ -282,7 +282,7 @@ export function LeaseCard({
                         }}
                       >
                         <Archive className="mr-2 h-4 w-4" />
-                        Archive
+                        {t("announcements.actions.archive")}
                       </DropdownMenuItem>
                     )}
 
@@ -311,7 +311,7 @@ export function LeaseCard({
                           className="text-destructive focus:text-destructive"
                         >
                           <Trash2 className="mr-2 h-4 w-4" />
-                          Delete Lease
+                          {t("pages.comp.leases.LeaseCard.deleteLease")}
                         </DropdownMenuItem>
                       </DeleteConfirmationDialog>
                     )}
@@ -337,10 +337,10 @@ export function LeaseCard({
               <span className="text-sm font-semibold text-foreground">
                 {lease.tenantId?.firstName && lease.tenantId?.lastName
                   ? `${lease.tenantId.firstName} ${lease.tenantId.lastName}`
-                  : "Unknown Tenant"}
+                  : t("leases.labels.unknownTenant")}
               </span>
               <span className="text-xs text-muted-foreground">
-                {lease.tenantId?.email || "No email"}
+                {lease.tenantId?.email || t("leases.labels.noEmail")}
               </span>
             </div>
           </div>
@@ -351,7 +351,7 @@ export function LeaseCard({
           <div className="flex items-center justify-between p-2.5 bg-muted/40 rounded-lg">
             <div className="flex items-center gap-2">
               <Calendar className="h-3.5 w-3.5 text-muted-foreground" />
-              <span className="text-xs font-medium text-muted-foreground">Lease Period</span>
+              <span className="text-xs font-medium text-muted-foreground">{t("dashboard.tenant.leasePeriod")}</span>
             </div>
             <span
               className={`text-xs font-bold px-2 py-0.5 rounded-full ${
@@ -363,10 +363,10 @@ export function LeaseCard({
               }`}
             >
               {daysRemaining > 0
-                ? `${daysRemaining} days remaining`
+                ? t("pages.comp.leases.LeaseCard.daysRemaining", { daysRemaining })
                 : daysRemaining === 0
-                ? "Expires today"
-                : "Expired"}
+                ? t("leases.myLeases.expiresToday")
+                : t("announcements.status.expired")}
             </span>
           </div>
           <div className="text-[11px] text-muted-foreground px-1">
@@ -378,7 +378,7 @@ export function LeaseCard({
             <div className="p-2.5 bg-muted/30 rounded-lg shadow-[0_1px_2px_rgba(15,23,42,0.04),0_6px_18px_rgba(15,23,42,0.025)] dark:shadow-none">
               <div className="flex items-center gap-1 text-muted-foreground mb-1">
                 <DollarSign className="h-3 w-3" />
-                <span className="text-[10px] font-medium uppercase tracking-wide">Monthly Rent</span>
+                <span className="text-[10px] font-medium uppercase tracking-wide">{t("dashboard.tenant.monthlyRent")}</span>
               </div>
               <p className="text-sm font-bold text-foreground">
                 {formatCurrency(
@@ -389,7 +389,7 @@ export function LeaseCard({
             <div className="p-2.5 bg-muted/30 rounded-lg shadow-[0_1px_2px_rgba(15,23,42,0.04),0_6px_18px_rgba(15,23,42,0.025)] dark:shadow-none">
               <div className="flex items-center gap-1 text-muted-foreground mb-1">
                 <DollarSign className="h-3 w-3" />
-                <span className="text-[10px] font-medium uppercase tracking-wide">Security</span>
+                <span className="text-[10px] font-medium uppercase tracking-wide">{t("nav.settings.security")}</span>
               </div>
               <p className="text-sm font-bold text-foreground">
                 {formatCurrency(lease.terms.securityDeposit)}
@@ -402,30 +402,30 @@ export function LeaseCard({
             {lease.unit ? (
               <>
                 <Badge variant="outline" className="text-[10px] px-2 py-0.5 font-medium">
-                  {lease.unit.bedrooms} bed
+                  {t("pages.comp.leases.LeaseCard.bed", { bedrooms: lease.unit.bedrooms })}
                 </Badge>
                 <Badge variant="outline" className="text-[10px] px-2 py-0.5 font-medium">
-                  {lease.unit.bathrooms} bath
+                  {t("pages.comp.leases.LeaseCard.bath", { bathrooms: lease.unit.bathrooms })}
                 </Badge>
                 <Badge variant="outline" className="text-[10px] px-2 py-0.5 font-medium">
-                  {lease.unit.squareFootage.toLocaleString()} sq ft
+                  {t("pages.comp.leases.LeaseCard.sqFt", { value: lease.unit.squareFootage.toLocaleString() })}
                 </Badge>
                 {lease.unit.floor && (
                   <Badge variant="outline" className="text-[10px] px-2 py-0.5 font-medium">
-                    Floor {lease.unit.floor}
+                    {t("properties.available.card.floor", { floor: lease.unit.floor })}
                   </Badge>
                 )}
               </>
             ) : (
               <>
                 <Badge variant="outline" className="text-[10px] px-2 py-0.5 font-medium">
-                  {lease?.propertyId?.bedrooms} bed
+                  {t("pages.comp.leases.LeaseCard.bed", { bedrooms: lease?.propertyId?.bedrooms })}
                 </Badge>
                 <Badge variant="outline" className="text-[10px] px-2 py-0.5 font-medium">
-                  {lease?.propertyId?.bathrooms} bath
+                  {t("pages.comp.leases.LeaseCard.bath", { bathrooms: lease?.propertyId?.bathrooms })}
                 </Badge>
                 <Badge variant="outline" className="text-[10px] px-2 py-0.5 font-medium">
-                  {lease?.propertyId?.squareFootage?.toLocaleString()} sq ft
+                  {t("pages.comp.leases.LeaseCard.sqFt", { value: lease?.propertyId?.squareFootage?.toLocaleString() })}
                 </Badge>
               </>
             )}
@@ -436,13 +436,13 @@ export function LeaseCard({
             <Button variant="outline" size="sm" className="w-full h-8 text-xs" asChild>
               <Link href={`/dashboard/leases/${lease._id}`}>
                 <Eye className="mr-1.5 h-3.5 w-3.5" />
-                View Details
+                {t("admin.users.viewDetails")}
               </Link>
             </Button>
             <Button variant="outline" size="sm" className="w-full h-8 text-xs" asChild>
               <Link href={`/dashboard/leases/invoices?leaseId=${lease._id}`}>
                 <FileText className="mr-1.5 h-3.5 w-3.5" />
-                Invoices
+                {t("nav.accounting.invoices")}
               </Link>
             </Button>
           </div>

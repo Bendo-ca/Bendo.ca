@@ -80,7 +80,7 @@ function UnitCard({ unit, onViewDetails }: UnitCardProps) {
         {hasImage ? (
           <Image
             src={featuredImage!}
-            alt={`${unit.name} - Unit ${unit.unitNumber}`}
+            alt={t("pages.dash.properties.units.unit", { name: unit.name, unitNumber: unit.unitNumber })}
             fill
             className="object-cover group-hover:scale-105 transition-transform duration-300"
             sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, (max-width: 1600px) 33vw, 25vw"
@@ -389,7 +389,7 @@ export default function AllUnitsPage() {
                   className="h-8 flex-1 sm:flex-none sm:px-3"
                 >
                   <Grid3X3 className="h-4 w-4" />
-                  <span className="ml-1 sm:hidden">Grid</span>
+                  <span className="ml-1 sm:hidden">{t("properties.view.grid")}</span>
                 </Button>
                 <Button
                   variant={viewMode === "rows" ? "default" : "ghost"}
@@ -398,7 +398,7 @@ export default function AllUnitsPage() {
                   className="h-8 flex-1 sm:flex-none sm:px-3"
                 >
                   <Rows3 className="h-4 w-4" />
-                  <span className="ml-1 sm:hidden">Rows</span>
+                  <span className="ml-1 sm:hidden">{t("properties.view.rows")}</span>
                 </Button>
                 <Button
                   variant={viewMode === "list" ? "default" : "ghost"}
@@ -407,7 +407,7 @@ export default function AllUnitsPage() {
                   className="h-8 flex-1 sm:flex-none sm:px-3"
                 >
                   <List className="h-4 w-4" />
-                  <span className="ml-1 sm:hidden">List</span>
+                  <span className="ml-1 sm:hidden">{t("properties.view.list")}</span>
                 </Button>
               </div>
             </div>
@@ -424,7 +424,7 @@ export default function AllUnitsPage() {
                 onSearch={handleSearch}
                 isLoading={isSearching}
                 className="w-full"
-                ariaLabel="Search units"
+                ariaLabel={t("pages.dash.properties.units.searchUnits")}
               />
             </div>
 
@@ -791,7 +791,7 @@ export default function AllUnitsPage() {
                             {hasUnitImages(unit) ? (
                               <Image
                                 src={getFeaturedUnitImage(unit)!}
-                                alt={`${unit.name} - Unit ${unit.unitNumber}`}
+                                alt={t("pages.dash.properties.units.unit", { name: unit.name, unitNumber: unit.unitNumber })}
                                 fill
                                 className="object-cover"
                                 sizes="40px"

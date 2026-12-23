@@ -29,6 +29,7 @@ import { GOOGLE_MAPS_MAP_ID, SINGLE_PROPERTY_ZOOM } from "@/lib/maps/config";
 import type { IGeoPoint } from "@/types";
 import type { AddressSearchProps, ResolvedAddress } from "./shared";
 
+import { useLocalizationContext } from "@/components/providers/LocalizationProvider";
 /** Fields fetched per selection. Google bills by field set, so keep it tight. */
 const PLACE_FIELDS = [
   "addressComponents",
@@ -83,6 +84,7 @@ export function GooglePlacesSearch({
   hint,
   apiKey,
 }: AddressSearchProps & { apiKey: string }) {
+  const { t } = useLocalizationContext();
   const status = useGoogleMaps(apiKey);
   const slotRef = useRef<HTMLDivElement>(null);
   const mapNodeRef = useRef<HTMLDivElement>(null);
@@ -218,7 +220,7 @@ export function GooglePlacesSearch({
 
       <p className="text-xs text-muted-foreground">
         {status === "error" || failed
-          ? "Address search is unavailable right now — fill the fields below manually."
+          ? t("pages.comp.properties.address.GooglePlacesSearch.addressSearchIsUnavailableRight")
           : hint}
       </p>
 

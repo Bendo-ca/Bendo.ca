@@ -35,7 +35,9 @@ import {
 import Link from "next/link";
 import { useAuthorization } from "@/hooks/useAuthorization";
 
+import { useLocalizationContext } from "@/components/providers/LocalizationProvider";
 export default function LeaseManagementDocumentsPage() {
+  const { t } = useLocalizationContext();
   const { data: session, status } = useSession();
   const { isTenant } = useAuthorization();
   const [documents, setDocuments] = useState<TenantDocument[]>([]);
@@ -145,15 +147,15 @@ export default function LeaseManagementDocumentsPage() {
           <Link href="/dashboard/leases/management">
             <Button variant="outline" size="sm">
               <ArrowLeft className="h-4 w-4 mr-2" />
-              Back to Lease Management
+              {t("pages.dash.leases.management.documents.backToLeaseManagement")}
             </Button>
           </Link>
           <div>
             <h1 className="text-2xl font-semibold tracking-tight">
-              Document Management
+              {t("admin.roles.permissions.document_management.name")}
             </h1>
             <p className="text-sm text-muted-foreground">
-              Access and manage all your lease-related documents
+              {t("leases.documents.table.subtitle")}
             </p>
           </div>
         </div>
@@ -166,11 +168,11 @@ export default function LeaseManagementDocumentsPage() {
             className="gap-2"
           >
             <RefreshCw className="h-4 w-4" />
-            Refresh
+            {t("admin.roles.refresh")}
           </Button>
           <Button size="sm" className="gap-2">
             <Upload className="h-4 w-4" />
-            Upload Document
+            {t("leases.documents.actions.uploadDocument")}
           </Button>
         </div>
       </div>
@@ -180,7 +182,7 @@ export default function LeaseManagementDocumentsPage() {
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">
-              Total Documents
+              {t("leases.documents.summary.totalDocuments")}
             </CardTitle>
             <FileText className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
@@ -201,48 +203,48 @@ export default function LeaseManagementDocumentsPage() {
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">
-              Lease Agreements
+              {t("pages.dash.leases.management.documents.leaseAgreements")}
             </CardTitle>
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">
               {categoryStats.lease_agreement}
             </div>
-            <p className="text-xs text-muted-foreground">Active agreements</p>
+            <p className="text-xs text-muted-foreground">{t("pages.dash.leases.management.documents.activeAgreements")}</p>
           </CardContent>
         </Card>
 
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Amendments</CardTitle>
+            <CardTitle className="text-sm font-medium">{t("pages.dash.leases.management.documents.amendments")}</CardTitle>
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">{categoryStats.amendment}</div>
-            <p className="text-xs text-muted-foreground">Contract changes</p>
+            <p className="text-xs text-muted-foreground">{t("pages.dash.leases.management.documents.contractChanges")}</p>
           </CardContent>
         </Card>
 
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Notices</CardTitle>
+            <CardTitle className="text-sm font-medium">{t("leases.documents.categories.notices")}</CardTitle>
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">{categoryStats.notice}</div>
-            <p className="text-xs text-muted-foreground">Official notices</p>
+            <p className="text-xs text-muted-foreground">{t("pages.dash.leases.management.documents.officialNotices")}</p>
           </CardContent>
         </Card>
 
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">
-              Other Documents
+              {t("pages.dash.leases.management.documents.otherDocuments")}
             </CardTitle>
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">
               {categoryStats.addendum + categoryStats.other}
             </div>
-            <p className="text-xs text-muted-foreground">Addendums & misc</p>
+            <p className="text-xs text-muted-foreground">{t("pages.dash.leases.management.documents.addendumsMisc")}</p>
           </CardContent>
         </Card>
       </div>
@@ -252,24 +254,24 @@ export default function LeaseManagementDocumentsPage() {
         <div className="flex flex-1 items-center space-x-2">
           {/* Global Search Component with 300ms debounce (client-side filtering) */}
           <GlobalSearch
-            placeholder="Search documents..."
+            placeholder={t("leases.documents.filters.searchPlaceholder")}
             initialValue={searchTerm}
             debounceDelay={300}
             onSearch={handleSearch}
             className="flex-1 max-w-sm"
-            ariaLabel="Search documents"
+            ariaLabel={t("leases.documents.filters.searchAriaLabel")}
           />
           <Select value={categoryFilter} onValueChange={setCategoryFilter}>
             <SelectTrigger className="w-40">
-              <SelectValue placeholder="Category" />
+              <SelectValue placeholder={t("expenses.table.category")} />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">All Categories</SelectItem>
-              <SelectItem value="lease_agreement">Lease Agreements</SelectItem>
-              <SelectItem value="amendment">Amendments</SelectItem>
-              <SelectItem value="addendum">Addendums</SelectItem>
-              <SelectItem value="notice">Notices</SelectItem>
-              <SelectItem value="other">Other</SelectItem>
+              <SelectItem value="all">{t("expenses.filters.allCategories")}</SelectItem>
+              <SelectItem value="lease_agreement">{t("pages.dash.leases.management.documents.leaseAgreements")}</SelectItem>
+              <SelectItem value="amendment">{t("pages.dash.leases.management.documents.amendments")}</SelectItem>
+              <SelectItem value="addendum">{t("pages.dash.leases.management.documents.addendums")}</SelectItem>
+              <SelectItem value="notice">{t("leases.documents.categories.notices")}</SelectItem>
+              <SelectItem value="other">{t("calendar.platform.other")}</SelectItem>
             </SelectContent>
           </Select>
         </div>
@@ -279,7 +281,7 @@ export default function LeaseManagementDocumentsPage() {
       {loading ? (
         <Card>
           <CardHeader>
-            <CardTitle>Loading Documents...</CardTitle>
+            <CardTitle>{t("pages.dash.leases.management.documents.loadingDocuments")}</CardTitle>
           </CardHeader>
           <CardContent>
             <div className="space-y-4">

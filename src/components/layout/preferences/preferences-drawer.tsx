@@ -56,6 +56,7 @@ const RTL_LANGUAGE_LOCK_MESSAGE =
   "Please change Arabic language first, then try RTL mode.";
 
 export function PreferencesDrawer() {
+  const { t } = useLocalizationContext();
   const [open, setOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
   const { settings, updateSettings, refresh } = useSettings();
@@ -80,7 +81,7 @@ export function PreferencesDrawer() {
           if (!res.ok) throw new Error(`HTTP ${res.status}`);
         })
         .catch(() => {
-          toast.error("Couldn't save the brand color. Please try again.");
+          toast.error(t("pages.comp.layout.preferences.preferencesDrawer.couldnTSaveTheBrand"));
           void refresh();
         });
     },
@@ -176,7 +177,7 @@ export function PreferencesDrawer() {
         <Button
           variant="outline"
           size="icon"
-          aria-label="Preferences"
+          aria-label={t("pages.comp.layout.preferences.preferencesDrawer.preferences")}
           className="text-muted-foreground hover:text-primary"
         >
           <Settings className="h-[1.2rem] w-[1.2rem]" />
@@ -192,7 +193,7 @@ export function PreferencesDrawer() {
       >
         <SheetHeader className="px-5 py-4 flex flex-row items-center justify-between sticky top-0 z-10 bg-background border-b border-border/30">
           <SheetTitle className="text-lg font-bold tracking-tight">
-            Preferences
+            {t("pages.comp.layout.preferences.preferencesDrawer.preferences")}
           </SheetTitle>
           <div className="flex items-center">
             <Button
@@ -200,7 +201,7 @@ export function PreferencesDrawer() {
               size="icon"
               onClick={handleReset}
               className="relative h-8 w-8 text-muted-foreground hover:text-foreground rounded-full"
-              title="Reset to defaults"
+              title={t("pages.comp.layout.preferences.preferencesDrawer.resetToDefaults")}
             >
               <RotateCcw className="h-4 w-4" />
               <span className="absolute top-1.5 right-1.5 h-1.5 w-1.5 rounded-full bg-destructive" />
@@ -223,19 +224,19 @@ export function PreferencesDrawer() {
             <div className="grid grid-cols-2 gap-3">
               <SettingCard
                 icon={<Moon className="h-5 w-5" strokeWidth={1.5} />}
-                label="Mode"
+                label={t("pages.comp.layout.preferences.preferencesDrawer.mode")}
                 checked={isDark}
                 onCheckedChange={handleMode}
               />
               <SettingCard
                 icon={<Contrast className="h-5 w-5" strokeWidth={1.5} />}
-                label="Contrast"
+                label={t("pages.comp.layout.preferences.preferencesDrawer.contrast")}
                 checked={!!settings.contrast}
                 onCheckedChange={handleContrast}
               />
               <SettingCard
                 icon={<AlignLeft className="h-5 w-5" strokeWidth={1.5} />}
-                label="Right to left"
+                label={t("pages.comp.layout.preferences.preferencesDrawer.rightToLeft")}
                 checked={isRtl}
                 onCheckedChange={handleRtl}
                 disabled={rtlLockedByLanguage}
@@ -244,7 +245,7 @@ export function PreferencesDrawer() {
               />
               <SettingCard
                 icon={<Minimize2 className="h-5 w-5" strokeWidth={1.5} />}
-                label="Compact"
+                label={t("pages.comp.layout.preferences.preferencesDrawer.compact")}
                 checked={!!settings.compact}
                 onCheckedChange={handleCompact}
                 hasInfo
@@ -255,16 +256,16 @@ export function PreferencesDrawer() {
             <SectionContainer label="NAV" icon={<Info className="h-2.5 w-2.5" />}>
               <div className="space-y-3">
                 <span className="text-xs text-muted-foreground font-medium">
-                  Color
+                  {t("pages.comp.layout.preferences.preferencesDrawer.color")}
                 </span>
                 <div className="grid grid-cols-2 gap-2.5">
                   <NavColorCard
-                    label="Integrate"
+                    label={t("pages.comp.layout.preferences.preferencesDrawer.integrate")}
                     isActive={navColor === "integrate"}
                     onClick={() => handleNavColor("integrate")}
                   />
                   <NavColorCard
-                    label="Apparent"
+                    label={t("pages.comp.layout.preferences.preferencesDrawer.apparent")}
                     isActive={navColor === "apparent"}
                     onClick={() => handleNavColor("apparent")}
                   />
@@ -276,7 +277,7 @@ export function PreferencesDrawer() {
                 non-admins so they don't see a change that can't be saved. */}
             {isAdmin && (
               <SectionContainer
-                label="PRESETS"
+                label={t("pages.comp.layout.preferences.preferencesDrawer.presets")}
                 icon={<RefreshCw className="h-2.5 w-2.5" />}
               >
                 <div className="grid grid-cols-3 gap-2.5">
@@ -293,7 +294,7 @@ export function PreferencesDrawer() {
             )}
 
             {/* Language */}
-            <SectionContainer label="LANGUAGE">
+            <SectionContainer label={t("pages.comp.layout.preferences.preferencesDrawer.language")}>
               <div className="grid grid-cols-3 gap-2">
                 {languageOptions.map((opt) => (
                   <button

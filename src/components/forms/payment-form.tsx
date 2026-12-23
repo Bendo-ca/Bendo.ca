@@ -209,13 +209,13 @@ function PaymentFormInner({
 
   const handleStripePayment = async () => {
     if (!stripe || !elements || !stripeClientSecret) {
-      toast.error("Payment system not ready");
+      toast.error(t("pages.comp.forms.paymentForm.paymentSystemNotReady"));
       return;
     }
 
     const cardElement = elements.getElement(CardElement);
     if (!cardElement) {
-      toast.error("Card information not found");
+      toast.error(t("pages.comp.forms.paymentForm.cardInformationNotFound"));
       return;
     }
 
@@ -232,16 +232,16 @@ function PaymentFormInner({
         toast.error(error.message || "Payment failed");
         setCardError(error.message || "Payment failed");
       } else if (paymentIntent && paymentIntent.status === "succeeded") {
-        toast.success("Payment processed successfully!");
+        toast.success(t("payments.pay.toasts.paymentSuccess"));
         if (onStripePaymentSuccess) {
           onStripePaymentSuccess(paymentIntent.id, form.getValues());
         }
       } else {
-        toast.error("Payment was not successful");
+        toast.error(t("pages.comp.forms.paymentForm.paymentWasNotSuccessful"));
       }
     } catch (err) {
       console.error("Stripe payment error:", err);
-      toast.error("An unexpected error occurred");
+      toast.error(t("pages.comp.forms.paymentForm.anUnexpectedErrorOccurred"));
     } finally {
       setProcessingStripe(false);
     }
@@ -545,13 +545,13 @@ function PaymentFormInner({
                   <div className="rounded-lg p-4 bg-muted/50 shadow-[0_1px_2px_rgba(15,23,42,0.04),0_6px_18px_rgba(15,23,42,0.025)] dark:shadow-none">
                     <h4 className="text-sm font-medium mb-3 flex items-center gap-2">
                       <CreditCard className="h-4 w-4" />
-                      Card Payment Details
+                      {t("pages.comp.forms.paymentForm.cardPaymentDetails")}
                     </h4>
 
                     {stripeInitializing && (
                       <div className="flex items-center gap-2 text-sm text-muted-foreground py-4">
                         <Loader2 className="h-4 w-4 animate-spin" />
-                        <span>Initializing secure payment...</span>
+                        <span>{t("pages.comp.forms.paymentForm.initializingSecurePayment")}</span>
                       </div>
                     )}
 
@@ -574,7 +574,7 @@ function PaymentFormInner({
                         )}
                         <div className="flex items-center gap-2 text-xs text-muted-foreground mt-3">
                           <Lock className="h-3 w-3" />
-                          <span>Your payment information is secure and encrypted</span>
+                          <span>{t("pages.comp.forms.paymentForm.yourPaymentInformationIsSecure")}</span>
                         </div>
                       </>
                     )}
@@ -716,7 +716,7 @@ function PaymentFormInner({
                                   {property.name}
                                   {property.isMultiUnit && (
                                     <span className="ml-2 text-xs text-muted-foreground">
-                                      ({property.units?.length || 0} units)
+                                      {t("pages.comp.forms.paymentForm.units", { value: property.units?.length || 0 })}
                                     </span>
                                   )}
                                 </div>
@@ -742,7 +742,7 @@ function PaymentFormInner({
                   render={({ field }) => (
                     <FormItem>
                       <FormLabel>
-                        Unit
+                        {t("admin.userDetail.properties.unit")}
                       </FormLabel>
                       <Select
                         onValueChange={field.onChange}
@@ -750,7 +750,7 @@ function PaymentFormInner({
                       >
                         <FormControl>
                           <SelectTrigger>
-                            <SelectValue placeholder="Select unit" />
+                            <SelectValue placeholder={t("tickets.form.selectUnit")} />
                           </SelectTrigger>
                         </FormControl>
                         <SelectContent>
@@ -758,7 +758,7 @@ function PaymentFormInner({
                             <SelectItem key={unit._id} value={unit._id}>
                               <div>
                                 <div className="font-medium">
-                                  Unit {unit.unitNumber}
+                                  {t("leases.new.form.sections.propertyTenant.unitLabel", { unitNumber: unit.unitNumber })}
                                   {unit.type && (
                                     <span className="ml-2 text-xs text-muted-foreground">
                                       ({unit.type})
@@ -767,7 +767,7 @@ function PaymentFormInner({
                                 </div>
                                 {unit.rentAmount && (
                                   <div className="text-sm text-muted-foreground">
-                                    ${unit.rentAmount.toLocaleString()}/month
+                                    {t("pages.comp.forms.paymentForm.month", { value: unit.rentAmount.toLocaleString() })}
                                   </div>
                                 )}
                               </div>
@@ -776,7 +776,7 @@ function PaymentFormInner({
                         </SelectContent>
                       </Select>
                       <FormDescription>
-                        Select the specific unit for this payment
+                        {t("pages.comp.forms.paymentForm.selectTheSpecificUnitFor")}
                       </FormDescription>
                       <FormMessage />
                     </FormItem>
@@ -842,14 +842,14 @@ function PaymentFormInner({
               {processingStripe ? (
                 <>
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  Processing Payment...
+                  {t("pages.comp.forms.paymentForm.processingPayment")}
                 </>
               ) : isLoading ? (
                 t("payments.new.form.buttons.saving")
               ) : isStripePayment ? (
                 <>
                   <CreditCard className="mr-2 h-4 w-4" />
-                  Pay Now
+                  {t("leases.invoices.actions.payNow")}
                 </>
               ) : initialData ? (
                 t("payments.new.form.buttons.update")

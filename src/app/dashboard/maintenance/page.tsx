@@ -147,7 +147,7 @@ export default function MaintenancePage() {
   // Redirect tenants to their my-requests page
   useEffect(() => {
     if (session?.user && isTenant) {
-      toast.info("Redirecting to your maintenance requests...");
+      toast.info(t("maintenance.toasts.redirecting"));
       router.push("/dashboard/maintenance/my-requests");
     }
   }, [session, isTenant, router]);
@@ -520,7 +520,7 @@ export default function MaintenancePage() {
             )}
             <span className="truncate">
               {request?.priority === MaintenancePriority.EMERGENCY
-                ? "Emerg"
+                ? t("pages.dash.maintenance.emerg")
                 : request?.priority || "N/A"}
             </span>
           </Badge>
@@ -1192,7 +1192,7 @@ export default function MaintenancePage() {
                               {truncateWords(request?.property?.name, 4)}
                               {request?.unit && (
                                 <div className="text-xs text-blue-600">
-                                  Unit {request.unit.unitNumber}
+                                  {t("leases.new.form.sections.propertyTenant.unitLabel", { unitNumber: request.unit.unitNumber })}
                                 </div>
                               )}
                             </div>

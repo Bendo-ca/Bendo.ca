@@ -8,6 +8,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { normalizeMessage } from "./normalize";
 import type { Message } from "./types";
 
+import { useLocalizationContext } from "@/components/providers/LocalizationProvider";
 interface MessageInputProps {
   conversationId: string;
   onMessageSent: (message: Message) => void;
@@ -17,6 +18,7 @@ export function MessageInput({
   conversationId,
   onMessageSent,
 }: MessageInputProps) {
+  const { t } = useLocalizationContext();
   const [content, setContent] = useState("");
   const [sending, setSending] = useState(false);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
@@ -76,7 +78,7 @@ export function MessageInput({
             value={content}
             onChange={(e) => setContent(e.target.value)}
             onKeyDown={handleKeyDown}
-            placeholder="Type a message..."
+            placeholder={t("messages.interface.input.placeholder")}
             className="min-h-[44px] max-h-[200px] resize-none pr-12 rounded-xl border-border/50 bg-background text-sm"
             disabled={sending}
           />
@@ -86,7 +88,7 @@ export function MessageInput({
             variant="ghost"
             className="absolute right-2 bottom-2 h-7 w-7 rounded-full hover:bg-accent"
             disabled
-            title="Attachments coming soon"
+            title={t("pages.comp.messaging.solvio.MessageInput.attachmentsComingSoon")}
           >
             <Paperclip className="h-4 w-4 text-muted-foreground" />
           </Button>

@@ -921,12 +921,10 @@ export function EnhancedPropertyForm({
           {/* Smart Unit Management Info */}
           <div className="text-sm text-gray-600 bg-blue-50 dark:bg-blue-950/20 rounded-lg p-3 border border-blue-200 dark:border-blue-800">
             <p className="font-medium text-blue-800 dark:text-blue-300 mb-1">
-              Smart Unit Management
+              {t("pages.comp.properties.PropertyForm.smartUnitManagement")}
             </p>
             <p>
-              Your property will automatically be configured as single or
-              multi-unit based on the number of units you add. Start with one
-              unit and add more using the &quot;Add New Unit&quot; button.
+              {t("pages.comp.properties.PropertyForm.yourPropertyWillAutomaticallyBe")}
             </p>
           </div>
           {units.map((unit, index) => (
@@ -963,7 +961,7 @@ export function EnhancedPropertyForm({
                         newUnits[index].unitNumber = e.target.value;
                         setUnits(newUnits);
                       }}
-                      placeholder="Unit 101"
+                      placeholder={t("pages.comp.properties.PropertyForm.unit101")}
                     />
                   </div>
                   <div className="space-y-2">
@@ -1169,8 +1167,7 @@ export function EnhancedPropertyForm({
                   />
                   {unit.images.length > 0 && (
                     <p className="text-sm text-muted-foreground">
-                      {unit.images.length}{" "}
-                      {unit.images.length === 1 ? "image" : "images"} uploaded
+                      {t("properties.form.units.imagesUploaded", { count: unit.images.length })}
                     </p>
                   )}
                 </div>
@@ -1242,7 +1239,7 @@ export function EnhancedPropertyForm({
             className="w-full"
           >
             <Plus className="h-4 w-4 mr-2" />
-            Add Unit
+            {t("properties.details.overview.actions.addUnit")}
           </Button>
         </CardContent>
       </Card>

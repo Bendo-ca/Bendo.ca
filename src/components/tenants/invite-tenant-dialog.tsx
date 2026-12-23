@@ -17,6 +17,7 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 
+import { useLocalizationContext } from "@/components/providers/LocalizationProvider";
 const EMPTY_FORM = { email: "", firstName: "", lastName: "", phone: "" };
 
 export function InviteTenantDialog({
@@ -24,6 +25,7 @@ export function InviteTenantDialog({
 }: {
   onInvited?: () => void;
 }) {
+  const { t } = useLocalizationContext();
   const [open, setOpen] = useState(false);
   const [form, setForm] = useState(EMPTY_FORM);
   const [submitting, setSubmitting] = useState(false);
@@ -34,7 +36,7 @@ export function InviteTenantDialog({
 
   const handleSubmit = async () => {
     if (!form.email.trim() || !form.firstName.trim() || !form.lastName.trim()) {
-      toast.error("Email, first name and last name are required");
+      toast.error(t("pages.comp.tenants.inviteTenantDialog.emailFirstNameAndLast"));
       return;
     }
 
@@ -71,41 +73,40 @@ export function InviteTenantDialog({
       <DialogTrigger asChild>
         <Button size="sm" variant="outline">
           <Mail className="mr-2 h-4 w-4" />
-          Invite Tenant
+          {t("pages.comp.tenants.inviteTenantDialog.inviteTenant")}
         </Button>
       </DialogTrigger>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Invite a tenant</DialogTitle>
+          <DialogTitle>{t("pages.comp.tenants.inviteTenantDialog.inviteATenant")}</DialogTitle>
           <DialogDescription>
-            Send an email invitation. The tenant sets their own password, and
-            their account is created only when they accept.
+            {t("pages.comp.tenants.inviteTenantDialog.sendAnEmailInvitationThe")}
           </DialogDescription>
         </DialogHeader>
 
         <div className="space-y-4">
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1.5">
-              <Label htmlFor="invite-first">First name</Label>
+              <Label htmlFor="invite-first">{t("auth.signup.field.firstName")}</Label>
               <Input
                 id="invite-first"
                 value={form.firstName}
                 onChange={update("firstName")}
-                placeholder="Jane"
+                placeholder={t("auth.signup.field.firstNamePh")}
               />
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="invite-last">Last name</Label>
+              <Label htmlFor="invite-last">{t("auth.signup.field.lastName")}</Label>
               <Input
                 id="invite-last"
                 value={form.lastName}
                 onChange={update("lastName")}
-                placeholder="Doe"
+                placeholder={t("admin.editUser.personalInfo.lastNamePlaceholder")}
               />
             </div>
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="invite-email">Email</Label>
+            <Label htmlFor="invite-email">{t("admin.roles.userAssignment.table.email")}</Label>
             <Input
               id="invite-email"
               type="email"
@@ -115,7 +116,7 @@ export function InviteTenantDialog({
             />
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="invite-phone">Phone (optional)</Label>
+            <Label htmlFor="invite-phone">{t("public.contact.phoneOptional")}</Label>
             <Input
               id="invite-phone"
               value={form.phone}
@@ -131,16 +132,16 @@ export function InviteTenantDialog({
             onClick={() => setOpen(false)}
             disabled={submitting}
           >
-            Cancel
+            {t("common.cancel")}
           </Button>
           <Button onClick={handleSubmit} disabled={submitting}>
             {submitting ? (
               <>
                 <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                Sending...
+                {t("calendar.settingsModal.email.sending")}
               </>
             ) : (
-              "Send invitation"
+              t("pages.comp.tenants.inviteTenantDialog.sendInvitation")
             )}
           </Button>
         </DialogFooter>

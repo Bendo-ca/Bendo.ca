@@ -28,6 +28,7 @@ import { Badge } from "@/components/ui/badge";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Skeleton } from "@/components/ui/skeleton";
 
+import { useLocalizationContext } from "@/components/providers/LocalizationProvider";
 function getPriorityVariant(priority: NotificationItem["priority"]) {
   switch (priority) {
     case "critical":
@@ -72,6 +73,7 @@ function getPriorityIconStyles(priority: NotificationItem["priority"]) {
 }
 
 export function NotificationBell() {
+  const { t } = useLocalizationContext();
   const router = useRouter();
   const { status } = useSession();
   const { isAdmin, isManager, isTenant } = useAuthorization();
@@ -177,7 +179,7 @@ export function NotificationBell() {
         <div className="flex items-center justify-between gap-2 border-b px-4 py-3">
           <div className="min-w-0">
             <div className="flex items-center gap-2">
-              <p className="text-sm font-semibold">Notifications</p>
+              <p className="text-sm font-semibold">{t("calendar.settings.tabs.notifications")}</p>
               {canUseNotifications && unreadCount > 0 && (
                 <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1.5 text-[11px] font-semibold text-primary-foreground">
                   {unreadCount > 99 ? "99+" : unreadCount}
@@ -186,10 +188,10 @@ export function NotificationBell() {
             </div>
             <p className="mt-0.5 truncate text-xs text-muted-foreground">
               {showRestrictedState
-                ? "Notifications are unavailable for your role."
+                ? t("pages.comp.notifications.notificationBell.notificationsAreUnavailableForYour")
                 : unreadCount > 0
-                  ? `${unreadCount} unread · ${metrics.highPriority} high priority`
-                  : "You're all caught up"}
+                  ? t("pages.comp.notifications.notificationBell.unreadHighPriority", { unreadCount, highPriority: metrics.highPriority })
+                  : t("pages.comp.notifications.notificationBell.youReAllCaughtUp")}
             </p>
           </div>
           <div className="flex shrink-0 items-center gap-1">
@@ -199,8 +201,8 @@ export function NotificationBell() {
               className="h-8 w-8 rounded-full text-muted-foreground hover:text-foreground"
               onClick={() => void refresh()}
               disabled={!canUseNotifications}
-              title="Refresh"
-              aria-label="Refresh notifications"
+              title={t("admin.roles.refresh")}
+              aria-label={t("pages.comp.notifications.notificationBell.refreshNotifications")}
             >
               <RotateCcw className="h-3.5 w-3.5" />
             </Button>
@@ -210,8 +212,8 @@ export function NotificationBell() {
               className="h-8 w-8 rounded-full text-muted-foreground hover:text-foreground"
               onClick={handleMarkAll}
               disabled={!canUseNotifications || unreadIds.length === 0}
-              title="Mark all as read"
-              aria-label="Mark all notifications as read"
+              title={t("pages.comp.notifications.notificationBell.markAllAsRead")}
+              aria-label={t("pages.comp.notifications.notificationBell.markAllNotificationsAsRead")}
             >
               <CheckCheck className="h-4 w-4" />
             </Button>
@@ -225,10 +227,10 @@ export function NotificationBell() {
             </div>
             <div className="min-w-0 flex-1">
               <p className="text-xs font-medium text-foreground">
-                Enable push notifications
+                {t("pages.comp.notifications.notificationBell.enablePushNotifications")}
               </p>
               <p className="text-[11px] text-muted-foreground">
-                Get alerts even when the app is closed.
+                {t("pages.comp.notifications.notificationBell.getAlertsEvenWhenThe")}
               </p>
             </div>
             <Button
@@ -240,7 +242,7 @@ export function NotificationBell() {
               {pushBusy ? (
                 <Loader2 className="h-3.5 w-3.5 animate-spin" />
               ) : (
-                "Enable"
+                t("pages.comp.notifications.notificationBell.enable")
               )}
             </Button>
           </div>
@@ -253,10 +255,10 @@ export function NotificationBell() {
                 <AlertTriangle className="h-6 w-6 text-warning" />
               </div>
               <p className="text-sm font-medium text-foreground">
-                Notifications unavailable
+                {t("dashboard.notifications.unavailable.title")}
               </p>
               <p className="text-xs">
-                You do not have access to notifications in this account.
+                {t("pages.comp.notifications.notificationBell.youDoNotHaveAccess")}
               </p>
             </div>
           ) : isButtonLoading && !hasNotifications ? (
@@ -341,7 +343,7 @@ export function NotificationBell() {
                       {!notification.read && (
                         <span className="flex items-center gap-1 text-[11px] font-semibold text-primary">
                           <Check className="h-3 w-3" />
-                          New
+                          {t("inquiries.status.new")}
                         </span>
                       )}
                     </div>
@@ -355,10 +357,10 @@ export function NotificationBell() {
                 <Inbox className="h-6 w-6" />
               </div>
               <p className="text-sm font-medium text-foreground">
-                No notifications yet
+                {t("messages.notifications.empty")}
               </p>
               <p className="text-xs">
-                Notifications you receive will show up here for quick access.
+                {t("pages.comp.notifications.notificationBell.notificationsYouReceiveWillShow")}
               </p>
             </div>
           )}
@@ -379,16 +381,16 @@ export function NotificationBell() {
             }}
             aria-disabled={!canUseNotifications}
           >
-            View all notifications
+            {t("pages.comp.notifications.notificationBell.viewAllNotifications")}
             <ArrowRight className="h-3 w-3" />
           </Link>
           <span className="text-muted-foreground">
-            Updated
+            {t("calendar.details.updated")}
             {metrics.lastUpdated
               ? ` ${formatDistanceToNow(new Date(metrics.lastUpdated), {
                   addSuffix: true,
                 })}`
-              : " just now"}
+              : t("pages.comp.notifications.notificationBell.justNow")}
           </span>
         </div>
       </PopoverContent>

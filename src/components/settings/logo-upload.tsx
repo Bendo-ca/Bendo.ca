@@ -42,6 +42,7 @@ import { validateBrandingFile, BRANDING_VALIDATION } from "@/lib/r2";
 import Image from "next/image";
 import { logClientError, logClientInfo, logClientWarn } from "@/utils/logger";
 
+import { useLocalizationContext } from "@/components/providers/LocalizationProvider";
 interface LogoUploadProps {
   type: "logo" | "favicon";
   variant?: "light" | "dark" | "favicon";
@@ -72,6 +73,7 @@ export function LogoUpload({
   openInDialog = false,
   dialogTitle,
 }: LogoUploadProps) {
+  const { t } = useLocalizationContext();
   const [isDragOver, setIsDragOver] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
   const [uploadProgress, setUploadProgress] = useState(0);
@@ -355,7 +357,7 @@ export function LogoUpload({
           <div className="relative inline-block">
             <Image
               src={currentUrl!}
-              alt={`${variant} ${type} preview`}
+              alt={t("pages.comp.settings.logoUpload.preview", { variant, type })}
               width={type === "favicon" ? 32 : 120}
               height={type === "favicon" ? 32 : 36}
               className={cn(
@@ -380,17 +382,16 @@ export function LogoUpload({
                 <AlertDialogContent>
                   <AlertDialogHeader>
                     <AlertDialogTitle>
-                      Remove {variant} {type}
+                      {t("pages.comp.settings.logoUpload.remove", { variant, type })}
                     </AlertDialogTitle>
                     <AlertDialogDescription>
-                      Are you sure you want to remove this {type}? This action
-                      cannot be undone.
+                      {t("pages.comp.settings.logoUpload.areYouSureYouWant", { type })}
                     </AlertDialogDescription>
                   </AlertDialogHeader>
                   <AlertDialogFooter>
-                    <AlertDialogCancel>Cancel</AlertDialogCancel>
+                    <AlertDialogCancel>{t("common.cancel")}</AlertDialogCancel>
                     <AlertDialogAction onClick={onRemove}>
-                      Remove
+                      {t("tenants.details.documents.actions.remove")}
                     </AlertDialogAction>
                   </AlertDialogFooter>
                 </AlertDialogContent>
@@ -409,7 +410,7 @@ export function LogoUpload({
             className="w-full max-w-xs mx-auto"
           />
           <p className="text-sm text-muted-foreground mt-2">
-            Uploading... {uploadProgress}%
+            {t("pages.comp.settings.logoUpload.uploading", { uploadProgress })}
           </p>
         </div>
       )}
@@ -419,10 +420,10 @@ export function LogoUpload({
         <>
           <Upload className="h-8 w-8 mx-auto mb-2 text-muted-foreground" />
           <p className="text-sm font-medium mb-1">
-            {hasCurrentLogo ? "Replace" : "Upload"} {variant} {type}
+            {hasCurrentLogo ? t("pages.comp.settings.logoUpload.replace") : t("leases.documents.upload.buttons.upload")} {variant} {type}
           </p>
           <p className="text-xs text-muted-foreground mb-3">
-            Drag and drop or click to select
+            {t("pages.comp.settings.logoUpload.dragAndDropOrClick")}
           </p>
         </>
       )}
@@ -457,7 +458,7 @@ export function LogoUpload({
           disabled={disabled}
         >
           <ImageIcon className="h-4 w-4 mr-2" />
-          Choose File
+          {t("pages.comp.settings.logoUpload.chooseFile")}
         </Button>
       )}
     </div>
@@ -473,7 +474,7 @@ export function LogoUpload({
           <AlertCircle className="h-4 w-4 text-red-500 mt-0.5 flex-shrink-0" />
           <div className="text-sm">
             <p className="font-medium text-red-700 dark:text-red-300">
-              Validation Error
+              {t("errorPage.validation.title")}
             </p>
             <ul className="mt-1 text-red-600 dark:text-red-400 space-y-1">
               {validationErrors.map((error, index) => (
@@ -489,7 +490,7 @@ export function LogoUpload({
           <Info className="h-4 w-4 text-yellow-500 mt-0.5 flex-shrink-0" />
           <div className="text-sm">
             <p className="font-medium text-yellow-700 dark:text-yellow-300">
-              Recommendations
+              {t("pages.comp.settings.logoUpload.recommendations")}
             </p>
             <ul className="mt-1 text-yellow-600 dark:text-yellow-400 space-y-1">
               {validationWarnings.map((warning, index) => (
@@ -503,22 +504,21 @@ export function LogoUpload({
       {/* Upload Requirements */}
       <div className="text-xs text-muted-foreground space-y-1">
         <div className="flex items-center justify-between">
-          <span>Max size:</span>
+          <span>{t("pages.comp.settings.logoUpload.maxSize")}</span>
           <Badge variant="outline" className="text-xs">
             {formatFileSize(validation.maxFileSize)}
           </Badge>
         </div>
         <div className="flex items-center justify-between">
-          <span>Formats:</span>
+          <span>{t("pages.comp.settings.logoUpload.formats")}</span>
           <Badge variant="outline" className="text-xs">
             {validation.allowedFormats.join(", ").toUpperCase()}
           </Badge>
         </div>
         <div className="flex items-center justify-between">
-          <span>Recommended:</span>
+          <span>{t("pages.comp.settings.logoUpload.recommended")}</span>
           <Badge variant="outline" className="text-xs">
-            {validation.recommendedDimensions.width}×
-            {validation.recommendedDimensions.height}px
+            {t("pages.comp.settings.logoUpload.px", { width: validation.recommendedDimensions.width, height: validation.recommendedDimensions.height })}
           </Badge>
         </div>
       </div>

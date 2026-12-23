@@ -76,6 +76,7 @@ export function LeaseDepositCard({
   leaseId,
   fallbackAmount,
 }: LeaseDepositCardProps) {
+  const { t } = useLocalizationContext();
   const { formatCurrency } = useLocalizationContext();
   const [deposit, setDeposit] = useState<Deposit | null>(null);
   const [loading, setLoading] = useState(true);
@@ -107,7 +108,7 @@ export function LeaseDepositCard({
         setDeposit(data.data.deposits?.[0] || null);
       }
     } catch {
-      toast.error("Failed to load deposit");
+      toast.error(t("pages.comp.leases.LeaseDepositCard.failedToLoadDeposit"));
     } finally {
       setLoading(false);
     }
@@ -127,14 +128,14 @@ export function LeaseDepositCard({
       });
       const data = await res.json();
       if (data.success) {
-        toast.success("Deposit record created");
+        toast.success(t("pages.comp.leases.LeaseDepositCard.depositRecordCreated"));
         setShowCreate(false);
         fetchDeposit();
       } else {
         toast.error(data.error || "Failed to create deposit");
       }
     } catch {
-      toast.error("An error occurred");
+      toast.error(t("leases.details.status.toasts.updateErrorDescription"));
     } finally {
       setActionLoading(false);
     }
@@ -160,7 +161,7 @@ export function LeaseDepositCard({
         toast.error(data.error || "Action failed");
       }
     } catch {
-      toast.error("An error occurred");
+      toast.error(t("leases.details.status.toasts.updateErrorDescription"));
     } finally {
       setActionLoading(false);
     }
@@ -217,48 +218,48 @@ export function LeaseDepositCard({
         <CardTitle className="flex items-center justify-between">
           <div className="flex items-center gap-2">
             <ShieldCheck className="h-5 w-5" />
-            Security Deposit
+            {t("transactions.categories.security_deposit")}
           </div>
           {deposit && getStatusBadge(deposit.status)}
         </CardTitle>
       </CardHeader>
       <CardContent className="space-y-4">
         {loading ? (
-          <p className="text-sm text-muted-foreground">Loading deposit…</p>
+          <p className="text-sm text-muted-foreground">{t("pages.comp.leases.LeaseDepositCard.loadingDeposit")}</p>
         ) : !deposit ? (
           <div className="space-y-3">
             <p className="text-sm text-muted-foreground">
-              No deposit record has been created for this lease yet.
+              {t("pages.comp.leases.LeaseDepositCard.noDepositRecordHasBeen")}
             </p>
             <Button size="sm" onClick={() => setShowCreate(true)}>
               <Plus className="h-4 w-4 mr-2" />
-              Create Deposit Record
+              {t("pages.comp.leases.LeaseDepositCard.createDepositRecord")}
             </Button>
           </div>
         ) : (
           <>
             <div className="grid grid-cols-2 gap-3 text-sm">
               <div>
-                <p className="text-muted-foreground">Invoiced Deposit</p>
+                <p className="text-muted-foreground">{t("pages.comp.leases.LeaseDepositCard.invoicedDeposit")}</p>
                 <p className="font-semibold text-base">
                   {formatCurrency(deposit.amount)}
                 </p>
               </div>
               <div>
-                <p className="text-muted-foreground">Collected Cash</p>
+                <p className="text-muted-foreground">{t("pages.comp.leases.LeaseDepositCard.collectedCash")}</p>
                 <p className="font-semibold text-base">
                   {formatCurrency(collectedAmount)}
                 </p>
               </div>
               {deposit.collectedDate && (
                 <div>
-                  <p className="text-muted-foreground">Collected</p>
+                  <p className="text-muted-foreground">{t("dashboard.paymentStatus.collected")}</p>
                   <p>{new Date(deposit.collectedDate).toLocaleDateString()}</p>
                 </div>
               )}
               {totalDeductions > 0 && (
                 <div>
-                  <p className="text-muted-foreground">Total Deductions</p>
+                  <p className="text-muted-foreground">{t("pages.comp.leases.LeaseDepositCard.totalDeductions")}</p>
                   <p className="font-semibold text-red-600">
                     -{formatCurrency(totalDeductions)}
                   </p>
@@ -266,7 +267,7 @@ export function LeaseDepositCard({
               )}
               {deposit.refundAmount && deposit.refundAmount > 0 && (
                 <div>
-                  <p className="text-muted-foreground">Refunded</p>
+                  <p className="text-muted-foreground">{t("transactions.status.refunded")}</p>
                   <p className="font-semibold text-green-600">
                     {formatCurrency(deposit.refundAmount)}
                   </p>
@@ -276,16 +277,14 @@ export function LeaseDepositCard({
 
             {!accountingReady && (
               <div className="rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
-                This legacy deposit is not fully linked to its canonical invoice
-                ledger. Collection, deductions, and refunds are locked until it
-                is reconciled.
+                {t("pages.comp.leases.LeaseDepositCard.thisLegacyDepositIsNot")}
               </div>
             )}
 
             {deposit.deductions.length > 0 && (
               <div className="space-y-2">
                 <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
-                  Deductions
+                  {t("pages.comp.leases.LeaseDepositCard.deductions")}
                 </p>
                 {deposit.deductions.map((d) => (
                   <div
@@ -316,7 +315,7 @@ export function LeaseDepositCard({
                 ].includes(deposit.status) && (
                   <Button size="sm" onClick={() => setShowCollect(true)}>
                     <DollarSign className="h-4 w-4 mr-2" />
-                    Record Offline Collection
+                    {t("pages.comp.leases.LeaseDepositCard.recordOfflineCollection")}
                   </Button>
                 )}
               {accountingReady &&
@@ -335,11 +334,11 @@ export function LeaseDepositCard({
                       }}
                     >
                       <AlertTriangle className="h-4 w-4 mr-2" />
-                      Add Deduction
+                      {t("pages.comp.leases.LeaseDepositCard.addDeduction")}
                     </Button>
                     <Button size="sm" onClick={() => changeRefundDialog(true)}>
                       <RefreshCw className="h-4 w-4 mr-2" />
-                      Record Refund
+                      {t("pages.comp.leases.LeaseDepositCard.recordRefund")}
                     </Button>
                   </>
                 )}
@@ -352,29 +351,28 @@ export function LeaseDepositCard({
       <Dialog open={showCreate} onOpenChange={setShowCreate}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Create Security Deposit Record</DialogTitle>
+            <DialogTitle>{t("pages.comp.leases.LeaseDepositCard.createSecurityDepositRecord")}</DialogTitle>
             <DialogDescription>
-              Link this lease&apos;s canonical security-deposit invoice to its
-              liability tracker. The amount cannot be entered independently.
+              {t("pages.comp.leases.LeaseDepositCard.linkThisLeaseSCanonical")}
             </DialogDescription>
           </DialogHeader>
           <div className="rounded-lg bg-muted p-4">
             <p className="text-sm text-muted-foreground">
-              Lease deposit charge
+              {t("pages.comp.leases.LeaseDepositCard.leaseDepositCharge")}
             </p>
             <p className="text-lg font-semibold">
               {formatCurrency(fallbackAmount)}
             </p>
             <p className="mt-1 text-xs text-muted-foreground">
-              The server will use the invoice as the source of truth.
+              {t("pages.comp.leases.LeaseDepositCard.theServerWillUseThe")}
             </p>
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setShowCreate(false)}>
-              Cancel
+              {t("common.cancel")}
             </Button>
             <Button onClick={handleCreate} disabled={actionLoading}>
-              {actionLoading ? "Creating…" : "Create"}
+              {actionLoading ? t("pages.comp.leases.LeaseDepositCard.creating") : t("pages.comp.leases.LeaseDepositCard.create")}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -384,15 +382,13 @@ export function LeaseDepositCard({
       <Dialog open={showCollect} onOpenChange={setShowCollect}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Record Offline Deposit Collection</DialogTitle>
+            <DialogTitle>{t("pages.comp.leases.LeaseDepositCard.recordOfflineDepositCollection")}</DialogTitle>
             <DialogDescription>
-              Confirm that {formatCurrency(amountRemaining)} has already been
-              received outside Bendo and allocate it to the canonical
-              deposit invoice.
+              {t("pages.comp.leases.LeaseDepositCard.confirmThatHasAlreadyBeen", { formatCurrency: formatCurrency(amountRemaining) })}
             </DialogDescription>
           </DialogHeader>
           <div>
-            <Label>Payment Method</Label>
+            <Label>{t("leases.details.payments.fields.paymentMethod")}</Label>
             <Select
               value={collectionMethod}
               onValueChange={(value) =>
@@ -404,28 +400,24 @@ export function LeaseDepositCard({
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value={PaymentMethod.BANK_TRANSFER}>
-                  Bank Transfer
+                  {t("leases.details.payments.methods.bank_transfer")}
                 </SelectItem>
                 <SelectItem value={PaymentMethod.ACH}>ACH</SelectItem>
-                <SelectItem value={PaymentMethod.CHECK}>Check</SelectItem>
-                <SelectItem value={PaymentMethod.CASH}>Cash</SelectItem>
+                <SelectItem value={PaymentMethod.CHECK}>{t("leases.details.payments.methods.check")}</SelectItem>
+                <SelectItem value={PaymentMethod.CASH}>{t("financial.cash")}</SelectItem>
                 <SelectItem value={PaymentMethod.MONEY_ORDER}>
-                  Money Order
+                  {t("payments.filters.moneyOrder")}
                 </SelectItem>
-                <SelectItem value={PaymentMethod.OTHER}>Other</SelectItem>
+                <SelectItem value={PaymentMethod.OTHER}>{t("calendar.platform.other")}</SelectItem>
               </SelectContent>
             </Select>
             <p className="mt-2 text-xs text-muted-foreground">
-              Use this for funds already received by cash, check, ACH, bank
-              transfer, or another offline method. To collect through an online
-              gateway, open the linked security-deposit invoice from the
-              Payments tab. Saving creates a linked payment receipt in this
-              lease&apos;s ledger.
+              {t("pages.comp.leases.LeaseDepositCard.useThisForFundsAlready")}
             </p>
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setShowCollect(false)}>
-              Cancel
+              {t("common.cancel")}
             </Button>
             <Button
               onClick={() =>
@@ -433,7 +425,7 @@ export function LeaseDepositCard({
               }
               disabled={actionLoading}
             >
-              {actionLoading ? "Processing…" : "Save Offline Collection"}
+              {actionLoading ? t("pages.comp.leases.LeaseDepositCard.processing") : t("pages.comp.leases.LeaseDepositCard.saveOfflineCollection")}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -443,14 +435,14 @@ export function LeaseDepositCard({
       <Dialog open={showDeduction} onOpenChange={setShowDeduction}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Add Deduction</DialogTitle>
+            <DialogTitle>{t("pages.comp.leases.LeaseDepositCard.addDeduction")}</DialogTitle>
             <DialogDescription>
-              Record a deduction against the security deposit.
+              {t("pages.comp.leases.LeaseDepositCard.recordADeductionAgainstThe")}
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-4">
             <div>
-              <Label>Category</Label>
+              <Label>{t("expenses.table.category")}</Label>
               <Select
                 value={deductionForm.category}
                 onValueChange={(v) =>
@@ -461,19 +453,19 @@ export function LeaseDepositCard({
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="damage">Property Damage</SelectItem>
-                  <SelectItem value="unpaid_rent">Unpaid Rent</SelectItem>
-                  <SelectItem value="cleaning">Cleaning</SelectItem>
+                  <SelectItem value="damage">{t("pages.comp.leases.LeaseDepositCard.propertyDamage")}</SelectItem>
+                  <SelectItem value="unpaid_rent">{t("pages.comp.leases.LeaseDepositCard.unpaidRent")}</SelectItem>
+                  <SelectItem value="cleaning">{t("expenses.categories.cleaning")}</SelectItem>
                   <SelectItem value="key_replacement">
-                    Key Replacement
+                    {t("pages.comp.leases.LeaseDepositCard.keyReplacement")}
                   </SelectItem>
-                  <SelectItem value="lease_break">Lease Break Fee</SelectItem>
-                  <SelectItem value="other">Other</SelectItem>
+                  <SelectItem value="lease_break">{t("pages.comp.leases.LeaseDepositCard.leaseBreakFee")}</SelectItem>
+                  <SelectItem value="other">{t("calendar.platform.other")}</SelectItem>
                 </SelectContent>
               </Select>
             </div>
             <div>
-              <Label>Description</Label>
+              <Label>{t("admin.roles.dialog.description")}</Label>
               <Textarea
                 value={deductionForm.description}
                 onChange={(e) =>
@@ -482,11 +474,11 @@ export function LeaseDepositCard({
                     description: e.target.value,
                   })
                 }
-                placeholder="Describe the deduction…"
+                placeholder={t("pages.comp.leases.LeaseDepositCard.describeTheDeduction")}
               />
             </div>
             <div>
-              <Label>Amount</Label>
+              <Label>{t("expenses.table.amount")}</Label>
               <Input
                 type="number"
                 min="0"
@@ -504,7 +496,7 @@ export function LeaseDepositCard({
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setShowDeduction(false)}>
-              Cancel
+              {t("common.cancel")}
             </Button>
             <Button
               onClick={() =>
@@ -520,7 +512,7 @@ export function LeaseDepositCard({
                 !deductionForm.amount
               }
             >
-              {actionLoading ? "Adding…" : "Add Deduction"}
+              {actionLoading ? t("pages.comp.leases.LeaseDepositCard.adding") : t("pages.comp.leases.LeaseDepositCard.addDeduction")}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -530,18 +522,16 @@ export function LeaseDepositCard({
       <Dialog open={showRefund} onOpenChange={changeRefundDialog}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Record Security Deposit Refund</DialogTitle>
+            <DialogTitle>{t("pages.comp.leases.LeaseDepositCard.recordSecurityDepositRefund")}</DialogTitle>
             <DialogDescription>
-              Original-method returns are sent through a supported payment
-              provider. Bank transfer and check require proof that the money was
-              sent externally.
+              {t("pages.comp.leases.LeaseDepositCard.originalMethodReturnsAreSent")}
             </DialogDescription>
           </DialogHeader>
           {deposit && (
             <div className="space-y-4">
               <div className="rounded-lg bg-muted p-4 space-y-2">
                 <div className="flex justify-between">
-                  <span>Collected Cash</span>
+                  <span>{t("pages.comp.leases.LeaseDepositCard.collectedCash")}</span>
                   <span className="font-medium">
                     {formatCurrency(collectedAmount)}
                   </span>
@@ -558,46 +548,46 @@ export function LeaseDepositCard({
                   </div>
                 ))}
                 <div className="border-t pt-2 flex justify-between font-bold">
-                  <span>Refund Amount</span>
+                  <span>{t("pages.comp.leases.LeaseDepositCard.refundAmount")}</span>
                   <span className="text-green-600">
                     {formatCurrency(refundAvailable)}
                   </span>
                 </div>
               </div>
               <div>
-                <Label>Refund Method</Label>
+                <Label>{t("pages.comp.leases.LeaseDepositCard.refundMethod")}</Label>
                 <Select value={refundMethod} onValueChange={setRefundMethod}>
                   <SelectTrigger>
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="bank_transfer">Bank Transfer</SelectItem>
-                    <SelectItem value="check">Check</SelectItem>
+                    <SelectItem value="bank_transfer">{t("leases.details.payments.methods.bank_transfer")}</SelectItem>
+                    <SelectItem value="check">{t("leases.details.payments.methods.check")}</SelectItem>
                     <SelectItem value="original_method">
-                      Original Payment Method
+                      {t("pages.comp.leases.LeaseDepositCard.originalPaymentMethod")}
                     </SelectItem>
                   </SelectContent>
                 </Select>
               </div>
               {isExternalRefund && (
                 <div>
-                  <Label htmlFor="refund-reference">Bank/Check Reference</Label>
+                  <Label htmlFor="refund-reference">{t("pages.comp.leases.LeaseDepositCard.bankCheckReference")}</Label>
                   <Input
                     id="refund-reference"
                     value={refundExternalReference}
                     onChange={(event) =>
                       setRefundExternalReference(event.target.value)
                     }
-                    placeholder="Transaction or check number"
+                    placeholder={t("pages.comp.leases.LeaseDepositCard.transactionOrCheckNumber")}
                   />
                 </div>
               )}
               <div>
-                <Label>Refund Reason</Label>
+                <Label>{t("pages.comp.leases.LeaseDepositCard.refundReason")}</Label>
                 <Textarea
                   value={refundNotes}
                   onChange={(e) => setRefundNotes(e.target.value)}
-                  placeholder="Why this deposit is being settled…"
+                  placeholder={t("pages.comp.leases.LeaseDepositCard.whyThisDepositIsBeing")}
                 />
               </div>
               {isExternalRefund && (
@@ -611,7 +601,7 @@ export function LeaseDepositCard({
                     }
                   />
                   <span>
-                    I confirm that the external refund has already been sent.
+                    {t("pages.comp.leases.LeaseDepositCard.iConfirmThatTheExternal")}
                   </span>
                 </label>
               )}
@@ -619,7 +609,7 @@ export function LeaseDepositCard({
           )}
           <DialogFooter>
             <Button variant="outline" onClick={() => changeRefundDialog(false)}>
-              Cancel
+              {t("common.cancel")}
             </Button>
             <Button
               onClick={() =>
@@ -639,10 +629,10 @@ export function LeaseDepositCard({
               }
             >
               {actionLoading
-                ? "Processing…"
+                ? t("pages.comp.leases.LeaseDepositCard.processing")
                 : refundAvailable > 0
-                  ? "Process Refund"
-                  : "Finalize Forfeiture"}
+                  ? t("pages.comp.leases.LeaseDepositCard.processRefund")
+                  : t("pages.comp.leases.LeaseDepositCard.finalizeForfeiture")}
             </Button>
           </DialogFooter>
         </DialogContent>

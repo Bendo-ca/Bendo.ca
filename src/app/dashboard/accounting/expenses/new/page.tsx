@@ -86,12 +86,12 @@ export default function NewExpensePage() {
     e.preventDefault();
 
     if (!category || !description || !amount || !date) {
-      toast.error("Please fill in all required fields");
+      toast.error(t("announcements.toasts.fillRequired"));
       return;
     }
 
     if (parseFloat(amount) <= 0) {
-      toast.error("Amount must be greater than 0");
+      toast.error(t("pages.dash.accounting.expenses.new.amountMustBeGreaterThan"));
       return;
     }
 

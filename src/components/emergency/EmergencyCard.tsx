@@ -30,6 +30,7 @@ import {
 import { MaintenanceStatus } from "@/types";
 import { formatAddress } from "@/lib/utils";
 
+import { useLocalizationContext } from "@/components/providers/LocalizationProvider";
 interface EmergencyRequest {
   _id: string;
   title: string;
@@ -85,19 +86,20 @@ export default function EmergencyCard({
   onDelete,
   showActions = true,
 }: EmergencyCardProps) {
+  const { t } = useLocalizationContext();
   const getUrgencyBadge = (urgencyLevel: string, isOverdue: boolean) => {
     if (urgencyLevel === "completed") {
-      return <StatusBadge status="completed" label="Completed" />;
+      return <StatusBadge status="completed" label={t("calendar.status.completed")} />;
     }
     if (urgencyLevel === "critical" || isOverdue) {
       return (
-        <StatusBadge status="critical" label="Critical" className="animate-pulse" />
+        <StatusBadge status="critical" label={t("leases.active.urgency.critical")} className="animate-pulse" />
       );
     }
     if (urgencyLevel === "overdue") {
-      return <StatusBadge status="overdue" label="Overdue" />;
+      return <StatusBadge status="overdue" label={t("nav.payments.overdue")} />;
     }
-    return <StatusBadge status="normal" label="Normal" />;
+    return <StatusBadge status="normal" label={t("announcements.filter.priority.normal")} />;
   };
 
   const getStatusBadge = (status: MaintenanceStatus) => {
@@ -136,7 +138,7 @@ export default function EmergencyCard({
               Created {formatDistanceToNow(new Date(request.createdAt))} ago
             </div>
             <div className="font-medium">
-              {Math.round(request.hoursSinceCreation)}h elapsed
+              {t("pages.comp.emergency.EmergencyCard.hElapsed", { value: Math.round(request.hoursSinceCreation) })}
             </div>
           </div>
         </div>
@@ -192,7 +194,7 @@ export default function EmergencyCard({
             ) : (
               <div className="flex items-center gap-2">
                 <AlertCircle className="h-4 w-4 text-orange-600" />
-                <span className="text-sm text-orange-600">Unassigned</span>
+                <span className="text-sm text-orange-600">{t("maintenance.emergency.list.filters.unassigned")}</span>
               </div>
             )}
             {request.estimatedCost && (
@@ -206,12 +208,12 @@ export default function EmergencyCard({
             <div className="flex items-center gap-2">
               <Link href={`/dashboard/maintenance/${request._id}`}>
                 <Button variant="outline" size="sm">
-                  View Details
+                  {t("admin.users.viewDetails")}
                 </Button>
               </Link>
               {request.status !== MaintenanceStatus.COMPLETED && (
                 <Button size="sm" className="bg-red-600 hover:bg-red-700">
-                  Take Action
+                  {t("pages.comp.emergency.EmergencyCard.takeAction")}
                 </Button>
               )}
             </div>

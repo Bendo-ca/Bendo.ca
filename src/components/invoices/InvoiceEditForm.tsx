@@ -441,13 +441,13 @@ export default function InvoiceEditForm({ basePath }: { basePath: string }) {
         <div className="flex items-center gap-2">
           {invoice.tenantId && (
             <Badge variant="outline">
-              {invoice.tenantId?.firstName || "Unknown"}{" "}
-              {invoice.tenantId?.lastName || "Tenant"}
+              {invoice.tenantId?.firstName || t("admin.userDetail.security.unknown")}{" "}
+              {invoice.tenantId?.lastName || t("admin.createUser.roles.tenant.label")}
             </Badge>
           )}
           {invoice.propertyId && (
             <Badge variant="outline">
-              {invoice.propertyId?.name || "Unknown Property"}
+              {invoice.propertyId?.name || t("properties.details.unknownProperty")}
             </Badge>
           )}
           {invoice.unitNumber && (

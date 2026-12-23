@@ -238,7 +238,7 @@ export function MaintenanceRequestForm({
     () =>
       availableUnits.map((unit) => ({
         value: unit._id,
-        label: `Unit ${unit.unitNumber}`,
+        label: t("leases.new.form.sections.propertyTenant.unitLabel", { unitNumber: unit.unitNumber }),
         subtitle: `${unit.unitType} • ${getDisplayUnitStatus(unit)}`,
       })),
     [availableUnits, t]

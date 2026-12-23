@@ -46,6 +46,7 @@ interface Lease {
 
 import { formatCurrency } from "@/lib/utils/formatting";
 
+import { useLocalizationContext } from "@/components/providers/LocalizationProvider";
 interface TenantLedgerPageProps {
   params: {
     id: string;
@@ -53,6 +54,7 @@ interface TenantLedgerPageProps {
 }
 
 export default function TenantLedgerPage({ params }: TenantLedgerPageProps) {
+  const { t } = useLocalizationContext();
   const router = useRouter();
   const { id: tenantId } = params;
 
@@ -94,10 +96,10 @@ export default function TenantLedgerPage({ params }: TenantLedgerPageProps) {
       if (data.success && data.data) {
         setTenant(data.data);
       } else {
-        toast.error("Failed to load tenant information");
+        toast.error(t("pages.dash.tenants.id.ledger.failedToLoadTenantInformation"));
       }
     } catch (error) {
-      toast.error("Failed to load tenant information");
+      toast.error(t("pages.dash.tenants.id.ledger.failedToLoadTenantInformation"));
     }
   };
 
@@ -118,10 +120,10 @@ export default function TenantLedgerPage({ params }: TenantLedgerPageProps) {
           setSelectedLeaseId(activeLease._id);
         }
       } else {
-        toast.error("Failed to load tenant leases");
+        toast.error(t("pages.dash.tenants.id.ledger.failedToLoadTenantLeases"));
       }
     } catch (error) {
-      toast.error("Failed to load tenant leases");
+      toast.error(t("pages.dash.tenants.id.ledger.failedToLoadTenantLeases"));
     } finally {
       setLoading(false);
     }
@@ -144,7 +146,7 @@ export default function TenantLedgerPage({ params }: TenantLedgerPageProps) {
         setCurrentBalance(data.data);
       }
     } catch (error) {
-      toast.error("Failed to load current balance");
+      toast.error(t("pages.dash.tenants.id.ledger.failedToLoadCurrentBalance"));
     }
   };
 
@@ -171,10 +173,10 @@ export default function TenantLedgerPage({ params }: TenantLedgerPageProps) {
         <div className="flex items-center justify-between">
           <div>
             <h1 className="text-2xl font-semibold tracking-tight">
-              Tenant Ledger
+              {t("pages.dash.tenants.id.ledger.tenantLedger")}
             </h1>
             <p className="text-sm text-muted-foreground">
-              Loading tenant information...
+              {t("pages.dash.tenants.id.ledger.loadingTenantInformation")}
             </p>
           </div>
         </div>
@@ -188,10 +190,10 @@ export default function TenantLedgerPage({ params }: TenantLedgerPageProps) {
         <div className="flex items-center justify-between">
           <div>
             <h1 className="text-2xl font-semibold tracking-tight">
-              Tenant Not Found
+              {t("pages.dash.tenants.id.ledger.tenantNotFound")}
             </h1>
             <p className="text-sm text-muted-foreground">
-              The requested tenant could not be found.
+              {t("tenants.details.notFound.description")}
             </p>
           </div>
           <Button
@@ -201,7 +203,7 @@ export default function TenantLedgerPage({ params }: TenantLedgerPageProps) {
             className="flex items-center gap-2"
           >
             <ArrowLeft className="h-4 w-4" />
-            Back
+            {t("admin.editUser.header.back")}
           </Button>
         </div>
       </div>
@@ -214,10 +216,10 @@ export default function TenantLedgerPage({ params }: TenantLedgerPageProps) {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">
-            Tenant Ledger
+            {t("pages.dash.tenants.id.ledger.tenantLedger")}
           </h1>
           <p className="text-sm text-muted-foreground">
-            Financial history for {tenant.firstName} {tenant.lastName}
+            {t("pages.dash.tenants.id.ledger.financialHistoryFor", { firstName: tenant.firstName, lastName: tenant.lastName })}
           </p>
         </div>
         <Button
@@ -227,7 +229,7 @@ export default function TenantLedgerPage({ params }: TenantLedgerPageProps) {
           className="flex items-center gap-2"
         >
           <ArrowLeft className="h-4 w-4" />
-          Back
+          {t("admin.editUser.header.back")}
         </Button>
       </div>
 
@@ -236,7 +238,7 @@ export default function TenantLedgerPage({ params }: TenantLedgerPageProps) {
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <User className="h-5 w-5" />
-            Tenant Information
+            {t("leases.details.tenant.title")}
           </CardTitle>
         </CardHeader>
         <CardContent>
@@ -254,7 +256,7 @@ export default function TenantLedgerPage({ params }: TenantLedgerPageProps) {
             {currentBalance && (
               <div className="space-y-2">
                 <div className="flex justify-between">
-                  <span>Current Balance:</span>
+                  <span>{t("pages.dash.tenants.id.ledger.currentBalance")}</span>
                   <span
                     className={`font-medium ${
                       currentBalance.currentBalance > 0
@@ -263,13 +265,13 @@ export default function TenantLedgerPage({ params }: TenantLedgerPageProps) {
                     }`}
                   >
                     {formatCurrency(Math.abs(currentBalance.currentBalance))}
-                    {currentBalance.currentBalance > 0 ? " Owed" : " Credit"}
+                    {currentBalance.currentBalance > 0 ? t("pages.dash.tenants.id.ledger.owed") : t("pages.dash.tenants.id.ledger.credit")}
                   </span>
                 </div>
 
                 {currentBalance.overdueAmount > 0 && (
                   <div className="flex justify-between">
-                    <span>Overdue Amount:</span>
+                    <span>{t("pages.dash.tenants.id.ledger.overdueAmount")}</span>
                     <span className="font-medium text-red-600">
                       {formatCurrency(currentBalance.overdueAmount)}
                     </span>
@@ -278,7 +280,7 @@ export default function TenantLedgerPage({ params }: TenantLedgerPageProps) {
 
                 {currentBalance.lastPaymentDate && (
                   <div className="flex justify-between">
-                    <span>Last Payment:</span>
+                    <span>{t("pages.dash.tenants.id.ledger.lastPayment")}</span>
                     <span>
                       {formatCurrency(currentBalance.lastPaymentAmount || 0)} on{" "}
                       {new Date(
@@ -299,10 +301,10 @@ export default function TenantLedgerPage({ params }: TenantLedgerPageProps) {
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <FileText className="h-5 w-5" />
-              Leases
+              {t("admin.userDetail.quickStats.leases")}
             </CardTitle>
             <CardDescription>
-              Select a lease to view specific financial history
+              {t("pages.dash.tenants.id.ledger.selectALeaseToView")}
             </CardDescription>
           </CardHeader>
           <CardContent>

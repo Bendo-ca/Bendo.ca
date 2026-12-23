@@ -51,6 +51,7 @@ import {
 import { clearPropertyConfigClientCache } from "@/hooks/usePropertyConfig";
 import { securityDepositsAllowed } from "@/lib/legal/quebec-policy";
 
+import { useLocalizationContext } from "@/components/providers/LocalizationProvider";
 type FormState = PropertyConfiguration;
 
 function snapshot(state: FormState | null): string {
@@ -74,13 +75,14 @@ function TypeListEditor({
   addPlaceholder,
   onChange,
 }: TypeListEditorProps) {
+  const { t } = useLocalizationContext();
   const [newLabel, setNewLabel] = useState("");
 
   const enabledCount = options.filter((option) => option.enabled).length;
 
   const handleToggle = (value: string, enabled: boolean) => {
     if (!enabled && enabledCount <= 1) {
-      toast.error("At least one type must remain enabled");
+      toast.error(t("pages.comp.settings.properties.propertyConfigurationForm.atLeastOneTypeMust"));
       return;
     }
     onChange(
@@ -94,7 +96,7 @@ function TypeListEditor({
     const target = options.find((option) => option.value === value);
     if (!target || target.builtIn) return;
     if (target.enabled && enabledCount <= 1) {
-      toast.error("At least one type must remain enabled");
+      toast.error(t("pages.comp.settings.properties.propertyConfigurationForm.atLeastOneTypeMust"));
       return;
     }
     onChange(options.filter((option) => option.value !== value));
@@ -105,7 +107,7 @@ function TypeListEditor({
     if (!label) return;
     const value = slugifyVocabularyValue(label);
     if (!value) {
-      toast.error("Type name must contain letters or numbers");
+      toast.error(t("pages.comp.settings.properties.propertyConfigurationForm.typeNameMustContainLetters"));
       return;
     }
     if (options.some((option) => option.value === value)) {
@@ -136,11 +138,11 @@ function TypeListEditor({
                 <span className="text-sm font-medium">{option.label}</span>
                 {option.builtIn ? (
                   <Badge variant="outline" className="text-xs">
-                    Built-in
+                    {t("pages.comp.settings.properties.propertyConfigurationForm.builtIn")}
                   </Badge>
                 ) : (
                   <Badge variant="secondary" className="text-xs">
-                    Custom
+                    {t("pages.comp.settings.properties.propertyConfigurationForm.custom")}
                   </Badge>
                 )}
               </div>
@@ -150,7 +152,7 @@ function TypeListEditor({
                   onCheckedChange={(checked) =>
                     handleToggle(option.value, checked)
                   }
-                  aria-label={`Toggle ${option.label}`}
+                  aria-label={t("pages.comp.settings.properties.propertyConfigurationForm.toggle", { label: option.label })}
                 />
                 {!option.builtIn && (
                   <Button
@@ -159,7 +161,7 @@ function TypeListEditor({
                     size="icon"
                     className="h-8 w-8 text-muted-foreground hover:text-destructive"
                     onClick={() => handleRemove(option.value)}
-                    aria-label={`Remove ${option.label}`}
+                    aria-label={t("pages.comp.settings.properties.propertyConfigurationForm.remove", { label: option.label })}
                   >
                     <Trash2 className="h-4 w-4" />
                   </Button>
@@ -173,7 +175,7 @@ function TypeListEditor({
 
         <div className="flex items-end gap-2">
           <div className="flex-1 space-y-1.5">
-            <Label htmlFor={`add-${title}`}>Add custom type</Label>
+            <Label htmlFor={`add-${title}`}>{t("pages.comp.settings.properties.propertyConfigurationForm.addCustomType")}</Label>
             <Input
               id={`add-${title}`}
               value={newLabel}
@@ -189,7 +191,7 @@ function TypeListEditor({
             />
           </div>
           <Button type="button" variant="outline" onClick={handleAdd}>
-            <Plus className="mr-1 h-4 w-4" /> Add
+            <Plus className="mr-1 h-4 w-4" /> {" "}{t("properties.actions.addProperty.short")}
           </Button>
         </div>
       </CardContent>
@@ -198,6 +200,7 @@ function TypeListEditor({
 }
 
 export function PropertyConfigurationForm() {
+  const { t } = useLocalizationContext();
   const [form, setForm] = useState<FormState | null>(null);
   const [saved, setSaved] = useState<string>("null");
   const [loading, setLoading] = useState(true);
@@ -244,11 +247,11 @@ export function PropertyConfigurationForm() {
   const handleSave = async () => {
     if (!form) return;
     if (!form.propertyTypes.some((option) => option.enabled)) {
-      toast.error("At least one property type must remain enabled");
+      toast.error(t("pages.comp.settings.properties.propertyConfigurationForm.atLeastOnePropertyType"));
       return;
     }
     if (!form.unitTypes.some((option) => option.enabled)) {
-      toast.error("At least one unit type must remain enabled");
+      toast.error(t("pages.comp.settings.properties.propertyConfigurationForm.atLeastOneUnitType"));
       return;
     }
 
@@ -291,7 +294,7 @@ export function PropertyConfigurationForm() {
         (amenity) => amenity.name.toLowerCase() === name.toLowerCase()
       )
     ) {
-      toast.error(`"${name}" is already in the amenity catalog`);
+      toast.error(t("pages.comp.settings.properties.propertyConfigurationForm.isAlreadyInTheAmenity", { name }));
       return;
     }
     setForm({
@@ -315,8 +318,8 @@ export function PropertyConfigurationForm() {
     <div className="space-y-6">
       <div className="grid gap-6 lg:grid-cols-2">
         <TypeListEditor
-          title="Property Types"
-          description="Types offered when creating or editing a property. Built-in types can be disabled but not removed; existing properties keep their type either way."
+          title={t("pages.comp.settings.properties.propertyConfigurationForm.propertyTypes")}
+          description={t("pages.comp.settings.properties.propertyConfigurationForm.typesOfferedWhenCreatingOr")}
           icon={<Building2 className="h-4 w-4 text-primary" />}
           options={form.propertyTypes}
           addPlaceholder="e.g. Warehouse"
@@ -324,8 +327,8 @@ export function PropertyConfigurationForm() {
         />
 
         <TypeListEditor
-          title="Unit Types"
-          description="Types offered when creating or editing a unit. Disabling a type hides it from new units without touching existing ones."
+          title={t("pages.comp.settings.properties.propertyConfigurationForm.unitTypes")}
+          description={t("pages.comp.settings.properties.propertyConfigurationForm.typesOfferedWhenCreatingOr2")}
           icon={<DoorOpen className="h-4 w-4 text-primary" />}
           options={form.unitTypes}
           addPlaceholder="e.g. Duplex"
@@ -337,17 +340,16 @@ export function PropertyConfigurationForm() {
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-base">
             <Sparkles className="h-4 w-4 text-primary" />
-            Amenity Catalog
+            {t("pages.comp.settings.properties.propertyConfigurationForm.amenityCatalog")}
           </CardTitle>
           <CardDescription>
-            The quick-pick amenities offered on the property form. Staff can
-            always type additional custom amenities on the form itself.
+            {t("pages.comp.settings.properties.propertyConfigurationForm.theQuickPickAmenitiesOffered")}
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           {form.amenities.length === 0 ? (
             <p className="text-sm text-muted-foreground">
-              No quick-pick amenities configured.
+              {t("pages.comp.settings.properties.propertyConfigurationForm.noQuickPickAmenitiesConfigured")}
             </p>
           ) : (
             <div className="space-y-2">
@@ -396,7 +398,7 @@ export function PropertyConfigurationForm() {
                         ),
                       })
                     }
-                    aria-label={`Remove ${amenity.name}`}
+                    aria-label={t("properties.form.amenities.selected.remove", { name: amenity.name })}
                   >
                     <Trash2 className="h-4 w-4" />
                   </Button>
@@ -409,11 +411,11 @@ export function PropertyConfigurationForm() {
 
           <div className="flex items-end gap-2">
             <div className="flex-1 space-y-1.5">
-              <Label htmlFor="new-amenity">Add amenity</Label>
+              <Label htmlFor="new-amenity">{t("pages.comp.settings.properties.propertyConfigurationForm.addAmenity")}</Label>
               <Input
                 id="new-amenity"
                 value={newAmenity.name}
-                placeholder="e.g. Rooftop Deck"
+                placeholder={t("pages.comp.settings.properties.propertyConfigurationForm.eGRooftopDeck")}
                 maxLength={100}
                 onChange={(event) =>
                   setNewAmenity({ ...newAmenity, name: event.target.value })
@@ -444,7 +446,7 @@ export function PropertyConfigurationForm() {
               </SelectContent>
             </Select>
             <Button type="button" variant="outline" onClick={handleAddAmenity}>
-              <Plus className="mr-1 h-4 w-4" /> Add
+              <Plus className="mr-1 h-4 w-4" /> {" "}{t("properties.actions.addProperty.short")}
             </Button>
           </div>
         </CardContent>
@@ -454,16 +456,15 @@ export function PropertyConfigurationForm() {
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-base">
             <SlidersHorizontal className="h-4 w-4 text-primary" />
-            New Unit Defaults
+            {t("pages.comp.settings.properties.propertyConfigurationForm.newUnitDefaults")}
           </CardTitle>
           <CardDescription>
-            Pre-filled values when staff add a new unit, plus the default
-            country for property addresses.
+            {t("pages.comp.settings.properties.propertyConfigurationForm.preFilledValuesWhenStaff")}
           </CardDescription>
         </CardHeader>
         <CardContent className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           <div className="space-y-1.5">
-            <Label>Default unit type</Label>
+            <Label>{t("pages.comp.settings.properties.propertyConfigurationForm.defaultUnitType")}</Label>
             <Select
               value={form.unitDefaults.unitType}
               onValueChange={(unitType) =>
@@ -487,18 +488,18 @@ export function PropertyConfigurationForm() {
           </div>
           {(
             [
-              { key: "bedrooms", label: "Bedrooms", min: 0, max: 20 },
-              { key: "bathrooms", label: "Bathrooms", min: 0, max: 20 },
+              { key: "bedrooms", label: t("leases.details.property.bedrooms"), min: 0, max: 20 },
+              { key: "bathrooms", label: t("leases.details.property.bathrooms"), min: 0, max: 20 },
               {
                 key: "squareFootage",
-                label: "Square footage",
+                label: t("properties.form.units.fields.squareFootage"),
                 min: 50,
                 max: 50000,
               },
-              { key: "rentAmount", label: "Rent amount", min: 0, max: 100000 },
+              { key: "rentAmount", label: t("properties.form.units.fields.rentAmount"), min: 0, max: 100000 },
               {
                 key: "securityDeposit",
-                label: "Security deposit",
+                label: t("properties.form.units.fields.securityDeposit"),
                 min: 0,
                 max: 50000,
               },
@@ -530,7 +531,7 @@ export function PropertyConfigurationForm() {
             </div>
           ))}
           <div className="space-y-1.5">
-            <Label htmlFor="default-country">Default address country</Label>
+            <Label htmlFor="default-country">{t("pages.comp.settings.properties.propertyConfigurationForm.defaultAddressCountry")}</Label>
             <Input
               id="default-country"
               value={form.defaultCountry}
@@ -546,7 +547,7 @@ export function PropertyConfigurationForm() {
       <div className="flex items-center justify-end gap-3">
         {isDirty && (
           <span className="text-sm text-muted-foreground">
-            Unsaved changes
+            {t("pages.comp.settings.properties.propertyConfigurationForm.unsavedChanges")}
           </span>
         )}
         <Button onClick={handleSave} disabled={saving || !isDirty}>
@@ -555,7 +556,7 @@ export function PropertyConfigurationForm() {
           ) : (
             <Save className="mr-2 h-4 w-4" />
           )}
-          Save Configuration
+          {t("pages.comp.settings.properties.propertyConfigurationForm.saveConfiguration")}
         </Button>
       </div>
     </div>

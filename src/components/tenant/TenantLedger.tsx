@@ -52,6 +52,7 @@ interface LedgerEntry {
 }
 import { formatCurrency } from "@/lib/utils/formatting";
 
+import { useLocalizationContext } from "@/components/providers/LocalizationProvider";
 interface LedgerSummary {
   tenantName: string;
   propertyName: string;
@@ -80,6 +81,7 @@ export default function TenantLedger({
   leaseId,
   className,
 }: TenantLedgerProps) {
+  const { t } = useLocalizationContext();
   const [ledgerData, setLedgerData] = useState<{
     summary: LedgerSummary;
     entries: LedgerEntry[];
@@ -119,11 +121,11 @@ export default function TenantLedger({
       if (data.success && data.data) {
         setLedgerData(data.data);
       } else {
-        toast.error("Failed to load ledger data");
+        toast.error(t("pages.comp.tenant.TenantLedger.failedToLoadLedgerData"));
       }
     } catch (error) {
       console.error("Error fetching ledger:", error);
-      toast.error("Failed to load ledger data");
+      toast.error(t("pages.comp.tenant.TenantLedger.failedToLoadLedgerData"));
     } finally {
       setLoading(false);
     }
@@ -151,13 +153,13 @@ export default function TenantLedger({
         a.click();
         window.URL.revokeObjectURL(url);
         document.body.removeChild(a);
-        toast.success("Ledger exported successfully");
+        toast.success(t("pages.comp.tenant.TenantLedger.ledgerExportedSuccessfully"));
       } else {
-        toast.error("Failed to export ledger");
+        toast.error(t("pages.comp.tenant.TenantLedger.failedToExportLedger"));
       }
     } catch (error) {
       console.error("Error exporting ledger:", error);
-      toast.error("Failed to export ledger");
+      toast.error(t("pages.comp.tenant.TenantLedger.failedToExportLedger"));
     }
   };
 
@@ -178,11 +180,11 @@ export default function TenantLedger({
 
   const getStatusBadge = (status: string) => {
     const statusConfig = {
-      paid: { variant: "default" as const, label: "Paid" },
-      issued: { variant: "secondary" as const, label: "Issued" },
-      overdue: { variant: "destructive" as const, label: "Overdue" },
-      partial: { variant: "outline" as const, label: "Partial" },
-      completed: { variant: "default" as const, label: "Completed" },
+      paid: { variant: "default" as const, label: t("expenses.status.paid") },
+      issued: { variant: "secondary" as const, label: t("transactions.status.issued") },
+      overdue: { variant: "destructive" as const, label: t("nav.payments.overdue") },
+      partial: { variant: "outline" as const, label: t("transactions.status.partial") },
+      completed: { variant: "default" as const, label: t("calendar.status.completed") },
     };
 
     const config = statusConfig[status as keyof typeof statusConfig] || {
@@ -198,7 +200,7 @@ export default function TenantLedger({
       <Card className={className}>
         <CardContent className="flex items-center justify-center py-8">
           <Loader2 className="h-6 w-6 animate-spin mr-2" />
-          Loading ledger data...
+          {t("pages.comp.tenant.TenantLedger.loadingLedgerData")}
         </CardContent>
       </Card>
     );
@@ -210,7 +212,7 @@ export default function TenantLedger({
         <CardContent className="py-8">
           <Alert>
             <AlertDescription>
-              No ledger data available for this tenant.
+              {t("pages.comp.tenant.TenantLedger.noLedgerDataAvailableFor")}
             </AlertDescription>
           </Alert>
         </CardContent>
@@ -225,7 +227,7 @@ export default function TenantLedger({
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">
-              Current Balance
+              {t("leases.ledger.currentBalance")}
             </CardTitle>
             <DollarSign className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
@@ -241,29 +243,29 @@ export default function TenantLedger({
             </div>
             <p className="text-xs text-muted-foreground">
               {ledgerData.summary.currentBalance > 0
-                ? "Amount Owed"
-                : "Credit Balance"}
+                ? t("pages.comp.tenant.TenantLedger.amountOwed")
+                : t("pages.comp.tenant.TenantLedger.creditBalance")}
             </p>
           </CardContent>
         </Card>
 
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Total Charges</CardTitle>
+            <CardTitle className="text-sm font-medium">{t("pages.comp.tenant.TenantLedger.totalCharges")}</CardTitle>
             <TrendingUp className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">
               {formatCurrency(ledgerData.summary.totalDebits)}
             </div>
-            <p className="text-xs text-muted-foreground">Period total</p>
+            <p className="text-xs text-muted-foreground">{t("pages.comp.tenant.TenantLedger.periodTotal")}</p>
           </CardContent>
         </Card>
 
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">
-              Total Payments
+              {t("pages.comp.tenant.TenantLedger.totalPayments")}
             </CardTitle>
             <TrendingDown className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
@@ -272,21 +274,21 @@ export default function TenantLedger({
               {formatCurrency(ledgerData.summary.totalCredits)}
             </div>
             <p className="text-xs text-muted-foreground">
-              {ledgerData.summary.statusCounts.totalPayments} payments
+              {t("pages.comp.tenant.TenantLedger.payments", { totalPayments: ledgerData.summary.statusCounts.totalPayments })}
             </p>
           </CardContent>
         </Card>
 
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Overdue Items</CardTitle>
+            <CardTitle className="text-sm font-medium">{t("pages.comp.tenant.TenantLedger.overdueItems")}</CardTitle>
             <FileText className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold text-red-600">
               {ledgerData.summary.statusCounts.overdueInvoices}
             </div>
-            <p className="text-xs text-muted-foreground">Invoices overdue</p>
+            <p className="text-xs text-muted-foreground">{t("pages.comp.tenant.TenantLedger.invoicesOverdue")}</p>
           </CardContent>
         </Card>
       </div>
@@ -296,17 +298,16 @@ export default function TenantLedger({
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <FileText className="h-5 w-5" />
-            Tenant Ledger
+            {t("pages.dash.tenants.id.ledger.tenantLedger")}
           </CardTitle>
           <CardDescription>
-            Financial history for {ledgerData.summary.tenantName} at{" "}
-            {ledgerData.summary.propertyName}
+            {t("pages.comp.tenant.TenantLedger.financialHistoryForAt", { tenantName: ledgerData.summary.tenantName, propertyName: ledgerData.summary.propertyName })}
           </CardDescription>
         </CardHeader>
         <CardContent>
           <div className="flex flex-wrap gap-4 mb-6">
             <div className="flex items-center gap-2">
-              <Label htmlFor="startDate">From:</Label>
+              <Label htmlFor="startDate">{t("pages.comp.tenant.TenantLedger.from")}</Label>
               <Input
                 id="startDate"
                 type="date"
@@ -319,7 +320,7 @@ export default function TenantLedger({
             </div>
 
             <div className="flex items-center gap-2">
-              <Label htmlFor="endDate">To:</Label>
+              <Label htmlFor="endDate">{t("pages.comp.tenant.TenantLedger.to")}</Label>
               <Input
                 id="endDate"
                 type="date"
@@ -337,7 +338,7 @@ export default function TenantLedger({
               className="ml-auto"
             >
               <Download className="h-4 w-4 mr-2" />
-              Export CSV
+              {t("maintenance.emergency.list.export.exportCsv")}
             </Button>
           </div>
 
@@ -346,14 +347,14 @@ export default function TenantLedger({
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Date</TableHead>
-                  <TableHead>Type</TableHead>
-                  <TableHead>Description</TableHead>
-                  <TableHead>Reference</TableHead>
-                  <TableHead className="text-right">Charges</TableHead>
-                  <TableHead className="text-right">Payments</TableHead>
-                  <TableHead className="text-right">Balance</TableHead>
-                  <TableHead>Status</TableHead>
+                  <TableHead>{t("announcements.table.date")}</TableHead>
+                  <TableHead>{t("announcements.dialog.create.typeLabel")}</TableHead>
+                  <TableHead>{t("admin.roles.dialog.description")}</TableHead>
+                  <TableHead>{t("expenses.table.reference")}</TableHead>
+                  <TableHead className="text-right">{t("leases.ledger.filter.charges")}</TableHead>
+                  <TableHead className="text-right">{t("admin.userDetail.quickStats.payments")}</TableHead>
+                  <TableHead className="text-right">{t("leases.invoices.table.balance")}</TableHead>
+                  <TableHead>{t("admin.roles.userAssignment.table.status")}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -402,16 +403,14 @@ export default function TenantLedger({
           {ledgerData.pagination?.pages > 1 && (
             <div className="flex items-center justify-between mt-4">
               <div className="text-sm text-muted-foreground">
-                Showing{" "}
-                {(ledgerData.pagination.page - 1) *
-                  ledgerData.pagination.limit +
-                  1}{" "}
-                to{" "}
-                {Math.min(
-                  ledgerData.pagination.page * ledgerData.pagination.limit,
-                  ledgerData.pagination.total
-                )}{" "}
-                of {ledgerData.pagination.total} entries
+                {t("leases.pagination.showing", {
+                  from: (ledgerData.pagination.page - 1) * ledgerData.pagination.limit + 1,
+                  to: Math.min(
+                    ledgerData.pagination.page * ledgerData.pagination.limit,
+                    ledgerData.pagination.total
+                  ),
+                  total: ledgerData.pagination.total,
+                })}
               </div>
 
               <div className="flex gap-2">
@@ -423,7 +422,7 @@ export default function TenantLedger({
                   }
                   disabled={ledgerData.pagination.page <= 1}
                 >
-                  Previous
+                  {t("common.previous")}
                 </Button>
                 <Button
                   variant="outline"
@@ -435,7 +434,7 @@ export default function TenantLedger({
                     ledgerData.pagination.page >= ledgerData.pagination.pages
                   }
                 >
-                  Next
+                  {t("common.next")}
                 </Button>
               </div>
             </div>

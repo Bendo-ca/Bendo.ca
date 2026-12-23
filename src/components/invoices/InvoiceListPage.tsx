@@ -585,13 +585,13 @@ export default function InvoiceListPage({ basePath }: InvoiceListPageProps) {
 
     return (
       <ConfirmationDialog
-        title="Resend this invoice?"
+        title={t("pages.comp.invoices.InvoiceListPage.resendThisInvoice")}
         description={
           lastSent
             ? `Invoice ${invoice.invoiceNumber} was already emailed to the tenant on ${lastSent}. Sending again will deliver a second copy.`
             : `Invoice ${invoice.invoiceNumber} has already been emailed to the tenant. Sending again will deliver a second copy.`
         }
-        confirmText="Send again"
+        confirmText={t("pages.comp.invoices.InvoiceListPage.sendAgain")}
         cancelText={t("leases.invoices.dialog.delete.cancel")}
         onConfirm={() => handleSendInvoice(invoice)}
         loading={busy}
@@ -1084,10 +1084,10 @@ export default function InvoiceListPage({ basePath }: InvoiceListPageProps) {
                 </Link>
               </Button>
               <ConfirmationDialog
-                title="Process eligible late fees?"
-                description="This will add charges to every eligible overdue invoice whose grace period has ended."
-                confirmText="Process Late Fees"
-                cancelText="Cancel"
+                title={t("pages.comp.invoices.InvoiceListPage.processEligibleLateFees")}
+                description={t("pages.comp.invoices.InvoiceListPage.thisWillAddChargesTo")}
+                confirmText={t("leases.invoices.actions.processLateFees")}
+                cancelText={t("common.cancel")}
                 onConfirm={handleProcessLateFees}
               >
                 <Button variant="outline" size="sm">
@@ -1268,7 +1268,7 @@ export default function InvoiceListPage({ basePath }: InvoiceListPageProps) {
                 isLoading={isSearching}
                 className="flex-1 min-w-0"
                 inputClassName="h-10 border-gray-200 dark:border-gray-700 focus:border-blue-400 dark:focus:border-blue-500 focus:ring-1 focus:ring-blue-400 dark:focus:ring-blue-500 bg-white dark:bg-gray-800"
-                ariaLabel="Search invoices"
+                ariaLabel={t("pages.comp.invoices.InvoiceListPage.searchInvoices")}
               />
 
               {/* Filter Controls */}
@@ -1357,7 +1357,7 @@ export default function InvoiceListPage({ basePath }: InvoiceListPageProps) {
                   className="h-10 px-3 text-gray-500 hover:text-gray-700"
                 >
                   <X className="h-4 w-4 mr-1" />
-                  {t("leases.filters.clear") || "Clear"}
+                  {t("leases.filters.clear") || t("expenses.filters.clear")}
                 </Button>
               )}
             </div>
@@ -1456,7 +1456,7 @@ export default function InvoiceListPage({ basePath }: InvoiceListPageProps) {
                       >
                         <Plus className="mr-2 h-4 w-4" />
                         {generatingInvoices
-                          ? "Generating…"
+                          ? t("pages.comp.invoices.InvoiceListPage.generating")
                           : t("leases.invoices.empty.generateForLease", {
                               defaultValue: "Generate Invoices",
                             })}
@@ -1766,7 +1766,7 @@ export default function InvoiceListPage({ basePath }: InvoiceListPageProps) {
                     >
                       <Plus className="mr-2 h-4 w-4" />
                       {generatingInvoices
-                        ? "Generating…"
+                        ? t("pages.comp.invoices.InvoiceListPage.generating")
                         : t("leases.invoices.empty.generateForLease", {
                             defaultValue: "Generate Invoices",
                           })}

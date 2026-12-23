@@ -423,7 +423,7 @@ export function TicketForm({
                           <SelectContent>
                             {availableUnits.map((unit) => (
                               <SelectItem key={unit._id} value={unit._id}>
-                                Unit {unit.unitNumber} ({unit.unitType})
+                                {t("pages.comp.forms.ticketForm.unit", { unitNumber: unit.unitNumber, unitType: unit.unitType })}
                               </SelectItem>
                             ))}
                           </SelectContent>

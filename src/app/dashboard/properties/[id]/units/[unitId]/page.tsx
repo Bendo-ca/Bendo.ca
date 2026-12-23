@@ -869,7 +869,7 @@ export default function UnitDetailsPage() {
                     >
                       <Image
                         src={image}
-                        alt={`Unit ${unit.unitNumber} - Image ${index + 1}`}
+                        alt={t("pages.dash.properties.id.units.unitId.unitImage", { unitNumber: unit.unitNumber, value: index + 1 })}
                         fill
                         className="object-cover hover:scale-105 transition-transform duration-200"
                       />
@@ -1428,7 +1428,7 @@ export default function UnitDetailsPage() {
                               {doc.fileName}
                             </p>
                             <p className="text-xs text-muted-foreground uppercase">
-                              {doc.fileType.split("/")[1] || "File"} •{" "}
+                              {doc.fileType.split("/")[1] || t("pages.dash.properties.id.units.unitId.file")} •{" "}
                               {(doc.fileSize / 1024 / 1024).toFixed(2)} MB
                             </p>
                           </div>

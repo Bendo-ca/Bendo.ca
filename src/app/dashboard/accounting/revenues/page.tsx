@@ -151,7 +151,7 @@ export default function RevenuesPage() {
         <div className="flex items-center gap-2">
           <Building2 className="h-4 w-4 text-muted-foreground" />
           <span className="font-medium text-sm">
-            {row?.propertyName || "Unknown Property"}
+            {row?.propertyName || t("properties.details.unknownProperty")}
           </span>
         </div>
       ),

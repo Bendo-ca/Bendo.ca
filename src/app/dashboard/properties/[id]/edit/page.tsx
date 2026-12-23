@@ -15,7 +15,9 @@ import {
 } from "@/lib/toast-notifications";
 import { EnhancedPropertyForm } from "@/components/properties/PropertyForm";
 
+import { useLocalizationContext } from "@/components/providers/LocalizationProvider";
 export default function EditPropertyPage() {
+  const { t } = useLocalizationContext();
   const params = useParams();
   const router = useRouter();
   const [loading, setLoading] = useState(true);
@@ -78,7 +80,7 @@ export default function EditPropertyPage() {
 
       if (parsedErrors.length > 1 || parsedErrors.some((e) => e.field)) {
         showErrorToast({
-          title: "Update Failed",
+          title: t("pages.dash.properties.id.edit.updateFailed"),
           description: `${parsedErrors.length} validation ${
             parsedErrors.length === 1 ? "error" : "errors"
           } found`,
@@ -108,12 +110,12 @@ export default function EditPropertyPage() {
         <Card>
           <CardContent className="flex flex-col items-center justify-center py-12">
             <h3 className="text-lg font-semibold text-gray-900 mb-2">
-              Error Loading Property
+              {t("pages.dash.properties.id.edit.errorLoadingProperty")}
             </h3>
             <p className="text-gray-600 text-center mb-6">{error}</p>
             <Button onClick={() => router.push("/dashboard/properties")}>
               <ArrowLeft className="h-4 w-4 mr-2" />
-              Back to Properties
+              {t("properties.details.actions.backToList")}
             </Button>
           </CardContent>
         </Card>
@@ -127,10 +129,10 @@ export default function EditPropertyPage() {
       <div className="flex items-center justify-between">
         <div className="space-y-2">
           <h1 className="text-2xl font-semibold tracking-tight">
-            Edit Property
+            {t("properties.details.actions.editProperty")}
           </h1>
           <p className="text-sm text-muted-foreground">
-            Update property information and integrated unit management
+            {t("pages.dash.properties.id.edit.updatePropertyInformationAndIntegrated")}
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -140,7 +142,7 @@ export default function EditPropertyPage() {
             onClick={() => router.push(`/dashboard/properties/${propertyId}`)}
           >
             <ArrowLeft className="mr-2 h-4 w-4" />
-            Back to Property
+            {t("pages.dash.properties.id.edit.backToProperty")}
           </Button>
         </div>
       </div>

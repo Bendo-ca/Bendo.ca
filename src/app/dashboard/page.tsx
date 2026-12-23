@@ -228,7 +228,7 @@ export default function DashboardPage() {
         setDashboardData(data);
       } catch (err) {
         if (err instanceof Error && err.name === "AbortError") {
-          setError("The dashboard is taking too long to respond. Please try again.");
+          setError(t("pages.dash.theDashboardIsTakingToo"));
           return;
         }
 

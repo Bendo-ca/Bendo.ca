@@ -943,8 +943,8 @@ export default function TenantDetailPage() {
               communication log stores as the recipient. */}
           <CommunicationHistory
             tenantId={tenant._id}
-            title="Email history"
-            description="Every email this tenant has been sent — reminders, overdue notices, lease notices and invoices."
+            title={t("pages.dash.tenants.id.emailHistory")}
+            description={t("pages.dash.tenants.id.everyEmailThisTenantHas")}
           />
         </TabsContent>
       </Tabs>

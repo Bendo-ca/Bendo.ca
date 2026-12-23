@@ -41,6 +41,7 @@ import {
 import { formatCurrency } from "@/lib/utils/formatting";
 import { fetchAllPages } from "@/lib/fetch-all-pages";
 
+import { useLocalizationContext } from "@/components/providers/LocalizationProvider";
 interface LeaseManagementProps {
   className?: string;
 }
@@ -48,6 +49,7 @@ interface LeaseManagementProps {
 const DUE_INVOICE_STATUSES = new Set(["issued", "partial", "overdue"]);
 
 export default function LeaseManagement({ className }: LeaseManagementProps) {
+  const { t } = useLocalizationContext();
   const { data: session } = useSession();
   const [leases, setLeases] = useState<TenantLease[]>([]);
   const [invoices, setInvoices] = useState<TenantInvoice[]>([]);
@@ -92,7 +94,7 @@ export default function LeaseManagement({ className }: LeaseManagementProps) {
         setActiveTab("invoices");
         break;
       case "contact-manager":
-        toast.info("Redirecting to Messages...");
+        toast.info(t("pages.comp.tenant.LeaseManagement.redirectingToMessages"));
         // Redirect to the main Messages module
         window.location.href = "/dashboard/messages";
         break;
@@ -105,7 +107,7 @@ export default function LeaseManagement({ className }: LeaseManagementProps) {
       case "download-pdf":
         void (async () => {
           try {
-            toast.info("Preparing invoice PDF…");
+            toast.info(t("pages.comp.tenant.LeaseManagement.preparingInvoicePdf"));
             const res = await fetch(`/api/invoices/${invoice._id}/pdf`);
             if (!res.ok) throw new Error("Failed to generate PDF");
             const blob = await res.blob();
@@ -118,7 +120,7 @@ export default function LeaseManagement({ className }: LeaseManagementProps) {
             a.remove();
             URL.revokeObjectURL(url);
           } catch {
-            toast.error("Could not download the PDF.");
+            toast.error(t("pages.comp.tenant.LeaseManagement.couldNotDownloadThePdf"));
           }
         })();
         break;
@@ -151,7 +153,7 @@ export default function LeaseManagement({ className }: LeaseManagementProps) {
       setInvoices(allInvoices);
     } catch (error) {
       console.error("Error fetching lease data:", error);
-      toast.error("Failed to load lease data");
+      toast.error(t("pages.comp.tenant.LeaseManagement.failedToLoadLeaseData"));
     } finally {
       setLoading(false);
     }
@@ -276,10 +278,10 @@ export default function LeaseManagement({ className }: LeaseManagementProps) {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">
-            Lease Management
+            {t("admin.roles.permissions.lease_create.category")}
           </h1>
           <p className="text-sm text-muted-foreground">
-            Manage your leases, invoices, and property documents
+            {t("pages.comp.tenant.LeaseManagement.manageYourLeasesInvoicesAnd")}
           </p>
         </div>
 
@@ -291,7 +293,7 @@ export default function LeaseManagement({ className }: LeaseManagementProps) {
             className="gap-2"
           >
             <RefreshCw className="h-4 w-4" />
-            Refresh
+            {t("admin.roles.refresh")}
           </Button>
         </div>
       </div>
@@ -300,20 +302,20 @@ export default function LeaseManagement({ className }: LeaseManagementProps) {
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Total Leases</CardTitle>
+            <CardTitle className="text-sm font-medium">{t("leases.myLeases.stats.totalLeases")}</CardTitle>
             <Building2 className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">{leases.length}</div>
             <p className="text-xs text-muted-foreground">
-              {leases.filter((l) => l.isActive).length} active
+              {t("pages.comp.tenant.LeaseManagement.activeCount", { count: leases.filter((l) => l.isActive).length })}
             </p>
           </CardContent>
         </Card>
 
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Monthly Rent</CardTitle>
+            <CardTitle className="text-sm font-medium">{t("dashboard.tenant.monthlyRent")}</CardTitle>
             <DollarSign className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
@@ -324,14 +326,14 @@ export default function LeaseManagement({ className }: LeaseManagementProps) {
                   .reduce((sum, l) => sum + l.terms.rentAmount, 0)
               )}
             </div>
-            <p className="text-xs text-muted-foreground">Active leases total</p>
+            <p className="text-xs text-muted-foreground">{t("pages.comp.tenant.LeaseManagement.activeLeasesTotal")}</p>
           </CardContent>
         </Card>
 
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">
-              Outstanding Invoices
+              {t("payments.record.invoices.title")}
             </CardTitle>
             <FileText className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
@@ -355,7 +357,7 @@ export default function LeaseManagement({ className }: LeaseManagementProps) {
 
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Expiring Soon</CardTitle>
+            <CardTitle className="text-sm font-medium">{t("nav.leases.expiring")}</CardTitle>
             <Calendar className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
@@ -367,7 +369,7 @@ export default function LeaseManagement({ className }: LeaseManagementProps) {
                 ).length
               }
             </div>
-            <p className="text-xs text-muted-foreground">Next 90 days</p>
+            <p className="text-xs text-muted-foreground">{t("pages.comp.tenant.LeaseManagement.next90Days")}</p>
           </CardContent>
         </Card>
       </div>
@@ -384,9 +386,9 @@ export default function LeaseManagement({ className }: LeaseManagementProps) {
         className="space-y-4"
       >
         <TabsList className="grid w-full grid-cols-3">
-          <TabsTrigger value="leases">My Leases</TabsTrigger>
-          <TabsTrigger value="invoices">Invoices</TabsTrigger>
-          <TabsTrigger value="documents">Documents</TabsTrigger>
+          <TabsTrigger value="leases">{t("nav.leases.my")}</TabsTrigger>
+          <TabsTrigger value="invoices">{t("nav.accounting.invoices")}</TabsTrigger>
+          <TabsTrigger value="documents">{t("admin.roles.permissions.document_access.category")}</TabsTrigger>
         </TabsList>
 
         {/* Filters */}
@@ -395,7 +397,7 @@ export default function LeaseManagement({ className }: LeaseManagementProps) {
             <div className="relative flex-1 max-w-sm">
               <Search className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
               <Input
-                placeholder="Search properties..."
+                placeholder={t("inspections.edit.placeholders.searchProperties")}
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
                 className="pl-8"
@@ -403,14 +405,14 @@ export default function LeaseManagement({ className }: LeaseManagementProps) {
             </div>
             <Select value={statusFilter} onValueChange={setStatusFilter}>
               <SelectTrigger className="w-32">
-                <SelectValue placeholder="Status" />
+                <SelectValue placeholder={t("admin.roles.userAssignment.table.status")} />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="all">All Status</SelectItem>
-                <SelectItem value="active">Active</SelectItem>
-                <SelectItem value="upcoming">Upcoming</SelectItem>
-                <SelectItem value="expired">Expired</SelectItem>
-                <SelectItem value="terminated">Terminated</SelectItem>
+                <SelectItem value="all">{t("admin.usersPage.filters.allStatus")}</SelectItem>
+                <SelectItem value="active">{t("admin.roles.userAssignment.active")}</SelectItem>
+                <SelectItem value="upcoming">{t("dashboard.tenant.status.upcoming")}</SelectItem>
+                <SelectItem value="expired">{t("announcements.status.expired")}</SelectItem>
+                <SelectItem value="terminated">{t("dashboard.tenant.status.terminated")}</SelectItem>
               </SelectContent>
             </Select>
           </div>
@@ -418,14 +420,14 @@ export default function LeaseManagement({ className }: LeaseManagementProps) {
           <div className="flex items-center space-x-2">
             <Select value={sortBy} onValueChange={setSortBy}>
               <SelectTrigger className="w-32">
-                <SelectValue placeholder="Sort by" />
+                <SelectValue placeholder={t("leases.filters.sortBy")} />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="property">Property</SelectItem>
-                <SelectItem value="startDate">Start Date</SelectItem>
-                <SelectItem value="endDate">End Date</SelectItem>
-                <SelectItem value="rent">Rent Amount</SelectItem>
-                <SelectItem value="status">Status</SelectItem>
+                <SelectItem value="property">{t("admin.userDetail.properties.property")}</SelectItem>
+                <SelectItem value="startDate">{t("calendar.eventForm.startDate")}</SelectItem>
+                <SelectItem value="endDate">{t("calendar.eventForm.endDate")}</SelectItem>
+                <SelectItem value="rent">{t("leases.table.rentAmount")}</SelectItem>
+                <SelectItem value="status">{t("admin.roles.userAssignment.table.status")}</SelectItem>
               </SelectContent>
             </Select>
             <Button

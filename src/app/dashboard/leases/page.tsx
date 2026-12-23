@@ -796,7 +796,7 @@ export default function LeasesPage() {
               onSearch={handleSearch}
               isLoading={isSearching}
               className="flex-1 min-w-0"
-              ariaLabel="Search leases"
+              ariaLabel={t("pages.dash.leases.searchLeases")}
             />
 
             {/* Filter Controls */}
@@ -904,7 +904,7 @@ export default function LeasesPage() {
                   className="h-10 px-3 text-gray-500 hover:text-gray-700"
                 >
                   <X className="h-4 w-4 mr-1" />
-                  {t("leases.filters.clear") || "Clear"}
+                  {t("leases.filters.clear") || t("expenses.filters.clear")}
                 </Button>
               )}
             </div>

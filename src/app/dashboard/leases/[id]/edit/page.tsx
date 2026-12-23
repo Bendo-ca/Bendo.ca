@@ -11,6 +11,7 @@ import { leaseService, LeaseResponse } from "@/lib/services/lease.service";
 import { LeaseStatus } from "@/types";
 import { canEditLease } from "@/components/leases/LeaseStatusBadge";
 
+import { useLocalizationContext } from "@/components/providers/LocalizationProvider";
 interface EditLeasePageProps {
   params: Promise<{
     id: string;
@@ -18,6 +19,7 @@ interface EditLeasePageProps {
 }
 
 export default function EditLeasePage({ params }: EditLeasePageProps) {
+  const { t } = useLocalizationContext();
   const router = useRouter();
   const [lease, setLease] = useState<LeaseResponse | null>(null);
   const [loading, setLoading] = useState(true);
@@ -104,12 +106,12 @@ export default function EditLeasePage({ params }: EditLeasePageProps) {
       <div className="flex items-center justify-center min-h-[400px]">
         <div className="text-center">
           <FileText className="mx-auto h-12 w-12 text-muted-foreground mb-4" />
-          <h3 className="text-lg font-semibold mb-2">Lease not found</h3>
+          <h3 className="text-lg font-semibold mb-2">{t("leases.details.notFound.title")}</h3>
           <p className="text-muted-foreground mb-4">
-            {`The lease you're trying to edit doesn't exist or has been deleted.`}
+            {t("pages.dash.leases.id.edit.theLeaseYouReTrying")}
           </p>
           <Button onClick={() => router.push("/dashboard/leases")}>
-            Back to Leases
+            {t("leases.details.notFound.backButton")}
           </Button>
         </div>
       </div>
@@ -120,11 +122,11 @@ export default function EditLeasePage({ params }: EditLeasePageProps) {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Edit Lease</h1>
+          <h1 className="text-2xl font-semibold tracking-tight">{t("leases.actions.editLease")}</h1>
           <p className="text-sm text-muted-foreground">
             {lease.propertyId?.name
-              ? `Update the lease agreement for ${lease.propertyId.name}`
-              : "Update the lease agreement details"}
+              ? t("pages.dash.leases.id.edit.updateTheLeaseAgreementFor", { name: lease.propertyId.name })
+              : t("pages.dash.leases.id.edit.updateTheLeaseAgreementDetails")}
           </p>
         </div>
         <Button
@@ -134,7 +136,7 @@ export default function EditLeasePage({ params }: EditLeasePageProps) {
           className="flex items-center gap-2"
         >
           <ArrowLeft className="h-4 w-4" />
-          Back to Leases
+          {t("leases.details.notFound.backButton")}
         </Button>
       </div>
 

@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import { loadScript } from "@/lib/payments/load-script";
 
+import { useLocalizationContext } from "@/components/providers/LocalizationProvider";
 const PAYSTACK_SCRIPT = "https://js.paystack.co/v2/inline.js";
 
 interface PaystackPayButtonProps {
@@ -38,6 +39,7 @@ export function PaystackPayButton({
   onSuccess,
   onError,
 }: PaystackPayButtonProps) {
+  const { t } = useLocalizationContext();
   const [loading, setLoading] = useState(false);
 
   const fail = (message: string) => {
@@ -121,7 +123,7 @@ export function PaystackPayButton({
       {loading ? (
         <>
           <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-          Opening Paystack…
+          {t("pages.comp.payments.paystackPayButton.openingPaystack")}
         </>
       ) : (
         label

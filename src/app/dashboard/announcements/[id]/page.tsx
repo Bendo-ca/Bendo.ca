@@ -379,7 +379,7 @@ export default function AnnouncementDetailPage({
             {t("announcements.detail.title")}
           </h1>
           <p className="text-sm text-muted-foreground">
-            ID: {announcement.id.slice(0, 8)}...
+            {t("pages.dash.announcements.id.id", { value: announcement.id.slice(0, 8) })}
           </p>
         </div>
         <div className="flex flex-wrap gap-2">

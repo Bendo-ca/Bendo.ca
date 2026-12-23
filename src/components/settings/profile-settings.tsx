@@ -672,7 +672,7 @@ export function ProfileSettings({
                 type="email"
                 {...form.register("email")}
                 disabled
-                title="Change your email from Security settings"
+                title={t("pages.comp.settings.profileSettings.changeYourEmailFromSecurity")}
                 error={form.formState.errors.email?.message}
               />
             </div>

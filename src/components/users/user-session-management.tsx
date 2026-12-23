@@ -50,6 +50,7 @@ import {
 } from "lucide-react";
 import { UserRole } from "@/types";
 
+import { useLocalizationContext } from "@/components/providers/LocalizationProvider";
 interface UserSession {
   id: string;
   userId: string;
@@ -74,6 +75,7 @@ export function UserSessionManagement({
   userId,
   className,
 }: UserSessionManagementProps) {
+  const { t } = useLocalizationContext();
   const [sessions, setSessions] = useState<UserSession[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [showTerminateDialog, setShowTerminateDialog] = useState(false);
@@ -119,7 +121,7 @@ export function UserSessionManagement({
       setSessions(mapped);
     } catch (error) {
       console.error("Error fetching sessions:", error);
-      toast.error("Failed to load user sessions");
+      toast.error(t("pages.comp.users.userSessionManagement.failedToLoadUserSessions"));
     } finally {
       setIsLoading(false);
     }
@@ -151,7 +153,7 @@ export function UserSessionManagement({
       setSessionToTerminate(null);
     } catch (error) {
       console.error("Error terminating session:", error);
-      toast.error("Failed to terminate session");
+      toast.error(t("pages.comp.users.userSessionManagement.failedToTerminateSession"));
     } finally {
       setIsTerminating(false);
     }
@@ -178,9 +180,9 @@ export function UserSessionManagement({
     const hoursAgo = (Date.now() - lastActivity.getTime()) / (1000 * 60 * 60);
 
     if (hoursAgo < 24) {
-      return { label: "Active today", variant: "default" as const };
+      return { label: t("pages.comp.users.userSessionManagement.activeToday"), variant: "default" as const };
     }
-    return { label: "Idle", variant: "outline" as const };
+    return { label: t("pages.comp.users.userSessionManagement.idle"), variant: "outline" as const };
   };
 
   return (
@@ -190,10 +192,10 @@ export function UserSessionManagement({
           <div>
             <CardTitle className="flex items-center gap-2">
               <Shield className="h-5 w-5" />
-              Active Sessions
+              {t("admin.stats.activeSessions")}
             </CardTitle>
             <CardDescription>
-              {userId ? "User session history" : "All active user sessions"}
+              {userId ? t("pages.comp.users.userSessionManagement.userSessionHistory") : t("pages.comp.users.userSessionManagement.allActiveUserSessions")}
             </CardDescription>
           </div>
           <Button
@@ -205,7 +207,7 @@ export function UserSessionManagement({
             <RefreshCw
               className={`h-4 w-4 mr-2 ${isLoading ? "animate-spin" : ""}`}
             />
-            Refresh
+            {t("admin.roles.refresh")}
           </Button>
         </div>
       </CardHeader>
@@ -229,19 +231,19 @@ export function UserSessionManagement({
         ) : sessions.length === 0 ? (
           <div className="text-center py-8">
             <Shield className="h-8 w-8 text-muted-foreground mx-auto mb-2" />
-            <p className="text-muted-foreground">No active sessions found</p>
+            <p className="text-muted-foreground">{t("pages.comp.users.userSessionManagement.noActiveSessionsFound")}</p>
           </div>
         ) : (
           <div className="rounded-md border">
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Device & Browser</TableHead>
-                  <TableHead>User</TableHead>
-                  <TableHead>IP Address</TableHead>
-                  <TableHead>Last Activity</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead className="text-right">Actions</TableHead>
+                  <TableHead>{t("pages.comp.users.userSessionManagement.deviceBrowser")}</TableHead>
+                  <TableHead>{t("admin.roles.userAssignment.table.user")}</TableHead>
+                  <TableHead>{t("pages.comp.users.userSessionManagement.ipAddress")}</TableHead>
+                  <TableHead>{t("admin.users.tableLastActivity")}</TableHead>
+                  <TableHead>{t("admin.roles.userAssignment.table.status")}</TableHead>
+                  <TableHead className="text-right">{t("admin.roles.userAssignment.table.actions")}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -299,7 +301,7 @@ export function UserSessionManagement({
                           />
                           {session.isCurrentSession && (
                             <Badge variant="outline" className="text-xs">
-                              Current
+                              {t("properties.statusManager.badge.current")}
                             </Badge>
                           )}
                         </div>
@@ -332,10 +334,10 @@ export function UserSessionManagement({
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <AlertTriangle className="h-5 w-5 text-red-600" />
-              Terminate Session
+              {t("pages.comp.users.userSessionManagement.terminateSession")}
             </DialogTitle>
             <DialogDescription>
-              Are you sure you want to terminate this session?
+              {t("pages.comp.users.userSessionManagement.areYouSureYouWant")}
             </DialogDescription>
           </DialogHeader>
 
@@ -352,11 +354,10 @@ export function UserSessionManagement({
                   </div>
                 </div>
                 <p className="text-sm text-muted-foreground">
-                  User: {sessionToTerminate.userName} (
-                  {sessionToTerminate.userEmail})
+                  {t("pages.comp.users.userSessionManagement.user", { userName: sessionToTerminate.userName, userEmail: sessionToTerminate.userEmail })}
                 </p>
                 <p className="text-sm text-muted-foreground">
-                  IP: {sessionToTerminate.ipAddress}
+                  {t("pages.comp.users.userSessionManagement.ip", { ipAddress: sessionToTerminate.ipAddress })}
                 </p>
               </div>
 
@@ -364,8 +365,7 @@ export function UserSessionManagement({
                 <Alert>
                   <AlertTriangle className="h-4 w-4" />
                   <AlertDescription>
-                    This is the current session. The user will be logged out
-                    immediately.
+                    {t("pages.comp.users.userSessionManagement.thisIsTheCurrentSession")}
                   </AlertDescription>
                 </Alert>
               )}
@@ -378,7 +378,7 @@ export function UserSessionManagement({
               onClick={() => setShowTerminateDialog(false)}
               disabled={isTerminating}
             >
-              Cancel
+              {t("common.cancel")}
             </Button>
             <Button
               variant="destructive"
@@ -390,12 +390,12 @@ export function UserSessionManagement({
               {isTerminating ? (
                 <>
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  Terminating...
+                  {t("leases.actions.terminating")}
                 </>
               ) : (
                 <>
                   <LogOut className="mr-2 h-4 w-4" />
-                  Terminate Session
+                  {t("pages.comp.users.userSessionManagement.terminateSession")}
                 </>
               )}
             </Button>

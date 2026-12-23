@@ -43,6 +43,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { NotificationSettingsSkeleton } from "@/components/settings/settings-skeleton";
 import { useAuthorization } from "@/hooks/useAuthorization";
 
+import { useLocalizationContext } from "@/components/providers/LocalizationProvider";
 interface NotificationPolicy {
   automatedEmailsEnabled: boolean;
   dryRun: boolean;
@@ -120,6 +121,7 @@ function textToDays(text: string): number[] {
 }
 
 export default function NotificationSettingsPage() {
+  const { t } = useLocalizationContext();
   const router = useRouter();
   const { status } = useSession();
   const { isAdmin } = useAuthorization();
@@ -223,7 +225,7 @@ export default function NotificationSettingsPage() {
       if (!res.ok) throw new Error(json?.error || "Preview failed");
       const data = json.data ?? json;
       setPreview(data.result as PreviewResult);
-      toast.success("Preview complete — nothing was sent");
+      toast.success(t("pages.dash.settings.notifications.previewCompleteNothingWasSent"));
     } catch (error: any) {
       toast.error(error?.message || "Preview failed");
     } finally {
@@ -236,11 +238,10 @@ export default function NotificationSettingsPage() {
   const header = (
     <div className="space-y-1">
       <h1 className="text-2xl font-semibold tracking-tight">
-        Notification Settings
+        {t("nav.settings.notifications")}
       </h1>
       <p className="text-sm text-muted-foreground">
-        Control the emails the system sends tenants on its own — reminders,
-        overdue notices and lease-expiry notices.
+        {t("pages.dash.settings.notifications.controlTheEmailsTheSystem")}
       </p>
     </div>
   );
@@ -284,8 +285,7 @@ export default function NotificationSettingsPage() {
         <Alert className="border-amber-500 bg-amber-50">
           <AlertTriangle className="h-4 w-4 text-amber-600" />
           <AlertDescription className="text-amber-800">
-            SMTP is not configured, so no automated email can be sent. Set it up
-            in Settings › Email Configuration first.
+            {t("pages.dash.settings.notifications.smtpIsNotConfiguredSo")}
           </AlertDescription>
         </Alert>
       )}
@@ -297,29 +297,26 @@ export default function NotificationSettingsPage() {
           <AlertDescription className="text-red-800">
             {schedulerNeverRan ? (
               <>
-                <strong>The scheduler has never run.</strong> Automated emails
-                are enabled, but nothing will be sent until a cron job calls{" "}
+                <strong>{t("pages.dash.settings.notifications.theSchedulerHasNeverRun")}</strong> {t("pages.dash.settings.notifications.neverRanBody1")}{" "}
                 <code className="rounded bg-red-100 px-1 py-0.5">
                   GET /api/cron/notifications
                 </code>{" "}
-                with the{" "}
+                {t("pages.dash.settings.notifications.neverRanBody2")}{" "}
                 <code className="rounded bg-red-100 px-1 py-0.5">
                   CRON_SECRET
-                </code>{" "}
-                bearer token. See the setup note at the bottom of this page.
+                </code>{". "}
+                {t("pages.dash.settings.notifications.neverRanBody3")}
               </>
             ) : (
               <>
                 <strong>
-                  The scheduler last ran{" "}
+                  {t("pages.dash.settings.notifications.theSchedulerLastRan")}
                   {Math.floor((hoursSinceRun ?? 0) / 24) >= 1
-                    ? `${Math.floor((hoursSinceRun ?? 0) / 24)} day(s) ago`
-                    : `${Math.floor(hoursSinceRun ?? 0)} hour(s) ago`}
+                    ? t("pages.dash.settings.notifications.daySAgo", { value: Math.floor((hoursSinceRun ?? 0) / 24) })
+                    : t("pages.dash.settings.notifications.hourSAgo", { value: Math.floor(hoursSinceRun ?? 0) })}
                   .
                 </strong>{" "}
-                It is expected to run hourly — check that the cron job is still
-                active, otherwise reminders and notices are silently not going
-                out.
+                {t("pages.dash.settings.notifications.itIsExpectedToRun")}
               </>
             )}
           </AlertDescription>
@@ -333,26 +330,24 @@ export default function NotificationSettingsPage() {
             <div className="flex items-center gap-2 text-sm">
               <Mail className="h-4 w-4 text-primary" />
               <span className="font-medium">
-                Last {activity.windowDays} days:
+                {t("pages.dash.settings.notifications.lastDays", { windowDays: activity.windowDays })}
               </span>
-              <Badge variant="secondary">{activity.sent} sent</Badge>
+              <Badge variant="secondary">{t("pages.dash.settings.notifications.sent", { sent: activity.sent })}</Badge>
               {activity.failed > 0 && (
-                <Badge variant="destructive">{activity.failed} failed</Badge>
+                <Badge variant="destructive">{t("pages.dash.settings.notifications.failed", { failed: activity.failed })}</Badge>
               )}
             </div>
             <span className="text-xs text-muted-foreground">
               {lastRunAt
-                ? `Scheduler last ran ${lastRunAt.toLocaleString()}`
-                : "Scheduler has not run yet"}
+                ? t("pages.dash.settings.notifications.schedulerLastRan", { value: lastRunAt.toLocaleString() })
+                : t("pages.dash.settings.notifications.schedulerHasNotRunYet")}
               {activity.lastSentAt
-                ? ` · Last delivery ${new Date(activity.lastSentAt).toLocaleString()}`
+                ? t("pages.dash.settings.notifications.lastDelivery", { value: new Date(activity.lastSentAt).toLocaleString() })
                 : ""}
             </span>
           </div>
           <p className="mt-2 text-xs text-muted-foreground">
-            Every automated message is recorded, and a message is only ever sent
-            once for a given schedule slot — a repeated cron run cannot deliver
-            a duplicate.
+            {t("pages.dash.settings.notifications.everyAutomatedMessageIsRecorded")}
           </p>
         </div>
       )}
@@ -361,19 +356,18 @@ export default function NotificationSettingsPage() {
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <ShieldCheck className="h-5 w-5" /> Automation
+            <ShieldCheck className="h-5 w-5" /> {" "}{t("pages.dash.settings.notifications.automation")}
           </CardTitle>
           <CardDescription>
-            The master control for every automated email. Manual sends — such as
-            emailing a single invoice from its page — are unaffected.
+            {t("pages.dash.settings.notifications.theMasterControlForEvery")}
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="flex items-start justify-between gap-4 rounded-lg p-4 shadow-[0_1px_2px_rgba(15,23,42,0.04),0_6px_18px_rgba(15,23,42,0.025)] dark:shadow-none">
             <div className="space-y-0.5">
-              <Label className="text-base">Send automated emails</Label>
+              <Label className="text-base">{t("pages.dash.settings.notifications.sendAutomatedEmails")}</Label>
               <p className="text-sm text-muted-foreground">
-                Turn this off to pause all reminders and notices immediately.
+                {t("pages.dash.settings.notifications.turnThisOffToPause")}
               </p>
             </div>
             <Switch
@@ -384,10 +378,9 @@ export default function NotificationSettingsPage() {
 
           <div className="flex items-start justify-between gap-4 rounded-lg p-4 shadow-[0_1px_2px_rgba(15,23,42,0.04),0_6px_18px_rgba(15,23,42,0.025)] dark:shadow-none">
             <div className="space-y-0.5">
-              <Label className="text-base">Dry run</Label>
+              <Label className="text-base">{t("pages.dash.settings.notifications.dryRun")}</Label>
               <p className="text-sm text-muted-foreground">
-                The scheduler runs and reports what it would send, but hands
-                nothing to the mail server. Useful right after a policy change.
+                {t("pages.dash.settings.notifications.theSchedulerRunsAndReports")}
               </p>
             </div>
             <Switch
@@ -399,11 +392,10 @@ export default function NotificationSettingsPage() {
           <div className="flex items-start justify-between gap-4 rounded-lg p-4 shadow-[0_1px_2px_rgba(15,23,42,0.04),0_6px_18px_rgba(15,23,42,0.025)] dark:shadow-none">
             <div className="space-y-0.5">
               <Label className="text-base">
-                One email per tenant, not per invoice
+                {t("pages.dash.settings.notifications.oneEmailPerTenantNot")}
               </Label>
               <p className="text-sm text-muted-foreground">
-                A tenant with three unpaid invoices gets a single email listing
-                all three with a total, instead of three separate messages.
+                {t("pages.dash.settings.notifications.aTenantWithThreeUnpaid")}
               </p>
             </div>
             <Switch
@@ -414,10 +406,9 @@ export default function NotificationSettingsPage() {
 
           <div className="flex items-start justify-between gap-4 rounded-lg p-4 shadow-[0_1px_2px_rgba(15,23,42,0.04),0_6px_18px_rgba(15,23,42,0.025)] dark:shadow-none">
             <div className="space-y-0.5">
-              <Label className="text-base">Honour tenant preferences</Label>
+              <Label className="text-base">{t("pages.dash.settings.notifications.honourTenantPreferences")}</Label>
               <p className="text-sm text-muted-foreground">
-                Tenants may switch their own reminders off or choose fewer
-                reminder days. They can never add days you have not allowed.
+                {t("pages.dash.settings.notifications.tenantsMaySwitchTheirOwn")}
               </p>
             </div>
             <Switch
@@ -432,17 +423,16 @@ export default function NotificationSettingsPage() {
       <Card className={automationOff ? "opacity-60" : undefined}>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <Bell className="h-5 w-5" /> Upcoming rent reminders
+            <Bell className="h-5 w-5" /> {" "}{t("pages.dash.settings.notifications.upcomingRentReminders")}
           </CardTitle>
           <CardDescription>
-            Sent before an invoice falls due, so tenants have warning rather
-            than a late notice.
+            {t("pages.dash.settings.notifications.sentBeforeAnInvoiceFalls")}
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="flex items-start justify-between gap-4 rounded-lg p-4 shadow-[0_1px_2px_rgba(15,23,42,0.04),0_6px_18px_rgba(15,23,42,0.025)] dark:shadow-none">
             <div className="space-y-0.5">
-              <Label className="text-base">Enabled</Label>
+              <Label className="text-base">{t("pages.comp.financial.FinancialSettingsPage.enabled")}</Label>
             </div>
             <Switch
               checked={policy.rentReminders.enabled}
@@ -452,7 +442,7 @@ export default function NotificationSettingsPage() {
             />
           </div>
           <div className="space-y-2">
-            <Label htmlFor="reminderDays">Days before the due date</Label>
+            <Label htmlFor="reminderDays">{t("pages.dash.settings.notifications.daysBeforeTheDueDate")}</Label>
             <Input
               id="reminderDays"
               placeholder="7, 3, 1"
@@ -460,8 +450,7 @@ export default function NotificationSettingsPage() {
               onChange={(e) => setReminderDaysText(e.target.value)}
             />
             <p className="text-xs text-muted-foreground">
-              Comma-separated. Each day sends at most one reminder per invoice —
-              7, 3, 1 means three reminders in total, never a daily stream.
+              {t("pages.dash.settings.notifications.commaSeparatedEachDaySends")}
             </p>
           </div>
         </CardContent>
@@ -471,17 +460,16 @@ export default function NotificationSettingsPage() {
       <Card className={automationOff ? "opacity-60" : undefined}>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <Clock className="h-5 w-5" /> Overdue notices
+            <Clock className="h-5 w-5" /> {" "}{t("pages.dash.settings.notifications.overdueNotices")}
           </CardTitle>
           <CardDescription>
-            The escalation ladder for unpaid invoices. It stops on its own — an
-            unpaid invoice cannot generate notices indefinitely.
+            {t("pages.dash.settings.notifications.theEscalationLadderForUnpaid")}
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="flex items-start justify-between gap-4 rounded-lg p-4 shadow-[0_1px_2px_rgba(15,23,42,0.04),0_6px_18px_rgba(15,23,42,0.025)] dark:shadow-none">
             <div className="space-y-0.5">
-              <Label className="text-base">Enabled</Label>
+              <Label className="text-base">{t("pages.comp.financial.FinancialSettingsPage.enabled")}</Label>
             </div>
             <Switch
               checked={policy.overdueNotices.enabled}
@@ -496,7 +484,7 @@ export default function NotificationSettingsPage() {
 
           <div className="grid gap-4 sm:grid-cols-3">
             <div className="space-y-2">
-              <Label htmlFor="startAfterDays">First notice after</Label>
+              <Label htmlFor="startAfterDays">{t("pages.dash.settings.notifications.firstNoticeAfter")}</Label>
               <Input
                 id="startAfterDays"
                 type="number"
@@ -510,10 +498,10 @@ export default function NotificationSettingsPage() {
                   })
                 }
               />
-              <p className="text-xs text-muted-foreground">days past due</p>
+              <p className="text-xs text-muted-foreground">{t("pages.dash.settings.notifications.daysPastDue")}</p>
             </div>
             <div className="space-y-2">
-              <Label htmlFor="repeatEveryDays">Then repeat every</Label>
+              <Label htmlFor="repeatEveryDays">{t("pages.dash.settings.notifications.thenRepeatEvery")}</Label>
               <Input
                 id="repeatEveryDays"
                 type="number"
@@ -527,10 +515,10 @@ export default function NotificationSettingsPage() {
                   })
                 }
               />
-              <p className="text-xs text-muted-foreground">days</p>
+              <p className="text-xs text-muted-foreground">{t("pages.dash.settings.notifications.daysUnit")}</p>
             </div>
             <div className="space-y-2">
-              <Label htmlFor="maxNotices">Stop after</Label>
+              <Label htmlFor="maxNotices">{t("pages.dash.settings.notifications.stopAfter")}</Label>
               <Input
                 id="maxNotices"
                 type="number"
@@ -545,7 +533,7 @@ export default function NotificationSettingsPage() {
                 }
               />
               <p className="text-xs text-muted-foreground">
-                notices (0 = never stop)
+                {t("pages.dash.settings.notifications.noticesZeroNever")}
               </p>
             </div>
           </div>
@@ -554,10 +542,7 @@ export default function NotificationSettingsPage() {
             <Alert className="border-amber-500 bg-amber-50">
               <AlertTriangle className="h-4 w-4 text-amber-600" />
               <AlertDescription className="text-amber-800">
-                With no limit, a tenant who never pays keeps receiving notices
-                every {policy.overdueNotices.repeatEveryDays} day(s)
-                indefinitely. Most operators cap this and hand the rest to
-                collections.
+                {t("pages.dash.settings.notifications.withNoLimitATenant", { repeatEveryDays: policy.overdueNotices.repeatEveryDays })}
               </AlertDescription>
             </Alert>
           )}
@@ -565,7 +550,7 @@ export default function NotificationSettingsPage() {
           <Separator />
 
           <div className="space-y-2">
-            <Label htmlFor="minimumBalance">Ignore balances at or below</Label>
+            <Label htmlFor="minimumBalance">{t("pages.dash.settings.notifications.ignoreBalancesAtOrBelow")}</Label>
             <Input
               id="minimumBalance"
               type="number"
@@ -577,7 +562,7 @@ export default function NotificationSettingsPage() {
               }
             />
             <p className="text-xs text-muted-foreground">
-              Stops rounding remainders from triggering a collections email.
+              {t("pages.dash.settings.notifications.stopsRoundingRemaindersFromTriggering")}
             </p>
           </div>
         </CardContent>
@@ -587,17 +572,16 @@ export default function NotificationSettingsPage() {
       <Card className={automationOff ? "opacity-60" : undefined}>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <CalendarClock className="h-5 w-5" /> Lease expiry notices
+            <CalendarClock className="h-5 w-5" /> {" "}{t("pages.dash.settings.notifications.leaseExpiryNotices")}
           </CardTitle>
           <CardDescription>
-            Renewal warnings for tenants, and optionally for the property owner
-            and manager.
+            {t("pages.dash.settings.notifications.renewalWarningsForTenantsAnd")}
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="flex items-start justify-between gap-4 rounded-lg p-4 shadow-[0_1px_2px_rgba(15,23,42,0.04),0_6px_18px_rgba(15,23,42,0.025)] dark:shadow-none">
             <div className="space-y-0.5">
-              <Label className="text-base">Enabled</Label>
+              <Label className="text-base">{t("pages.comp.financial.FinancialSettingsPage.enabled")}</Label>
             </div>
             <Switch
               checked={policy.leaseExpiry.enabled}
@@ -607,7 +591,7 @@ export default function NotificationSettingsPage() {
             />
           </div>
           <div className="space-y-2">
-            <Label htmlFor="expiryDays">Days before expiry</Label>
+            <Label htmlFor="expiryDays">{t("pages.dash.settings.notifications.daysBeforeExpiry")}</Label>
             <Input
               id="expiryDays"
               placeholder="90, 60, 30, 14, 7"
@@ -617,10 +601,9 @@ export default function NotificationSettingsPage() {
           </div>
           <div className="flex items-start justify-between gap-4 rounded-lg p-4 shadow-[0_1px_2px_rgba(15,23,42,0.04),0_6px_18px_rgba(15,23,42,0.025)] dark:shadow-none">
             <div className="space-y-0.5">
-              <Label className="text-base">Also notify owner and manager</Label>
+              <Label className="text-base">{t("pages.dash.settings.notifications.alsoNotifyOwnerAndManager")}</Label>
               <p className="text-sm text-muted-foreground">
-                Staff notices ignore quiet hours — they are operational, not
-                marketing.
+                {t("pages.dash.settings.notifications.staffNoticesIgnoreQuietHours")}
               </p>
             </div>
             <Switch
@@ -637,20 +620,18 @@ export default function NotificationSettingsPage() {
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <MoonStar className="h-5 w-5" /> Delivery window &amp; limits
+            <MoonStar className="h-5 w-5" /> {" "}{t("pages.dash.settings.notifications.deliveryWindowLimits")}
           </CardTitle>
           <CardDescription>
-            When tenants may be contacted, and how much a single run is allowed
-            to send.
+            {t("pages.dash.settings.notifications.whenTenantsMayBeContacted")}
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="flex items-start justify-between gap-4 rounded-lg p-4 shadow-[0_1px_2px_rgba(15,23,42,0.04),0_6px_18px_rgba(15,23,42,0.025)] dark:shadow-none">
             <div className="space-y-0.5">
-              <Label className="text-base">Quiet hours</Label>
+              <Label className="text-base">{t("pages.dash.settings.notifications.quietHours")}</Label>
               <p className="text-sm text-muted-foreground">
-                Notices are held outside this window, in the tenant&apos;s own
-                timezone where they have set one.
+                {t("pages.dash.settings.notifications.noticesAreHeldOutsideThis")}
               </p>
             </div>
             <Switch
@@ -663,7 +644,7 @@ export default function NotificationSettingsPage() {
 
           <div className="grid gap-4 sm:grid-cols-3">
             <div className="space-y-2">
-              <Label htmlFor="quietStart">Quiet from</Label>
+              <Label htmlFor="quietStart">{t("pages.dash.settings.notifications.quietFrom")}</Label>
               <Input
                 id="quietStart"
                 type="time"
@@ -677,7 +658,7 @@ export default function NotificationSettingsPage() {
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="quietEnd">Quiet until</Label>
+              <Label htmlFor="quietEnd">{t("pages.dash.settings.notifications.quietUntil")}</Label>
               <Input
                 id="quietEnd"
                 type="time"
@@ -691,7 +672,7 @@ export default function NotificationSettingsPage() {
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="defaultTimezone">Default timezone</Label>
+              <Label htmlFor="defaultTimezone">{t("pages.dash.settings.notifications.defaultTimezone")}</Label>
               <Input
                 id="defaultTimezone"
                 placeholder="America/New_York"
@@ -705,7 +686,7 @@ export default function NotificationSettingsPage() {
 
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-2">
-              <Label htmlFor="maxEmailsPerRun">Maximum emails per run</Label>
+              <Label htmlFor="maxEmailsPerRun">{t("pages.dash.settings.notifications.maximumEmailsPerRun")}</Label>
               <Input
                 id="maxEmailsPerRun"
                 type="number"
@@ -717,11 +698,11 @@ export default function NotificationSettingsPage() {
                 }
               />
               <p className="text-xs text-muted-foreground">
-                A blast-radius limit. Anything above it waits for the next run.
+                {t("pages.dash.settings.notifications.aBlastRadiusLimitAnything")}
               </p>
             </div>
             <div className="space-y-2">
-              <Label htmlFor="backfillGraceHours">Catch-up window (hours)</Label>
+              <Label htmlFor="backfillGraceHours">{t("pages.dash.settings.notifications.catchUpWindowHours")}</Label>
               <Input
                 id="backfillGraceHours"
                 type="number"
@@ -733,8 +714,7 @@ export default function NotificationSettingsPage() {
                 }
               />
               <p className="text-xs text-muted-foreground">
-                A notice missed by more than this is dropped, not queued — so an
-                outage cannot produce a backlog blast when the scheduler returns.
+                {t("pages.dash.settings.notifications.aNoticeMissedByMore")}
               </p>
             </div>
           </div>
@@ -750,22 +730,22 @@ export default function NotificationSettingsPage() {
         >
           {previewing ? (
             <>
-              <Loader2 className="mr-2 h-4 w-4 animate-spin" /> Checking…
+              <Loader2 className="mr-2 h-4 w-4 animate-spin" /> {" "}{t("pages.comp.notifications.pushToggle.checking")}
             </>
           ) : (
             <>
-              <PlayCircle className="mr-2 h-4 w-4" /> Preview next run
+              <PlayCircle className="mr-2 h-4 w-4" /> {" "}{t("pages.dash.settings.notifications.previewNextRun")}
             </>
           )}
         </Button>
         <Button onClick={handleSave} disabled={saving}>
           {saving ? (
             <>
-              <Loader2 className="mr-2 h-4 w-4 animate-spin" /> Saving…
+              <Loader2 className="mr-2 h-4 w-4 animate-spin" /> {" "}{t("pages.comp.invoice.PaymentRecordDialog.saving")}
             </>
           ) : (
             <>
-              <Save className="mr-2 h-4 w-4" /> Save Settings
+              <Save className="mr-2 h-4 w-4" /> {" "}{t("calendar.settingsModal.save")}
             </>
           )}
         </Button>
@@ -776,12 +756,10 @@ export default function NotificationSettingsPage() {
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              <CheckCircle2 className="h-5 w-5 text-emerald-600" /> Preview
-              result
+              <CheckCircle2 className="h-5 w-5 text-emerald-600" /> {" "}{t("pages.dash.settings.notifications.previewResult")}
             </CardTitle>
             <CardDescription>
-              Based on the saved policy. Nothing was sent and no schedule slot
-              was used.
+              {t("pages.dash.settings.notifications.basedOnTheSavedPolicy")}
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4 text-sm">
@@ -803,12 +781,12 @@ export default function NotificationSettingsPage() {
                   <div key={label} className="rounded-lg p-4 shadow-[0_1px_2px_rgba(15,23,42,0.04),0_6px_18px_rgba(15,23,42,0.025)] dark:shadow-none">
                     <p className="font-medium">{label}</p>
                     <div className="mt-2 grid grid-cols-2 gap-x-4 gap-y-1 text-muted-foreground sm:grid-cols-3">
-                      <span>Would email: {pass.emailsSent}</span>
-                      <span>Recipients: {pass.recipients}</span>
-                      <span>Items due: {pass.scheduled}</span>
-                      <span>Already sent: {pass.alreadySent}</span>
-                      <span>Held for quiet hours: {pass.quietHoursDeferred}</span>
-                      <span>Opted out: {pass.optedOut}</span>
+                      <span>{t("pages.dash.settings.notifications.wouldEmail", { emailsSent: pass.emailsSent })}</span>
+                      <span>{t("pages.dash.settings.notifications.recipients", { recipients: pass.recipients })}</span>
+                      <span>{t("pages.dash.settings.notifications.itemsDue", { scheduled: pass.scheduled })}</span>
+                      <span>{t("pages.dash.settings.notifications.alreadySent", { alreadySent: pass.alreadySent })}</span>
+                      <span>{t("pages.dash.settings.notifications.heldForQuietHours", { quietHoursDeferred: pass.quietHoursDeferred })}</span>
+                      <span>{t("pages.dash.settings.notifications.optedOut", { optedOut: pass.optedOut })}</span>
                     </div>
                   </div>
                 ))}
@@ -816,8 +794,7 @@ export default function NotificationSettingsPage() {
                   <Alert className="border-amber-500 bg-amber-50">
                     <AlertTriangle className="h-4 w-4 text-amber-600" />
                     <AlertDescription className="text-amber-800">
-                      The per-run email limit was reached. The remainder waits
-                      for the next run.
+                      {t("pages.dash.settings.notifications.thePerRunEmailLimit")}
                     </AlertDescription>
                   </Alert>
                 )}
@@ -825,7 +802,7 @@ export default function NotificationSettingsPage() {
             )}
             {preview.errors.length > 0 && (
               <div className="rounded-lg border border-red-200 bg-red-50 p-4 text-red-800">
-                <p className="font-medium">Errors</p>
+                <p className="font-medium">{t("pages.dash.settings.notifications.errors")}</p>
                 <ul className="mt-1 list-inside list-disc">
                   {preview.errors.slice(0, 5).map((error, index) => (
                     <li key={index}>{error}</li>
@@ -838,14 +815,13 @@ export default function NotificationSettingsPage() {
       )}
 
       <p className="text-xs text-muted-foreground">
-        Automated notices are dispatched by a scheduled job. Point your cron at{" "}
+        {t("pages.dash.settings.notifications.cronNote1")}{" "}
         <code className="rounded bg-muted px-1 py-0.5">
           GET /api/cron/notifications
         </code>{" "}
-        hourly with the{" "}
-        <code className="rounded bg-muted px-1 py-0.5">CRON_SECRET</code> bearer
-        token. Running it more often is safe — a notice is only ever delivered
-        once.
+        {t("pages.dash.settings.notifications.cronNote2")}{" "}
+        <code className="rounded bg-muted px-1 py-0.5">CRON_SECRET</code>
+        {t("pages.dash.settings.notifications.cronNote3")}
       </p>
     </div>
   );

@@ -9,7 +9,9 @@ import { useAuthorization } from "@/hooks/useAuthorization";
 import { StorageSettingsForm } from "@/components/settings/storage/storage-settings-form";
 import { MediaLibrary } from "@/components/settings/storage/media-library";
 
+import { useLocalizationContext } from "@/components/providers/LocalizationProvider";
 export default function StorageSettingsPage() {
+  const { t } = useLocalizationContext();
   const router = useRouter();
   const { status } = useSession();
   const { isAdmin } = useAuthorization();
@@ -33,21 +35,20 @@ export default function StorageSettingsPage() {
     <div className="container mx-auto max-w-5xl space-y-6 p-4 sm:p-6">
       <div className="space-y-1">
         <h1 className="text-2xl font-semibold tracking-tight">
-          Storage &amp; Media
+          {t("nav.settings.storage")}
         </h1>
         <p className="text-sm text-muted-foreground">
-          Choose where uploaded files are stored, and browse everything in your
-          media library — whether it lives on Cloudflare R2 or local storage.
+          {t("pages.dash.settings.storage.chooseWhereUploadedFilesAre")}
         </p>
       </div>
 
       <Tabs defaultValue="storage" className="space-y-6">
         <TabsList>
           <TabsTrigger value="storage">
-            <HardDrive className="mr-2 h-4 w-4" /> Storage
+            <HardDrive className="mr-2 h-4 w-4" /> {" "}{t("properties.amenities.items.storage")}
           </TabsTrigger>
           <TabsTrigger value="media">
-            <Images className="mr-2 h-4 w-4" /> Media Library
+            <Images className="mr-2 h-4 w-4" /> {" "}{t("pages.dash.settings.storage.mediaLibrary")}
           </TabsTrigger>
         </TabsList>
 

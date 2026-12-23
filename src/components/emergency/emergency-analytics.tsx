@@ -39,6 +39,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 
+import { useLocalizationContext } from "@/components/providers/LocalizationProvider";
 interface EmergencyAnalyticsData {
   overview: {
     totalEmergencies: number;
@@ -93,6 +94,7 @@ export function EmergencyAnalytics({
   className = "",
   timeframe = 30,
 }: EmergencyAnalyticsProps) {
+  const { t } = useLocalizationContext();
   const [data, setData] = useState<EmergencyAnalyticsData | null>(null);
   const [loading, setLoading] = useState(true);
   const [selectedTimeframe, setSelectedTimeframe] = useState(
@@ -116,7 +118,7 @@ export function EmergencyAnalytics({
       setError(null);
     } catch (err) {
       setError(err instanceof Error ? err.message : "An error occurred");
-      toast.error("Failed to load emergency analytics");
+      toast.error(t("pages.comp.emergency.emergencyAnalytics.failedToLoadEmergencyAnalytics"));
     } finally {
       setLoading(false);
     }
@@ -191,11 +193,11 @@ export function EmergencyAnalytics({
       <Card className={className}>
         <CardContent className="flex flex-col items-center justify-center min-h-[400px] space-y-4">
           <AlertTriangle className="h-12 w-12 text-red-500" />
-          <h3 className="text-lg font-semibold">Failed to Load Analytics</h3>
+          <h3 className="text-lg font-semibold">{t("pages.comp.emergency.emergencyAnalytics.failedToLoadAnalytics")}</h3>
           <p className="text-muted-foreground text-center">{error}</p>
           <Button onClick={handleRefresh} variant="outline">
             <RefreshCw className="mr-2 h-4 w-4" />
-            Try Again
+            {t("dashboard.tenant.tryAgain")}
           </Button>
         </CardContent>
       </Card>
@@ -244,7 +246,7 @@ export function EmergencyAnalytics({
 
   const kpis = [
     {
-      title: "Avg Response Time",
+      title: t("admin.system.avgResponseTime"),
       value: `${Math.round(data.overview.avgResponseTime * 10) / 10}h`,
       target: `${responseTimeTarget}h`,
       status:
@@ -252,7 +254,7 @@ export function EmergencyAnalytics({
       icon: Clock,
     },
     {
-      title: "Completion Rate",
+      title: t("maintenance.stats.completionRate"),
       value: `${Math.round(data.overview.completionRate)}%`,
       target: `${completionRateTarget}%`,
       status:
@@ -260,14 +262,14 @@ export function EmergencyAnalytics({
       icon: CheckCircle,
     },
     {
-      title: "On-Time Rate",
+      title: t("payments.history.stats.onTimeRate.title"),
       value: `${Math.round(data.overview.onTimeRate)}%`,
       target: `${onTimeTarget}%`,
       status: data.overview.onTimeRate >= onTimeTarget ? "good" : "poor",
       icon: Target,
     },
     {
-      title: "Active Emergencies",
+      title: t("pages.comp.emergency.emergencyAnalytics.activeEmergencies"),
       value: data.overview.activeEmergencies.toString(),
       target: "0",
       status: data.overview.activeEmergencies === 0 ? "good" : "poor",
@@ -281,10 +283,10 @@ export function EmergencyAnalytics({
       <div className="flex items-center justify-between">
         <div>
           <h2 className="text-2xl font-bold tracking-tight text-red-600">
-            Emergency Analytics
+            {t("pages.dash.maintenance.emergency.analytics.emergencyAnalytics")}
           </h2>
           <p className="text-muted-foreground">
-            Performance metrics and trends for emergency response
+            {t("pages.comp.emergency.emergencyAnalytics.performanceMetricsAndTrendsFor")}
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -296,19 +298,19 @@ export function EmergencyAnalytics({
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="7">7 days</SelectItem>
-              <SelectItem value="30">30 days</SelectItem>
-              <SelectItem value="90">90 days</SelectItem>
-              <SelectItem value="365">1 year</SelectItem>
+              <SelectItem value="7">{t("pages.comp.emergency.emergencyAnalytics.7Days")}</SelectItem>
+              <SelectItem value="30">{t("pages.comp.emergency.emergencyAnalytics.30Days")}</SelectItem>
+              <SelectItem value="90">{t("pages.comp.emergency.emergencyAnalytics.90Days")}</SelectItem>
+              <SelectItem value="365">{t("pages.comp.emergency.emergencyAnalytics.1Year")}</SelectItem>
             </SelectContent>
           </Select>
           <Button variant="outline" size="sm" onClick={handleRefresh}>
             <RefreshCw className="mr-2 h-4 w-4" />
-            Refresh
+            {t("admin.roles.refresh")}
           </Button>
           <Button variant="outline" size="sm" onClick={exportData}>
             <Download className="mr-2 h-4 w-4" />
-            Export
+            {t("calendar.header.export")}
           </Button>
         </div>
       </div>
@@ -347,7 +349,7 @@ export function EmergencyAnalytics({
                   )}
                 </div>
                 <p className="text-xs text-muted-foreground">
-                  Target: {kpi.target}
+                  {t("pages.comp.emergency.emergencyAnalytics.target", { target: kpi.target })}
                 </p>
               </CardContent>
             </Card>
@@ -362,7 +364,7 @@ export function EmergencyAnalytics({
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <Clock className="h-5 w-5" />
-              Response Time Distribution
+              {t("pages.comp.emergency.emergencyAnalytics.responseTimeDistribution")}
             </CardTitle>
           </CardHeader>
           <CardContent>
@@ -383,7 +385,7 @@ export function EmergencyAnalytics({
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <AlertTriangle className="h-5 w-5" />
-              Emergency Categories
+              {t("pages.comp.emergency.emergencyAnalytics.emergencyCategories")}
             </CardTitle>
           </CardHeader>
           <CardContent>
@@ -422,7 +424,7 @@ export function EmergencyAnalytics({
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <TrendingUp className="h-5 w-5" />
-              Emergency Trends
+              {t("pages.comp.emergency.emergencyAnalytics.emergencyTrends")}
             </CardTitle>
           </CardHeader>
           <CardContent>

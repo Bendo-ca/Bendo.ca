@@ -39,6 +39,7 @@ import { PaystackPayButton } from "@/components/payments/paystack-pay-button";
 import { PayPalPayButton } from "@/components/payments/paypal-pay-button";
 import { StripeCheckoutButton } from "@/components/payments/stripe-checkout-button";
 
+import { useLocalizationContext } from "@/components/providers/LocalizationProvider";
 const paymentSchema = z.object({
   amount: z.number().min(0.01, "Amount must be greater than 0"),
   paymentMethod: z.enum([
@@ -82,6 +83,7 @@ export default function PaymentRecordDialog({
   invoice,
   onPaymentRecorded,
 }: PaymentRecordDialogProps) {
+  const { t } = useLocalizationContext();
   const [submitting, setSubmitting] = useState(false);
   const [gateways, setGateways] = useState<{
     stripe: boolean;
@@ -153,7 +155,7 @@ export default function PaymentRecordDialog({
 
   // PayPal/Razorpay/Paystack settle in-page via popup; on success refresh + close.
   const handleGatewayPaid = () => {
-    toast.success("Payment received");
+    toast.success(t("leases.ledger.row.paymentDesc"));
     onPaymentRecorded();
     onOpenChange(false);
   };
@@ -178,7 +180,7 @@ export default function PaymentRecordDialog({
 
       const result = await response.json().catch(() => null);
       if (response.ok && result?.success) {
-        toast.success("Payment recorded successfully");
+        toast.success(t("pages.comp.invoice.PaymentRecordDialog.paymentRecordedSuccessfully"));
         onPaymentRecorded();
         onOpenChange(false);
       } else {
@@ -203,10 +205,9 @@ export default function PaymentRecordDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-160 max-h-[90vh] overflow-hidden flex flex-col">
         <DialogHeader className="shrink-0">
-          <DialogTitle>Collect Payment</DialogTitle>
+          <DialogTitle>{t("dashboard.mobile.quickActions.collectPayment.title")}</DialogTitle>
           <DialogDescription>
-            Record a payment for invoice {invoice.invoiceNumber} from{" "}
-            {tenantName}
+            {t("pages.comp.invoice.PaymentRecordDialog.recordAPaymentForInvoice", { invoiceNumber: invoice.invoiceNumber, tenantName })}
           </DialogDescription>
         </DialogHeader>
 
@@ -220,10 +221,9 @@ export default function PaymentRecordDialog({
               {gateways.stripe && (
                 <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 rounded-lg border bg-muted/40 p-4">
                   <div>
-                    <p className="text-sm font-medium">Collect via Stripe</p>
+                    <p className="text-sm font-medium">{t("pages.comp.invoice.PaymentRecordDialog.collectViaStripe")}</p>
                     <p className="text-xs text-muted-foreground">
-                      Opens Stripe Checkout for {formatCurrency(stripeAmount)} —
-                      status updates automatically
+                      {t("pages.comp.invoice.PaymentRecordDialog.opensStripeCheckoutForStatus", { formatCurrency: formatCurrency(stripeAmount) })}
                     </p>
                   </div>
                   <StripeCheckoutButton
@@ -232,7 +232,7 @@ export default function PaymentRecordDialog({
                     validate={validateStripeAmount}
                     disabled={!hasTenantProfile}
                     className="bg-primary"
-                    label="Pay with Stripe"
+                    label={t("pages.comp.invoice.PaymentRecordDialog.payWithStripe")}
                     loadingLabel="Opening…"
                     onError={(message) => showApiErrorToast(message, "Failed to open Stripe checkout")}
                   />
@@ -242,10 +242,9 @@ export default function PaymentRecordDialog({
               {gateways.paypal && (
                 <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 rounded-lg border bg-muted/40 p-4">
                   <div>
-                    <p className="text-sm font-medium">Collect via PayPal</p>
+                    <p className="text-sm font-medium">{t("pages.comp.invoice.PaymentRecordDialog.collectViaPaypal")}</p>
                     <p className="text-xs text-muted-foreground">
-                      Opens PayPal for {formatCurrency(stripeAmount)} — status
-                      updates automatically
+                      {t("pages.comp.invoice.PaymentRecordDialog.opensPaypalForStatusUpdates", { formatCurrency: formatCurrency(stripeAmount) })}
                     </p>
                   </div>
                   <PayPalPayButton
@@ -262,18 +261,17 @@ export default function PaymentRecordDialog({
               {gateways.razorpay && (
                 <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 rounded-lg border bg-muted/40 p-4">
                   <div>
-                    <p className="text-sm font-medium">Collect via Razorpay</p>
+                    <p className="text-sm font-medium">{t("pages.comp.invoice.PaymentRecordDialog.collectViaRazorpay")}</p>
                     <p className="text-xs text-muted-foreground">
-                      Opens Razorpay for {formatCurrency(stripeAmount)} — status
-                      updates automatically
+                      {t("pages.comp.invoice.PaymentRecordDialog.opensRazorpayForStatusUpdates", { formatCurrency: formatCurrency(stripeAmount) })}
                     </p>
                   </div>
                   <RazorpayPayButton
                     createUrl={`/api/invoices/${invoice._id}/razorpay/create-order`}
                     verifyUrl={`/api/invoices/${invoice._id}/razorpay/verify`}
                     createBody={{ amount: stripeAmount }}
-                    label="Pay with Razorpay"
-                    description={`Invoice ${invoice.invoiceNumber}`}
+                    label={t("pages.comp.invoice.PaymentRecordDialog.payWithRazorpay")}
+                    description={t("leases.invoices.details.header.title", { invoiceNumber: invoice.invoiceNumber })}
                     disabled={!hasTenantProfile}
                     className="bg-[#0c2451] text-white hover:bg-[#0a1d40] sm:w-auto"
                     onSuccess={handleGatewayPaid}
@@ -284,17 +282,16 @@ export default function PaymentRecordDialog({
               {gateways.paystack && (
                 <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 rounded-lg border bg-muted/40 p-4">
                   <div>
-                    <p className="text-sm font-medium">Collect via Paystack</p>
+                    <p className="text-sm font-medium">{t("pages.comp.invoice.PaymentRecordDialog.collectViaPaystack")}</p>
                     <p className="text-xs text-muted-foreground">
-                      Opens Paystack for {formatCurrency(stripeAmount)} — status
-                      updates automatically
+                      {t("pages.comp.invoice.PaymentRecordDialog.opensPaystackForStatusUpdates", { formatCurrency: formatCurrency(stripeAmount) })}
                     </p>
                   </div>
                   <PaystackPayButton
                     createUrl={`/api/invoices/${invoice._id}/paystack/initialize`}
                     verifyUrl={`/api/invoices/${invoice._id}/paystack/verify`}
                     createBody={{ amount: stripeAmount }}
-                    label="Pay with Paystack"
+                    label={t("pages.comp.invoice.PaymentRecordDialog.payWithPaystack")}
                     disabled={!hasTenantProfile}
                     className="bg-[#0ba4db] text-white hover:bg-[#0a93c4] sm:w-auto"
                     onSuccess={handleGatewayPaid}
@@ -304,8 +301,7 @@ export default function PaymentRecordDialog({
 
               {!hasTenantProfile && (
                 <p className="text-xs text-muted-foreground">
-                  Online checkout is unavailable because this invoice is not
-                  linked to an active tenant profile.
+                  {t("pages.comp.invoice.PaymentRecordDialog.onlineCheckoutIsUnavailableBecause")}
                 </p>
               )}
             </div>
@@ -318,8 +314,8 @@ export default function PaymentRecordDialog({
               gateways.paypal ||
               gateways.razorpay ||
               gateways.paystack
-                ? "or record manually"
-                : "record payment"}
+                ? t("pages.comp.invoice.PaymentRecordDialog.orRecordManually")
+                : t("pages.comp.invoice.PaymentRecordDialog.recordPayment")}
             </span>
             <div className="h-px flex-1 bg-border" />
           </div>
@@ -327,20 +323,20 @@ export default function PaymentRecordDialog({
           {/* Summary cards */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div className="rounded-lg border p-3">
-              <p className="text-xs text-muted-foreground">Invoice total</p>
+              <p className="text-xs text-muted-foreground">{t("pages.comp.invoice.PaymentRecordDialog.invoiceTotal")}</p>
               <p className="mt-1 text-lg font-semibold">
                 {formatCurrency(invoice.totalAmount)}
               </p>
             </div>
             <div className="rounded-lg border p-3">
-              <p className="text-xs text-muted-foreground">Already paid</p>
+              <p className="text-xs text-muted-foreground">{t("pages.comp.invoice.PaymentRecordDialog.alreadyPaid")}</p>
               <p className="mt-1 text-lg font-semibold text-emerald-600">
                 {formatCurrency(invoice.amountPaid)}
               </p>
             </div>
             <div className="rounded-lg border border-amber-300 bg-amber-50 p-3 dark:bg-amber-950/30">
               <p className="text-xs text-amber-700 dark:text-amber-400">
-                Remaining
+                {t("pages.comp.invoice.PaymentRecordDialog.remaining")}
               </p>
               <p className="mt-1 text-lg font-semibold text-amber-700 dark:text-amber-400">
                 {formatCurrency(invoice.balanceRemaining)}
@@ -360,7 +356,7 @@ export default function PaymentRecordDialog({
                   name="amount"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Amount</FormLabel>
+                      <FormLabel>{t("expenses.table.amount")}</FormLabel>
                       <FormControl>
                         <Input
                           type="number"
@@ -384,27 +380,27 @@ export default function PaymentRecordDialog({
                   name="paymentMethod"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Method</FormLabel>
+                      <FormLabel>{t("pages.comp.invoice.PaymentRecordDialog.method")}</FormLabel>
                       <Select
                         onValueChange={field.onChange}
                         value={field.value}
                       >
                         <FormControl>
                           <SelectTrigger>
-                            <SelectValue placeholder="Select method" />
+                            <SelectValue placeholder={t("pages.comp.invoice.PaymentRecordDialog.selectMethod")} />
                           </SelectTrigger>
                         </FormControl>
                         <SelectContent>
-                          <SelectItem value="cash">Cash</SelectItem>
-                          <SelectItem value="check">Check</SelectItem>
+                          <SelectItem value="cash">{t("financial.cash")}</SelectItem>
+                          <SelectItem value="check">{t("leases.details.payments.methods.check")}</SelectItem>
                           <SelectItem value="bank_transfer">
-                            Bank Transfer
+                            {t("leases.details.payments.methods.bank_transfer")}
                           </SelectItem>
                           <SelectItem value="credit_card">
-                            Credit Card
+                            {t("leases.details.payments.methods.credit_card")}
                           </SelectItem>
-                          <SelectItem value="debit_card">Debit Card</SelectItem>
-                          <SelectItem value="manual">Manual Entry</SelectItem>
+                          <SelectItem value="debit_card">{t("leases.details.payments.methods.debit_card")}</SelectItem>
+                          <SelectItem value="manual">{t("pages.comp.invoice.PaymentRecordDialog.manualEntry")}</SelectItem>
                         </SelectContent>
                       </Select>
                       <FormMessage />
@@ -417,7 +413,7 @@ export default function PaymentRecordDialog({
                   name="paidDate"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Collected at</FormLabel>
+                      <FormLabel>{t("pages.comp.invoice.PaymentRecordDialog.collectedAt")}</FormLabel>
                       <FormControl>
                         <Input type="datetime-local" {...field} />
                       </FormControl>
@@ -433,9 +429,9 @@ export default function PaymentRecordDialog({
                   name="transactionId"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Reference</FormLabel>
+                      <FormLabel>{t("expenses.table.reference")}</FormLabel>
                       <FormControl>
-                        <Input placeholder="Receipt / txn ID" {...field} />
+                        <Input placeholder={t("pages.comp.invoice.PaymentRecordDialog.receiptTxnId")} {...field} />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -447,10 +443,10 @@ export default function PaymentRecordDialog({
                   name="notes"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Notes (optional)</FormLabel>
+                      <FormLabel>{t("inspections.details.dialogs.addItem.notesLabel")}</FormLabel>
                       <FormControl>
                         <Textarea
-                          placeholder="Collection notes"
+                          placeholder={t("pages.comp.invoice.PaymentRecordDialog.collectionNotes")}
                           className="min-h-10"
                           {...field}
                         />
@@ -471,7 +467,7 @@ export default function PaymentRecordDialog({
             onClick={() => onOpenChange(false)}
             disabled={submitting}
           >
-            Cancel
+            {t("common.cancel")}
           </Button>
           <Button
             type="submit"
@@ -479,7 +475,7 @@ export default function PaymentRecordDialog({
             disabled={submitting}
             className="bg-emerald-600 hover:bg-emerald-700 text-white"
           >
-            {submitting ? "Saving…" : "Save Payment"}
+            {submitting ? t("pages.comp.invoice.PaymentRecordDialog.saving") : t("pages.comp.invoice.PaymentRecordDialog.savePayment")}
           </Button>
         </DialogFooter>
       </DialogContent>

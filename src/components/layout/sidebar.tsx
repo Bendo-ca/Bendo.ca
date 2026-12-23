@@ -1381,7 +1381,7 @@ export function Sidebar({ className, isCollapsed = false }: SidebarProps) {
                 "flex items-center w-full rounded-lg transition-colors hover:bg-sidebar-accent/60 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40",
                 isCollapsed ? "justify-center p-1" : "gap-3 p-2 text-left",
               )}
-              aria-label="Open user menu"
+              aria-label={t("public.header.openUserMenu")}
             >
               <Avatar className="h-8 w-8">
                 <AvatarImage

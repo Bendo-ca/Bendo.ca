@@ -4,13 +4,15 @@ import { Bell, BellOff, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { usePushNotifications } from "@/hooks/usePushNotifications";
 
+import { useLocalizationContext } from "@/components/providers/LocalizationProvider";
 export function PushToggle() {
+  const { t } = useLocalizationContext();
   const { status, busy, subscribe, unsubscribe } = usePushNotifications();
 
   if (status === "unsupported") {
     return (
       <p className="text-xs text-muted-foreground">
-        Push notifications aren&apos;t available in this browser.
+        {t("pages.comp.notifications.pushToggle.pushNotificationsArenTAvailable")}
       </p>
     );
   }
@@ -19,7 +21,7 @@ export function PushToggle() {
     return (
       <Button variant="outline" size="sm" disabled>
         <Loader2 className="mr-2 h-3.5 w-3.5 animate-spin" />
-        Checking…
+        {t("pages.comp.notifications.pushToggle.checking")}
       </Button>
     );
   }
@@ -27,7 +29,7 @@ export function PushToggle() {
   if (status === "denied") {
     return (
       <p className="text-xs text-muted-foreground">
-        Notifications are blocked. Enable them in your browser site settings.
+        {t("pages.comp.notifications.pushToggle.notificationsAreBlockedEnableThem")}
       </p>
     );
   }
@@ -45,7 +47,7 @@ export function PushToggle() {
         ) : (
           <BellOff className="mr-2 h-3.5 w-3.5" />
         )}
-        Disable push
+        {t("pages.comp.notifications.pushToggle.disablePush")}
       </Button>
     );
   }
@@ -57,7 +59,7 @@ export function PushToggle() {
       ) : (
         <Bell className="mr-2 h-3.5 w-3.5" />
       )}
-      Enable push notifications
+      {t("pages.comp.notifications.pushToggle.enablePushNotifications")}
     </Button>
   );
 }

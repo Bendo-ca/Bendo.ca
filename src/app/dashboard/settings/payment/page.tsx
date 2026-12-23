@@ -50,6 +50,7 @@ import {
   isPrimaryGatewaySelectionValid,
 } from "@/lib/payments/gateway-readiness";
 
+import { useLocalizationContext } from "@/components/providers/LocalizationProvider";
 type GatewayFormState = {
   /** Existing storage flag: true selects saved DB credentials, false selects env. */
   enabled: boolean;
@@ -84,6 +85,7 @@ const createSnapshot = (
 ) => JSON.stringify({ defaultProvider, gateways });
 
 export default function PaymentSettingsPage() {
+  const { t } = useLocalizationContext();
   const router = useRouter();
   const { status } = useSession();
   const { isAdmin } = useAuthorization();
@@ -217,12 +219,12 @@ export default function PaymentSettingsPage() {
   const handleSave = async () => {
     if (invalidDatabaseGateways.length > 0) {
       toast.error(
-        `Complete the ${invalidDatabaseGateways[0].name} database credentials before saving.`
+        t("pages.dash.settings.payment.completeTheDatabaseCredentialsBefore", { name: invalidDatabaseGateways[0].name })
       );
       return;
     }
     if (!primarySelectionIsValid) {
-      toast.error("Choose a ready primary gateway before saving.");
+      toast.error(t("pages.dash.settings.payment.chooseAReadyPrimaryGateway"));
       return;
     }
 
@@ -282,17 +284,16 @@ export default function PaymentSettingsPage() {
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div className="space-y-1">
           <h1 className="text-2xl font-semibold tracking-tight">
-            Payment Gateways
+            {t("pages.dash.settings.payment.paymentGateways")}
           </h1>
           <p className="max-w-2xl text-sm text-muted-foreground">
-            Choose where credentials come from, verify each connection, and set
-            the primary gateway used for online collection.
+            {t("pages.dash.settings.payment.chooseWhereCredentialsComeFrom")}
           </p>
         </div>
         {!loading && (
           <Badge variant="secondary" className="w-fit gap-1.5 px-3 py-1.5">
             <ShieldCheck className="h-3.5 w-3.5" />
-            {readyGateways.length} of {PAYMENT_GATEWAYS.length} ready
+            {t("pages.dash.settings.payment.ofReady", { count: readyGateways.length, count2: PAYMENT_GATEWAYS.length })}
           </Badge>
         )}
       </div>
@@ -308,31 +309,32 @@ export default function PaymentSettingsPage() {
           {readyGateways.length === 0 ? (
             <Alert variant="warning">
               <AlertTriangle className="h-4 w-4" />
-              <AlertTitle>Online payments are not ready yet</AlertTitle>
+              <AlertTitle>{t("pages.dash.settings.payment.onlinePaymentsAreNotReady")}</AlertTitle>
               <AlertDescription>
-                Add complete database credentials for a gateway, or configure
-                its environment variables in your deployment.
+                {t("pages.dash.settings.payment.addCompleteDatabaseCredentialsFor")}
               </AlertDescription>
             </Alert>
           ) : defaultIsReady ? (
             <Alert variant="success">
               <CheckCircle2 className="h-4 w-4" />
-              <AlertTitle>Online payments are ready</AlertTitle>
+              <AlertTitle>{t("pages.dash.settings.payment.onlinePaymentsAreReady")}</AlertTitle>
               <AlertDescription>
-                {defaultGateway?.name || "Your primary gateway"} is primary and
-                uses {form[defaultProvider]?.enabled ? "database" : "environment"}{" "}
-                credentials. {readyGateways.length} gateway
-                {readyGateways.length === 1 ? " is" : "s are"} available.
+                {defaultGateway?.name || t("pages.dash.settings.payment.yourPrimaryGateway")} {t("pages.dash.settings.payment.primaryUsesPre")}{" "}
+                {form[defaultProvider]?.enabled ? t("pages.dash.settings.payment.database") : t("pages.dash.settings.payment.environment")}{" "}
+                {t("pages.dash.settings.payment.primaryUsesPost")}{" "}
+                {readyGateways.length === 1
+                  ? t("pages.dash.settings.payment.gatewayAvailable", { count: readyGateways.length })
+                  : t("pages.dash.settings.payment.gatewaysAvailable", { count: readyGateways.length })}
               </AlertDescription>
             </Alert>
           ) : (
             <Alert variant="warning">
               <AlertTriangle className="h-4 w-4" />
-              <AlertTitle>Choose a ready primary gateway</AlertTitle>
+              <AlertTitle>{t("pages.dash.settings.payment.chooseAReadyPrimaryGateway2")}</AlertTitle>
               <AlertDescription className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <span>
-                  {defaultGateway?.name || "The saved gateway"} is not configured
-                  for its selected credential source.
+                  {defaultGateway?.name || t("pages.dash.settings.payment.theSavedGateway")}{" "}
+                  {t("pages.dash.settings.payment.notConfiguredForSource")}
                 </span>
                 {suggestedDefault && (
                   <Button
@@ -342,7 +344,7 @@ export default function PaymentSettingsPage() {
                     onClick={() => setDefaultProvider(suggestedDefault.id)}
                     className="shrink-0 bg-background"
                   >
-                    Use {suggestedDefault.name}
+                    {t("pages.dash.settings.payment.use", { name: suggestedDefault.name })}
                   </Button>
                 )}
               </AlertDescription>
@@ -351,10 +353,9 @@ export default function PaymentSettingsPage() {
 
           <Card>
             <CardHeader className="gap-1">
-              <CardTitle className="text-base">Primary gateway</CardTitle>
+              <CardTitle className="text-base">{t("pages.dash.settings.payment.primaryGateway")}</CardTitle>
               <CardDescription>
-                Select a ready gateway as the preferred online payment option.
-                Other ready gateways remain available to customers.
+                {t("pages.dash.settings.payment.selectAReadyGatewayAs")}
               </CardDescription>
             </CardHeader>
             <CardContent className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -376,7 +377,7 @@ export default function PaymentSettingsPage() {
                           disabled={!ready}
                         >
                           {gateway.name}
-                          {!ready ? " — setup required" : ""}
+                          {!ready ? t("pages.dash.settings.payment.setupRequired") : ""}
                         </SelectItem>
                       );
                     }
@@ -384,19 +385,16 @@ export default function PaymentSettingsPage() {
                 </SelectContent>
               </Select>
               <p className="text-xs text-muted-foreground sm:max-w-72 sm:text-right">
-                A gateway becomes ready when all required credentials exist in
-                the selected source.
+                {t("pages.dash.settings.payment.aGatewayBecomesReadyWhen")}
               </p>
             </CardContent>
           </Card>
 
           <div className="space-y-3">
             <div>
-              <h2 className="text-lg font-semibold">Gateway connections</h2>
+              <h2 className="text-lg font-semibold">{t("pages.dash.settings.payment.gatewayConnections")}</h2>
               <p className="text-sm text-muted-foreground">
-                Environment credentials stay in your deployment. Database
-                credentials are stored in Bendo and override environment
-                values only when selected.
+                {t("pages.dash.settings.payment.environmentCredentialsStayInYour")}
               </p>
             </div>
 
@@ -431,10 +429,10 @@ export default function PaymentSettingsPage() {
                         <CardTitle className="flex flex-wrap items-center gap-2 text-base">
                           {def.name}
                           {!def.implemented && (
-                            <Badge variant="secondary">Coming soon</Badge>
+                            <Badge variant="secondary">{t("pages.dash.settings.payment.comingSoon")}</Badge>
                           )}
                           {isPrimary && gatewayReady && (
-                            <Badge className="gap-1">Primary</Badge>
+                            <Badge className="gap-1">{t("settings.display.branding.colors.previewPrimary")}</Badge>
                           )}
                         </CardTitle>
                         <CardDescription>{def.description}</CardDescription>
@@ -453,7 +451,7 @@ export default function PaymentSettingsPage() {
                           ) : (
                             <AlertTriangle className="h-3.5 w-3.5" />
                           )}
-                          {gatewayReady ? "Ready" : "Setup required"}
+                          {gatewayReady ? t("pages.dash.settings.payment.ready") : t("pages.dash.settings.payment.setupRequired2")}
                         </div>
                       )}
                     </div>
@@ -463,15 +461,15 @@ export default function PaymentSettingsPage() {
                     <div className="space-y-2">
                       <div>
                         <Label className="text-sm font-medium">
-                          Credential source
+                          {t("pages.dash.settings.payment.credentialSource")}
                         </Label>
                         <p className="text-xs text-muted-foreground">
-                          Choose the source Bendo should use for {def.name}.
+                          {t("pages.dash.settings.payment.chooseTheSourceBendoShould", { name: def.name })}
                         </p>
                       </div>
                       <div
                         role="group"
-                        aria-label={`${def.name} credential source`}
+                        aria-label={t("pages.dash.settings.payment.credentialSource2", { name: def.name })}
                         className="grid gap-2 sm:grid-cols-2"
                       >
                         <button
@@ -493,7 +491,7 @@ export default function PaymentSettingsPage() {
                           </span>
                           <span className="min-w-0">
                             <span className="block text-sm font-medium">
-                              Environment
+                              {t("pages.dash.settings.payment.environment2")}
                             </span>
                             <span
                               className={cn(
@@ -504,8 +502,8 @@ export default function PaymentSettingsPage() {
                               )}
                             >
                               {environmentReady
-                                ? "Required variables detected"
-                                : "Required variables not detected"}
+                                ? t("pages.dash.settings.payment.requiredVariablesDetected")
+                                : t("pages.dash.settings.payment.requiredVariablesNotDetected")}
                             </span>
                           </span>
                         </button>
@@ -529,7 +527,7 @@ export default function PaymentSettingsPage() {
                           </span>
                           <span className="min-w-0">
                             <span className="block text-sm font-medium">
-                              Database
+                              {t("admin.stats.database")}
                             </span>
                             <span
                               className={cn(
@@ -540,15 +538,15 @@ export default function PaymentSettingsPage() {
                               )}
                             >
                               {databaseReady
-                                ? "Required credentials saved"
-                                : "Credentials need attention"}
+                                ? t("pages.dash.settings.payment.requiredCredentialsSaved")
+                                : t("pages.dash.settings.payment.credentialsNeedAttention")}
                             </span>
                           </span>
                         </button>
                       </div>
                       {sourceChanged && (
                         <p className="text-xs text-amber-600 dark:text-amber-400">
-                          Source change is not active until you save settings.
+                          {t("pages.dash.settings.payment.sourceChangeIsNotActive")}
                         </p>
                       )}
                     </div>
@@ -559,11 +557,10 @@ export default function PaymentSettingsPage() {
                       <div className="space-y-5">
                         <div>
                           <h3 className="text-sm font-medium">
-                            Database credentials
+                            {t("pages.dash.settings.payment.databaseCredentials")}
                           </h3>
                           <p className="text-xs text-muted-foreground">
-                            Secret values stay masked. Leave a saved secret blank
-                            to keep its current value.
+                            {t("pages.dash.settings.payment.secretValuesStayMaskedLeave")}
                           </p>
                         </div>
                         <div className="grid gap-4 sm:grid-cols-2">
@@ -681,7 +678,7 @@ export default function PaymentSettingsPage() {
                                 )}
                                 {isSecret && stored && (
                                   <p className="text-xs text-muted-foreground">
-                                    A saved value is already available.
+                                    {t("pages.dash.settings.payment.aSavedValueIsAlready")}
                                   </p>
                                 )}
                               </div>
@@ -710,13 +707,13 @@ export default function PaymentSettingsPage() {
                           <div>
                             <p className="text-sm font-medium">
                               {environmentReady
-                                ? "Environment credentials are active"
-                                : "Environment setup is incomplete"}
+                                ? t("pages.dash.settings.payment.environmentCredentialsAreActive")
+                                : t("pages.dash.settings.payment.environmentSetupIsIncomplete")}
                             </p>
                             <p className="text-xs text-muted-foreground">
                               {environmentReady
-                                ? `Bendo detected the required ${def.name} variables. Their values are never shown here.`
-                                : `Add the required ${def.name} variables to your deployment, or switch to database credentials.`}
+                                ? t("pages.dash.settings.payment.bendoDetectedTheRequiredVariables", { name: def.name })
+                                : t("pages.dash.settings.payment.addTheRequiredVariablesTo", { name: def.name })}
                             </p>
                           </div>
                         </div>
@@ -730,7 +727,7 @@ export default function PaymentSettingsPage() {
                               setGatewayField(def.id, "enabled", true)
                             }
                           >
-                            Use database
+                            {t("pages.dash.settings.payment.useDatabase")}
                           </Button>
                         )}
                       </div>
@@ -739,8 +736,7 @@ export default function PaymentSettingsPage() {
                     {def.implemented && (
                       <div className="flex flex-col gap-2 border-t pt-4 sm:flex-row sm:items-center sm:justify-between">
                         <p className="text-xs text-muted-foreground">
-                          Tests the currently selected credential source without
-                          saving changes.
+                          {t("pages.dash.settings.payment.testsTheCurrentlySelectedCredential")}
                         </p>
                         <Button
                           type="button"
@@ -751,12 +747,12 @@ export default function PaymentSettingsPage() {
                           {testing === def.id ? (
                             <>
                               <Loader2 className="h-4 w-4 animate-spin" />
-                              Testing…
+                              {t("pages.dash.settings.payment.testing")}
                             </>
                           ) : (
                             <>
                               <Plug className="h-4 w-4" />
-                              Test active connection
+                              {t("pages.dash.settings.payment.testActiveConnection")}
                             </>
                           )}
                         </Button>
@@ -773,14 +769,14 @@ export default function PaymentSettingsPage() {
               <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <div>
                   <p className="text-sm font-medium">
-                    You have unsaved changes
+                    {t("leases.invoices.edit.unsavedChanges.banner")}
                   </p>
                   <p className="text-xs text-muted-foreground">
                     {invalidDatabaseGateways.length > 0
-                      ? `Complete the ${invalidDatabaseGateways[0].name} database credentials before saving.`
+                      ? t("pages.dash.settings.payment.completeTheDatabaseCredentialsBefore", { name: invalidDatabaseGateways[0].name })
                       : !primarySelectionIsValid
-                      ? "Choose a ready primary gateway before saving."
-                      : "Source and credential changes take effect after saving."}
+                      ? t("pages.dash.settings.payment.chooseAReadyPrimaryGateway")
+                      : t("pages.dash.settings.payment.sourceAndCredentialChangesTake")}
                   </p>
                 </div>
                 <div className="flex gap-2">
@@ -791,7 +787,7 @@ export default function PaymentSettingsPage() {
                     disabled={saving}
                   >
                     <RotateCcw className="h-4 w-4" />
-                    Discard
+                    {t("pages.dash.settings.payment.discard")}
                   </Button>
                   <Button
                     type="button"
@@ -805,10 +801,10 @@ export default function PaymentSettingsPage() {
                     {saving ? (
                       <>
                         <Loader2 className="h-4 w-4 animate-spin" />
-                        Saving…
+                        {t("pages.comp.invoice.PaymentRecordDialog.saving")}
                       </>
                     ) : (
-                      "Save settings"
+                      t("pages.comp.financial.FinancialSettingsPage.saveSettings")
                     )}
                   </Button>
                 </div>

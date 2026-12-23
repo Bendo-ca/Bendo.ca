@@ -35,6 +35,7 @@ import {
   Clock,
 } from "lucide-react";
 
+import { useLocalizationContext } from "@/components/providers/LocalizationProvider";
 interface ActivityEntry {
   id: string;
   userId: string;
@@ -159,6 +160,7 @@ export function UserActivityLog({
   showFilters = true,
   className,
 }: UserActivityLogProps) {
+  const { t } = useLocalizationContext();
   const [activities, setActivities] = useState<ActivityEntry[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [selectedAction, setSelectedAction] = useState<ActivityAction | "all">(
@@ -369,10 +371,10 @@ export function UserActivityLog({
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
           <Activity className="h-5 w-5" />
-          Activity Log
+          {t("pages.comp.users.userActivityLog.activityLog")}
         </CardTitle>
         <CardDescription>
-          {userId ? "User activity history" : "Recent system activity"}
+          {userId ? t("pages.comp.users.userActivityLog.userActivityHistory") : t("pages.comp.users.userActivityLog.recentSystemActivity")}
         </CardDescription>
       </CardHeader>
       <CardContent>
@@ -385,10 +387,10 @@ export function UserActivityLog({
               }
             >
               <SelectTrigger className="w-full sm:w-48">
-                <SelectValue placeholder="Filter by action" />
+                <SelectValue placeholder={t("pages.comp.users.userActivityLog.filterByAction")} />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="all">All Actions</SelectItem>
+                <SelectItem value="all">{t("pages.comp.users.userActivityLog.allActions")}</SelectItem>
                 {Object.entries(activityConfig).map(([action, config]) => (
                   <SelectItem key={action} value={action}>
                     <div className="flex items-center gap-2">
@@ -405,10 +407,10 @@ export function UserActivityLog({
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="1d">Today</SelectItem>
-                <SelectItem value="7d">7 Days</SelectItem>
-                <SelectItem value="30d">30 Days</SelectItem>
-                <SelectItem value="90d">90 Days</SelectItem>
+                <SelectItem value="1d">{t("calendar.nav.today")}</SelectItem>
+                <SelectItem value="7d">{t("pages.comp.users.userActivityLog.7Days")}</SelectItem>
+                <SelectItem value="30d">{t("pages.comp.users.userActivityLog.30Days")}</SelectItem>
+                <SelectItem value="90d">{t("pages.comp.users.userActivityLog.90Days")}</SelectItem>
               </SelectContent>
             </Select>
           </div>
@@ -432,7 +434,7 @@ export function UserActivityLog({
           ) : activities.length === 0 ? (
             <div className="text-center py-8">
               <Activity className="h-8 w-8 text-muted-foreground mx-auto mb-2" />
-              <p className="text-muted-foreground">No activity found</p>
+              <p className="text-muted-foreground">{t("pages.comp.users.userActivityLog.noActivityFound")}</p>
             </div>
           ) : (
             activities.map((activity) => {
@@ -473,7 +475,7 @@ export function UserActivityLog({
                         {format(activity.timestamp, "MMM d, yyyy 'at' h:mm a")}
                       </span>
                       {activity.ipAddress && (
-                        <span>IP: {activity.ipAddress}</span>
+                        <span>{t("pages.comp.users.userActivityLog.ip", { ipAddress: activity.ipAddress })}</span>
                       )}
                     </div>
                   </div>

@@ -16,11 +16,13 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { NotificationBell } from "@/components/notifications/notification-bell";
 import { PreferencesDrawer } from "@/components/layout/preferences/preferences-drawer";
 
+import { useLocalizationContext } from "@/components/providers/LocalizationProvider";
 interface DashboardLayoutProps {
   children: React.ReactNode;
 }
 
 export default function DashboardLayout({ children }: DashboardLayoutProps) {
+  const { t } = useLocalizationContext();
   const { data: session, status, error: sessionError, update: retrySession } = useSession();
   const { avatarUrl } = useUserAvatar();
   const pathname = usePathname();
@@ -53,9 +55,9 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
     return (
       <div className="flex min-h-screen items-center justify-center p-6">
         <div role="alert" className="max-w-md space-y-4 text-center">
-          <h1 className="text-xl font-semibold">Unable to load your dashboard</h1>
+          <h1 className="text-xl font-semibold">{t("pages.dash.layout.unableToLoadYourDashboard")}</h1>
           <p className="text-muted-foreground">{sessionError}</p>
-          <Button onClick={() => retrySession()}>Try again</Button>
+          <Button onClick={() => retrySession()}>{t("financial.retry")}</Button>
         </div>
       </div>
     );

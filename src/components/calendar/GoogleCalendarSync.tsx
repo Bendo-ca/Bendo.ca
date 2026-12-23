@@ -40,6 +40,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 
+import { useLocalizationContext } from "@/components/providers/LocalizationProvider";
 interface GoogleCalendarSyncProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -68,6 +69,7 @@ export function GoogleCalendarSync({
   onOpenChange,
   onSyncComplete,
 }: GoogleCalendarSyncProps) {
+  const { t } = useLocalizationContext();
   const [loading, setLoading] = useState(false);
   const [syncStatus, setSyncStatus] = useState<SyncStatus>({
     connected: false,
@@ -113,7 +115,7 @@ export function GoogleCalendarSync({
         // Handle specific error cases
         if (response.status === 503) {
           toast.error(
-            "Google Calendar integration is not configured. Please contact your administrator.",
+            t("pages.comp.calendar.GoogleCalendarSync.googleCalendarIntegrationIsNot"),
           );
         } else {
           toast.error(
@@ -130,7 +132,7 @@ export function GoogleCalendarSync({
       if (
         !errorMessage.includes("Google Calendar integration is not configured")
       ) {
-        toast.error("Failed to connect to Google Calendar");
+        toast.error(t("pages.comp.calendar.GoogleCalendarSync.failedToConnectToGoogle"));
       }
     } finally {
       setLoading(false);
@@ -153,13 +155,13 @@ export function GoogleCalendarSync({
           selectedCalendarId: null,
           syncDirection: "bidirectional",
         });
-        toast.success("Disconnected from Google Calendar");
+        toast.success(t("pages.comp.calendar.GoogleCalendarSync.disconnectedFromGoogleCalendar"));
       } else {
         throw new Error("Failed to disconnect");
       }
     } catch (error) {
       console.error("Failed to disconnect:", error);
-      toast.error("Failed to disconnect from Google Calendar");
+      toast.error(t("pages.comp.calendar.GoogleCalendarSync.failedToDisconnectFromGoogle"));
     } finally {
       setLoading(false);
     }
@@ -169,7 +171,7 @@ export function GoogleCalendarSync({
     direction: "import" | "export" | "bidirectional",
   ) => {
     if (!syncStatus.selectedCalendarId) {
-      toast.error("Please select a calendar first");
+      toast.error(t("pages.comp.calendar.GoogleCalendarSync.pleaseSelectACalendarFirst"));
       return;
     }
 
@@ -187,9 +189,7 @@ export function GoogleCalendarSync({
       if (response.ok) {
         const result = await response.json();
         toast.success(
-          `Sync completed: ${result?.imported ?? 0} imported, ${
-            result?.exported ?? 0
-          } exported`,
+          t("pages.comp.calendar.GoogleCalendarSync.syncCompletedImportedExported", { value: result?.imported ?? 0, value2: result?.exported ?? 0 }),
         );
         setSyncStatus((prev) => ({ ...prev, lastSync: new Date() }));
         onSyncComplete();
@@ -198,7 +198,7 @@ export function GoogleCalendarSync({
       }
     } catch (error) {
       console.error("Sync failed:", error);
-      toast.error("Failed to sync with Google Calendar");
+      toast.error(t("pages.comp.calendar.GoogleCalendarSync.failedToSyncWithGoogle"));
     } finally {
       setLoading(false);
     }
@@ -220,7 +220,7 @@ export function GoogleCalendarSync({
       }
     } catch (error) {
       console.error("Failed to toggle auto-sync:", error);
-      toast.error("Failed to update auto-sync setting");
+      toast.error(t("pages.comp.calendar.GoogleCalendarSync.failedToUpdateAutoSync"));
     }
   };
 
@@ -230,11 +230,10 @@ export function GoogleCalendarSync({
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <Calendar className="h-5 w-5" />
-            Google Calendar Integration
+            {t("pages.comp.calendar.GoogleCalendarSync.googleCalendarIntegration")}
           </DialogTitle>
           <DialogDescription>
-            Sync your Bendo events with Google Calendar for seamless
-            scheduling.
+            {t("pages.comp.calendar.GoogleCalendarSync.syncYourBendoEventsWith")}
           </DialogDescription>
         </DialogHeader>
 
@@ -244,7 +243,7 @@ export function GoogleCalendarSync({
             <CardHeader>
               <CardTitle className="flex items-center gap-2 text-lg">
                 <Link className="h-4 w-4" />
-                Connection Status
+                {t("pages.comp.calendar.GoogleCalendarSync.connectionStatus")}
               </CardTitle>
             </CardHeader>
             <CardContent>
@@ -254,13 +253,13 @@ export function GoogleCalendarSync({
                     <>
                       <CheckCircle className="h-5 w-5 text-green-500" />
                       <span className="font-medium">
-                        Connected to Google Calendar
+                        {t("pages.comp.calendar.GoogleCalendarSync.connectedToGoogleCalendar")}
                       </span>
                     </>
                   ) : (
                     <>
                       <XCircle className="h-5 w-5 text-red-500" />
-                      <span className="font-medium">Not connected</span>
+                      <span className="font-medium">{t("pages.comp.calendar.GoogleCalendarSync.notConnected")}</span>
                     </>
                   )}
                 </div>
@@ -272,19 +271,19 @@ export function GoogleCalendarSync({
                     disabled={loading}
                   >
                     <Unlink className="h-4 w-4 mr-2" />
-                    Disconnect
+                    {t("pages.comp.calendar.GoogleCalendarSync.disconnect")}
                   </Button>
                 ) : (
                   <Button onClick={handleConnect} disabled={loading}>
                     <Link className="h-4 w-4 mr-2" />
-                    Connect to Google
+                    {t("pages.comp.calendar.GoogleCalendarSync.connectToGoogle")}
                   </Button>
                 )}
               </div>
 
               {syncStatus.lastSync && (
                 <p className="text-sm text-muted-foreground mt-2">
-                  Last sync: {syncStatus.lastSync.toLocaleString()}
+                  {t("pages.comp.calendar.GoogleCalendarSync.lastSync", { value: syncStatus.lastSync.toLocaleString() })}
                 </p>
               )}
             </CardContent>
@@ -294,14 +293,14 @@ export function GoogleCalendarSync({
           {syncStatus.connected && (
             <Card>
               <CardHeader>
-                <CardTitle className="text-lg">Calendar Selection</CardTitle>
+                <CardTitle className="text-lg">{t("pages.comp.calendar.GoogleCalendarSync.calendarSelection")}</CardTitle>
                 <CardDescription>
-                  Choose which Google Calendar to sync with Bendo.
+                  {t("pages.comp.calendar.GoogleCalendarSync.chooseWhichGoogleCalendarTo")}
                 </CardDescription>
               </CardHeader>
               <CardContent className="space-y-4">
                 <div className="space-y-2">
-                  <Label htmlFor="calendar-select">Select Calendar</Label>
+                  <Label htmlFor="calendar-select">{t("pages.comp.calendar.GoogleCalendarSync.selectCalendar")}</Label>
                   <Select
                     value={syncStatus.selectedCalendarId ?? ""}
                     onValueChange={(value) =>
@@ -312,7 +311,7 @@ export function GoogleCalendarSync({
                     }
                   >
                     <SelectTrigger>
-                      <SelectValue placeholder="Choose a calendar" />
+                      <SelectValue placeholder={t("pages.comp.calendar.GoogleCalendarSync.chooseACalendar")} />
                     </SelectTrigger>
                     <SelectContent>
                       {syncStatus.calendars.map((calendar) => (
@@ -321,7 +320,7 @@ export function GoogleCalendarSync({
                             {calendar.name}
                             {calendar.primary && (
                               <Badge variant="secondary" className="text-xs">
-                                Primary
+                                {t("settings.display.branding.colors.previewPrimary")}
                               </Badge>
                             )}
                           </div>
@@ -332,7 +331,7 @@ export function GoogleCalendarSync({
                 </div>
 
                 <div className="space-y-2">
-                  <Label htmlFor="sync-direction">Sync Direction</Label>
+                  <Label htmlFor="sync-direction">{t("pages.comp.calendar.GoogleCalendarSync.syncDirection")}</Label>
                   <Select
                     value={syncStatus.syncDirection}
                     onValueChange={(value: any) =>
@@ -347,13 +346,13 @@ export function GoogleCalendarSync({
                     </SelectTrigger>
                     <SelectContent>
                       <SelectItem value="import">
-                        Import from Google Calendar only
+                        {t("pages.comp.calendar.GoogleCalendarSync.importFromGoogleCalendarOnly")}
                       </SelectItem>
                       <SelectItem value="export">
-                        Export to Google Calendar only
+                        {t("pages.comp.calendar.GoogleCalendarSync.exportToGoogleCalendarOnly")}
                       </SelectItem>
                       <SelectItem value="bidirectional">
-                        Two-way sync (recommended)
+                        {t("pages.comp.calendar.GoogleCalendarSync.twoWaySyncRecommended")}
                       </SelectItem>
                     </SelectContent>
                   </Select>
@@ -366,18 +365,17 @@ export function GoogleCalendarSync({
           {syncStatus.connected && syncStatus.selectedCalendarId && (
             <Card>
               <CardHeader>
-                <CardTitle className="text-lg">Sync Controls</CardTitle>
+                <CardTitle className="text-lg">{t("pages.comp.calendar.GoogleCalendarSync.syncControls")}</CardTitle>
                 <CardDescription>
-                  Manage synchronization between Bendo and Google
-                  Calendar.
+                  {t("pages.comp.calendar.GoogleCalendarSync.manageSynchronizationBetweenBendoAnd")}
                 </CardDescription>
               </CardHeader>
               <CardContent className="space-y-4">
                 <div className="flex items-center justify-between">
                   <div className="space-y-0.5">
-                    <Label htmlFor="auto-sync">Automatic Sync</Label>
+                    <Label htmlFor="auto-sync">{t("pages.comp.calendar.GoogleCalendarSync.automaticSync")}</Label>
                     <p className="text-sm text-muted-foreground">
-                      Automatically sync changes every 15 minutes
+                      {t("pages.comp.calendar.GoogleCalendarSync.automaticallySyncChangesEvery15")}
                     </p>
                   </div>
                   <Switch
@@ -390,7 +388,7 @@ export function GoogleCalendarSync({
                 <Separator />
 
                 <div className="space-y-2">
-                  <Label>Manual Sync</Label>
+                  <Label>{t("pages.comp.calendar.GoogleCalendarSync.manualSync")}</Label>
                   <div className="flex gap-2">
                     <Button
                       variant="outline"
@@ -399,7 +397,7 @@ export function GoogleCalendarSync({
                       className="flex-1"
                     >
                       <Download className="h-4 w-4 mr-2" />
-                      Import from Google
+                      {t("pages.comp.calendar.GoogleCalendarSync.importFromGoogle")}
                     </Button>
                     <Button
                       variant="outline"
@@ -408,7 +406,7 @@ export function GoogleCalendarSync({
                       className="flex-1"
                     >
                       <Upload className="h-4 w-4 mr-2" />
-                      Export to Google
+                      {t("pages.comp.calendar.GoogleCalendarSync.exportToGoogle")}
                     </Button>
                     <Button
                       onClick={() => handleSync("bidirectional")}
@@ -416,7 +414,7 @@ export function GoogleCalendarSync({
                       className="flex-1"
                     >
                       <RefreshCw className="h-4 w-4 mr-2" />
-                      Full Sync
+                      {t("pages.comp.calendar.GoogleCalendarSync.fullSync")}
                     </Button>
                   </div>
                 </div>
@@ -429,23 +427,20 @@ export function GoogleCalendarSync({
             <CardHeader>
               <CardTitle className="flex items-center gap-2 text-lg">
                 <AlertTriangle className="h-4 w-4" />
-                Important Information
+                {t("pages.comp.calendar.GoogleCalendarSync.importantInformation")}
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-2 text-sm text-muted-foreground">
               <p>
-                • Events will be synced based on their creation and modification
-                dates
+                {t("pages.comp.calendar.GoogleCalendarSync.eventsWillBeSyncedBased")}
               </p>
               <p>
-                • Deleted events in one calendar will be marked as cancelled in
-                the other
+                {t("pages.comp.calendar.GoogleCalendarSync.deletedEventsInOneCalendar")}
               </p>
-              <p>• Recurring events are supported but may have limitations</p>
-              <p>• Private events will respect privacy settings</p>
+              <p>{t("pages.comp.calendar.GoogleCalendarSync.recurringEventsAreSupportedBut")}</p>
+              <p>{t("pages.comp.calendar.GoogleCalendarSync.privateEventsWillRespectPrivacy")}</p>
               <p>
-                • Sync conflicts will be resolved by keeping the most recent
-                changes
+                {t("pages.comp.calendar.GoogleCalendarSync.syncConflictsWillBeResolved")}
               </p>
             </CardContent>
           </Card>
@@ -453,7 +448,7 @@ export function GoogleCalendarSync({
 
         <div className="flex justify-end">
           <Button variant="outline" onClick={() => onOpenChange(false)}>
-            Close
+            {t("leases.documents.actions.close")}
           </Button>
         </div>
       </DialogContent>

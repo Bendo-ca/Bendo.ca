@@ -559,7 +559,7 @@ export default function PaymentHistoryPage() {
               onSearch={handleSearch}
               isLoading={isSearching}
               className="flex-1 min-w-0"
-              ariaLabel="Search payments"
+              ariaLabel={t("pages.dash.payments.history.searchPayments")}
             />
 
             <div className="flex flex-wrap items-center gap-3">

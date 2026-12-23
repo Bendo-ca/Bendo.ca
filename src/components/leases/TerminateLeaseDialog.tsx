@@ -29,6 +29,7 @@ import { LeaseStatus } from "@/types";
 import { LeaseResponse, leaseService } from "@/lib/services/lease.service";
 import { showSimpleError, showSimpleSuccess } from "@/lib/toast-notifications";
 
+import { useLocalizationContext } from "@/components/providers/LocalizationProvider";
 interface TerminateLeaseDialogProps {
   lease: LeaseResponse | null;
   open: boolean;
@@ -51,6 +52,7 @@ export function TerminateLeaseDialog({
   onOpenChange,
   onTerminated,
 }: TerminateLeaseDialogProps) {
+  const { t } = useLocalizationContext();
   const [terminationDate, setTerminationDate] = useState<Date | undefined>(
     undefined
   );
@@ -126,10 +128,10 @@ export function TerminateLeaseDialog({
         <AlertDialogHeader>
           <AlertDialogTitle className="flex items-center gap-2">
             <AlertTriangle className="h-5 w-5 text-orange-600" />
-            Terminate Lease
+            {t("leases.actions.terminate")}
           </AlertDialogTitle>
           <AlertDialogDescription>
-            This will terminate the lease for{" "}
+            {t("pages.comp.leases.TerminateLeaseDialog.thisWillTerminateTheLease")}
             <span className="font-medium">{propertyName}</span>
             {tenantName ? ` (${tenantName})` : ""}. The unit will be freed and
             future charges stop. All invoices and payment history are kept for
@@ -139,26 +141,25 @@ export function TerminateLeaseDialog({
 
         <div className="space-y-4">
           <div className="space-y-2">
-            <Label htmlFor="termination-date">Termination Date</Label>
+            <Label htmlFor="termination-date">{t("pages.comp.leases.TerminateLeaseDialog.terminationDate")}</Label>
             <FormDatePicker
               id="termination-date"
               value={terminationDate}
               onChange={setTerminationDate}
-              placeholder="Select termination date"
+              placeholder={t("pages.comp.leases.TerminateLeaseDialog.selectTerminationDate")}
             />
             <p className="text-xs text-muted-foreground">
-              Today or a past date ends the lease immediately; a future date
-              schedules the termination.
+              {t("pages.comp.leases.TerminateLeaseDialog.todayOrAPastDate")}
             </p>
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="termination-reason">Reason for Termination</Label>
+            <Label htmlFor="termination-reason">{t("pages.comp.leases.TerminateLeaseDialog.reasonForTermination")}</Label>
             <Textarea
               id="termination-reason"
               value={reason}
               onChange={(event) => setReason(event.target.value)}
-              placeholder="Enter the termination reason for the audit trail"
+              placeholder={t("pages.comp.leases.TerminateLeaseDialog.enterTheTerminationReasonFor")}
               maxLength={500}
               disabled={isTerminating}
             />
@@ -166,13 +167,13 @@ export function TerminateLeaseDialog({
 
           <div className="space-y-2">
             <Label htmlFor="termination-notice">
-              Additional Notice (optional)
+              {t("pages.comp.leases.TerminateLeaseDialog.additionalNoticeOptional")}
             </Label>
             <Textarea
               id="termination-notice"
               value={notice}
               onChange={(event) => setNotice(event.target.value)}
-              placeholder="Any additional notices or instructions..."
+              placeholder={t("pages.comp.leases.TerminateLeaseDialog.anyAdditionalNoticesOrInstructions")}
               maxLength={2000}
               disabled={isTerminating}
             />
@@ -180,7 +181,7 @@ export function TerminateLeaseDialog({
         </div>
 
         <AlertDialogFooter className="gap-2 sm:gap-0">
-          <AlertDialogCancel disabled={isTerminating}>Cancel</AlertDialogCancel>
+          <AlertDialogCancel disabled={isTerminating}>{t("common.cancel")}</AlertDialogCancel>
           <Button
             className="bg-orange-600 hover:bg-orange-700 text-white"
             disabled={
@@ -188,7 +189,7 @@ export function TerminateLeaseDialog({
             }
             onClick={handleTerminate}
           >
-            {isTerminating ? "Terminating..." : "Terminate Lease"}
+            {isTerminating ? t("leases.actions.terminating") : t("leases.actions.terminate")}
           </Button>
         </AlertDialogFooter>
       </AlertDialogContent>

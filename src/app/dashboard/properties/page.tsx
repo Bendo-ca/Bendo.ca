@@ -198,13 +198,13 @@ function PropertyCard({
           {marketplace && (property as { approvalStatus?: string })?.approvalStatus ===
             "pending" && (
             <span className="ml-2 inline-flex items-center rounded-full border border-amber-300 bg-amber-100 px-2.5 py-0.5 text-xs font-medium text-amber-800">
-              Awaiting approval
+              {t("pages.dash.properties.awaitingApproval")}
             </span>
           )}
           {marketplace && (property as { approvalStatus?: string })?.approvalStatus ===
             "rejected" && (
             <span className="ml-2 inline-flex items-center rounded-full border border-red-300 bg-red-100 px-2.5 py-0.5 text-xs font-medium text-red-800">
-              Not approved
+              {t("pages.dash.properties.notApproved")}
             </span>
           )}
         </div>
@@ -596,7 +596,7 @@ export default function PropertiesPage() {
   // DISABLED: Delete functionality temporarily disabled
   const handleDeleteClick = (property: PropertyResponse) => {
     if (isPropertyOccupied(property)) {
-      toast.error("Cannot delete occupied property");
+      toast.error(t("pages.dash.properties.cannotDeleteOccupiedProperty"));
       return;
     }
     setPropertyToDelete(property);
@@ -609,7 +609,7 @@ export default function PropertiesPage() {
 
     // Check if property is already deleted
     if (propertyToDelete.deletedAt) {
-      toast.error("This property has already been deleted");
+      toast.error(t("pages.dash.properties.thisPropertyHasAlreadyBeen"));
       setShowDeleteDialog(false);
       setPropertyToDelete(null);
       return;
@@ -620,7 +620,7 @@ export default function PropertiesPage() {
       await propertyService.deleteProperty(propertyToDelete._id);
 
       // Show success message
-      toast.success("Property deleted successfully");
+      toast.success(t("pages.dash.properties.propertyDeletedSuccessfully"));
 
       // Refresh the list
       await fetchProperties();
@@ -669,7 +669,7 @@ export default function PropertiesPage() {
 
     if (deletableProperties.length === 0) {
       toast.error(
-        "No deletable properties selected (occupied or already deleted)",
+        t("pages.dash.properties.noDeletablePropertiesSelectedOccupied"),
       );
       return;
     }
@@ -689,11 +689,11 @@ export default function PropertiesPage() {
       }).length;
       if (alreadyDeletedCount > 0) {
         toast.warning(
-          `${alreadyDeletedCount} properties already deleted and will be skipped`,
+          t("pages.dash.properties.propertiesAlreadyDeletedAndWill", { alreadyDeletedCount }),
         );
       }
       if (occupiedCount > 0) {
-        toast.warning(`${occupiedCount} occupied properties will be skipped`);
+        toast.warning(t("pages.dash.properties.occupiedPropertiesWillBeSkipped", { occupiedCount }));
       }
     }
 
@@ -704,9 +704,7 @@ export default function PropertiesPage() {
         await propertyService.bulkDeleteProperties(deletableProperties);
 
       toast.success(
-        `${
-          result.modifiedCount ?? deletableProperties.length
-        } properties deleted successfully`,
+        t("pages.dash.properties.propertiesDeletedSuccessfully", { value: result.modifiedCount ?? deletableProperties.length }),
       );
       setSelectedProperties([]);
       await fetchProperties();
@@ -754,15 +752,15 @@ export default function PropertiesPage() {
               </Link>
               {property.deletedAt && (
                 <span className="ml-2 px-2 py-1 text-xs bg-red-100 text-red-800 rounded-full">
-                  Deleted
+                  {t("properties.labels.deleted")}
                 </span>
               )}
             </div>
             <div className="text-sm text-gray-500 dark:text-gray-400 truncate">
-              ID: {property._id.slice(-6)}
+              {t("pages.dash.properties.id", { value: property._id.slice(-6) })}
               {property.deletedAt && (
                 <span className="ml-2 text-red-500">
-                  (Deleted: {new Date(property.deletedAt).toLocaleDateString()})
+                  {t("pages.dash.properties.deleted", { value: new Date(property.deletedAt).toLocaleDateString() })}
                 </span>
               )}
             </div>
@@ -818,8 +816,8 @@ export default function PropertiesPage() {
         <div className="flex flex-col space-y-1">
           <div className="text-sm font-medium text-gray-900 dark:text-gray-100">
             {property.isMultiUnit && (property.totalUnits ?? 0) > 1
-              ? `${property.totalUnits ?? 0} Units`
-              : "Unit"}
+              ? t("pages.dash.properties.units", { value: property.totalUnits ?? 0 })
+              : t("admin.userDetail.properties.unit")}
           </div>
           <div className="flex items-center space-x-2 text-xs">
             {property.isMultiUnit ? (
@@ -829,12 +827,12 @@ export default function PropertiesPage() {
                   <>
                     {unitStats.available > 0 && (
                       <span className="text-green-600 dark:text-green-400">
-                        {unitStats.available} available
+                        {t("pages.dash.properties.available", { available: unitStats.available })}
                       </span>
                     )}
                     {unitStats.occupied > 0 && (
                       <span className="text-blue-600 dark:text-blue-400">
-                        {unitStats.occupied} occupied
+                        {t("pages.dash.properties.occupied", { occupied: unitStats.occupied })}
                       </span>
                     )}
                   </>
@@ -843,8 +841,8 @@ export default function PropertiesPage() {
             ) : (
               <span className="text-green-600 dark:text-green-400">
                 {property?.status === PropertyStatus.AVAILABLE
-                  ? "available"
-                  : property?.status?.toLowerCase() || "unknown"}
+                  ? t("properties.units.available")
+                  : property?.status?.toLowerCase() || t("pages.dash.properties.unknown")}
               </span>
             )}
           </div>
@@ -1044,7 +1042,7 @@ export default function PropertiesPage() {
                     className="h-8"
                   >
                     <Trash2 className="h-4 w-4 mr-1" />
-                    Delete ({selectedProperties.length})
+                    {t("announcements.actions.deleteSelected", { count: selectedProperties.length })}
                   </Button>
                   <Button
                     variant="outline"
@@ -1113,7 +1111,7 @@ export default function PropertiesPage() {
                 onSearch={handleSearch}
                 isLoading={isSearching}
                 className="w-full"
-                ariaLabel="Search properties"
+                ariaLabel={t("pages.dash.properties.searchProperties")}
               />
             </div>
 
@@ -1360,7 +1358,7 @@ export default function PropertiesPage() {
                 onClick={fetchProperties}
                 className="ml-4"
               >
-                Try Again
+                {t("dashboard.tenant.tryAgain")}
               </Button>
             </div>
           ) : properties.length === 0 ? (

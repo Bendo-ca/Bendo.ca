@@ -373,7 +373,7 @@ export default function TenantsPage() {
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button variant="ghost" className="h-8 w-8 p-0">
-              <span className="sr-only">Open menu</span>
+              <span className="sr-only">{t("leases.documents.actions.openMenu")}</span>
               <MoreHorizontal className="h-4 w-4" />
             </Button>
           </DropdownMenuTrigger>
@@ -818,7 +818,7 @@ export default function TenantsPage() {
                 onSearch={handleSearch}
                 isLoading={isSearching}
                 className="flex-1"
-                ariaLabel="Search tenants"
+                ariaLabel={t("pages.dash.tenants.searchTenants")}
               />
 
               <Select
@@ -871,7 +871,7 @@ export default function TenantsPage() {
                   className="h-10 text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-100"
                 >
                   <XCircle className="h-4 w-4 mr-2" />
-                  {t("tenants.filters.clear") || "Clear"}
+                  {t("tenants.filters.clear") || t("expenses.filters.clear")}
                 </Button>
               )}
             </div>

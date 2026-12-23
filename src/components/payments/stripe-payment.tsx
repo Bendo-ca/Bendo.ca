@@ -65,6 +65,7 @@ const cardElementOptions = {
 
 import { formatCurrency } from "@/lib/utils/formatting";
 
+import { useLocalizationContext } from "@/components/providers/LocalizationProvider";
 interface PaymentFormProps {
   paymentId: string;
   amount: number;
@@ -82,6 +83,7 @@ function PaymentFormInner({
   onError,
   clientSecret,
 }: PaymentFormProps & { clientSecret: string }) {
+  const { t } = useLocalizationContext();
   const stripe = useStripe();
   const elements = useElements();
 
@@ -107,13 +109,13 @@ function PaymentFormInner({
     event.preventDefault();
 
     if (!stripe || !elements || !clientSecret) {
-      setError("Payment system not ready");
+      setError(t("pages.comp.payments.stripePayment.paymentSystemNotReady"));
       return;
     }
 
     const cardElement = elements.getElement(CardElement);
     if (!cardElement) {
-      setError("Card information not found");
+      setError(t("pages.comp.payments.stripePayment.cardInformationNotFound"));
       return;
     }
 
@@ -144,7 +146,7 @@ function PaymentFormInner({
         if (onSuccess) {
           onSuccess(paymentIntent.id);
         } else {
-          toast.success("Payment successful!");
+          toast.success(t("pages.comp.payments.stripePayment.paymentSuccessful"));
         }
       } else {
         throw new Error("Payment was not successful");
@@ -176,11 +178,10 @@ function PaymentFormInner({
             <CheckCircle className="h-16 w-16 text-green-600 mx-auto" />
             <div>
               <h3 className="text-lg font-semibold text-green-600">
-                Payment Successful!
+                {t("pages.comp.payments.stripePayment.paymentSuccessful2")}
               </h3>
               <p className="text-muted-foreground">
-                Your payment of {formatCurrency(amount)} has been processed
-                successfully.
+                {t("pages.comp.payments.stripePayment.yourPaymentOfHasBeen", { formatCurrency: formatCurrency(amount) })}
               </p>
             </div>
           </div>
@@ -194,7 +195,7 @@ function PaymentFormInner({
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
           <CreditCard className="h-5 w-5" />
-          Payment Details
+          {t("payments.detail.header.title")}
         </CardTitle>
         <CardDescription>
           {description} - {formatCurrency(amount)}
@@ -210,7 +211,7 @@ function PaymentFormInner({
           )}
 
           <div className="space-y-2">
-            <label className="text-sm font-medium">Card Information</label>
+            <label className="text-sm font-medium">{t("pages.comp.payments.stripePayment.cardInformation")}</label>
             <div className="p-3 border rounded-md bg-background">
               <CardElement
                 options={cardElementOptions}
@@ -224,7 +225,7 @@ function PaymentFormInner({
 
           <div className="flex items-center gap-2 text-xs text-muted-foreground">
             <Lock className="h-3 w-3" />
-            <span>Your payment information is secure and encrypted</span>
+            <span>{t("pages.comp.payments.stripePayment.yourPaymentInformationIsSecure")}</span>
           </div>
 
           <Button
@@ -240,10 +241,10 @@ function PaymentFormInner({
             {isLoading || paymentStatus === "processing" ? (
               <>
                 <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                Processing Payment...
+                {t("pages.comp.payments.stripePayment.processingPayment")}
               </>
             ) : (
-              <>Pay {formatCurrency(amount)}</>
+              <>{t("pages.comp.payments.stripePayment.pay", { formatCurrency: formatCurrency(amount) })}</>
             )}
           </Button>
         </form>
@@ -260,6 +261,7 @@ function PaymentForm({
   onSuccess,
   onError,
 }: PaymentFormProps) {
+  const { t } = useLocalizationContext();
   const [clientSecret, setClientSecret] = useState<string | null>(null);
   const [isInitializing, setIsInitializing] = useState(true);
   const [initError, setInitError] = useState<string | null>(null);
@@ -324,7 +326,7 @@ function PaymentForm({
         <CardContent className="pt-6">
           <div className="text-center space-y-4">
             <Loader2 className="h-8 w-8 animate-spin mx-auto" />
-            <p className="text-muted-foreground">Initializing payment...</p>
+            <p className="text-muted-foreground">{t("pages.comp.payments.stripePayment.initializingPayment")}</p>
           </div>
         </CardContent>
       </Card>
@@ -350,7 +352,7 @@ function PaymentForm({
         <CardContent className="pt-6">
           <div className="text-center space-y-4">
             <AlertCircle className="h-8 w-8 text-muted-foreground mx-auto" />
-            <p className="text-muted-foreground">Payment not ready</p>
+            <p className="text-muted-foreground">{t("pages.comp.payments.stripePayment.paymentNotReady")}</p>
           </div>
         </CardContent>
       </Card>
@@ -427,6 +429,7 @@ export function PaymentStatus({
   paymentIntentId,
   onStatusChange,
 }: PaymentStatusProps) {
+  const { t } = useLocalizationContext();
   const [status, setStatus] = useState<string>("checking");
   const [isLoading, setIsLoading] = useState(true);
 
@@ -459,7 +462,7 @@ export function PaymentStatus({
     return (
       <div className="flex items-center gap-2">
         <Loader2 className="h-4 w-4 animate-spin" />
-        <span>Checking payment status...</span>
+        <span>{t("pages.comp.payments.stripePayment.checkingPaymentStatus")}</span>
       </div>
     );
   }

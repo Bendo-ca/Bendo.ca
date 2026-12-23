@@ -42,6 +42,7 @@ import {
   XCircle,
 } from "lucide-react";
 
+import { useLocalizationContext } from "@/components/providers/LocalizationProvider";
 interface TenantBulkActionsProps {
   selectedTenants: string[];
   onClearSelection: () => void;
@@ -59,6 +60,7 @@ export default function TenantBulkActions({
   onSendEmail,
   onExport,
 }: TenantBulkActionsProps) {
+  const { t } = useLocalizationContext();
   const [showStatusDialog, setShowStatusDialog] = useState(false);
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
   const [selectedStatus, setSelectedStatus] = useState("");
@@ -67,31 +69,31 @@ export default function TenantBulkActions({
   const statusOptions = [
     {
       value: "application_submitted",
-      label: "Application Submitted",
+      label: t("tenants.filters.status.applicationSubmitted"),
       icon: Clock,
     },
-    { value: "under_review", label: "Under Review", icon: Clock },
-    { value: "approved", label: "Approved", icon: CheckCircle },
-    { value: "active", label: "Active", icon: UserCheck },
-    { value: "inactive", label: "Inactive", icon: UserX },
-    { value: "moved_out", label: "Moved Out", icon: UserX },
-    { value: "terminated", label: "Terminated", icon: XCircle },
+    { value: "under_review", label: t("tenants.applications.status.underReview"), icon: Clock },
+    { value: "approved", label: t("expenses.status.approved"), icon: CheckCircle },
+    { value: "active", label: t("admin.roles.userAssignment.active"), icon: UserCheck },
+    { value: "inactive", label: t("admin.roles.userAssignment.inactive"), icon: UserX },
+    { value: "moved_out", label: t("tenants.filters.status.movedOut"), icon: UserX },
+    { value: "terminated", label: t("dashboard.tenant.status.terminated"), icon: XCircle },
   ];
 
   const handleStatusChange = async () => {
     if (!selectedStatus) {
-      toast.error("Please select a status");
+      toast.error(t("tenants.statusManager.dialog.selectStatus"));
       return;
     }
 
     try {
       setIsLoading(true);
       await onStatusChange(selectedTenants, selectedStatus);
-      toast.success(`Status updated for ${selectedTenants.length} tenant(s)`);
+      toast.success(t("pages.comp.tenants.TenantBulkActions.statusUpdatedForTenantS", { count: selectedTenants.length }));
       setShowStatusDialog(false);
       setSelectedStatus("");
     } catch (error) {
-      toast.error("Failed to update tenant status");
+      toast.error(t("tenants.bulkStatusDialog.error"));
     } finally {
       setIsLoading(false);
     }
@@ -101,10 +103,10 @@ export default function TenantBulkActions({
     try {
       setIsLoading(true);
       await onDelete(selectedTenants);
-      toast.success(`${selectedTenants.length} tenant(s) deleted successfully`);
+      toast.success(t("pages.comp.tenants.TenantBulkActions.tenantSDeletedSuccessfully", { count: selectedTenants.length }));
       setShowDeleteDialog(false);
     } catch (error) {
-      toast.error("Failed to delete tenants");
+      toast.error(t("pages.comp.tenants.TenantBulkActions.failedToDeleteTenants"));
     } finally {
       setIsLoading(false);
     }
@@ -114,9 +116,9 @@ export default function TenantBulkActions({
     try {
       setIsLoading(true);
       await onSendEmail(selectedTenants);
-      toast.success(`Email sent to ${selectedTenants.length} tenant(s)`);
+      toast.success(t("pages.comp.tenants.TenantBulkActions.emailSentToTenantS", { count: selectedTenants.length }));
     } catch (error) {
-      toast.error("Failed to send emails");
+      toast.error(t("pages.comp.tenants.TenantBulkActions.failedToSendEmails"));
     } finally {
       setIsLoading(false);
     }
@@ -126,9 +128,9 @@ export default function TenantBulkActions({
     try {
       setIsLoading(true);
       await onExport(selectedTenants);
-      toast.success(`Exported ${selectedTenants.length} tenant(s)`);
+      toast.success(t("pages.comp.tenants.TenantBulkActions.exportedTenantS", { count: selectedTenants.length }));
     } catch (error) {
-      toast.error("Failed to export tenants");
+      toast.error(t("pages.comp.tenants.TenantBulkActions.failedToExportTenants"));
     } finally {
       setIsLoading(false);
     }
@@ -143,7 +145,7 @@ export default function TenantBulkActions({
       <div className="flex items-center justify-between p-4 bg-muted/50 border-b">
         <div className="flex items-center gap-3">
           <Badge variant="secondary" className="text-sm">
-            {selectedTenants.length} selected
+            {t("announcements.selection.selectedCount", { count: selectedTenants.length })}
           </Badge>
           <Button
             variant="ghost"
@@ -151,7 +153,7 @@ export default function TenantBulkActions({
             onClick={onClearSelection}
             className="text-muted-foreground hover:text-foreground"
           >
-            Clear selection
+            {t("inspections.bulk.clearSelection")}
           </Button>
         </div>
 
@@ -164,7 +166,7 @@ export default function TenantBulkActions({
             disabled={isLoading}
           >
             <RefreshCw className="h-4 w-4 mr-2" />
-            Change Status
+            {t("leases.details.status.dialog.confirm")}
           </Button>
 
           <Button
@@ -174,7 +176,7 @@ export default function TenantBulkActions({
             disabled={isLoading}
           >
             <Mail className="h-4 w-4 mr-2" />
-            Send Email
+            {t("admin.bulk.sendEmail.label")}
           </Button>
 
           <Button
@@ -184,7 +186,7 @@ export default function TenantBulkActions({
             disabled={isLoading}
           >
             <Download className="h-4 w-4 mr-2" />
-            Export
+            {t("calendar.header.export")}
           </Button>
 
           {/* More Actions Dropdown */}
@@ -195,19 +197,19 @@ export default function TenantBulkActions({
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
-              <DropdownMenuLabel>Bulk Actions</DropdownMenuLabel>
+              <DropdownMenuLabel>{t("admin.usersPage.bulkActions")}</DropdownMenuLabel>
               <DropdownMenuSeparator />
               <DropdownMenuItem onClick={() => setShowStatusDialog(true)}>
                 <RefreshCw className="mr-2 h-4 w-4" />
-                Change Status
+                {t("leases.details.status.dialog.confirm")}
               </DropdownMenuItem>
               <DropdownMenuItem onClick={handleSendEmail}>
                 <Mail className="mr-2 h-4 w-4" />
-                Send Email
+                {t("admin.bulk.sendEmail.label")}
               </DropdownMenuItem>
               <DropdownMenuItem onClick={handleExport}>
                 <Download className="mr-2 h-4 w-4" />
-                Export Data
+                {t("pages.comp.tenants.TenantBulkActions.exportData")}
               </DropdownMenuItem>
               {/* DISABLED: Delete functionality temporarily disabled */}
               {/* <DropdownMenuSeparator />
@@ -227,16 +229,16 @@ export default function TenantBulkActions({
       <AlertDialog open={showStatusDialog} onOpenChange={setShowStatusDialog}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Change Tenant Status</AlertDialogTitle>
+            <AlertDialogTitle>{t("tenants.statusDialog.title")}</AlertDialogTitle>
             <AlertDialogDescription>
-              Change the status for {selectedTenants.length} selected tenant(s).
+              {t("pages.comp.tenants.TenantBulkActions.changeTheStatusForSelected", { count: selectedTenants.length })}
             </AlertDialogDescription>
           </AlertDialogHeader>
 
           <div className="py-4">
             <Select value={selectedStatus} onValueChange={setSelectedStatus}>
               <SelectTrigger>
-                <SelectValue placeholder="Select new status" />
+                <SelectValue placeholder={t("tenants.bulkStatusDialog.selectStatus")} />
               </SelectTrigger>
               <SelectContent>
                 {statusOptions.map((option) => {
@@ -255,12 +257,12 @@ export default function TenantBulkActions({
           </div>
 
           <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogCancel>{t("common.cancel")}</AlertDialogCancel>
             <AlertDialogAction
               onClick={handleStatusChange}
               disabled={!selectedStatus || isLoading}
             >
-              {isLoading ? "Updating..." : "Update Status"}
+              {isLoading ? t("calendar.eventForm.updating") : t("maintenance.emergency.list.bulk.updateStatus")}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

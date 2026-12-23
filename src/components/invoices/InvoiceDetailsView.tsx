@@ -401,7 +401,7 @@ export default function InvoiceDetailsView({ basePath }: { basePath: string }) {
               variant="outline"
               className={`inline-flex h-6 items-center justify-center px-2.5 py-0 leading-none capitalize ${statusPillClasses(invoice.status)}`}
             >
-              {invoice.status || "unknown"}
+              {invoice.status || t("pages.dash.properties.unknown")}
             </Badge>
           </div>
           <p className="text-sm text-muted-foreground">
@@ -415,7 +415,7 @@ export default function InvoiceDetailsView({ basePath }: { basePath: string }) {
           onClick={() => router.push(basePath)}
         >
           <ArrowLeft className="mr-2 h-4 w-4" />
-          Back to Invoices
+          {t("leases.invoices.details.header.backToInvoices")}
         </Button>
       </div>
 
@@ -428,7 +428,7 @@ export default function InvoiceDetailsView({ basePath }: { basePath: string }) {
           disabled={actionLoading === "print"}
         >
           <Printer className="mr-2 h-4 w-4" />
-          Print
+          {t("leases.invoices.actions.print")}
         </Button>
         <Button
           variant="outline"
@@ -437,7 +437,7 @@ export default function InvoiceDetailsView({ basePath }: { basePath: string }) {
           disabled={actionLoading === "download"}
         >
           <Download className="mr-2 h-4 w-4" />
-          Download
+          {t("leases.details.documents.actions.download")}
         </Button>
         {!isTenant && (
           <>
@@ -446,7 +446,7 @@ export default function InvoiceDetailsView({ basePath }: { basePath: string }) {
                 resend is indistinguishable from a system fault. */}
             {invoice.emailSent ? (
               <ConfirmationDialog
-                title="Resend this invoice?"
+                title={t("pages.comp.invoices.InvoiceDetailsView.resendThisInvoice")}
                 description={
                   invoice.emailSentDate
                     ? `Invoice ${invoice.invoiceNumber} was already emailed to the tenant on ${new Date(
@@ -454,8 +454,8 @@ export default function InvoiceDetailsView({ basePath }: { basePath: string }) {
                       ).toLocaleString()}. Sending again will deliver a second copy.`
                     : `Invoice ${invoice.invoiceNumber} has already been emailed to the tenant. Sending again will deliver a second copy.`
                 }
-                confirmText="Send again"
-                cancelText="Cancel"
+                confirmText={t("pages.comp.invoices.InvoiceDetailsView.sendAgain")}
+                cancelText={t("common.cancel")}
                 onConfirm={handleEmail}
                 loading={actionLoading === "email"}
               >
@@ -465,7 +465,7 @@ export default function InvoiceDetailsView({ basePath }: { basePath: string }) {
                   disabled={actionLoading === "email"}
                 >
                   <Mail className="mr-2 h-4 w-4" />
-                  Email
+                  {t("admin.roles.userAssignment.table.email")}
                 </Button>
               </ConfirmationDialog>
             ) : (
@@ -476,7 +476,7 @@ export default function InvoiceDetailsView({ basePath }: { basePath: string }) {
                 disabled={actionLoading === "email"}
               >
                 <Mail className="mr-2 h-4 w-4" />
-                Email
+                {t("admin.roles.userAssignment.table.email")}
               </Button>
             )}
             {isEditable && (
@@ -486,7 +486,7 @@ export default function InvoiceDetailsView({ basePath }: { basePath: string }) {
                 onClick={() => router.push(`${basePath}/${invoice._id}/edit`)}
               >
                 <Pencil className="mr-2 h-4 w-4" />
-                Edit
+                {t("admin.roles.manage.edit")}
               </Button>
             )}
             <AlertDialog>
@@ -497,28 +497,26 @@ export default function InvoiceDetailsView({ basePath }: { basePath: string }) {
                   className="text-red-600 hover:text-red-700"
                 >
                   <Trash2 className="mr-2 h-4 w-4" />
-                  Delete
+                  {t("admin.usersPage.deleteDialog.confirm")}
                 </Button>
               </AlertDialogTrigger>
               <AlertDialogContent>
                 <AlertDialogHeader>
-                  <AlertDialogTitle>Delete invoice?</AlertDialogTitle>
+                  <AlertDialogTitle>{t("pages.comp.invoices.InvoiceDetailsView.deleteInvoice")}</AlertDialogTitle>
                   <AlertDialogDescription>
-                    This will void invoice {invoice.invoiceNumber} and remove it
-                    from active invoice views. Invoices with recorded payments
-                    cannot be voided.
+                    {t("pages.comp.invoices.InvoiceDetailsView.thisWillVoidInvoiceAnd", { invoiceNumber: invoice.invoiceNumber })}
                   </AlertDialogDescription>
                 </AlertDialogHeader>
                 <AlertDialogFooter>
                   <AlertDialogCancel disabled={deleting}>
-                    Cancel
+                    {t("common.cancel")}
                   </AlertDialogCancel>
                   <AlertDialogAction
                     onClick={handleDelete}
                     disabled={deleting}
                     className="bg-red-600 text-white hover:bg-red-700"
                   >
-                    {deleting ? "Deleting…" : "Delete"}
+                    {deleting ? t("pages.comp.invoices.InvoiceDetailsView.deleting") : t("admin.usersPage.deleteDialog.confirm")}
                   </AlertDialogAction>
                 </AlertDialogFooter>
               </AlertDialogContent>
@@ -531,7 +529,7 @@ export default function InvoiceDetailsView({ basePath }: { basePath: string }) {
               disabled={(invoice.balanceRemaining ?? 0) <= 0}
             >
               <CreditCard className="mr-2 h-4 w-4" />
-              Collect Payment
+              {t("dashboard.mobile.quickActions.collectPayment.title")}
             </Button>
           </>
         )}
@@ -555,20 +553,20 @@ export default function InvoiceDetailsView({ basePath }: { basePath: string }) {
       {!isTenant && invoice.emailSentDate && (
         <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
           <Mail className="h-3.5 w-3.5" />
-          Last emailed {new Date(invoice.emailSentDate).toLocaleString()}
+          {t("pages.comp.invoices.InvoiceDetailsView.lastEmailed", { value: new Date(invoice.emailSentDate).toLocaleString() })}
         </p>
       )}
 
       {/* Stat cards */}
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         <div className="rounded-lg bg-card p-4 shadow-[0_1px_2px_rgba(15,23,42,0.04),0_6px_18px_rgba(15,23,42,0.025)] dark:shadow-none">
-          <p className="text-xs text-muted-foreground">Invoice Total</p>
+          <p className="text-xs text-muted-foreground">{t("pages.comp.invoices.InvoiceDetailsView.invoiceTotal")}</p>
           <p className="mt-1 text-2xl font-semibold">
             {formatCurrency(invoice.totalAmount ?? 0)}
           </p>
         </div>
         <div className="rounded-lg bg-card p-4 shadow-[0_1px_2px_rgba(15,23,42,0.04),0_6px_18px_rgba(15,23,42,0.025)] dark:shadow-none">
-          <p className="text-xs text-muted-foreground">Collected</p>
+          <p className="text-xs text-muted-foreground">{t("dashboard.paymentStatus.collected")}</p>
           <p className="mt-1 text-2xl font-semibold text-emerald-600">
             {formatCurrency(invoice.amountPaid ?? 0)}
           </p>
@@ -580,7 +578,7 @@ export default function InvoiceDetailsView({ basePath }: { basePath: string }) {
               : "bg-card shadow-[0_1px_2px_rgba(15,23,42,0.04),0_6px_18px_rgba(15,23,42,0.025)] dark:shadow-none"
           }`}
         >
-          <p className="text-xs text-muted-foreground">Outstanding</p>
+          <p className="text-xs text-muted-foreground">{t("transactions.stats.outstanding")}</p>
           <p className="mt-1 text-2xl font-semibold text-amber-700 dark:text-amber-300">
             {formatCurrency(invoice.balanceRemaining ?? 0)}
           </p>
@@ -595,8 +593,8 @@ export default function InvoiceDetailsView({ basePath }: { basePath: string }) {
       {!isTenant && (
         <CommunicationHistory
           invoiceId={invoice._id}
-          title="Email history"
-          description="Every email sent to the tenant about this invoice, automatic or manual."
+          title={t("pages.dash.tenants.id.emailHistory")}
+          description={t("pages.comp.invoices.InvoiceDetailsView.everyEmailSentToThe")}
           pageSize={5}
         />
       )}

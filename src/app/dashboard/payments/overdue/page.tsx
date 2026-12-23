@@ -666,7 +666,7 @@ export default function OverduePaymentsPage() {
                 isLoading={isLoading}
                 className="flex-1 min-w-0"
                 inputClassName="h-10 border-gray-200 dark:border-gray-700 focus:border-red-400 dark:focus:border-red-500 focus:ring-1 focus:ring-red-400 dark:focus:ring-red-500 bg-white dark:bg-gray-800"
-                ariaLabel="Search overdue invoices"
+                ariaLabel={t("pages.dash.payments.overdue.searchOverdueInvoices")}
               />
 
               {/* Filters */}
@@ -736,7 +736,7 @@ export default function OverduePaymentsPage() {
                     className="h-10 text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-100"
                   >
                     <XCircle className="h-4 w-4 mr-2" />
-                    {t("common.clearFilters") || "Clear"}
+                    {t("common.clearFilters") || t("expenses.filters.clear")}
                   </Button>
                 )}
               </div>

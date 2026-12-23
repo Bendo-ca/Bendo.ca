@@ -191,6 +191,7 @@ function formatAddress(address?: PropertyAddress) {
 }
 
 export default function ApplicationDetailsPage() {
+  const { t } = useLocalizationContext();
   const params = useParams();
   const router = useRouter();
   const { data: session } = useSession();
@@ -347,12 +348,12 @@ export default function ApplicationDetailsPage() {
     return (
       <div className="rounded-lg bg-card p-12 text-center shadow-[0_1px_2px_rgba(15,23,42,0.04),0_6px_18px_rgba(15,23,42,0.025)] dark:shadow-none">
         <FileText className="mx-auto mb-4 h-12 w-12 text-muted-foreground" />
-        <h3 className="mb-2 text-lg font-semibold">Application not found</h3>
+        <h3 className="mb-2 text-lg font-semibold">{t("pages.dash.applications.id.applicationNotFound")}</h3>
         <p className="mb-4 text-muted-foreground">
-          The requested application is unavailable.
+          {t("pages.dash.applications.id.theRequestedApplicationIsUnavailable")}
         </p>
         <Button onClick={() => router.push("/dashboard/tenants/applications")}>
-          Back to Applications
+          {t("pages.dash.applications.id.backToApplications")}
         </Button>
       </div>
     );
@@ -382,7 +383,7 @@ export default function ApplicationDetailsPage() {
         <div className="space-y-1">
           <div className="flex items-center gap-2">
             <h1 className="text-2xl font-semibold tracking-tight">
-              Application Details
+              {t("pages.dash.applications.id.applicationDetails")}
             </h1>
             <StatusBadge
               status={application.status}
@@ -393,23 +394,23 @@ export default function ApplicationDetailsPage() {
             {/* The reference is what the applicant quotes on the phone; the
                 raw id only matters to whoever is reading a log. */}
             {application.referenceNumber
-              ? `Reference: ${application.referenceNumber}`
-              : `ID: ${application._id}`}
+              ? t("pages.dash.applications.id.reference", { referenceNumber: application.referenceNumber })
+              : t("pages.dash.applications.id.id", { _id: application._id })}
           </p>
           {isStaff && ownerDecisionStatus && ownerDecisionStatus !== "pending" && (
             <p className="text-sm text-muted-foreground">
-              Owner decision:{" "}
+              {t("pages.dash.applications.id.ownerDecision")}
               <span className="font-medium">
-                {ownerDecisionStatus === "approved" ? "approved" : "declined"}
+                {ownerDecisionStatus === "approved" ? t("pages.dash.applications.id.approved") : t("pages.dash.applications.id.declined")}
               </span>
               {isAdmin && isOpen && ownerDecisionStatus === "approved"
-                ? " — waiting for your final decision"
+                ? t("pages.dash.applications.id.waitingForYourFinalDecision")
                 : ""}
             </p>
           )}
           {isStaff && isAdmin && isOpen && !ownerDecisionStatus && (
             <p className="text-sm text-muted-foreground">
-              Owner decision: pending (not needed when you own the property)
+              {t("pages.dash.applications.id.ownerDecisionPendingNotNeeded")}
             </p>
           )}
         </div>
@@ -423,8 +424,8 @@ export default function ApplicationDetailsPage() {
               >
                 <Check className="mr-2 h-4 w-4" />
                 {actionLoading === "owner-approved"
-                  ? "Saving..."
-                  : "Approve as owner"}
+                  ? t("common.saving")
+                  : t("pages.dash.applications.id.approveAsOwner")}
               </Button>
               <Button
                 size="sm"
@@ -434,8 +435,8 @@ export default function ApplicationDetailsPage() {
               >
                 <X className="mr-2 h-4 w-4" />
                 {actionLoading === "owner-rejected"
-                  ? "Saving..."
-                  : "Decline as owner"}
+                  ? t("common.saving")
+                  : t("pages.dash.applications.id.declineAsOwner")}
               </Button>
             </>
           )}
@@ -447,7 +448,7 @@ export default function ApplicationDetailsPage() {
                 disabled={actionLoading !== null}
               >
                 <Check className="mr-2 h-4 w-4" />
-                {actionLoading === "approve" ? "Approving..." : "Approve"}
+                {actionLoading === "approve" ? t("pages.dash.applications.id.approving") : t("tenants.applications.actions.approve")}
               </Button>
               <Button
                 size="sm"
@@ -456,7 +457,7 @@ export default function ApplicationDetailsPage() {
                 disabled={actionLoading !== null}
               >
                 <X className="mr-2 h-4 w-4" />
-                {actionLoading === "reject" ? "Rejecting..." : "Reject"}
+                {actionLoading === "reject" ? t("pages.dash.applications.id.rejecting") : t("tenants.applications.actions.reject")}
               </Button>
             </>
           )}
@@ -466,7 +467,7 @@ export default function ApplicationDetailsPage() {
             onClick={() => router.push("/dashboard/tenants/applications")}
           >
             <ArrowLeft className="mr-2 h-4 w-4" />
-            Back
+            {t("admin.editUser.header.back")}
           </Button>
         </div>
       </div>
@@ -474,7 +475,7 @@ export default function ApplicationDetailsPage() {
       <div className="grid gap-4 md:grid-cols-3">
         <Card>
           <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium">Submitted</CardTitle>
+            <CardTitle className="text-sm font-medium">{t("maintenance.emergency.list.filters.submitted")}</CardTitle>
           </CardHeader>
           <CardContent>
             <div className="flex items-center gap-2 text-sm">
@@ -482,7 +483,7 @@ export default function ApplicationDetailsPage() {
               <span>
                 {application.submittedAt
                   ? formatDate(application.submittedAt)
-                  : "Not submitted"}
+                  : t("pages.dash.applications.id.notSubmitted")}
               </span>
             </div>
           </CardContent>
@@ -490,7 +491,7 @@ export default function ApplicationDetailsPage() {
         <Card>
           <CardHeader className="pb-2">
             <CardTitle className="text-sm font-medium">
-              Application Fee
+              {t("pages.dash.applications.id.applicationFee")}
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-1">
@@ -498,13 +499,13 @@ export default function ApplicationDetailsPage() {
               {formatCurrency(application.applicationFee?.amount || 0)}
             </p>
             <Badge variant="outline" className="capitalize">
-              {application.applicationFee?.status || "pending"}
+              {application.applicationFee?.status || t("admin.status.pending")}
             </Badge>
           </CardContent>
         </Card>
         <Card>
           <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium">Reviewed</CardTitle>
+            <CardTitle className="text-sm font-medium">{t("pages.dash.applications.id.reviewed")}</CardTitle>
           </CardHeader>
           <CardContent className="space-y-1 text-sm">
             <div className="flex items-center gap-2">
@@ -512,13 +513,13 @@ export default function ApplicationDetailsPage() {
               <span>
                 {application.reviewedAt
                   ? formatDate(application.reviewedAt)
-                  : "Not reviewed"}
+                  : t("tenants.applications.table.notReviewed")}
               </span>
             </div>
             <p className="text-muted-foreground">
               {application.reviewedBy
                 ? `${application.reviewedBy.firstName || ""} ${application.reviewedBy.lastName || ""}`.trim()
-                : "No reviewer"}
+                : t("pages.dash.applications.id.noReviewer")}
             </p>
           </CardContent>
         </Card>
@@ -527,17 +528,17 @@ export default function ApplicationDetailsPage() {
       {application.screening?.projectedDebtToIncomeRatio !== undefined && (
         <Card className="border-emerald-200 bg-emerald-50/40 dark:border-emerald-900 dark:bg-emerald-950/20">
           <CardHeader>
-            <CardTitle className="flex items-center gap-2"><Wallet className="h-5 w-5" />Affordability summary</CardTitle>
-            <p className="text-sm text-muted-foreground">A transparent budget scenario for review — not an automated decision or tenant ranking.</p>
+            <CardTitle className="flex items-center gap-2"><Wallet className="h-5 w-5" />{t("pages.dash.applications.id.affordabilitySummary")}</CardTitle>
+            <p className="text-sm text-muted-foreground">{t("pages.dash.applications.id.aTransparentBudgetScenarioFor")}</p>
           </CardHeader>
           <CardContent className="grid gap-4 text-sm sm:grid-cols-2 lg:grid-cols-5">
-            <SummaryMetric label="Gross annual income" value={formatCurrency(application.screening.annualIncome || 0)} />
-            <SummaryMetric label="Net monthly income" value={formatCurrency(application.screening.netMonthlyIncome || 0)} />
-            <SummaryMetric label="Approx. monthly debt" value={formatCurrency(application.screening.monthlyDebt || 0)} />
-            <SummaryMetric label="Projected housing cost" value={formatCurrency(application.screening.projectedMonthlyHousingCost || 0)} />
-            <SummaryMetric label="Debt-to-income" value={`${Math.round(application.screening.projectedDebtToIncomeRatio * 100)}%`} detail={`${application.screening.affordabilityBand || "review"} pressure band`} />
+            <SummaryMetric label={t("pages.dash.applications.id.grossAnnualIncome")} value={formatCurrency(application.screening.annualIncome || 0)} />
+            <SummaryMetric label={t("pages.dash.applications.id.netMonthlyIncome")} value={formatCurrency(application.screening.netMonthlyIncome || 0)} />
+            <SummaryMetric label={t("pages.dash.applications.id.approxMonthlyDebt")} value={formatCurrency(application.screening.monthlyDebt || 0)} />
+            <SummaryMetric label={t("pages.dash.applications.id.projectedHousingCost")} value={formatCurrency(application.screening.projectedMonthlyHousingCost || 0)} />
+            <SummaryMetric label={t("pages.dash.applications.id.debtToIncome")} value={`${Math.round(application.screening.projectedDebtToIncomeRatio * 100)}%`} detail={`${application.screening.affordabilityBand || "review"} pressure band`} />
           </CardContent>
-          <CardContent className="pt-0 text-sm text-muted-foreground">Scenario includes a 5% rent buffer and the applicant&apos;s declared building fees. Evidence selected: {application.screening.paymentReliabilityEvidence?.replaceAll("_", " ") || "not specified"}. Review alongside references, consent, and applicable housing-law requirements.</CardContent>
+          <CardContent className="pt-0 text-sm text-muted-foreground">{t("pages.dash.applications.id.scenarioIncludesA5Rent", { value: application.screening.paymentReliabilityEvidence?.replaceAll("_", " ") || "not specified" })}ble housing-law requirements.</CardContent>
         </Card>
       )}
 
@@ -546,23 +547,23 @@ export default function ApplicationDetailsPage() {
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <User className="h-5 w-5" />
-              Applicant
+              {t("tenants.applications.table.applicant")}
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-3 text-sm">
             <div>
-              <p className="text-muted-foreground">Name</p>
+              <p className="text-muted-foreground">{t("auth.signup.field.emergencyName")}</p>
               <p className="font-medium">{applicantName}</p>
             </div>
             <div>
-              <p className="text-muted-foreground">Email</p>
+              <p className="text-muted-foreground">{t("admin.roles.userAssignment.table.email")}</p>
               <p className="font-medium flex items-center gap-2">
                 <Mail className="h-4 w-4 text-muted-foreground" />
                 {applicantEmail}
               </p>
             </div>
             <div>
-              <p className="text-muted-foreground">Phone</p>
+              <p className="text-muted-foreground">{t("admin.userDetail.accountInfo.phone")}</p>
               <p className="font-medium flex items-center gap-2">
                 <Phone className="h-4 w-4 text-muted-foreground" />
                 {applicantPhone}
@@ -575,18 +576,18 @@ export default function ApplicationDetailsPage() {
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <Building2 className="h-5 w-5" />
-              Property
+              {t("admin.userDetail.properties.property")}
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-3 text-sm">
             <div>
-              <p className="text-muted-foreground">Name</p>
+              <p className="text-muted-foreground">{t("auth.signup.field.emergencyName")}</p>
               <p className="font-medium">
-                {application.propertyId?.name || "Not available"}
+                {application.propertyId?.name || t("properties.details.common.notAvailable")}
               </p>
             </div>
             <div>
-              <p className="text-muted-foreground">Address</p>
+              <p className="text-muted-foreground">{t("calendar.eventForm.address")}</p>
               <p className="font-medium flex items-start gap-2">
                 <MapPin className="h-4 w-4 text-muted-foreground mt-0.5" />
                 <span>{formatAddress(application.propertyId?.address)}</span>
@@ -599,7 +600,7 @@ export default function ApplicationDetailsPage() {
                 applications that never captured one. */}
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <p className="text-muted-foreground">Rent</p>
+                <p className="text-muted-foreground">{t("transactions.categories.rent")}</p>
                 <p className="font-medium">
                   {formatCurrency(
                     application.pricing?.rentAmount ||
@@ -609,7 +610,7 @@ export default function ApplicationDetailsPage() {
                 </p>
               </div>
               <div>
-                <p className="text-muted-foreground">Security Deposit</p>
+                <p className="text-muted-foreground">{t("transactions.categories.security_deposit")}</p>
                 <p className="font-medium">
                   {formatCurrency(
                     application.pricing?.securityDeposit ||
@@ -624,7 +625,7 @@ export default function ApplicationDetailsPage() {
                 <Link
                   href={`/dashboard/properties/${application.propertyId._id}`}
                 >
-                  View Property
+                  {t("maintenance.emergency.list.actions.viewProperty")}
                 </Link>
               </Button>
             )}
@@ -641,45 +642,45 @@ export default function ApplicationDetailsPage() {
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
                 <CalendarClock className="h-5 w-5" />
-                Requested lease
+                {t("pages.dash.applications.id.requestedLease")}
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-3 text-sm">
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <p className="text-muted-foreground">Move-in</p>
+                  <p className="text-muted-foreground">{t("pages.dash.applications.id.moveIn")}</p>
                   <p className="font-medium">
                     {application.leaseTerms.moveInDate
                       ? formatDate(application.leaseTerms.moveInDate)
-                      : "Not specified"}
+                      : t("payments.detail.overview.notSpecified")}
                   </p>
                 </div>
                 <div>
-                  <p className="text-muted-foreground">Term</p>
+                  <p className="text-muted-foreground">{t("pages.dash.applications.id.term")}</p>
                   <p className="font-medium">
                     {application.leaseTerms.termMonths
-                      ? `${application.leaseTerms.termMonths} months`
-                      : "Not specified"}
+                      ? t("pages.dash.applications.id.months", { termMonths: application.leaseTerms.termMonths })
+                      : t("payments.detail.overview.notSpecified")}
                   </p>
                 </div>
               </div>
               <div>
-                <p className="text-muted-foreground">Lease ends</p>
+                <p className="text-muted-foreground">{t("pages.dash.applications.id.leaseEnds")}</p>
                 <p className="font-medium">
                   {application.leaseTerms.endDate
                     ? formatDate(application.leaseTerms.endDate)
-                    : "Not specified"}
+                    : t("payments.detail.overview.notSpecified")}
                 </p>
               </div>
               <div>
-                <p className="text-muted-foreground">Occupants</p>
+                <p className="text-muted-foreground">{t("pages.dash.applications.id.occupants")}</p>
                 <p className="font-medium">
                   {formatOccupants(application.leaseTerms.occupants)}
                 </p>
               </div>
               {application.leaseTerms.petDetails && (
                 <div>
-                  <p className="text-muted-foreground">Pets</p>
+                  <p className="text-muted-foreground">{t("pages.dash.applications.id.pets")}</p>
                   <p className="font-medium whitespace-pre-line">
                     {application.leaseTerms.petDetails}
                   </p>
@@ -687,7 +688,7 @@ export default function ApplicationDetailsPage() {
               )}
               {application.leaseTerms.vehicles && (
                 <div>
-                  <p className="text-muted-foreground">Vehicles</p>
+                  <p className="text-muted-foreground">{t("pages.dash.applications.id.vehicles")}</p>
                   <p className="font-medium whitespace-pre-line">
                     {application.leaseTerms.vehicles}
                   </p>
@@ -700,19 +701,19 @@ export default function ApplicationDetailsPage() {
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
                 <Wallet className="h-5 w-5" />
-                Quoted at submission
+                {t("pages.dash.applications.id.quotedAtSubmission")}
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-3 text-sm">
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <p className="text-muted-foreground">Rent</p>
+                  <p className="text-muted-foreground">{t("transactions.categories.rent")}</p>
                   <p className="font-medium">
                     {formatCurrency(application.pricing?.rentAmount || 0)}
                   </p>
                 </div>
                 <div>
-                  <p className="text-muted-foreground">First month</p>
+                  <p className="text-muted-foreground">{t("pages.dash.applications.id.firstMonth")}</p>
                   <p className="font-medium">
                     {formatCurrency(
                       application.pricing?.proratedFirstMonthRent || 0
@@ -720,14 +721,14 @@ export default function ApplicationDetailsPage() {
                   </p>
                 </div>
                 <div>
-                  <p className="text-muted-foreground">Security deposit</p>
+                  <p className="text-muted-foreground">{t("properties.form.units.fields.securityDeposit")}</p>
                   <p className="font-medium">
                     {formatCurrency(application.pricing?.securityDeposit || 0)}
                   </p>
                 </div>
                 {(application.pricing?.petDeposit ?? 0) > 0 && (
                   <div>
-                    <p className="text-muted-foreground">Pet deposit</p>
+                    <p className="text-muted-foreground">{t("pages.dash.applications.id.petDeposit")}</p>
                     <p className="font-medium">
                       {formatCurrency(application.pricing!.petDeposit!)}
                     </p>
@@ -738,7 +739,7 @@ export default function ApplicationDetailsPage() {
               <Separator />
 
               <div className="flex items-baseline justify-between">
-                <p className="text-muted-foreground">Due at signing</p>
+                <p className="text-muted-foreground">{t("pages.dash.applications.id.dueAtSigning")}</p>
                 <p className="text-lg font-semibold">
                   {formatCurrency(application.pricing?.dueAtSigning || 0)}
                 </p>
@@ -749,11 +750,11 @@ export default function ApplicationDetailsPage() {
                   <Separator />
                   <div className="space-y-2">
                     <div className="flex items-center justify-between gap-3">
-                      <p className="text-muted-foreground">Annual income</p>
+                      <p className="text-muted-foreground">{t("auth.signup.field.income")}</p>
                       <p className="font-medium">
                         {application.screening.annualIncome
                           ? formatCurrency(application.screening.annualIncome)
-                          : "Not provided"}
+                          : t("admin.userDetail.accountInfo.phoneNotProvided")}
                       </p>
                     </div>
                     {/* The 3x-rent guideline, decided at submission against the
@@ -767,10 +768,10 @@ export default function ApplicationDetailsPage() {
                             : "destructive"
                         }
                       >
-                        {application.screening.rentToIncomeRatio}x rent —{" "}
+                        {t("pages.dash.applications.id.xRent", { rentToIncomeRatio: application.screening.rentToIncomeRatio })}
                         {application.screening.meetsIncomeRequirement
-                          ? "meets the 3x guideline"
-                          : "below the 3x guideline"}
+                          ? t("pages.dash.applications.id.meetsThe3xGuideline")
+                          : t("pages.dash.applications.id.belowThe3xGuideline")}
                       </Badge>
                     ) : null}
                   </div>
@@ -785,36 +786,36 @@ export default function ApplicationDetailsPage() {
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <Briefcase className="h-5 w-5" />
-            Employment
+            {t("tenants.applicationForm.steps.employment")}
           </CardTitle>
         </CardHeader>
         <CardContent className="grid gap-3 md:grid-cols-2 text-sm">
           <div>
-            <p className="text-muted-foreground">Employer</p>
+            <p className="text-muted-foreground">{t("auth.signup.field.employer")}</p>
             <p className="font-medium">
-              {application.employmentInfo?.employer || "Not provided"}
+              {application.employmentInfo?.employer || t("admin.userDetail.accountInfo.phoneNotProvided")}
             </p>
           </div>
           <div>
-            <p className="text-muted-foreground">Position</p>
+            <p className="text-muted-foreground">{t("auth.signup.field.position")}</p>
             <p className="font-medium">
-              {application.employmentInfo?.position || "Not provided"}
+              {application.employmentInfo?.position || t("admin.userDetail.accountInfo.phoneNotProvided")}
             </p>
           </div>
           <div>
-            <p className="text-muted-foreground">Income</p>
+            <p className="text-muted-foreground">{t("transactions.types.income")}</p>
             <p className="font-medium">
               {application.employmentInfo?.income
                 ? formatCurrency(application.employmentInfo.income)
-                : "Not provided"}
+                : t("admin.userDetail.accountInfo.phoneNotProvided")}
             </p>
           </div>
           <div>
-            <p className="text-muted-foreground">Start Date</p>
+            <p className="text-muted-foreground">{t("calendar.eventForm.startDate")}</p>
             <p className="font-medium">
               {application.employmentInfo?.startDate
                 ? formatDate(application.employmentInfo.startDate)
-                : "Not provided"}
+                : t("admin.userDetail.accountInfo.phoneNotProvided")}
             </p>
           </div>
         </CardContent>
@@ -822,12 +823,12 @@ export default function ApplicationDetailsPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle>Emergency Contacts</CardTitle>
+          <CardTitle>{t("pages.dash.applications.id.emergencyContacts")}</CardTitle>
         </CardHeader>
         <CardContent>
           {!application.emergencyContacts?.length ? (
             <p className="text-sm text-muted-foreground">
-              No emergency contacts.
+              {t("pages.dash.applications.id.noEmergencyContacts")}
             </p>
           ) : (
             <div className="space-y-3">
@@ -835,29 +836,29 @@ export default function ApplicationDetailsPage() {
                 <div key={`${contact.name || "contact"}-${index}`}>
                   <div className="grid gap-2 md:grid-cols-2 text-sm">
                     <p>
-                      <span className="text-muted-foreground">Name: </span>
+                      <span className="text-muted-foreground">{t("pages.dash.applications.id.name")}{" "} </span>
                       <span className="font-medium">
-                        {contact.name || "Not provided"}
+                        {contact.name || t("admin.userDetail.accountInfo.phoneNotProvided")}
                       </span>
                     </p>
                     <p>
                       <span className="text-muted-foreground">
-                        Relationship:{" "}
+                        {t("pages.dash.applications.id.relationship")}
                       </span>
                       <span className="font-medium">
-                        {contact.relationship || "Not provided"}
-                      </span>
-                    </p>
-                    <p>
-                      <span className="text-muted-foreground">Phone: </span>
-                      <span className="font-medium">
-                        {contact.phone || "Not provided"}
+                        {contact.relationship || t("admin.userDetail.accountInfo.phoneNotProvided")}
                       </span>
                     </p>
                     <p>
-                      <span className="text-muted-foreground">Email: </span>
+                      <span className="text-muted-foreground">{t("pages.dash.applications.id.phone")}{" "} </span>
                       <span className="font-medium">
-                        {contact.email || "Not provided"}
+                        {contact.phone || t("admin.userDetail.accountInfo.phoneNotProvided")}
+                      </span>
+                    </p>
+                    <p>
+                      <span className="text-muted-foreground">{t("pages.dash.applications.id.email")}{" "} </span>
+                      <span className="font-medium">
+                        {contact.email || t("admin.userDetail.accountInfo.phoneNotProvided")}
                       </span>
                     </p>
                   </div>
@@ -873,12 +874,12 @@ export default function ApplicationDetailsPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle>Documents</CardTitle>
+          <CardTitle>{t("admin.roles.permissions.document_access.category")}</CardTitle>
         </CardHeader>
         <CardContent>
           {!application.documents?.length ? (
             <p className="text-sm text-muted-foreground">
-              No documents uploaded.
+              {t("pages.dash.applications.id.noDocumentsUploaded")}
             </p>
           ) : (
             <div className="space-y-2">
@@ -889,7 +890,7 @@ export default function ApplicationDetailsPage() {
                 >
                   <div className="text-sm">
                     <p className="font-medium">
-                      {doc.fileName || "Unnamed file"}
+                      {doc.fileName || t("pages.dash.applications.id.unnamedFile")}
                     </p>
                     <p className="text-muted-foreground capitalize">
                       {(doc.type || "other").replace("_", " ")}
@@ -897,12 +898,12 @@ export default function ApplicationDetailsPage() {
                   </div>
                   <div className="flex items-center gap-2">
                     <Badge variant={doc.verified ? "default" : "outline"}>
-                      {doc.verified ? "Verified" : "Pending"}
+                      {doc.verified ? t("admin.userDetail.accountSettings.verified") : t("expenses.stats.pending")}
                     </Badge>
                     {doc.fileUrl && (
                       <Button variant="outline" size="sm" asChild>
                         <a href={doc.fileUrl} target="_blank" rel="noreferrer">
-                          Open
+                          {t("tickets.stats.open")}
                         </a>
                       </Button>
                     )}
@@ -921,12 +922,12 @@ export default function ApplicationDetailsPage() {
         application.reviewNotes) && (
         <Card>
           <CardHeader>
-            <CardTitle>Additional Notes</CardTitle>
+            <CardTitle>{t("leases.details.terms.additionalNotes")}</CardTitle>
           </CardHeader>
           <CardContent className="space-y-3 text-sm">
             {application.additionalInfo?.pets && (
               <p>
-                <span className="text-muted-foreground">Pets: </span>
+                <span className="text-muted-foreground">{t("pages.dash.applications.id.pets2")}{" "} </span>
                 <span className="font-medium">
                   {application.additionalInfo.pets}
                 </span>
@@ -934,7 +935,7 @@ export default function ApplicationDetailsPage() {
             )}
             {application.additionalInfo?.vehicles && (
               <p>
-                <span className="text-muted-foreground">Vehicles: </span>
+                <span className="text-muted-foreground">{t("pages.dash.applications.id.vehicles2")}{" "} </span>
                 <span className="font-medium">
                   {application.additionalInfo.vehicles}
                 </span>
@@ -943,7 +944,7 @@ export default function ApplicationDetailsPage() {
             {application.additionalInfo?.reasonForMoving && (
               <p>
                 <span className="text-muted-foreground">
-                  Reason for moving:{" "}
+                  {t("pages.dash.applications.id.reasonForMoving")}
                 </span>
                 <span className="font-medium">
                   {application.additionalInfo.reasonForMoving}
@@ -952,7 +953,7 @@ export default function ApplicationDetailsPage() {
             )}
             {application.additionalInfo?.additionalNotes && (
               <p>
-                <span className="text-muted-foreground">Applicant notes: </span>
+                <span className="text-muted-foreground">{t("pages.dash.applications.id.applicantNotes")}{" "} </span>
                 <span className="font-medium">
                   {application.additionalInfo.additionalNotes}
                 </span>
@@ -960,7 +961,7 @@ export default function ApplicationDetailsPage() {
             )}
             {application.reviewNotes && (
               <p>
-                <span className="text-muted-foreground">Review notes: </span>
+                <span className="text-muted-foreground">{t("pages.dash.applications.id.reviewNotes")}{" "} </span>
                 <span className="font-medium">{application.reviewNotes}</span>
               </p>
             )}

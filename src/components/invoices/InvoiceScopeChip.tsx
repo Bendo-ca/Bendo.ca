@@ -5,6 +5,7 @@ import { X, Link2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { leaseService } from "@/lib/services/lease.service";
 
+import { useLocalizationContext } from "@/components/providers/LocalizationProvider";
 export interface InvoiceScopeChipProps {
   leaseId?: string;
   propertyId?: string;
@@ -28,6 +29,7 @@ export default function InvoiceScopeChip({
   fallbackTenantName,
   onClear,
 }: InvoiceScopeChipProps) {
+  const { t } = useLocalizationContext();
   const [leaseLabel, setLeaseLabel] = useState<string | null>(null);
 
   useEffect(() => {
@@ -84,7 +86,7 @@ export default function InvoiceScopeChip({
         onClick={onClear}
       >
         <X className="mr-1 h-3.5 w-3.5" />
-        Clear filter
+        {t("pages.comp.invoices.InvoiceScopeChip.clearFilter")}
       </Button>
     </div>
   );

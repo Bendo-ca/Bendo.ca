@@ -30,6 +30,7 @@ import {
 import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
 import { useAuthorization } from "@/hooks/useAuthorization";
 
+import { useLocalizationContext } from "@/components/providers/LocalizationProvider";
 type BackupType = "database" | "application";
 
 interface RestoreResult {
@@ -52,6 +53,7 @@ function formatBytes(bytes: number): string {
 }
 
 export default function BackupSettingsPage() {
+  const { t } = useLocalizationContext();
   const router = useRouter();
   const { status } = useSession();
   const { permissions, isLoading: permissionsLoading } = useAuthorization();
@@ -171,7 +173,7 @@ export default function BackupSettingsPage() {
 
       setRestoreResult(payload.data as RestoreResult);
       setRestoreConfirmation("");
-      toast.success("Database restore completed successfully");
+      toast.success(t("pages.dash.settings.backups.databaseRestoreCompletedSuccessfully"));
     } catch (error) {
       toast.error(
         error instanceof Error ? error.message : "Database restore failed",
@@ -201,10 +203,9 @@ export default function BackupSettingsPage() {
             <Archive className="h-6 w-6" />
           </div>
           <div>
-            <h1 className="text-2xl font-semibold tracking-tight">Backups</h1>
+            <h1 className="text-2xl font-semibold tracking-tight">{t("nav.settings.backups")}</h1>
             <p className="text-sm text-muted-foreground">
-              Download portable, restore-documented copies of your data or the
-              complete Bendo deployment.
+              {t("pages.dash.settings.backups.downloadPortableRestoreDocumentedCopies")}
             </p>
           </div>
         </div>
@@ -212,11 +213,9 @@ export default function BackupSettingsPage() {
 
       <Alert className="border-amber-500/40 bg-amber-500/5">
         <AlertTriangle className="h-4 w-4 text-amber-600" />
-        <AlertTitle>Sensitive administrative export</AlertTitle>
+        <AlertTitle>{t("pages.dash.settings.backups.sensitiveAdministrativeExport")}</AlertTitle>
         <AlertDescription>
-          Backup files can contain personal, financial, authentication, and
-          integration data. Store them in an encrypted location, restrict
-          access, and delete local copies when they are no longer needed.
+          {t("pages.dash.settings.backups.backupFilesCanContainPersonal")}
         </AlertDescription>
       </Alert>
 
@@ -227,34 +226,33 @@ export default function BackupSettingsPage() {
               <div className="rounded-lg bg-blue-500/10 p-2 text-blue-600">
                 <DatabaseBackup className="h-5 w-5" />
               </div>
-              <Badge variant="secondary">Usually faster</Badge>
+              <Badge variant="secondary">{t("pages.dash.settings.backups.usuallyFaster")}</Badge>
             </div>
-            <CardTitle>Database backup</CardTitle>
+            <CardTitle>{t("pages.dash.settings.backups.databaseBackup")}</CardTitle>
             <CardDescription>
-              A streamed ZIP of the active MongoDB database, ready to save on
-              this computer.
+              {t("pages.dash.settings.backups.aStreamedZipOfThe")}
             </CardDescription>
           </CardHeader>
           <CardContent className="flex flex-1 flex-col gap-5">
             <ul className="space-y-2 text-sm text-muted-foreground">
               <li className="flex gap-2">
                 <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
-                All collections, documents, views, and index definitions
+                {t("pages.dash.settings.backups.allCollectionsDocumentsViewsAnd")}
               </li>
               <li className="flex gap-2">
                 <FileArchive className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
-                Canonical MongoDB Extended JSON preserves BSON value types
+                {t("pages.dash.settings.backups.canonicalMongodbExtendedJsonPreserves")}
               </li>
               <li className="flex gap-2">
                 <Download className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
-                Includes a manifest, restore script, and restore instructions
+                {t("pages.dash.settings.backups.includesAManifestRestoreScript")}
               </li>
             </ul>
 
             <ConfirmationDialog
-              title="Download database backup?"
-              description="This creates a live logical export of the entire application database. Avoid making important changes until the download completes, and protect the resulting file as sensitive data."
-              confirmText="Create & download"
+              title={t("pages.dash.settings.backups.downloadDatabaseBackup")}
+              description={t("pages.dash.settings.backups.thisCreatesALiveLogical")}
+              confirmText={t("pages.dash.settings.backups.createDownload")}
               onConfirm={() => startBackup("database")}
               loading={loading === "database"}
               disabled={loading !== null}
@@ -265,7 +263,7 @@ export default function BackupSettingsPage() {
                 ) : (
                   <Download className="mr-2 h-4 w-4" />
                 )}
-                Download database backup
+                {t("pages.dash.settings.backups.downloadDatabaseBackup2")}
               </Button>
             </ConfirmationDialog>
           </CardContent>
@@ -277,35 +275,33 @@ export default function BackupSettingsPage() {
               <div className="rounded-lg bg-violet-500/10 p-2 text-violet-600">
                 <FileArchive className="h-5 w-5" />
               </div>
-              <Badge variant="secondary">Complete package</Badge>
+              <Badge variant="secondary">{t("pages.dash.settings.backups.completePackage")}</Badge>
             </div>
-            <CardTitle>Full application backup</CardTitle>
+            <CardTitle>{t("pages.dash.settings.backups.fullApplicationBackup")}</CardTitle>
             <CardDescription>
-              A portable ZIP containing the database, application files, and
-              active uploaded media.
+              {t("pages.dash.settings.backups.aPortableZipContainingThe")}
             </CardDescription>
           </CardHeader>
           <CardContent className="flex flex-1 flex-col gap-5">
             <ul className="space-y-2 text-sm text-muted-foreground">
               <li className="flex gap-2">
                 <DatabaseBackup className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
-                Includes the same complete database export
+                {t("pages.dash.settings.backups.includesTheSameCompleteDatabase")}
               </li>
               <li className="flex gap-2">
                 <Archive className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
-                Source, lockfiles, public assets, and local uploads
+                {t("pages.dash.settings.backups.sourceLockfilesPublicAssetsAnd")}
               </li>
               <li className="flex gap-2">
                 <LockKeyhole className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
-                R2 media is included; runtime .env secrets and rebuildable
-                caches are excluded
+                {t("pages.dash.settings.backups.r2MediaIsIncludedRuntime")}
               </li>
             </ul>
 
             <ConfirmationDialog
-              title="Download full application backup?"
-              description="This export can be large and resource-intensive because it includes the database and active media storage. Keep this tab open and avoid deployments or important data changes until the download completes."
-              confirmText="Create & download"
+              title={t("pages.dash.settings.backups.downloadFullApplicationBackup")}
+              description={t("pages.dash.settings.backups.thisExportCanBeLarge")}
+              confirmText={t("pages.dash.settings.backups.createDownload")}
               onConfirm={() => startBackup("application")}
               loading={loading === "application"}
               disabled={loading !== null}
@@ -316,7 +312,7 @@ export default function BackupSettingsPage() {
                 ) : (
                   <Download className="mr-2 h-4 w-4" />
                 )}
-                Download full application backup
+                {t("pages.dash.settings.backups.downloadFullApplicationBackup2")}
               </Button>
             </ConfirmationDialog>
           </CardContent>
@@ -325,11 +321,9 @@ export default function BackupSettingsPage() {
 
       <Alert>
         <ShieldCheck className="h-4 w-4" />
-        <AlertTitle>Recommended production strategy</AlertTitle>
+        <AlertTitle>{t("pages.dash.settings.backups.recommendedProductionStrategy")}</AlertTitle>
         <AlertDescription>
-          Use these downloads for migrations and manual recovery points. Also
-          enable scheduled, encrypted, off-site MongoDB snapshots and periodic
-          restore drills; a backup is only proven after a successful restore.
+          {t("pages.dash.settings.backups.useTheseDownloadsForMigrations")}
         </AlertDescription>
       </Alert>
 
@@ -339,31 +333,26 @@ export default function BackupSettingsPage() {
             <div className="rounded-lg bg-red-500/10 p-2 text-red-600">
               <RotateCcw className="h-5 w-5" />
             </div>
-            <Badge variant="destructive">Danger zone</Badge>
+            <Badge variant="destructive">{t("pages.dash.settings.backups.dangerZone")}</Badge>
           </div>
-          <CardTitle>Restore database</CardTitle>
+          <CardTitle>{t("pages.dash.settings.backups.restoreDatabase")}</CardTitle>
           <CardDescription>
-            Replace this installation&apos;s database with a Bendo database
-            backup. The archive is fully staged and verified before the live
-            collections are swapped.
+            {t("pages.dash.settings.backups.replaceThisInstallationSDatabase")}
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-5">
           <Alert variant="destructive">
             <AlertTriangle className="h-4 w-4" />
-            <AlertTitle>This replaces all current application data</AlertTitle>
+            <AlertTitle>{t("pages.dash.settings.backups.thisReplacesAllCurrentApplication")}</AlertTitle>
             <AlertDescription>
-              Take a fresh backup first. Keep this tab open, stop normal user
-              activity, and do not restart or deploy the application until the
-              restore completes. Use the database-only ZIP, not a full
-              application backup ZIP.
+              {t("pages.dash.settings.backups.takeAFreshBackupFirst")}
             </AlertDescription>
           </Alert>
 
           <div className="grid gap-5 md:grid-cols-2">
             <div className="space-y-2">
               <label className="text-sm font-medium" htmlFor="restore-file">
-                Database backup ZIP
+                {t("pages.dash.settings.backups.databaseBackupZip")}
               </label>
               <label
                 htmlFor="restore-file"
@@ -371,12 +360,12 @@ export default function BackupSettingsPage() {
               >
                 <Upload className="mb-2 h-5 w-5 text-muted-foreground" />
                 <span className="max-w-full truncate text-sm font-medium">
-                  {restoreFile?.name || "Choose database backup"}
+                  {restoreFile?.name || t("pages.dash.settings.backups.chooseDatabaseBackup")}
                 </span>
                 <span className="mt-1 text-xs text-muted-foreground">
                   {restoreFile
                     ? formatBytes(restoreFile.size)
-                    : "Bendo database .zip files only"}
+                    : t("pages.dash.settings.backups.bendoDatabaseZipFilesOnly")}
                 </span>
               </label>
               <input
@@ -397,30 +386,28 @@ export default function BackupSettingsPage() {
                 className="text-sm font-medium"
                 htmlFor="restore-confirmation"
               >
-                Type <code>RESTORE DATABASE</code> to continue
+                {t("pages.dash.settings.backups.typeToContinuePre")} <code>{t("pages.dash.settings.backups.restoreDatabase2")}</code> {t("pages.dash.settings.backups.typeToContinuePost")}
               </label>
               <input
                 id="restore-confirmation"
                 value={restoreConfirmation}
                 onChange={(event) => setRestoreConfirmation(event.target.value)}
-                placeholder="RESTORE DATABASE"
+                placeholder={t("pages.dash.settings.backups.restoreDatabase2")}
                 autoComplete="off"
                 spellCheck={false}
                 disabled={restoring || loading !== null}
                 className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
               />
               <p className="text-xs leading-relaxed text-muted-foreground">
-                Invalid or incomplete archives are discarded before your live
-                data is touched. During the final swap, normal API activity is
-                temporarily placed in maintenance mode.
+                {t("pages.dash.settings.backups.invalidOrIncompleteArchivesAre")}
               </p>
             </div>
           </div>
 
           <ConfirmationDialog
-            title="Replace the entire database?"
-            description="This is the final confirmation. Every current Bendo collection will be replaced by the selected backup. After completion, sign in with an account and password that existed when the backup was created."
-            confirmText="Restore entire database"
+            title={t("pages.dash.settings.backups.replaceTheEntireDatabase")}
+            description={t("pages.dash.settings.backups.thisIsTheFinalConfirmation")}
+            confirmText={t("pages.dash.settings.backups.restoreEntireDatabase")}
             variant="destructive"
             onConfirm={restoreDatabase}
             loading={restoring}
@@ -445,17 +432,16 @@ export default function BackupSettingsPage() {
               ) : (
                 <RotateCcw className="mr-2 h-4 w-4" />
               )}
-              {restoring ? "Staging and restoring…" : "Restore database"}
+              {restoring ? t("pages.dash.settings.backups.stagingAndRestoring") : t("pages.dash.settings.backups.restoreDatabase")}
             </Button>
           </ConfirmationDialog>
 
           {restoring && (
             <Alert className="border-blue-500/40 bg-blue-500/5">
               <Loader2 className="h-4 w-4 animate-spin text-blue-600" />
-              <AlertTitle>Restore in progress</AlertTitle>
+              <AlertTitle>{t("pages.dash.settings.backups.restoreInProgress")}</AlertTitle>
               <AlertDescription>
-                The server is streaming and validating the backup. Large
-                databases can take several minutes. Do not close this tab.
+                {t("pages.dash.settings.backups.theServerIsStreamingAnd")}
               </AlertDescription>
             </Alert>
           )}
@@ -463,12 +449,10 @@ export default function BackupSettingsPage() {
           {restoreResult && (
             <Alert className="border-emerald-500/40 bg-emerald-500/5">
               <ShieldCheck className="h-4 w-4 text-emerald-600" />
-              <AlertTitle>Database restored successfully</AlertTitle>
+              <AlertTitle>{t("pages.dash.settings.backups.databaseRestoredSuccessfully")}</AlertTitle>
               <AlertDescription className="space-y-3">
                 <p>
-                  Restored {restoreResult.collectionCount.toLocaleString()} MongoDB
-                  objects and {restoreResult.documentCount.toLocaleString()} documents
-                  into {restoreResult.targetDatabaseName}.
+                  {t("pages.dash.settings.backups.restoredMongodbObjectsAndDocuments", { value: restoreResult.collectionCount.toLocaleString(), value2: restoreResult.documentCount.toLocaleString(), targetDatabaseName: restoreResult.targetDatabaseName })}
                 </p>
                 {restoreResult.warnings?.map((warning) => (
                   <p key={warning} className="text-amber-700 dark:text-amber-400">
@@ -481,7 +465,7 @@ export default function BackupSettingsPage() {
                     void signOut({ callbackUrl: "/auth/signin?restored=1" })
                   }
                 >
-                  Sign in to the restored application
+                  {t("pages.dash.settings.backups.signInToTheRestored")}
                 </Button>
               </AlertDescription>
             </Alert>

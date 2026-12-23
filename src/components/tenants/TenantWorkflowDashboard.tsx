@@ -39,6 +39,7 @@ import {
 import { useAuthorization } from "@/hooks/useAuthorization";
 import { useRolePermissions } from "@/hooks/useRolePermissions";
 
+import { useLocalizationContext } from "@/components/providers/LocalizationProvider";
 interface TenantWorkflowDashboardProps {
   userRole?: string;
 }
@@ -64,6 +65,7 @@ interface TenantStatistics {
 
 export default function TenantWorkflowDashboard({
 }: TenantWorkflowDashboardProps) {
+  const { t } = useLocalizationContext();
   const { isCompanyStaff, accessProfile } = useAuthorization();
   const { hasAnyPermission } = useRolePermissions();
   const hasTenantManagement = accessProfile.isSystemRole
@@ -88,7 +90,7 @@ export default function TenantWorkflowDashboard({
         setStatistics(data?.data || null);
       }
     } catch (error) {
-      toast.error("Failed to load tenant statistics", {
+      toast.error(t("pages.comp.tenants.TenantWorkflowDashboard.failedToLoadTenantStatistics"), {
         description:
           error instanceof Error ? error.message : "Please try again shortly",
       });
@@ -121,7 +123,7 @@ export default function TenantWorkflowDashboard({
       <Card>
         <CardContent className="flex items-center justify-center h-32">
           <p className="text-muted-foreground">
-            Failed to load tenant statistics
+            {t("pages.comp.tenants.TenantWorkflowDashboard.failedToLoadTenantStatistics")}
           </p>
         </CardContent>
       </Card>
@@ -171,21 +173,21 @@ export default function TenantWorkflowDashboard({
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Total Tenants</CardTitle>
+            <CardTitle className="text-sm font-medium">{t("tenants.stats.total.title")}</CardTitle>
             <Users className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">
               {statistics.overview.totalTenants}
             </div>
-            <p className="text-xs text-muted-foreground">All tenant records</p>
+            <p className="text-xs text-muted-foreground">{t("pages.comp.tenants.TenantWorkflowDashboard.allTenantRecords")}</p>
           </CardContent>
         </Card>
 
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">
-              Active Tenants
+              {t("dashboard.cards.activeTenants.title")}
             </CardTitle>
             <UserCheck className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
@@ -194,7 +196,7 @@ export default function TenantWorkflowDashboard({
               {statistics.overview.activeTenants}
             </div>
             <p className="text-xs text-muted-foreground">
-              Currently living in properties
+              {t("tenants.stats.active.description")}
             </p>
           </CardContent>
         </Card>
@@ -202,7 +204,7 @@ export default function TenantWorkflowDashboard({
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">
-              Pending Move-in
+              {t("pages.comp.tenants.TenantWorkflowDashboard.pendingMoveIn")}
             </CardTitle>
             <Clock className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
@@ -211,21 +213,21 @@ export default function TenantWorkflowDashboard({
               {statistics.overview.pendingMoveIn}
             </div>
             <p className="text-xs text-muted-foreground">
-              Approved, awaiting move-in
+              {t("pages.comp.tenants.TenantWorkflowDashboard.approvedAwaitingMoveIn")}
             </p>
           </CardContent>
         </Card>
 
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Moved Out</CardTitle>
+            <CardTitle className="text-sm font-medium">{t("tenants.filters.status.movedOut")}</CardTitle>
             <Calendar className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">
               {statistics.overview.movedOutTenants}
             </div>
-            <p className="text-xs text-muted-foreground">Former tenants</p>
+            <p className="text-xs text-muted-foreground">{t("tenants.stats.movedOut.description")}</p>
           </CardContent>
         </Card>
       </div>
@@ -235,9 +237,9 @@ export default function TenantWorkflowDashboard({
         {/* Status Distribution */}
         <Card>
           <CardHeader>
-            <CardTitle>Tenant Status Distribution</CardTitle>
+            <CardTitle>{t("pages.comp.tenants.TenantWorkflowDashboard.tenantStatusDistribution")}</CardTitle>
             <CardDescription>
-              Current status breakdown of all tenants
+              {t("pages.comp.tenants.TenantWorkflowDashboard.currentStatusBreakdownOfAll")}
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -280,9 +282,9 @@ export default function TenantWorkflowDashboard({
         {/* Application Trends */}
         <Card>
           <CardHeader>
-            <CardTitle>Application Trends</CardTitle>
+            <CardTitle>{t("pages.comp.tenants.TenantWorkflowDashboard.applicationTrends")}</CardTitle>
             <CardDescription>
-              Monthly application and approval trends
+              {t("pages.comp.tenants.TenantWorkflowDashboard.monthlyApplicationAndApprovalTrends")}
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -310,9 +312,9 @@ export default function TenantWorkflowDashboard({
       {/* Background Check Status */}
       <Card>
         <CardHeader>
-          <CardTitle>Background Check Status</CardTitle>
+          <CardTitle>{t("pages.comp.tenants.TenantWorkflowDashboard.backgroundCheckStatus")}</CardTitle>
           <CardDescription>
-            Current background check processing status
+            {t("pages.comp.tenants.TenantWorkflowDashboard.currentBackgroundCheckProcessingStatus")}
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -356,26 +358,26 @@ export default function TenantWorkflowDashboard({
       {hasTenantManagement && (
         <Card>
           <CardHeader>
-            <CardTitle>Quick Actions</CardTitle>
-            <CardDescription>Common tenant management actions</CardDescription>
+            <CardTitle>{t("dashboard.mobile.quickActions.title")}</CardTitle>
+            <CardDescription>{t("pages.comp.tenants.TenantWorkflowDashboard.commonTenantManagementActions")}</CardDescription>
           </CardHeader>
           <CardContent>
             <div className="flex flex-wrap gap-2">
               <Button variant="outline" size="sm">
                 <FileText className="h-4 w-4 mr-2" />
-                Export Report
+                {t("pages.comp.tenants.TenantWorkflowDashboard.exportReport")}
               </Button>
               <Button variant="outline" size="sm">
                 <TrendingUp className="h-4 w-4 mr-2" />
-                View Analytics
+                {t("pages.comp.tenants.TenantWorkflowDashboard.viewAnalytics")}
               </Button>
               <Button variant="outline" size="sm">
                 <AlertTriangle className="h-4 w-4 mr-2" />
-                Review Pending
+                {t("pages.comp.tenants.TenantWorkflowDashboard.reviewPending")}
               </Button>
               <Button variant="outline" size="sm">
                 <Users className="h-4 w-4 mr-2" />
-                Bulk Actions
+                {t("admin.usersPage.bulkActions")}
               </Button>
             </div>
           </CardContent>
@@ -383,7 +385,7 @@ export default function TenantWorkflowDashboard({
       )}
 
       <div className="text-xs text-muted-foreground">
-        Last updated: {new Date(statistics.generatedAt).toLocaleString()}
+        {t("pages.comp.tenants.TenantWorkflowDashboard.lastUpdated", { value: new Date(statistics.generatedAt).toLocaleString() })}
       </div>
     </div>
   );

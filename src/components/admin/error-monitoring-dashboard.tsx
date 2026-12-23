@@ -26,6 +26,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 
+import { useLocalizationContext } from "@/components/providers/LocalizationProvider";
 interface ErrorStats {
   totalErrors: number;
   byCategory: Record<string, number>;
@@ -42,6 +43,7 @@ interface ErrorStats {
 }
 
 export function ErrorMonitoringDashboard() {
+  const { t } = useLocalizationContext();
   const [stats, setStats] = useState<ErrorStats | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -111,7 +113,7 @@ export function ErrorMonitoringDashboard() {
         <CardContent className="flex items-center justify-center py-12">
           <div className="flex items-center gap-2 text-muted-foreground">
             <RefreshCw className="size-4 animate-spin" />
-            Loading error statistics...
+            {t("pages.comp.admin.errorMonitoringDashboard.loadingErrorStatistics")}
           </div>
         </CardContent>
       </Card>
@@ -127,7 +129,7 @@ export function ErrorMonitoringDashboard() {
             <p className="text-destructive">{error}</p>
             <Button onClick={fetchStats} variant="outline">
               <RefreshCw className="size-4 mr-2" />
-              Retry
+              {t("announcements.actions.retry")}
             </Button>
           </div>
         </CardContent>
@@ -140,16 +142,16 @@ export function ErrorMonitoringDashboard() {
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h2 className="text-2xl font-bold">Error Monitoring</h2>
+          <h2 className="text-2xl font-bold">{t("pages.comp.admin.errorMonitoringDashboard.errorMonitoring")}</h2>
           <p className="text-muted-foreground">
-            Real-time application error tracking and analysis
+            {t("pages.comp.admin.errorMonitoringDashboard.realTimeApplicationErrorTracking")}
           </p>
         </div>
         <Button onClick={fetchStats} variant="outline" size="sm">
           <RefreshCw
             className={`size-4 mr-2 ${isLoading ? "animate-spin" : ""}`}
           />
-          Refresh
+          {t("admin.roles.refresh")}
         </Button>
       </div>
 
@@ -157,18 +159,18 @@ export function ErrorMonitoringDashboard() {
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Total Errors</CardTitle>
+            <CardTitle className="text-sm font-medium">{t("pages.comp.admin.errorMonitoringDashboard.totalErrors")}</CardTitle>
             <Activity className="size-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">{stats?.totalErrors ?? 0}</div>
-            <p className="text-xs text-muted-foreground">Last 24 hours</p>
+            <p className="text-xs text-muted-foreground">{t("admin.stats.last24Hours")}</p>
           </CardContent>
         </Card>
 
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Critical</CardTitle>
+            <CardTitle className="text-sm font-medium">{t("leases.active.urgency.critical")}</CardTitle>
             <AlertCircle className="size-4 text-destructive" />
           </CardHeader>
           <CardContent>
@@ -176,14 +178,14 @@ export function ErrorMonitoringDashboard() {
               {stats?.bySeverity?.critical ?? 0}
             </div>
             <p className="text-xs text-muted-foreground">
-              Requires immediate attention
+              {t("pages.comp.admin.errorMonitoringDashboard.requiresImmediateAttention")}
             </p>
           </CardContent>
         </Card>
 
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">High Priority</CardTitle>
+            <CardTitle className="text-sm font-medium">{t("dashboard.notifications.view.high")}</CardTitle>
             <AlertTriangle className="size-4 text-orange-500" />
           </CardHeader>
           <CardContent>
@@ -191,21 +193,21 @@ export function ErrorMonitoringDashboard() {
               {stats?.bySeverity?.high ?? 0}
             </div>
             <p className="text-xs text-muted-foreground">
-              Should be addressed soon
+              {t("maintenance.tenant.form.priority.mediumDesc")}
             </p>
           </CardContent>
         </Card>
 
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Low Priority</CardTitle>
+            <CardTitle className="text-sm font-medium">{t("pages.comp.admin.errorMonitoringDashboard.lowPriority")}</CardTitle>
             <Info className="size-4 text-blue-500" />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold text-blue-500">
               {(stats?.bySeverity?.medium ?? 0) + (stats?.bySeverity?.low ?? 0)}
             </div>
-            <p className="text-xs text-muted-foreground">Monitor and track</p>
+            <p className="text-xs text-muted-foreground">{t("pages.comp.admin.errorMonitoringDashboard.monitorAndTrack")}</p>
           </CardContent>
         </Card>
       </div>
@@ -213,7 +215,7 @@ export function ErrorMonitoringDashboard() {
       {/* Error by Category */}
       <Card>
         <CardHeader>
-          <CardTitle>Errors by Category</CardTitle>
+          <CardTitle>{t("pages.comp.admin.errorMonitoringDashboard.errorsByCategory")}</CardTitle>
         </CardHeader>
         <CardContent>
           <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
@@ -232,7 +234,7 @@ export function ErrorMonitoringDashboard() {
                       <div>
                         <p className="font-medium capitalize">{category}</p>
                         <p className="text-sm text-muted-foreground">
-                          {count} error{count !== 1 ? "s" : ""}
+                          {t("pages.comp.admin.errorMonitoringDashboard.error", { count })}{count !== 1 ? "s" : ""}
                         </p>
                       </div>
                     </div>
@@ -246,19 +248,19 @@ export function ErrorMonitoringDashboard() {
       {/* Recent Errors */}
       <Card>
         <CardHeader>
-          <CardTitle>Recent Errors</CardTitle>
+          <CardTitle>{t("pages.comp.admin.errorMonitoringDashboard.recentErrors")}</CardTitle>
         </CardHeader>
         <CardContent>
           {recentErrors.length > 0 ? (
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Time</TableHead>
-                  <TableHead>Message</TableHead>
-                  <TableHead>Category</TableHead>
-                  <TableHead>Severity</TableHead>
-                  <TableHead>Path</TableHead>
-                  <TableHead>User</TableHead>
+                  <TableHead>{t("calendar.settings.tabs.time")}</TableHead>
+                  <TableHead>{t("admin.bulk.sendEmail.message")}</TableHead>
+                  <TableHead>{t("expenses.table.category")}</TableHead>
+                  <TableHead>{t("payments.overdue.table.severity")}</TableHead>
+                  <TableHead>{t("pages.comp.admin.errorMonitoringDashboard.path")}</TableHead>
+                  <TableHead>{t("admin.roles.userAssignment.table.user")}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -284,7 +286,7 @@ export function ErrorMonitoringDashboard() {
                       {error.path ?? "-"}
                     </TableCell>
                     <TableCell className="text-xs text-muted-foreground">
-                      {error.userId ?? "Anonymous"}
+                      {error.userId ?? t("pages.comp.admin.errorMonitoringDashboard.anonymous")}
                     </TableCell>
                   </TableRow>
                 ))}
@@ -293,7 +295,7 @@ export function ErrorMonitoringDashboard() {
           ) : (
             <div className="text-center py-12 text-muted-foreground">
               <Info className="size-12 mx-auto mb-4 opacity-50" />
-              <p>No recent errors</p>
+              <p>{t("pages.comp.admin.errorMonitoringDashboard.noRecentErrors")}</p>
             </div>
           )}
         </CardContent>

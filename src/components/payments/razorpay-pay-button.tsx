@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import { loadScript } from "@/lib/payments/load-script";
 
+import { useLocalizationContext } from "@/components/providers/LocalizationProvider";
 const RAZORPAY_SCRIPT = "https://checkout.razorpay.com/v1/checkout.js";
 
 interface RazorpayPayButtonProps {
@@ -43,6 +44,7 @@ export function RazorpayPayButton({
   onSuccess,
   onError,
 }: RazorpayPayButtonProps) {
+  const { t } = useLocalizationContext();
   const [loading, setLoading] = useState(false);
 
   const fail = (message: string) => {
@@ -143,7 +145,7 @@ export function RazorpayPayButton({
       {loading ? (
         <>
           <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-          Opening Razorpay…
+          {t("pages.comp.payments.razorpayPayButton.openingRazorpay")}
         </>
       ) : (
         label

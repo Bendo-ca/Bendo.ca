@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { loadScript } from "@/lib/payments/load-script";
 import { getPublicPaymentConfig } from "@/lib/stripe-client";
 
+import { useLocalizationContext } from "@/components/providers/LocalizationProvider";
 interface PayPalPayButtonProps {
   /** Endpoint that creates the PayPal order (payment- or invoice-scoped). */
   createUrl: string;
@@ -49,6 +50,7 @@ export function PayPalPayButton({
   onSuccess,
   onError,
 }: PayPalPayButtonProps) {
+  const { t } = useLocalizationContext();
   const containerRef = useRef<HTMLDivElement>(null);
   const [status, setStatus] = useState<"loading" | "ready" | "unavailable">(
     "loading"
@@ -116,7 +118,7 @@ export function PayPalPayButton({
 
         buttons = paypal.Buttons({
           fundingSource: paypal.FUNDING.PAYPAL,
-          style: { height: 44, label: "pay", tagline: false, color: "blue" },
+          style: { height: 44, label: t("pages.comp.payments.paypalPayButton.pay"), tagline: false, color: "blue" },
           createOrder: async () => {
             const res = await fetch(createUrlRef.current, {
               method: "POST",
@@ -201,7 +203,7 @@ export function PayPalPayButton({
         disabled
         className={className ?? "w-full bg-[#0070ba] text-white"}
       >
-        Pay with PayPal
+        {t("pages.comp.payments.paypalPayButton.payWithPaypal")}
       </Button>
     );
   }
@@ -213,20 +215,20 @@ export function PayPalPayButton({
       {status === "loading" && (
         <div className="absolute inset-0 flex items-center justify-center text-sm text-muted-foreground">
           <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-          Loading PayPal…
+          {t("pages.comp.payments.paypalPayButton.loadingPaypal")}
         </div>
       )}
 
       {status === "unavailable" && (
         <p className="text-sm text-destructive">
-          PayPal is unavailable right now. Please try another method.
+          {t("pages.comp.payments.paypalPayButton.paypalIsUnavailableRightNow")}
         </p>
       )}
 
       {processing && (
         <div className="absolute inset-0 flex items-center justify-center rounded-md bg-background/80 text-sm">
           <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-          Completing payment…
+          {t("pages.comp.payments.paypalPayButton.completingPayment")}
         </div>
       )}
     </div>

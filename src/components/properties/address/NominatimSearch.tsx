@@ -28,6 +28,7 @@ import { LeafletPinPicker } from "./LeafletPinPicker";
 import type { IGeoPoint } from "@/types";
 import type { AddressSearchProps, ResolvedAddress } from "./shared";
 
+import { useLocalizationContext } from "@/components/providers/LocalizationProvider";
 /** The subset of the Nominatim response this form uses. */
 interface NominatimResult {
   place_id: number;
@@ -74,6 +75,7 @@ export function NominatimSearch({
   placeholder,
   hint,
 }: AddressSearchProps) {
+  const { t } = useLocalizationContext();
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<NominatimResult[]>([]);
   const [open, setOpen] = useState(false);
@@ -212,7 +214,7 @@ export function NominatimSearch({
 
       <p className="text-xs text-muted-foreground">
         {failed
-          ? "Address search is unavailable right now — fill the fields below manually."
+          ? t("pages.comp.properties.address.NominatimSearch.addressSearchIsUnavailableRight")
           : hint}
       </p>
 
