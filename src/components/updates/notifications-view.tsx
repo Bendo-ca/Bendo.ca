@@ -165,7 +165,7 @@ export default function NotificationsView() {
   const searchParams = useSearchParams();
   const { data: session, status } = useSession();
   const { isAdmin, isManager, isTenant } = useAuthorization();
-  const { t, formatDate } = useLocalizationContext();
+  const { t, formatDate, dateFnsLocale } = useLocalizationContext();
 
   const currentView = (searchParams.get("view") as NotificationView) || "all";
   const currentCategory =
@@ -527,7 +527,7 @@ export default function NotificationsView() {
           <div className="space-y-1">
             <p className="text-sm font-medium text-foreground">
               {formatDistanceToNow(new Date(notification.createdAt), {
-                addSuffix: true,
+                addSuffix: true, locale: dateFnsLocale
               })}
             </p>
             <p className="text-sm text-muted-foreground">
@@ -628,14 +628,14 @@ export default function NotificationsView() {
 
   const dateRangeLabel = useMemo(() => {
     if (selectedDateRange?.from && selectedDateRange?.to) {
-      return `${format(selectedDateRange.from, "MMM dd, yyyy")} - ${format(
+      return `${format(selectedDateRange.from, "PP", { locale: dateFnsLocale })} - ${format(
         selectedDateRange.to,
-        "MMM dd, yyyy",
+        "PP",
       )}`;
     }
 
     if (selectedDateRange?.from) {
-      return format(selectedDateRange.from, "MMM dd, yyyy");
+      return format(selectedDateRange.from, "PP", { locale: dateFnsLocale });
     }
 
     return t("dashboard.notifications.filter.dateRange");

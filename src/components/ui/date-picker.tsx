@@ -6,6 +6,7 @@ import { Calendar as CalendarIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
+import { useLocalizationContext } from "@/components/providers/LocalizationProvider";
 import {
   Popover,
   PopoverContent,
@@ -27,7 +28,7 @@ interface DatePickerProps {
 export function DatePicker({
   date,
   onSelect,
-  placeholder = "Pick a date",
+  placeholder,
   disabled,
   className,
   align = "start",
@@ -35,6 +36,8 @@ export function DatePicker({
   toYear,
   id,
 }: DatePickerProps) {
+  const { t, dateFnsLocale } = useLocalizationContext();
+  const shownPlaceholder = placeholder ?? t("common.date.pickDate");
   return (
     <Popover>
       <PopoverTrigger asChild>
@@ -48,7 +51,7 @@ export function DatePicker({
           )}
         >
           <CalendarIcon className="mr-2 h-4 w-4" />
-          {date ? format(date, "PPP") : <span>{placeholder}</span>}
+          {date ? format(date, "PPP", { locale: dateFnsLocale }) : <span>{shownPlaceholder}</span>}
         </Button>
       </PopoverTrigger>
       <PopoverContent className="w-auto p-0" align={align}>
@@ -82,7 +85,7 @@ interface FormDatePickerProps {
 export function FormDatePicker({
   value,
   onChange,
-  placeholder = "Pick a date",
+  placeholder,
   disabled,
   className,
   align = "start",

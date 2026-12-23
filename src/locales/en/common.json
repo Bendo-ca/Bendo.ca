@@ -3,6 +3,8 @@
   "app.tagline": "Modern multi-tenant property management",
   "common.cancel": "Cancel",
   "common.clearFilters": "Clear Filters",
+  "common.date.pickDate": "Pick a date",
+  "common.date.pickDateTime": "Select date & time",
   "common.dismiss": "Dismiss",
   "common.next": "Next",
   "common.of": "of",

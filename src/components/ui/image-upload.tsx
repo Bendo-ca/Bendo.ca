@@ -20,6 +20,7 @@ import { showSimpleError, showSimpleSuccess } from "@/lib/toast-notifications";
 import Image from "next/image";
 import { useLocalization } from "@/hooks/use-localization";
 
+import { useLocalizationContext } from "@/components/providers/LocalizationProvider";
 export interface UploadedImage {
   url: string;
   publicId: string;
@@ -373,7 +374,7 @@ export function ImageUpload({
                 >
                   <Image
                     src={image.url}
-                    alt={`Upload ${index + 1}`}
+                    alt={t("pages.comp.ui.imageUpload.upload", { value: index + 1 })}
                     fill
                     className="object-cover transition-transform duration-200 group-hover:scale-105"
                     sizes={
@@ -440,7 +441,7 @@ export function ImageUpload({
                     </div>
                     {image.width && image.height && (
                       <p className="text-xs text-gray-500 dark:text-gray-400">
-                        {image.width} × {image.height} px
+                        {t("pages.comp.ui.imageUpload.px", { width: image.width, height: image.height })}
                       </p>
                     )}
                   </div>

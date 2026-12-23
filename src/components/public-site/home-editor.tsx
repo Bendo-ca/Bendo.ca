@@ -49,9 +49,11 @@ import {
 } from "@/components/public-site/editor-shell";
 import { usePublicSiteDraft } from "@/components/public-site/use-public-site-config";
 
+import { useLocalizationContext } from "@/components/providers/LocalizationProvider";
 type HomeContent = PublicSiteConfig["home"];
 
 export function PublicSiteHomeEditor() {
+  const { t } = useLocalizationContext();
   // The draft carries the whole `home` section — the FAQ band lives on this
   // page too and the editors need it for context — but the save posts only the
   // sub-sections THIS screen writes. The FAQ editor owns `home.faq` on its own
@@ -103,18 +105,17 @@ export function PublicSiteHomeEditor() {
 
   return (
     <EditorPage
-      title="Home page"
+      title={t("pages.comp.publicSite.homeEditor.homePage")}
       description={
         <>
-          The copy and imagery on the public landing page, band by band. The FAQ
-          at the foot of the same page has its own editor —{" "}
+          {t("pages.comp.publicSite.homeEditor.descriptionPre")}{" "}
           <Link
             href="/dashboard/public-site/faq"
             className="font-medium text-primary underline-offset-4 hover:underline"
           >
-            edit the FAQ
+            {t("pages.comp.publicSite.homeEditor.editFaq")}
           </Link>
-          . Anything left as it shipped keeps tracking the default copy.
+          {t("pages.comp.publicSite.homeEditor.descriptionPost")}
         </>
       }
       loading={loading || !home}
@@ -128,7 +129,7 @@ export function PublicSiteHomeEditor() {
       headerActions={
         <Button asChild variant="outline" size="sm">
           <a href="/" target="_blank" rel="noreferrer">
-            View page
+            {t("pages.comp.publicSite.homeEditor.viewPage")}
             <ExternalLink className="ml-1.5 h-4 w-4" />
           </a>
         </Button>
@@ -137,30 +138,30 @@ export function PublicSiteHomeEditor() {
       {home && (
         <>
           <EditorSection
-            title="Hero"
-            description="The full-width photo at the very top of the page, the headline over it, and the search bar that straddles its lower edge."
+            title={t("pages.comp.publicSite.homeEditor.hero")}
+            description={t("pages.comp.publicSite.homeEditor.theFullWidthPhotoAt")}
             icon={Sparkles}
           >
             <TextField
-              label="Headline"
+              label={t("pages.comp.publicSite.homeEditor.headline")}
               value={home.hero.title}
               onChange={(title) => updateHero({ title })}
               maxLength={120}
-              help="The largest line on the site, centred over the hero photo."
+              help={t("pages.comp.publicSite.homeEditor.theLargestLineOnThe")}
             />
             <TextAreaField
-              label="Sub-heading"
+              label={t("pages.comp.publicSite.homeEditor.subHeading")}
               value={home.hero.subtitle}
               onChange={(subtitle) => updateHero({ subtitle })}
               rows={2}
-              help="The sentence under the headline. Two lines is about the limit before it crowds the search bar."
+              help={t("pages.comp.publicSite.homeEditor.theSentenceUnderTheHeadline")}
             />
             <ImageField
-              label="Background photo"
+              label={t("pages.comp.publicSite.homeEditor.backgroundPhoto")}
               value={home.hero.image}
               onChange={(image) => updateHero({ image })}
               placeholder="/landing/hero.jpg"
-              help="Fills the rounded frame behind the headline. A path under /public, e.g. /landing/hero.jpg. It is darkened automatically so the white text stays readable."
+              help={t("pages.comp.publicSite.homeEditor.fillsTheRoundedFrameBehind")}
             />
 
             {/* Captions only. The places, price bands and bedroom counts the
@@ -169,93 +170,93 @@ export function PublicSiteHomeEditor() {
                 there. */}
             <div className="grid gap-4 sm:grid-cols-2">
               <TextField
-                label="Location picker label"
+                label={t("pages.comp.publicSite.homeEditor.locationPickerLabel")}
                 value={home.hero.locationLabel}
                 onChange={(locationLabel) => updateHero({ locationLabel })}
                 maxLength={40}
-                help="Caption above the place box. It searches city, province, postal code, street and property name, and suggests the towns your portfolio is actually in."
+                help={t("pages.comp.publicSite.homeEditor.captionAboveThePlaceBox")}
               />
               <TextField
-                label="Location placeholder"
+                label={t("pages.comp.publicSite.homeEditor.locationPlaceholder")}
                 value={home.hero.locationPlaceholder}
                 onChange={(locationPlaceholder) =>
                   updateHero({ locationPlaceholder })
                 }
                 maxLength={60}
-                help="The grey hint inside the empty box."
+                help={t("pages.comp.publicSite.homeEditor.theGreyHintInsideThe")}
               />
               <TextField
-                label="Price picker label"
+                label={t("pages.comp.publicSite.homeEditor.pricePickerLabel")}
                 value={home.hero.priceLabel}
                 onChange={(priceLabel) => updateHero({ priceLabel })}
                 maxLength={40}
-                help="Caption above the budget picker. Its amounts are calculated from the rents you actually charge, so every band returns homes."
+                help={t("pages.comp.publicSite.homeEditor.captionAboveTheBudgetPicker")}
               />
               <TextField
-                label="Price picker — no limit"
+                label={t("pages.comp.publicSite.homeEditor.pricePickerNoLimit")}
                 value={home.hero.anyPriceLabel}
                 onChange={(anyPriceLabel) => updateHero({ anyPriceLabel })}
                 maxLength={40}
-                help="The first option in the budget picker, the one that applies no ceiling."
+                help={t("pages.comp.publicSite.homeEditor.theFirstOptionInThe")}
               />
               <TextField
-                label="Bedroom picker label"
+                label={t("pages.comp.publicSite.homeEditor.bedroomPickerLabel")}
                 value={home.hero.bedsLabel}
                 onChange={(bedsLabel) => updateHero({ bedsLabel })}
                 maxLength={40}
-                help="Caption above the bedroom picker. Its options (Studio, 1, 2, 3+) are fixed — they are the filter the properties page understands."
+                help={t("pages.comp.publicSite.homeEditor.captionAboveTheBedroomPicker")}
               />
               <TextField
-                label="Bedroom picker — no limit"
+                label={t("pages.comp.publicSite.homeEditor.bedroomPickerNoLimit")}
                 value={home.hero.anyBedsLabel}
                 onChange={(anyBedsLabel) => updateHero({ anyBedsLabel })}
                 maxLength={40}
-                help="The first option in the bedroom picker."
+                help={t("pages.comp.publicSite.homeEditor.theFirstOptionInThe2")}
               />
               <TextField
-                label="Search button"
+                label={t("pages.comp.publicSite.homeEditor.searchButton")}
                 value={home.hero.searchLabel}
                 onChange={(searchLabel) => updateHero({ searchLabel })}
                 maxLength={40}
-                help="The dark pill at the end of the bar. It opens the properties page with all three filters applied."
+                help={t("pages.comp.publicSite.homeEditor.theDarkPillAtThe")}
               />
             </div>
           </EditorSection>
 
           <EditorSection
-            title="Featured listings"
-            description="The grid of property cards directly below the hero. The cards themselves come from the portfolio — only the wrapper copy is editable here."
+            title={t("pages.comp.publicSite.homeEditor.featuredListings")}
+            description={t("pages.comp.publicSite.homeEditor.theGridOfPropertyCards")}
             icon={LayoutGrid}
           >
             <TextField
-              label="Heading"
+              label={t("pages.comp.publicSite.homeEditor.heading")}
               value={home.listings.heading}
               onChange={(heading) => updateListings({ heading })}
               maxLength={120}
-              help="Sits above the grid of cards."
+              help={t("pages.comp.publicSite.homeEditor.sitsAboveTheGridOf")}
             />
             <div className="grid gap-4 sm:grid-cols-2">
               <NumberField
-                label="How many cards"
+                label={t("pages.comp.publicSite.homeEditor.howManyCards")}
                 value={home.listings.count}
                 onChange={(count) => updateListings({ count })}
                 min={PUBLIC_SITE_LIMITS.listingCountMin}
                 max={PUBLIC_SITE_LIMITS.listingCountMax}
-                help={`Available units to show, ${PUBLIC_SITE_LIMITS.listingCountMin}–${PUBLIC_SITE_LIMITS.listingCountMax}. The grid is three across at its widest, so multiples of three end the row cleanly. Also on the module settings page.`}
+                help={t("pages.comp.publicSite.homeEditor.availableUnitsToShowThe", { listingCountMin: PUBLIC_SITE_LIMITS.listingCountMin, listingCountMax: PUBLIC_SITE_LIMITS.listingCountMax })}
               />
               <TextField
-                label="Button under the grid"
+                label={t("pages.comp.publicSite.homeEditor.buttonUnderTheGrid")}
                 value={home.listings.ctaLabel}
                 onChange={(ctaLabel) => updateListings({ ctaLabel })}
                 maxLength={60}
-                help="The single call to action below the cards. It always goes to /properties."
+                help={t("pages.comp.publicSite.homeEditor.theSingleCallToAction")}
               />
             </div>
           </EditorSection>
 
           <EditorSection
-            title="Feature cards"
-            description="The blue panel below the listings. Delete every card and the whole panel disappears rather than leaving an empty band."
+            title={t("pages.comp.publicSite.homeEditor.featureCards")}
+            description={t("pages.comp.publicSite.homeEditor.theBluePanelBelowThe")}
             icon={BadgeCheck}
           >
             <RepeaterField<IconCardContent>
@@ -263,32 +264,32 @@ export function PublicSiteHomeEditor() {
               onChange={setFeatures}
               createItem={() => ({ icon: "Sparkles", title: "", body: "" })}
               max={PUBLIC_SITE_LIMITS.features}
-              singular="Card"
+              singular={t("pages.comp.publicSite.homeEditor.card")}
               itemTitle={(item, index) => item.title || `Card ${index + 1}`}
-              description="Three across on a wide screen, stacked on a phone. A card with no title is dropped when you save."
-              emptyMessage="No cards — the blue panel will not render at all."
+              description={t("pages.comp.publicSite.homeEditor.threeAcrossOnAWide")}
+              emptyMessage={t("pages.comp.publicSite.homeEditor.noCardsTheBluePanel")}
               renderItem={({ item, update }) => (
                 <div className="space-y-4">
                   <div className="grid gap-4 sm:grid-cols-2">
                     <IconField
                       value={item.icon}
                       onChange={(icon) => update({ icon })}
-                      help="Drawn in white above the title."
+                      help={t("pages.comp.publicSite.homeEditor.drawnInWhiteAboveThe")}
                     />
                     <TextField
-                      label="Title"
+                      label={t("maintenance.filters.options.title")}
                       value={item.title}
                       onChange={(title) => update({ title })}
                       maxLength={80}
-                      help="Set large — two or three words reads best."
+                      help={t("pages.comp.publicSite.homeEditor.setLargeTwoOrThree")}
                     />
                   </div>
                   <TextAreaField
-                    label="Body"
+                    label={t("pages.comp.publicSite.homeEditor.body")}
                     value={item.body}
                     onChange={(body) => update({ body })}
                     rows={2}
-                    help="The smaller paragraph under the title."
+                    help={t("pages.comp.publicSite.homeEditor.theSmallerParagraphUnderThe")}
                   />
                 </div>
               )}
@@ -296,28 +297,28 @@ export function PublicSiteHomeEditor() {
           </EditorSection>
 
           <EditorSection
-            title="How it works"
-            description="The numbered walkthrough further down the page. The heading and the line beside it always render; the steps below them only appear when there is at least one."
+            title={t("home.nav.howItWorks")}
+            description={t("pages.comp.publicSite.homeEditor.theNumberedWalkthroughFurtherDown")}
             icon={Route}
           >
             <TextField
-              label="Heading"
+              label={t("pages.comp.publicSite.homeEditor.heading")}
               value={home.howItWorks.heading}
               onChange={(heading) => updateHowItWorks({ heading })}
               maxLength={120}
-              help="The section title."
+              help={t("pages.comp.publicSite.homeEditor.theSectionTitle")}
             />
             <TextAreaField
-              label="Line beside the heading"
+              label={t("pages.comp.publicSite.homeEditor.lineBesideTheHeading")}
               value={home.howItWorks.eyebrow}
               onChange={(eyebrow) => updateHowItWorks({ eyebrow })}
               rows={2}
-              help="Rendered in small caps after a horizontal rule, so it reads best as one short sentence."
+              help={t("pages.comp.publicSite.homeEditor.renderedInSmallCapsAfter")}
             />
 
             <RepeaterField<StepContent>
-              label="Steps"
-              description="Three across on a wide screen. A step with no title is dropped when you save."
+              label={t("pages.comp.publicSite.homeEditor.steps")}
+              description={t("pages.comp.publicSite.homeEditor.threeAcrossOnAWide2")}
               items={home.howItWorks.steps}
               onChange={(steps) => updateHowItWorks({ steps })}
               createItem={() => ({
@@ -331,48 +332,48 @@ export function PublicSiteHomeEditor() {
                 image: "",
               })}
               max={PUBLIC_SITE_LIMITS.steps}
-              singular="Step"
+              singular={t("pages.comp.publicSite.homeEditor.step")}
               itemTitle={(item, index) => item.title || `Step ${index + 1}`}
-              emptyMessage="No steps — only the heading and its line will render."
+              emptyMessage={t("pages.comp.publicSite.homeEditor.noStepsOnlyTheHeading")}
               renderItem={({ item, index, update }) => (
                 <div className="space-y-4">
                   <div className="grid gap-4 sm:grid-cols-2">
                     <TextField
-                      label="Eyebrow"
+                      label={t("pages.comp.publicSite.homeEditor.eyebrow")}
                       value={item.eyebrow}
                       onChange={(eyebrow) => update({ eyebrow })}
                       maxLength={60}
-                      placeholder={`SECTION // 0${index + 1}`}
-                      help="The monospaced line above the photo."
+                      placeholder={t("pages.comp.publicSite.homeEditor.section0", { value: index + 1 })}
+                      help={t("pages.comp.publicSite.homeEditor.theMonospacedLineAboveThe")}
                     />
                     <TextField
-                      label="Numeral"
+                      label={t("pages.comp.publicSite.homeEditor.numeral")}
                       value={item.num}
                       onChange={(num) => update({ num })}
                       maxLength={8}
-                      help="Shown beside the step title. Leave it blank to use the step's position in this list."
+                      help={t("pages.comp.publicSite.homeEditor.shownBesideTheStepTitle")}
                     />
                   </div>
                   <TextField
-                    label="Title"
+                    label={t("maintenance.filters.options.title")}
                     value={item.title}
                     onChange={(title) => update({ title })}
                     maxLength={80}
-                    help="The large heading under the photo."
+                    help={t("pages.comp.publicSite.homeEditor.theLargeHeadingUnderThe")}
                   />
                   <TextAreaField
-                    label="Body"
+                    label={t("pages.comp.publicSite.homeEditor.body")}
                     value={item.body}
                     onChange={(body) => update({ body })}
                     rows={2}
-                    help="One or two sentences explaining the step."
+                    help={t("pages.comp.publicSite.homeEditor.oneOrTwoSentencesExplaining")}
                   />
                   <ImageField
-                    label="Photo"
+                    label={t("pages.comp.publicSite.homeEditor.photo")}
                     value={item.image}
                     onChange={(image) => update({ image })}
                     placeholder="/landing/step-1.jpg"
-                    help="Cropped tall on a wide screen, so a portrait photo works best. Clear it and the step keeps its frame with no photo in it."
+                    help={t("pages.comp.publicSite.homeEditor.croppedTallOnAWide")}
                   />
                 </div>
               )}
@@ -380,46 +381,46 @@ export function PublicSiteHomeEditor() {
           </EditorSection>
 
           <EditorSection
-            title="Search engines & sharing"
-            description="Nothing here shows on the page itself. It is the browser tab title, the Google result, and the card that appears when the address is pasted into a chat."
+            title={t("pages.comp.publicSite.homeEditor.searchEnginesSharing")}
+            description={t("pages.comp.publicSite.homeEditor.nothingHereShowsOnThe")}
             icon={Search}
           >
             <TextField
-              label="Browser title"
+              label={t("pages.comp.publicSite.homeEditor.browserTitle")}
               value={home.seo.title}
               onChange={(title) => updateSeo({ title })}
               maxLength={120}
-              help="The tab title and the blue line in a search result. Around 60 characters before it is cut off."
+              help={t("pages.comp.publicSite.homeEditor.theTabTitleAndThe")}
             />
             <TextAreaField
-              label="Search description"
+              label={t("pages.comp.publicSite.homeEditor.searchDescription")}
               value={home.seo.description}
               onChange={(description) => updateSeo({ description })}
               rows={3}
-              help="The grey paragraph under the title in a search result. Around 155 characters is the usual limit."
+              help={t("pages.comp.publicSite.homeEditor.theGreyParagraphUnderThe")}
             />
             <div className="grid gap-4 sm:grid-cols-2">
               <TextField
-                label="Share title"
+                label={t("pages.comp.publicSite.homeEditor.shareTitle")}
                 value={home.seo.ogTitle}
                 onChange={(ogTitle) => updateSeo({ ogTitle })}
                 maxLength={120}
-                help="The headline on the preview card in messaging apps and social posts."
+                help={t("pages.comp.publicSite.homeEditor.theHeadlineOnThePreview")}
               />
               <TextField
-                label="Share description"
+                label={t("pages.comp.publicSite.homeEditor.shareDescription")}
                 value={home.seo.ogDescription}
                 onChange={(ogDescription) => updateSeo({ ogDescription })}
                 maxLength={200}
-                help="The line under it on that same preview card."
+                help={t("pages.comp.publicSite.homeEditor.theLineUnderItOn")}
               />
             </div>
             <ImageField
-              label="Share image"
+              label={t("pages.comp.publicSite.homeEditor.shareImage")}
               value={home.seo.ogImage}
               onChange={(ogImage) => updateSeo({ ogImage })}
               placeholder="/landing/hero.jpg"
-              help="The picture on the preview card. Landscape, roughly 1200×630, from /public."
+              help={t("pages.comp.publicSite.homeEditor.thePictureOnThePreview")}
             />
           </EditorSection>
         </>

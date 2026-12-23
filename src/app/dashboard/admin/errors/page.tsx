@@ -15,7 +15,9 @@ import {
 import { errorLogger, ErrorCategory, ErrorSeverity } from "@/lib/error-logger";
 import { toast } from "sonner";
 
+import { useLocalizationContext } from "@/components/providers/LocalizationProvider";
 export default function ErrorMonitoringPage() {
+  const { t } = useLocalizationContext();
   // Test error functions for demonstration
   const triggerNetworkError = () => {
     const error = new Error("Failed to fetch data from server");
@@ -28,7 +30,7 @@ export default function ErrorMonitoringPage() {
         method: "GET",
       },
     });
-    toast.error("Network error logged");
+    toast.error(t("pages.dash.admin.errors.networkErrorLogged"));
   };
 
   const triggerAuthError = () => {
@@ -41,7 +43,7 @@ export default function ErrorMonitoringPage() {
         attemptedAction: "access_admin_panel",
       },
     });
-    toast.error("Auth error logged");
+    toast.error(t("pages.dash.admin.errors.authErrorLogged"));
   };
 
   const triggerDatabaseError = () => {
@@ -55,7 +57,7 @@ export default function ErrorMonitoringPage() {
         collection: "properties",
       },
     });
-    toast.error("Database error logged");
+    toast.error(t("pages.dash.admin.errors.databaseErrorLogged"));
   };
 
   const triggerValidationError = () => {
@@ -69,7 +71,7 @@ export default function ErrorMonitoringPage() {
         value: "invalid-email",
       },
     });
-    toast.error("Validation error logged");
+    toast.error(t("pages.dash.admin.errors.validationErrorLogged"));
   };
 
   const triggerCriticalError = () => {
@@ -82,7 +84,7 @@ export default function ErrorMonitoringPage() {
         system: "core",
       },
     });
-    toast.error("Critical error logged");
+    toast.error(t("pages.dash.admin.errors.criticalErrorLogged"));
   };
 
   const triggerComponentError = () => {
@@ -94,9 +96,9 @@ export default function ErrorMonitoringPage() {
     <div className="space-y-8 p-6">
       {/* Page Header */}
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight">Error Monitoring</h1>
+        <h1 className="text-2xl font-semibold tracking-tight">{t("pages.comp.admin.errorMonitoringDashboard.errorMonitoring")}</h1>
         <p className="text-sm text-muted-foreground">
-          Monitor and track application errors in real-time
+          {t("pages.dash.admin.errors.monitorAndTrackApplicationErrors")}
         </p>
       </div>
 
@@ -106,13 +108,13 @@ export default function ErrorMonitoringPage() {
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-orange-800">
               <Bug className="size-5" />
-              Error Testing Tools
-              <Badge variant="outline" className="ml-2">Development Only</Badge>
+              {t("pages.dash.admin.errors.testingTools")}
+              <Badge variant="outline" className="ml-2">{t("pages.dash.admin.errors.developmentOnly")}</Badge>
             </CardTitle>
           </CardHeader>
           <CardContent>
             <p className="text-sm text-orange-700 mb-4">
-              Use these buttons to test different error scenarios and see how they appear in the monitoring dashboard.
+              {t("pages.dash.admin.errors.useTheseButtonsToTest")}
             </p>
             <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
               <Button
@@ -121,7 +123,7 @@ export default function ErrorMonitoringPage() {
                 className="gap-2 border-blue-300 hover:bg-blue-50"
               >
                 <Wifi className="size-4" />
-                Network Error
+                {t("pages.dash.admin.errors.networkError")}
               </Button>
               <Button
                 onClick={triggerAuthError}
@@ -129,7 +131,7 @@ export default function ErrorMonitoringPage() {
                 className="gap-2 border-purple-300 hover:bg-purple-50"
               >
                 <Shield className="size-4" />
-                Auth Error
+                {t("pages.dash.admin.errors.authError")}
               </Button>
               <Button
                 onClick={triggerDatabaseError}
@@ -137,7 +139,7 @@ export default function ErrorMonitoringPage() {
                 className="gap-2 border-red-300 hover:bg-red-50"
               >
                 <Database className="size-4" />
-                Database Error
+                {t("errorPage.database.title")}
               </Button>
               <Button
                 onClick={triggerValidationError}
@@ -145,7 +147,7 @@ export default function ErrorMonitoringPage() {
                 className="gap-2 border-yellow-300 hover:bg-yellow-50"
               >
                 <FileWarning className="size-4" />
-                Validation Error
+                {t("errorPage.validation.title")}
               </Button>
               <Button
                 onClick={triggerCriticalError}
@@ -153,7 +155,7 @@ export default function ErrorMonitoringPage() {
                 className="gap-2 border-red-500 hover:bg-red-50"
               >
                 <AlertCircle className="size-4" />
-                Critical Error
+                {t("pages.dash.admin.errors.criticalError")}
               </Button>
               <Button
                 onClick={triggerComponentError}
@@ -161,7 +163,7 @@ export default function ErrorMonitoringPage() {
                 className="gap-2 border-orange-300 hover:bg-orange-50"
               >
                 <Bug className="size-4" />
-                Component Error
+                {t("pages.dash.admin.errors.componentError")}
               </Button>
             </div>
           </CardContent>
@@ -174,65 +176,65 @@ export default function ErrorMonitoringPage() {
       {/* Error Handling Guide */}
       <Card>
         <CardHeader>
-          <CardTitle>Error Handling Guide</CardTitle>
+          <CardTitle>{t("pages.dash.admin.errors.errorHandlingGuide")}</CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
           <div>
-            <h3 className="font-semibold mb-2">Error Severity Levels</h3>
+            <h3 className="font-semibold mb-2">{t("pages.dash.admin.errors.errorSeverityLevels")}</h3>
             <div className="space-y-2 text-sm">
               <div className="flex items-center gap-2">
-                <Badge variant="destructive">Critical</Badge>
+                <Badge variant="destructive">{t("leases.active.urgency.critical")}</Badge>
                 <span className="text-muted-foreground">
-                  Requires immediate attention - system is down or severely impacted
+                  {t("pages.dash.admin.errors.requiresImmediateAttentionSystemIs")}
                 </span>
               </div>
               <div className="flex items-center gap-2">
-                <Badge variant="destructive">High</Badge>
+                <Badge variant="destructive">{t("announcements.filter.priority.high")}</Badge>
                 <span className="text-muted-foreground">
-                  Should be addressed soon - major functionality affected
+                  {t("pages.dash.admin.errors.shouldBeAddressedSoonMajor")}
                 </span>
               </div>
               <div className="flex items-center gap-2">
-                <Badge variant="default">Medium</Badge>
+                <Badge variant="default">{t("calendar.settings.events.priorityMedium")}</Badge>
                 <span className="text-muted-foreground">
-                  Should be monitored - minor functionality affected
+                  {t("pages.dash.admin.errors.shouldBeMonitoredMinorFunctionality")}
                 </span>
               </div>
               <div className="flex items-center gap-2">
-                <Badge variant="secondary">Low</Badge>
+                <Badge variant="secondary">{t("announcements.filter.priority.low")}</Badge>
                 <span className="text-muted-foreground">
-                  Informational - no immediate action required
+                  {t("pages.dash.admin.errors.informationalNoImmediateActionRequired")}
                 </span>
               </div>
             </div>
           </div>
 
           <div>
-            <h3 className="font-semibold mb-2">Error Categories</h3>
+            <h3 className="font-semibold mb-2">{t("pages.dash.admin.errors.errorCategories")}</h3>
             <div className="grid gap-2 md:grid-cols-2 text-sm">
               <div className="flex items-center gap-2">
                 <Shield className="size-4 text-muted-foreground" />
-                <span><strong>Authentication:</strong> Login, session errors</span>
+                <span><strong>{t("pages.dash.admin.errors.authentication")}</strong> {t("pages.dash.admin.errors.catAuth")}</span>
               </div>
               <div className="flex items-center gap-2">
                 <Shield className="size-4 text-muted-foreground" />
-                <span><strong>Authorization:</strong> Permission errors</span>
+                <span><strong>{t("pages.dash.admin.errors.authorization")}</strong> {t("pages.dash.admin.errors.catAuthz")}</span>
               </div>
               <div className="flex items-center gap-2">
                 <Wifi className="size-4 text-muted-foreground" />
-                <span><strong>Network:</strong> Connection, timeout errors</span>
+                <span><strong>{t("pages.dash.admin.errors.network")}</strong> {t("pages.dash.admin.errors.catNetwork")}</span>
               </div>
               <div className="flex items-center gap-2">
                 <Database className="size-4 text-muted-foreground" />
-                <span><strong>Database:</strong> Query, connection errors</span>
+                <span><strong>{t("pages.dash.admin.errors.database")}</strong> {t("pages.dash.admin.errors.catDatabase")}</span>
               </div>
               <div className="flex items-center gap-2">
                 <FileWarning className="size-4 text-muted-foreground" />
-                <span><strong>Validation:</strong> Form, data validation</span>
+                <span><strong>{t("pages.dash.admin.errors.validation")}</strong> {t("pages.dash.admin.errors.catValidation")}</span>
               </div>
               <div className="flex items-center gap-2">
                 <Bug className="size-4 text-muted-foreground" />
-                <span><strong>UI:</strong> Component rendering errors</span>
+                <span><strong>{t("pages.dash.admin.errors.ui")}</strong> {t("pages.dash.admin.errors.catUi")}</span>
               </div>
             </div>
           </div>

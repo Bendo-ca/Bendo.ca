@@ -3,6 +3,8 @@
   "app.tagline": "Plateforme moderne de gestion immobilière multi-tenant",
   "common.cancel": "Annuler",
   "common.clearFilters": "Effacer les filtres",
+  "common.date.pickDate": "Choisir une date",
+  "common.date.pickDateTime": "Choisir une date et une heure",
   "common.dismiss": "Fermer",
   "common.next": "Suivant",
   "common.of": "sur",

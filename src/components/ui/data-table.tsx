@@ -15,6 +15,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 
+import { useLocalizationContext } from "@/components/providers/LocalizationProvider";
 // Column definition type
 export interface DataTableColumn<T> {
   id: string;
@@ -125,6 +126,7 @@ function DataTable<T>({
   responsiveMode = "container",
   stickyActionColumn = true,
 }: DataTableProps<T>) {
+  const { t } = useLocalizationContext();
   const isActionColumn = (column: DataTableColumn<T>) =>
     column.id === "action" || column.id === "actions";
 
@@ -275,7 +277,7 @@ function DataTable<T>({
               onClick={error.onRetry}
               className="mt-4"
             >
-              {error.retryLabel || "Try Again"}
+              {error.retryLabel || t("dashboard.tenant.tryAgain")}
             </Button>
           )}
         </div>
@@ -443,7 +445,7 @@ function DataTable<T>({
               disabled={pagination.currentPage <= 1}
             >
               <ChevronLeft className="h-4 w-4 mr-1" />
-              {pagination.previousLabel || "Previous"}
+              {pagination.previousLabel || t("common.previous")}
             </Button>
             <span className="text-sm text-gray-600 dark:text-gray-400">
               {pagination.currentPage} / {pagination.totalPages}
@@ -456,7 +458,7 @@ function DataTable<T>({
               }
               disabled={pagination.currentPage >= pagination.totalPages}
             >
-              {pagination.nextLabel || "Next"}
+              {pagination.nextLabel || t("common.next")}
               <ChevronRight className="h-4 w-4 ml-1" />
             </Button>
           </div>

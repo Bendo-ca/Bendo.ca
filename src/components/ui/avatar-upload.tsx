@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
+import { useLocalizationContext } from "@/components/providers/LocalizationProvider";
 interface AvatarUploadProps {
   currentAvatar?: string;
   onAvatarUploaded: (avatarUrl: string) => void;
@@ -35,6 +36,7 @@ export function AvatarUpload({
   size = "lg",
   userInitials = "U",
 }: AvatarUploadProps) {
+  const { t } = useLocalizationContext();
   const [uploading, setUploading] = useState(false);
   const [uploadProgress, setUploadProgress] = useState(0);
   const [error, setError] = useState<string | null>(null);
@@ -184,7 +186,7 @@ export function AvatarUpload({
           <Avatar
             className={cn(sizeClasses[size], "border-4 border-white shadow-lg")}
           >
-            <AvatarImage src={currentAvatar} alt="Avatar" />
+            <AvatarImage src={currentAvatar} alt={t("pages.comp.ui.avatarUpload.avatar")} />
             <AvatarFallback className="text-lg font-semibold bg-gradient-to-br from-blue-500 to-purple-600 text-white">
               {userInitials}
             </AvatarFallback>
@@ -221,7 +223,7 @@ export function AvatarUpload({
             className="flex items-center gap-2"
           >
             <Camera className="h-4 w-4" />
-            {currentAvatar ? "Change" : "Upload"}
+            {currentAvatar ? t("pages.comp.ui.avatarUpload.change") : t("leases.documents.upload.buttons.upload")}
           </Button>
 
           {currentAvatar && (
@@ -234,7 +236,7 @@ export function AvatarUpload({
               className="flex items-center gap-2 text-red-600 hover:text-red-700"
             >
               <X className="h-4 w-4" />
-              Remove
+              {t("tenants.details.documents.actions.remove")}
             </Button>
           )}
         </div>
@@ -266,7 +268,7 @@ export function AvatarUpload({
           <CardContent className="p-3">
             <div className="flex items-center gap-2 text-green-700">
               <CheckCircle className="h-4 w-4" />
-              <span className="text-sm">Avatar updated successfully!</span>
+              <span className="text-sm">{t("pages.comp.ui.avatarUpload.avatarUpdatedSuccessfully")}</span>
             </div>
           </CardContent>
         </Card>
@@ -275,11 +277,11 @@ export function AvatarUpload({
       {/* Upload Guidelines */}
       <div className="text-center">
         <p className="text-xs text-gray-500">
-          Recommended: Square image, max 5MB
+          {t("pages.comp.ui.avatarUpload.recommendedSquareImageMax5mb")}
           <br />
-          Supported formats: JPEG, PNG, WebP
+          {t("pages.comp.ui.avatarUpload.supportedFormatsJpegPngWebp")}
           <br />
-          <span className="text-blue-600">Avatar upload is optional</span>
+          <span className="text-blue-600">{t("pages.comp.ui.avatarUpload.avatarUploadIsOptional")}</span>
         </p>
       </div>
     </div>

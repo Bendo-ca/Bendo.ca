@@ -37,9 +37,11 @@ import {
 } from "@/components/public-site/editor-shell";
 import { usePublicSiteDraft } from "@/components/public-site/use-public-site-config";
 
+import { useLocalizationContext } from "@/components/providers/LocalizationProvider";
 type SocialLinkContent = PublicSiteConfig["footer"]["socialLinks"][number];
 
 export function NavigationEditor() {
+  const { t } = useLocalizationContext();
   const {
     draft,
     patchSection,
@@ -62,8 +64,8 @@ export function NavigationEditor() {
 
   return (
     <EditorPage
-      title="Brand & navigation"
-      description="The header, the footer and the mark they share. These render on every public page, so a change here shows up on the home, properties, property detail and contact pages at once."
+      title={t("pages.comp.publicSite.navigationEditor.brandNavigation")}
+      description={t("pages.comp.publicSite.navigationEditor.theHeaderTheFooterAnd")}
       loading={loading || !brand || !nav || !footer}
       saving={saving}
       dirty={dirty}
@@ -73,7 +75,7 @@ export function NavigationEditor() {
       headerActions={
         <Button variant="outline" size="sm" asChild>
           <a href="/" target="_blank" rel="noreferrer">
-            View site
+            {t("pages.comp.publicSite.navigationEditor.viewSite")}
             <ExternalLink className="ml-1.5 h-4 w-4" />
           </a>
         </Button>
@@ -82,64 +84,64 @@ export function NavigationEditor() {
       {brand && nav && footer && (
         <>
           <EditorSection
-            title="Brand"
-            description="The logo and name pair, shown top-left in the header and again at the top of the footer."
+            title={t("pages.comp.publicSite.navigationEditor.brand")}
+            description={t("pages.comp.publicSite.navigationEditor.theLogoAndNamePair")}
             icon={Sparkles}
           >
             <div className="grid gap-4 sm:grid-cols-2">
               <TextField
-                label="Wordmark"
+                label={t("pages.comp.publicSite.navigationEditor.wordmark")}
                 value={brand.wordmark}
                 onChange={(wordmark) => patchSection("brand", { wordmark })}
-                help="The name beside the logo. It also names the header's home link for screen readers, and is hidden below 640px where the mark stands alone."
+                help={t("pages.comp.publicSite.navigationEditor.theNameBesideTheLogo")}
               />
               <ImageField
-                label="Logo"
+                label={t("pages.comp.publicSite.navigationEditor.logo")}
                 value={brand.logo}
                 onChange={(logo) => patchSection("brand", { logo })}
                 placeholder="/landing/logo.svg"
-                help="Path to a file in /public. Drawn at 37×38, so an SVG or a square PNG at 2× reads cleanly on both the light header and the blue footer."
+                help={t("pages.comp.publicSite.navigationEditor.pathToAFileIn")}
               />
             </div>
             <TextAreaField
-              label="Tagline"
+              label={t("pages.comp.publicSite.navigationEditor.tagline")}
               value={brand.tagline}
               onChange={(tagline) => patchSection("brand", { tagline })}
               rows={2}
-              help="A one-line description of the site. Not rendered on any public page today — the footer has its own tagline below — so treat this as the brand's summary rather than visible copy."
+              help={t("pages.comp.publicSite.navigationEditor.aOneLineDescriptionOf")}
             />
           </EditorSection>
 
           <EditorSection
-            title="Header"
-            description="The bar pinned to the top of every public page: links in the middle, theme toggle and sign-in button on the right."
+            title={t("pages.comp.publicSite.navigationEditor.header")}
+            description={t("pages.comp.publicSite.navigationEditor.theBarPinnedToThe")}
             icon={PanelTop}
           >
             <RepeaterField<LinkContent>
-              label="Navigation links"
-              description="One list, three places: the centred header row (from 1024px up), the phone menu sheet, and the footer's Navigation column. Empty the list and the menu button and that footer column both disappear. A link missing either field is dropped when you save."
+              label={t("pages.comp.publicSite.navigationEditor.navigationLinks")}
+              description={t("pages.comp.publicSite.navigationEditor.oneListThreePlacesThe")}
               items={nav.links}
               onChange={(links) => patchSection("nav", { links })}
               createItem={() => ({ label: "", href: "" })}
               max={PUBLIC_SITE_LIMITS.navLinks}
-              singular="Link"
-              addLabel="Add link"
-              emptyMessage="No navigation links. The header shows only the sign-in button."
+              singular={t("pages.comp.publicSite.contactEditor.link")}
+              addLabel={t("pages.comp.publicSite.navigationEditor.addLink")}
+              emptyMessage={t("pages.comp.publicSite.navigationEditor.noNavigationLinksTheHeader")}
               itemTitle={(link, index) => link.label || `Link ${index + 1}`}
               renderItem={({ item, update }) => (
                 <div className="grid gap-4 sm:grid-cols-2">
                   <TextField
-                    label="Label"
+                    label={t("pages.comp.publicSite.navigationEditor.label")}
                     value={item.label}
                     onChange={(label) => update({ label })}
-                    help="Keep it to one word or two — the header row does not wrap."
+                    help={t("pages.comp.publicSite.navigationEditor.keepItToOneWord")}
                   />
                   <TextField
-                    label="Address"
+                    label={t("calendar.eventForm.address")}
                     value={item.href}
                     onChange={(href) => update({ href })}
                     placeholder="/properties"
-                    help="A path inside the app such as /properties, or an anchor on the home page such as /#faq."
+                    help={t("pages.comp.publicSite.navigationEditor.aPathInsideTheApp")}
                   />
                 </div>
               )}
@@ -149,89 +151,89 @@ export function NavigationEditor() {
 
             <div className="grid gap-4 sm:grid-cols-2">
               <TextField
-                label="Sign-in button"
+                label={t("pages.comp.publicSite.navigationEditor.signInButton")}
                 value={nav.signInLabel}
                 onChange={(signInLabel) =>
                   patchSection("nav", { signInLabel })
                 }
-                help="The dark pill at the right of the header, from 640px up. It always links to /auth/signin."
+                help={t("pages.comp.publicSite.navigationEditor.theDarkPillAtThe")}
               />
               <TextField
-                label="Sign-in button (phone)"
+                label={t("pages.comp.publicSite.navigationEditor.signInButtonPhone")}
                 value={nav.signInLabelShort}
                 onChange={(signInLabelShort) =>
                   patchSection("nav", { signInLabelShort })
                 }
-                help="The same button below 640px, where the full call to action wraps onto a second line."
+                help={t("pages.comp.publicSite.navigationEditor.theSameButtonBelow640px")}
               />
               <TextField
-                label="Signed-in button"
+                label={t("pages.comp.publicSite.navigationEditor.signedInButton")}
                 value={nav.dashboardLabel}
                 onChange={(dashboardLabel) =>
                   patchSection("nav", { dashboardLabel })
                 }
-                help="What the same button says to a visitor who is already signed in, when it links to their dashboard instead."
+                help={t("pages.comp.publicSite.navigationEditor.whatTheSameButtonSays")}
               />
             </div>
           </EditorSection>
 
           <EditorSection
-            title="Footer"
-            description="The blue block that closes every public page."
+            title={t("pages.comp.publicSite.navigationEditor.footer")}
+            description={t("pages.comp.publicSite.navigationEditor.theBlueBlockThatCloses")}
             icon={Link2}
           >
             <TextAreaField
-              label="Tagline"
+              label={t("pages.comp.publicSite.navigationEditor.tagline")}
               value={footer.tagline}
               onChange={(tagline) => patchSection("footer", { tagline })}
               rows={3}
-              help="The paragraph under the logo, top-left of the footer. Capped at 400px wide, so two short sentences is about the limit."
+              help={t("pages.comp.publicSite.navigationEditor.theParagraphUnderTheLogo")}
             />
 
             <div className="grid gap-4 sm:grid-cols-2">
               <TextField
-                label="Navigation column heading"
+                label={t("pages.comp.publicSite.navigationEditor.navigationColumnHeading")}
                 value={footer.navHeading}
                 onChange={(navHeading) => patchSection("footer", { navHeading })}
-                help="Sits above the header links repeated in the footer. Rendered in caps."
+                help={t("pages.comp.publicSite.navigationEditor.sitsAboveTheHeaderLinks")}
               />
               <TextField
-                label="Legal column heading"
+                label={t("pages.comp.publicSite.navigationEditor.legalColumnHeading")}
                 value={footer.legalHeading}
                 onChange={(legalHeading) =>
                   patchSection("footer", { legalHeading })
                 }
-                help="Sits above the labels below. Rendered in caps."
+                help={t("pages.comp.publicSite.navigationEditor.sitsAboveTheLabelsBelow")}
               />
             </div>
 
             <RepeaterField<LinkContent>
-              label="Legal links"
-              description="The links beside the footer logo. Add, delete, rename, and point each one to its published legal page."
+              label={t("pages.comp.publicSite.navigationEditor.legalLinks")}
+              description={t("pages.comp.publicSite.navigationEditor.theLinksBesideTheFooter")}
               items={footer.legalLinks}
               onChange={(legalLinks) => patchSection("footer", { legalLinks })}
               createItem={() => ({ label: "", href: "" })}
               max={PUBLIC_SITE_LIMITS.legalLinks}
-              singular="Label"
-              addLabel="Add label"
-              emptyMessage="No legal labels. The Legal column will not render."
+              singular={t("pages.comp.publicSite.contactEditor.label")}
+              addLabel={t("pages.comp.publicSite.navigationEditor.addLabel")}
+              emptyMessage={t("pages.comp.publicSite.navigationEditor.noLegalLabelsTheLegal")}
               itemTitle={(item, index) => item.label || `Link ${index + 1}`}
               renderItem={({ item, update }) => (
-                <div className="grid gap-4 sm:grid-cols-2"><TextField label="Label" value={item.label} onChange={(label) => update({ label })} /><TextField label="Address" value={item.href} onChange={(href) => update({ href })} placeholder="/privacy" /></div>
+                <div className="grid gap-4 sm:grid-cols-2"><TextField label={t("pages.comp.publicSite.navigationEditor.label")} value={item.label} onChange={(label) => update({ label })} /><TextField label={t("calendar.eventForm.address")} value={item.href} onChange={(href) => update({ href })} placeholder="/privacy" /></div>
               )}
             />
 
             <Separator />
 
             <TextField
-              label="Copyright line"
+              label={t("pages.comp.publicSite.navigationEditor.copyrightLine")}
               value={footer.copyright}
               onChange={(copyright) => patchSection("footer", { copyright })}
-              help="Bottom-left of the footer. Write {year} where the year belongs — it is filled in when the page renders, so the line never goes stale on 1 January."
+              help={t("pages.comp.publicSite.navigationEditor.bottomLeftOfTheFooter")}
             />
             <div className="rounded-lg border bg-muted/30 px-3 py-2">
               <p className="text-xs font-medium text-muted-foreground">
-                Preview
+                {t("leases.documents.actions.preview")}
               </p>
               <p className="text-sm">
                 {formatCopyright(footer.copyright, year)}
@@ -241,17 +243,17 @@ export function NavigationEditor() {
             <Separator />
 
             <RepeaterField<SocialLinkContent>
-              label="Social icons"
-              description="The icon row at the bottom-right of the footer. A row with no label is dropped when you save."
+              label={t("pages.comp.publicSite.navigationEditor.socialIcons")}
+              description={t("pages.comp.publicSite.navigationEditor.theIconRowAtThe")}
               items={footer.socialLinks}
               onChange={(socialLinks) =>
                 patchSection("footer", { socialLinks })
               }
               createItem={() => ({ icon: "Instagram", label: "", href: "" })}
               max={PUBLIC_SITE_LIMITS.socialLinks}
-              singular="Social link"
-              addLabel="Add social link"
-              emptyMessage="No social icons. The row is simply left out."
+              singular={t("pages.comp.publicSite.navigationEditor.socialLink")}
+              addLabel={t("pages.comp.publicSite.navigationEditor.addSocialLink")}
+              emptyMessage={t("pages.comp.publicSite.navigationEditor.noSocialIconsTheRow")}
               itemTitle={(item, index) =>
                 item.label || `Social link ${index + 1}`
               }
@@ -260,20 +262,20 @@ export function NavigationEditor() {
                   <IconField
                     value={item.icon}
                     onChange={(icon) => update({ icon })}
-                    help="The glyph itself."
+                    help={t("pages.comp.publicSite.navigationEditor.theGlyphItself")}
                   />
                   <TextField
-                    label="Label"
+                    label={t("pages.comp.publicSite.navigationEditor.label")}
                     value={item.label}
                     onChange={(label) => update({ label })}
-                    help="Never shown — it is the accessible name screen readers announce, and the tooltip on hover."
+                    help={t("pages.comp.publicSite.navigationEditor.neverShownItIsThe")}
                   />
                   <TextField
-                    label="Address"
+                    label={t("calendar.eventForm.address")}
                     value={item.href}
                     onChange={(href) => update({ href })}
                     placeholder="https://instagram.com/…"
-                    help="Leave it blank and the icon renders as a labelled glyph with a “coming soon” tooltip instead of a link. Fill it in and it opens in a new tab."
+                    help={t("pages.comp.publicSite.navigationEditor.leaveItBlankAndThe")}
                   />
                 </div>
               )}

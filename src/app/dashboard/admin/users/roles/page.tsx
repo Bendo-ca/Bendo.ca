@@ -568,13 +568,13 @@ export default function RoleManagementPage() {
       setDeleteLoading(roleConfig.name);
 
       if (roleConfig.isSystem) {
-        toast.error("System roles cannot be deleted");
+        toast.error(t("pages.dash.admin.users.roles.systemRolesCannotBeDeleted"));
         return;
       }
 
       if (roleConfig.userCount > 0 || !roleConfig.canDelete) {
         toast.error(
-          `Cannot delete role with ${roleConfig.userCount} assigned users. Please reassign users first.`,
+          t("pages.dash.admin.users.roles.cannotDeleteRoleWithAssigned", { userCount: roleConfig.userCount }),
         );
         return;
       }
@@ -592,7 +592,7 @@ export default function RoleManagementPage() {
       }
 
       clearPermissionCache();
-      toast.success("Role deleted successfully");
+      toast.success(t("pages.dash.admin.users.roles.roleDeletedSuccessfully"));
 
       // Refresh data
       await fetchRolesAndUsers();
@@ -1157,7 +1157,7 @@ export default function RoleManagementPage() {
                             }
                           >
                             <Trash2 className="h-4 w-4 mr-2" />
-                            Delete
+                            {t("admin.usersPage.deleteDialog.confirm")}
                           </Button>
                         </DeleteConfirmationDialog>
                       )}

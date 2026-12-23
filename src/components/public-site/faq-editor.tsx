@@ -40,6 +40,7 @@ import {
 } from "@/components/public-site/editor-shell";
 import { usePublicSiteDraft } from "@/components/public-site/use-public-site-config";
 
+import { useLocalizationContext } from "@/components/providers/LocalizationProvider";
 type FaqContent = PublicSiteConfig["home"]["faq"];
 
 /**
@@ -94,6 +95,7 @@ function nextFreeId(
 }
 
 export function FaqEditor() {
+  const { t } = useLocalizationContext();
   const { draft, setSection, dirty, loading, saving, error, save, discard } =
     usePublicSiteDraft(["home"], (current) => ({
       home: { faq: current.home.faq },
@@ -124,7 +126,7 @@ export function FaqEditor() {
   return (
     <EditorPage
       title="FAQ"
-      description="The questions band near the bottom of the home page. The filter chips above it are built from the categories below, so a category is both a chip and a heading — there is no separate list to keep in step."
+      description={t("pages.comp.publicSite.faqEditor.theQuestionsBandNearThe")}
       loading={loading || !faq}
       saving={saving}
       dirty={dirty}
@@ -134,7 +136,7 @@ export function FaqEditor() {
       headerActions={
         <Button variant="outline" size="sm" asChild>
           <a href="/#faq" target="_blank" rel="noreferrer">
-            View FAQ
+            {t("pages.comp.publicSite.faqEditor.viewFaq")}
             <ExternalLink className="ml-1.5 h-4 w-4" />
           </a>
         </Button>
@@ -143,28 +145,28 @@ export function FaqEditor() {
       {faq && (
         <>
           <EditorSection
-            title="Section header"
-            description="The centred heading and the line under it, directly above the filter chips."
+            title={t("pages.comp.publicSite.faqEditor.sectionHeader")}
+            description={t("pages.comp.publicSite.faqEditor.theCentredHeadingAndThe")}
             icon={CircleHelp}
           >
             <TextField
-              label="Heading"
+              label={t("pages.comp.publicSite.faqEditor.heading")}
               value={faq.heading}
               onChange={(heading) => setFaq({ heading })}
-              help="The large heading for the whole band. The header nav's FAQ link scrolls here."
+              help={t("pages.comp.publicSite.faqEditor.theLargeHeadingForThe")}
             />
             <TextAreaField
-              label="Intro line"
+              label={t("pages.comp.publicSite.faqEditor.introLine")}
               value={faq.eyebrow}
               onChange={(eyebrow) => setFaq({ eyebrow })}
               rows={2}
-              help="One sentence under the heading, before the chips. Keep it short — it is centred and capped at about 560px wide."
+              help={t("pages.comp.publicSite.faqEditor.oneSentenceUnderTheHeading")}
             />
           </EditorSection>
 
           <EditorSection
-            title="Categories"
-            description="Each category becomes a filter chip and a labelled group of questions. With no categories at all the entire FAQ band is hidden from the home page — including the anchor the header's FAQ link points at."
+            title={t("leases.documents.summary.categories")}
+            description={t("pages.comp.publicSite.faqEditor.eachCategoryBecomesAFilter")}
             icon={ListTree}
           >
             <RepeaterField<FaqCategoryContent>
@@ -172,10 +174,10 @@ export function FaqEditor() {
               onChange={(next) => setFaq({ categories: next })}
               createItem={() => ({ id: "", label: "", items: [] })}
               max={PUBLIC_SITE_LIMITS.faqCategories}
-              singular="Category"
-              addLabel="Add category"
-              emptyMessage="No categories yet. The FAQ section will not render on the home page until you add one."
-              description="A category with no label is dropped when you save."
+              singular={t("expenses.table.category")}
+              addLabel={t("pages.comp.publicSite.faqEditor.addCategory")}
+              emptyMessage={t("pages.comp.publicSite.faqEditor.noCategoriesYetTheFaq")}
+              description={t("pages.comp.publicSite.faqEditor.aCategoryWithNoLabel")}
               itemTitle={(category, index) =>
                 category.label || `Category ${index + 1}`
               }
@@ -186,24 +188,23 @@ export function FaqEditor() {
                   <div className="space-y-4">
                     <div className="grid gap-4 sm:grid-cols-2">
                       <TextField
-                        label="Label"
+                        label={t("pages.comp.publicSite.faqEditor.label")}
                         value={item.label}
                         onChange={(label) => replace({ ...item, label })}
-                        help="Shown on the filter chip and as the small heading above this group's questions."
+                        help={t("pages.comp.publicSite.faqEditor.shownOnTheFilterChip")}
                       />
                       <TextField
-                        label="Id"
+                        label={t("pages.comp.publicSite.faqEditor.id")}
                         value={item.id}
                         onChange={(next) => replace({ ...item, id: next })}
                         placeholder={item.label ? slugify(item.label) : "leasing"}
                         help={
                           <>
-                            Lower-case slug the chip filters by. Leave it blank
-                            to follow the label.
+                            {t("pages.comp.publicSite.faqEditor.lowerCaseSlugTheChip")}
                             {id && (
                               <>
                                 {" "}
-                                Saved as{" "}
+                                {t("pages.comp.publicSite.faqEditor.savedAs")}
                                 <code className="rounded bg-muted px-1 py-0.5">
                                   {id}
                                 </code>
@@ -222,9 +223,7 @@ export function FaqEditor() {
                       >
                         <TriangleAlert className="h-3.5 w-3.5 shrink-0" />
                         <span className="min-w-0 flex-1">
-                          Another category already uses this id, so both chips
-                          filter to the same group. Saving as-is lets the server
-                          rename one of them for you.
+                          {t("pages.comp.publicSite.faqEditor.anotherCategoryAlreadyUsesThis")}
                         </span>
                         <Button
                           type="button"
@@ -238,15 +237,14 @@ export function FaqEditor() {
                             })
                           }
                         >
-                          Make unique
+                          {t("pages.comp.publicSite.faqEditor.makeUnique")}
                         </Button>
                       </div>
                     )}
 
                     {!item.label.trim() && (
                       <p className="text-xs text-amber-600 dark:text-amber-500">
-                        A category with no label cannot render a chip, so this
-                        one and its questions are dropped when you save.
+                        {t("pages.comp.publicSite.faqEditor.aCategoryWithNoLabel2")}
                       </p>
                     )}
 
@@ -254,32 +252,32 @@ export function FaqEditor() {
                         carries its own array, and a shallow merge of a partial
                         row is exactly the case update() cannot express. */}
                     <RepeaterField<FaqItemContent>
-                      label="Questions"
-                      description="Shown in order under this category's heading. The very first question of the first category opens by default on the live page. A question left blank is dropped when you save."
+                      label={t("pages.comp.publicSite.faqEditor.questions")}
+                      description={t("pages.comp.publicSite.faqEditor.shownInOrderUnderThis")}
                       items={item.items}
                       onChange={(items) => replace({ ...item, items })}
                       createItem={() => ({ q: "", a: "" })}
                       max={PUBLIC_SITE_LIMITS.faqItemsPerCategory}
-                      singular="Question"
-                      addLabel="Add question"
-                      emptyMessage="No questions in this category yet."
+                      singular={t("pages.comp.publicSite.faqEditor.question")}
+                      addLabel={t("pages.comp.publicSite.faqEditor.addQuestion")}
+                      emptyMessage={t("pages.comp.publicSite.faqEditor.noQuestionsInThisCategory")}
                       itemTitle={(entry, entryIndex) =>
                         entry.q || `Question ${entryIndex + 1}`
                       }
                       renderItem={({ item: entry, update }) => (
                         <div className="space-y-3">
                           <TextField
-                            label="Question"
+                            label={t("pages.comp.publicSite.faqEditor.question")}
                             value={entry.q}
                             onChange={(q) => update({ q })}
-                            help="The row a visitor taps to expand."
+                            help={t("pages.comp.publicSite.faqEditor.theRowAVisitorTaps")}
                           />
                           <TextAreaField
-                            label="Answer"
+                            label={t("pages.comp.publicSite.faqEditor.answer")}
                             value={entry.a}
                             onChange={(a) => update({ a })}
                             rows={4}
-                            help="Plain text — the answer renders as a single paragraph, so line breaks are not preserved."
+                            help={t("pages.comp.publicSite.faqEditor.plainTextTheAnswerRenders")}
                           />
                         </div>
                       )}

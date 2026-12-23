@@ -20,6 +20,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Loader2 } from "lucide-react";
 
+import { useLocalizationContext } from "@/components/providers/LocalizationProvider";
 interface ConfirmationDialogProps {
   children: React.ReactNode;
   title: string;
@@ -110,13 +111,14 @@ export function DeleteConfirmationDialog({
   disabled = false,
   extraWarning,
 }: DeleteConfirmationDialogProps) {
+  const { t } = useLocalizationContext();
   return (
     <ConfirmationDialog
-      title={`Delete ${itemType}`}
+      title={t("pages.comp.ui.confirmationDialog.delete", { itemType })}
       description={`Are you sure you want to delete "${itemName}"? This action cannot be undone.${
         extraWarning ? ` ${extraWarning}` : ""
       }`}
-      confirmText="Delete"
+      confirmText={t("admin.usersPage.deleteDialog.confirm")}
       variant="destructive"
       onConfirm={onConfirm}
       loading={loading}
@@ -144,11 +146,12 @@ export function CancelConfirmationDialog({
   loading = false,
   disabled = false,
 }: CancelConfirmationDialogProps) {
+  const { t } = useLocalizationContext();
   return (
     <ConfirmationDialog
-      title={`Cancel ${itemType}`}
-      description={`Are you sure you want to cancel "${itemName}"? This action may affect ongoing work.`}
-      confirmText="Cancel Request"
+      title={t("pages.comp.ui.confirmationDialog.cancel", { itemType })}
+      description={t("pages.comp.ui.confirmationDialog.areYouSureYouWant", { itemName })}
+      confirmText={t("maintenance.actions.cancelRequest")}
       variant="destructive"
       onConfirm={onConfirm}
       loading={loading}
@@ -176,11 +179,12 @@ export function CompleteConfirmationDialog({
   loading = false,
   disabled = false,
 }: CompleteConfirmationDialogProps) {
+  const { t } = useLocalizationContext();
   return (
     <ConfirmationDialog
-      title={`Complete ${itemType}`}
-      description={`Are you sure you want to mark "${itemName}" as completed? This will finalize the work.`}
-      confirmText="Mark Complete"
+      title={t("pages.comp.ui.confirmationDialog.complete", { itemType })}
+      description={t("pages.comp.ui.confirmationDialog.areYouSureYouWant2", { itemName })}
+      confirmText={t("maintenance.actions.markComplete")}
       onConfirm={onConfirm}
       loading={loading}
       disabled={disabled}
@@ -207,11 +211,12 @@ export function AssignConfirmationDialog({
   loading = false,
   disabled = false,
 }: AssignConfirmationDialogProps) {
+  const { t } = useLocalizationContext();
   return (
     <ConfirmationDialog
-      title="Assign Technician"
-      description={`Are you sure you want to assign "${itemName}" to ${technicianName}?`}
-      confirmText="Assign"
+      title={t("maintenance.actions.assignTechnician")}
+      description={t("pages.comp.ui.confirmationDialog.areYouSureYouWant3", { itemName, technicianName })}
+      confirmText={t("maintenance.details.dialogs.assign")}
       onConfirm={onConfirm}
       loading={loading}
       disabled={disabled}

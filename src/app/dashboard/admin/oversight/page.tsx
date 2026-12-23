@@ -34,6 +34,7 @@ import {
 } from "@/components/ui/table";
 import type { AdminOversightResponse } from "@/lib/services/admin-oversight.service";
 
+import { useLocalizationContext } from "@/components/providers/LocalizationProvider";
 const severityVariant = (severity?: string) => {
   if (severity === "critical" || severity === "high") return "destructive";
   if (severity === "warning" || severity === "medium") return "secondary";
@@ -82,8 +83,9 @@ function CountList({
 }: {
   items: Array<{ label: string; count: number; href?: string; severity?: string }>;
 }) {
+  const { t } = useLocalizationContext();
   if (!items.length) {
-    return <p className="text-sm text-muted-foreground">No items found.</p>;
+    return <p className="text-sm text-muted-foreground">{t("pages.dash.admin.oversight.noItemsFound")}</p>;
   }
 
   return (
@@ -111,6 +113,7 @@ function CountList({
 }
 
 export default function AdminOversightPage() {
+  const { t } = useLocalizationContext();
   const [data, setData] = useState<AdminOversightResponse | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
@@ -177,13 +180,13 @@ export default function AdminOversightPage() {
   if (error || !data) {
     return (
       <div className="space-y-4 p-6">
-        <h1 className="text-3xl font-bold tracking-tight">Admin Oversight</h1>
+        <h1 className="text-3xl font-bold tracking-tight">{t("pages.dash.admin.oversight.adminOversight")}</h1>
         <Card>
           <CardContent className="flex items-center justify-between gap-4 p-6">
             <p className="text-sm text-muted-foreground">
-              {error || "Oversight data is unavailable."}
+              {error || t("pages.dash.admin.oversight.oversightDataIsUnavailable")}
             </p>
-            <Button onClick={() => loadData(true)}>Retry</Button>
+            <Button onClick={() => loadData(true)}>{t("announcements.actions.retry")}</Button>
           </CardContent>
         </Card>
       </div>
@@ -194,20 +197,19 @@ export default function AdminOversightPage() {
     <div className="space-y-6 p-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight">Admin Oversight</h1>
+          <h1 className="text-3xl font-bold tracking-tight">{t("pages.dash.admin.oversight.adminOversight")}</h1>
           <p className="text-muted-foreground">
-            Platform-wide view across tenants, landlords, properties, financials,
-            security, compliance, and support.
+            {t("pages.dash.admin.oversight.platformWideViewAcrossTenants")}
           </p>
         </div>
         <Button onClick={() => loadData(true)} disabled={isRefreshing}>
           <RefreshCw
             className={`mr-2 h-4 w-4 ${isRefreshing ? "animate-spin" : ""}`}
           />
-          Refresh
+          {t("admin.roles.refresh")}
         </Button>
         <Button asChild variant="outline">
-          <Link href="/dashboard/admin/audit">Full Audit Log</Link>
+          <Link href="/dashboard/admin/audit">{t("pages.dash.admin.oversight.fullAuditLog")}</Link>
         </Button>
       </div>
 
@@ -221,51 +223,51 @@ export default function AdminOversightPage() {
 
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
         <MetricCard
-          title="Tenants"
+          title={t("nav.tenants")}
           value={data.totals.tenants}
-          description="Tenant portal accounts"
+          description={t("pages.dash.admin.oversight.tenantPortalAccounts")}
           icon={Users}
         />
         <MetricCard
-          title="Landlords"
+          title={t("pages.dash.admin.oversight.landlords")}
           value={data.totals.landlords}
-          description="Manager/landlord accounts"
+          description={t("pages.dash.admin.oversight.managerLandlordAccounts")}
           icon={Building2}
         />
         <MetricCard
-          title="Open Tickets"
+          title={t("pages.dash.admin.oversight.openTickets")}
           value={data.totals.openTickets}
-          description="Tenant and landlord support work"
+          description={t("pages.dash.admin.oversight.tenantAndLandlordSupportWork")}
           icon={MessageSquareWarning}
         />
         <MetricCard
-          title="High-Risk Events"
+          title={t("pages.dash.admin.oversight.highRiskEvents")}
           value={data.totals.highRiskAuditEvents}
-          description="High or critical audit events in 30 days"
+          description={t("pages.dash.admin.oversight.highOrCriticalAuditEvents")}
           icon={ShieldAlert}
         />
         <MetricCard
-          title="Properties"
+          title={t("admin.stats.properties")}
           value={data.totals.properties}
-          description="Portfolio records under oversight"
+          description={t("pages.dash.admin.oversight.portfolioRecordsUnderOversight")}
           icon={Building2}
         />
         <MetricCard
-          title="Leases"
+          title={t("admin.userDetail.quickStats.leases")}
           value={data.totals.leases}
-          description="Lease records in the platform"
+          description={t("pages.dash.admin.oversight.leaseRecordsInThePlatform")}
           icon={FileWarning}
         />
         <MetricCard
-          title="Overdue Invoices"
+          title={t("dashboard.mobile.metrics.overduePayments.title")}
           value={data.totals.overdueInvoices}
-          description="Invoices needing collection attention"
+          description={t("pages.dash.admin.oversight.invoicesNeedingCollectionAttention")}
           icon={WalletCards}
         />
         <MetricCard
-          title="Admins"
+          title={t("admin.usersPage.stats.admins")}
           value={data.totals.admins}
-          description="Platform administrator accounts"
+          description={t("pages.dash.admin.oversight.platformAdministratorAccounts")}
           icon={CheckCircle2}
         />
       </div>
@@ -275,21 +277,21 @@ export default function AdminOversightPage() {
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <Activity className="h-5 w-5" />
-              Global Activity Feed
+              {t("pages.dash.admin.oversight.globalActivityFeed")}
             </CardTitle>
             <CardDescription>
-              Latest audited actions by tenants, landlords, admins, and system jobs.
+              {t("pages.dash.admin.oversight.latestAuditedActionsByTenants")}
             </CardDescription>
           </CardHeader>
           <CardContent>
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>When</TableHead>
-                  <TableHead>Actor</TableHead>
-                  <TableHead>Action</TableHead>
-                  <TableHead>Target</TableHead>
-                  <TableHead>Risk</TableHead>
+                  <TableHead>{t("pages.dash.admin.oversight.when")}</TableHead>
+                  <TableHead>{t("pages.dash.admin.oversight.actor")}</TableHead>
+                  <TableHead>{t("pages.dash.admin.oversight.action")}</TableHead>
+                  <TableHead>{t("pages.dash.admin.oversight.target")}</TableHead>
+                  <TableHead>{t("pages.dash.admin.oversight.risk")}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -310,7 +312,7 @@ export default function AdminOversightPage() {
                         {event.description}
                       </div>
                     </TableCell>
-                    <TableCell>{event.target || "System"}</TableCell>
+                    <TableCell>{event.target || t("admin.roles.permissions.audit_logs.category")}</TableCell>
                     <TableCell>
                       <Badge variant={severityVariant(event.severity)}>
                         {event.severity}
@@ -326,30 +328,30 @@ export default function AdminOversightPage() {
         <div className="space-y-4">
           <Card>
             <CardHeader>
-              <CardTitle>Security Center</CardTitle>
-              <CardDescription>Login, lockout, and suspicious activity signals.</CardDescription>
+              <CardTitle>{t("pages.dash.admin.oversight.securityCenter")}</CardTitle>
+              <CardDescription>{t("pages.dash.admin.oversight.loginLockoutAndSuspiciousActivity")}</CardDescription>
             </CardHeader>
             <CardContent>
               <CountList
                 items={[
                   {
-                    label: "Failed logins in 7 days",
+                    label: t("pages.dash.admin.oversight.failedLoginsIn7Days"),
                     count: data.security.failedLoginsLast7Days,
                     severity: data.security.failedLoginsLast7Days ? "warning" : "info",
                   },
                   {
-                    label: "Suspicious events in 30 days",
+                    label: t("pages.dash.admin.oversight.suspiciousEventsIn30Days"),
                     count: data.security.suspiciousEventsLast30Days,
                     severity: data.security.suspiciousEventsLast30Days ? "critical" : "info",
                   },
                   {
-                    label: "Inactive or blocked accounts",
+                    label: t("pages.dash.admin.oversight.inactiveOrBlockedAccounts"),
                     count: data.security.lockedOrBlockedUsers,
                     href: "/dashboard/admin/users",
                     severity: data.security.lockedOrBlockedUsers ? "warning" : "info",
                   },
                   {
-                    label: "No recent login",
+                    label: t("pages.dash.admin.oversight.noRecentLogin"),
                     count: data.security.usersWithoutRecentLogin,
                     href: "/dashboard/admin/users",
                   },
@@ -360,8 +362,8 @@ export default function AdminOversightPage() {
 
           <Card>
             <CardHeader>
-              <CardTitle>Audit Mix</CardTitle>
-              <CardDescription>Last 30 days by category.</CardDescription>
+              <CardTitle>{t("pages.dash.admin.oversight.auditMix")}</CardTitle>
+              <CardDescription>{t("pages.dash.admin.oversight.last30DaysByCategory")}</CardDescription>
             </CardHeader>
             <CardContent>
               <CountList items={data.activity.byCategory} />
@@ -373,8 +375,8 @@ export default function AdminOversightPage() {
       <div className="grid gap-4 lg:grid-cols-2 xl:grid-cols-3">
         <Card>
           <CardHeader>
-            <CardTitle>Data Quality Center</CardTitle>
-            <CardDescription>Broken links and missing fields that need cleanup.</CardDescription>
+            <CardTitle>{t("pages.dash.admin.oversight.dataQualityCenter")}</CardTitle>
+            <CardDescription>{t("pages.dash.admin.oversight.brokenLinksAndMissingFields")}</CardDescription>
           </CardHeader>
           <CardContent className="space-y-3">
             <CountList items={qualityIssues.length ? qualityIssues : data.portfolio.dataQuality} />
@@ -383,13 +385,13 @@ export default function AdminOversightPage() {
                 variant="outline"
                 onClick={() => runDataQualityAction("backfill_quebec_address_defaults")}
               >
-                Backfill Quebec Defaults
+                {t("pages.dash.admin.oversight.backfillQuebecDefaults")}
               </Button>
               <Button
                 variant="outline"
                 onClick={() => runDataQualityAction("mark_quebec_profiles_for_review")}
               >
-                Mark Quebec Profiles For Review
+                {t("pages.dash.admin.oversight.markQuebecProfilesForReview")}
               </Button>
             </div>
           </CardContent>
@@ -397,31 +399,31 @@ export default function AdminOversightPage() {
 
         <Card>
           <CardHeader>
-            <CardTitle>Financial Oversight</CardTitle>
-            <CardDescription>Collections, unpaid items, and valuation usage.</CardDescription>
+            <CardTitle>{t("pages.dash.admin.oversight.financialOversight")}</CardTitle>
+            <CardDescription>{t("pages.dash.admin.oversight.collectionsUnpaidItemsAndValuation")}</CardDescription>
           </CardHeader>
           <CardContent>
             <CountList
               items={[
                 {
-                  label: "Overdue invoices",
+                  label: t("pages.dash.admin.oversight.overdueInvoices"),
                   count: data.financials.overdueInvoices,
                   href: "/dashboard/accounting/invoices/overdue",
                   severity: data.financials.overdueInvoices ? "warning" : "info",
                 },
                 {
-                  label: "Unpaid/failed payments",
+                  label: t("pages.dash.admin.oversight.unpaidFailedPayments"),
                   count: data.financials.unpaidPayments,
                   href: "/dashboard/payments",
                   severity: data.financials.unpaidPayments ? "warning" : "info",
                 },
                 {
-                  label: "Valuation runs in 30 days",
+                  label: t("pages.dash.admin.oversight.valuationRunsIn30Days"),
                   count: data.financials.valuationRunsLast30Days,
                   href: "/dashboard/accounting/financial-performance/property-valuation",
                 },
                 {
-                  label: "Valuation exports in 30 days",
+                  label: t("pages.dash.admin.oversight.valuationExportsIn30Days"),
                   count: data.financials.valuationExportsLast30Days,
                 },
               ]}
@@ -431,30 +433,30 @@ export default function AdminOversightPage() {
 
         <Card>
           <CardHeader>
-            <CardTitle>Quebec Compliance</CardTitle>
-            <CardDescription>Quebec-first records, RL-31 prep, and renewal tracking.</CardDescription>
+            <CardTitle>{t("pages.dash.admin.oversight.quebecCompliance")}</CardTitle>
+            <CardDescription>{t("pages.dash.admin.oversight.quebecFirstRecordsRl31")}</CardDescription>
           </CardHeader>
           <CardContent>
             <CountList
               items={[
                 {
-                  label: "Quebec financial profiles",
+                  label: t("pages.dash.admin.oversight.quebecFinancialProfiles"),
                   count: data.compliance.quebecProfiles,
                   href: "/dashboard/accounting/financial-performance/quebec-toolkit",
                 },
                 {
-                  label: "RL-31 ready profiles",
+                  label: t("pages.dash.admin.oversight.rl31ReadyProfiles"),
                   count: data.compliance.rl31ReadyProfiles,
                   href: "/dashboard/accounting/financial-performance/quebec-toolkit",
                 },
                 {
-                  label: "Missing GST/QST classification",
+                  label: t("pages.dash.admin.oversight.missingGstQstClassification"),
                   count: data.compliance.profilesMissingTaxClassification,
                   href: "/dashboard/accounting/financial-performance/quebec-toolkit",
                   severity: data.compliance.profilesMissingTaxClassification ? "warning" : "info",
                 },
                 {
-                  label: "Renewal notice events in 90 days",
+                  label: t("pages.dash.admin.oversight.renewalNoticeEventsIn90"),
                   count: data.compliance.renewalNoticeEventsLast90Days,
                 },
               ]}
@@ -464,8 +466,8 @@ export default function AdminOversightPage() {
 
         <Card>
           <CardHeader>
-            <CardTitle>Portfolio Oversight</CardTitle>
-            <CardDescription>Property status across the whole platform.</CardDescription>
+            <CardTitle>{t("pages.dash.admin.oversight.portfolioOversight")}</CardTitle>
+            <CardDescription>{t("pages.dash.admin.oversight.propertyStatusAcrossTheWhole")}</CardDescription>
           </CardHeader>
           <CardContent>
             <CountList items={data.portfolio.byStatus} />
@@ -474,24 +476,24 @@ export default function AdminOversightPage() {
 
         <Card>
           <CardHeader>
-            <CardTitle>Communication Oversight</CardTitle>
-            <CardDescription>Messages, failures, and support workload.</CardDescription>
+            <CardTitle>{t("pages.dash.admin.oversight.communicationOversight")}</CardTitle>
+            <CardDescription>{t("pages.dash.admin.oversight.messagesFailuresAndSupportWorkload")}</CardDescription>
           </CardHeader>
           <CardContent>
             <CountList
               items={[
                 {
-                  label: "Messages in 30 days",
+                  label: t("pages.dash.admin.oversight.messagesIn30Days"),
                   count: data.communications.messagesLast30Days,
                 },
                 {
-                  label: "Failed messages in 30 days",
+                  label: t("pages.dash.admin.oversight.failedMessagesIn30Days"),
                   count: data.communications.failedMessagesLast30Days,
                   severity: data.communications.failedMessagesLast30Days ? "warning" : "info",
                 },
                 ...data.communications.openTicketsByPriority.map((item) => ({
                   ...item,
-                  label: `Open tickets: ${item.label}`,
+                  label: t("pages.dash.admin.oversight.openTickets2", { label: item.label }),
                   href: "/dashboard/tickets",
                 })),
               ]}
@@ -501,24 +503,24 @@ export default function AdminOversightPage() {
 
         <Card>
           <CardHeader>
-            <CardTitle>Admin Controls</CardTitle>
-            <CardDescription>Operational links for platform supervision.</CardDescription>
+            <CardTitle>{t("pages.dash.admin.oversight.adminControls")}</CardTitle>
+            <CardDescription>{t("pages.dash.admin.oversight.operationalLinksForPlatformSupervision")}</CardDescription>
           </CardHeader>
           <CardContent className="grid gap-2">
             <Button asChild variant="outline" className="justify-start">
-              <Link href="/dashboard/admin/audit">Search audit logs</Link>
+              <Link href="/dashboard/admin/audit">{t("pages.dash.admin.oversight.searchAuditLogs")}</Link>
             </Button>
             <Button asChild variant="outline" className="justify-start">
-              <Link href="/dashboard/admin/users">Manage users and status</Link>
+              <Link href="/dashboard/admin/users">{t("pages.dash.admin.oversight.manageUsersAndStatus")}</Link>
             </Button>
             <Button asChild variant="outline" className="justify-start">
-              <Link href="/dashboard/admin/users/roles">Manage roles and permissions</Link>
+              <Link href="/dashboard/admin/users/roles">{t("admin.roles.permissions.role_management.description")}</Link>
             </Button>
             <Button asChild variant="outline" className="justify-start">
-              <Link href="/dashboard/admin/errors">Review error monitoring</Link>
+              <Link href="/dashboard/admin/errors">{t("pages.dash.admin.oversight.reviewErrorMonitoring")}</Link>
             </Button>
             <Button asChild variant="outline" className="justify-start">
-              <Link href="/dashboard/settings/backups">Backups and exports</Link>
+              <Link href="/dashboard/settings/backups">{t("pages.dash.admin.oversight.backupsAndExports")}</Link>
             </Button>
           </CardContent>
         </Card>
@@ -526,9 +528,7 @@ export default function AdminOversightPage() {
 
       <p className="flex items-center gap-2 text-xs text-muted-foreground">
         <AlertTriangle className="h-3.5 w-3.5" />
-        Admin impersonation is represented in the audit schema, but the guarded
-        impersonation workflow should be added as a separate high-risk action
-        before enabling account switching.
+        {t("pages.dash.admin.oversight.adminImpersonationIsRepresentedIn")}
       </p>
     </div>
   );

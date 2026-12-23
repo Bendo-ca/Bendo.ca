@@ -462,7 +462,7 @@ export default function UserDetailPage({ params }: UserDetailPageProps) {
                   {formatRole(user?.role as UserRole)}
                 </Badge>
                 <Badge variant={user?.isActive ? "default" : "secondary"}>
-                  {user?.isActive ? "Active" : "Inactive"}
+                  {user?.isActive ? t("admin.roles.userAssignment.active") : t("admin.roles.userAssignment.inactive")}
                 </Badge>
               </CardDescription>
             </CardHeader>

@@ -718,7 +718,7 @@ export default function UserListPage() {
                 onSearch={handleSearch}
                 isLoading={isSearching}
                 className="flex-1"
-                ariaLabel="Search users"
+                ariaLabel={t("pages.dash.admin.users.searchUsers")}
               />
 
               <Select value={roleFilter} onValueChange={setRoleFilter}>
@@ -789,7 +789,7 @@ export default function UserListPage() {
                   className="h-10 text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-100"
                 >
                   <XCircle className="h-4 w-4 mr-2" />
-                  {t("admin.usersPage.selection.clearSelection") || "Clear"}
+                  {t("admin.usersPage.selection.clearSelection") || t("expenses.filters.clear")}
                 </Button>
               )}
             </div>
@@ -1020,7 +1020,7 @@ export default function UserListPage() {
                           />
                           <span className="ml-2 text-sm text-gray-500 dark:text-gray-400">
                             {t("admin.usersPage.selection.selectUser") ||
-                              "Select user"}
+                              t("admin.usersPage.selection.selectUser")}
                           </span>
                         </div>
                       )}

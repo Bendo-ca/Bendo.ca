@@ -73,10 +73,39 @@ par défaut (anglais ou français) est ignoré à l'affichage. **Un texte réell
 s'affiche tel quel dans les deux langues** ; pour avoir deux versions, il faudra un éditeur par langue (pas
 encore fait).
 
+## Les courriels
+
+Les courriels transactionnels existent en français et en anglais (`src/locales/*/emails.json`) :
+invitation de locataire, réinitialisation du mot de passe, vérification et changement de courriel, compte
+activé, rappel et avis de paiement, rappel de fin de bail, accusé de réception d'un message de contact.
+
+- La langue est celle de la **personne qui déclenche l'action** (cookie `bendo-lang` de la requête) ;
+  une méthode peut aussi recevoir la langue en dernier paramètre (`language`).
+- Hors requête (tâche planifiée `/api/cron/notifications`, scripts) : **français**.
+- Les dates des courriels suivent la langue (`fr-CA` / `en-CA`).
+- Le pied de page et l'attribut `lang` du courriel suivent aussi la langue.
+
+## Dates relatives et calendriers
+
+`useLocalizationContext()` expose `dateFnsLocale` (`fr-CA` ou `en-CA`) : il sert à `formatDistanceToNow`
+(« il y a 3 heures »), à `format(date, "PP", { locale })` et aux calendriers (`ui/calendar.tsx`).
+
+## Traduire de nouveaux écrans (outillage)
+
+Les ~3 000 textes du tableau de bord ont été convertis avec un outil semi-automatique (hors du dépôt) qui repère
+les textes en dur (texte JSX, `placeholder`, `title`, `aria-label`, `toast`, etc.), les remplace par
+`t("pages.<chemin>.<clé>")` et ajoute le texte anglais et français dans `src/locales/*/pages.json`. Les
+textes **fragmentés** (une phrase coupée par un lien ou une balise `<code>`) sont traités à la main : on
+découpe en plusieurs clés (`...Pre`, `...Post`).
+
 ## Ce qui n'est pas encore bilingue
 
-- Une partie des écrans du tableau de bord affichent encore des textes écrits en dur en anglais.
-- Les courriels envoyés par l'application (invitation, approbation, etc.) sont encore en anglais.
+- Il reste du texte écrit en dur en anglais dans : les composants de la vitrine publique/marketplace
+  (`src/components/landing`, désactivée par défaut), la page `/calendar/rsvp`, `/investors`, et quelques
+  textes isolés.
+- Les courriels d'événements (invitations, rappels, annulations), de maintenance, de candidature de
+  location et les alertes internes pour le personnel sont encore en anglais.
+- Les dates écrites avec `toLocaleDateString()` sans langue suivent la langue du navigateur de la personne.
 - La plupart des messages d'erreur renvoyés par l'API ne sont pas encore dans `errors.json`.
 - Les pages juridiques ont une traduction anglaise **de courtoisie** (`src/lib/public-site/defaults.en-legal.ts`),
   qui dit clairement que la version française fait foi. Elle doit être revue par un juriste en même temps que

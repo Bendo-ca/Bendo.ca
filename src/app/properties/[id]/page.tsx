@@ -45,6 +45,7 @@ import { demoListingsAllowed } from "@/lib/marketplace/policy";
 import { requirePublicPage } from "@/lib/public-site/guard";
 import { getPublicSiteConfig } from "@/lib/services/public-site.service";
 
+import { getServerT } from "@/lib/i18n/server";
 /**
  * Public listing detail page.
  *
@@ -151,6 +152,7 @@ export default async function ListingDetailPage({
 }: {
   params: Promise<{ id: string }>;
 }) {
+  const { t } = await getServerT();
   const config = await requirePublicPage("propertyDetail");
   const { id } = await params;
 
@@ -305,7 +307,7 @@ export default async function ListingDetailPage({
                         ? [
                             {
                               icon: Car,
-                              label: `${soleUnit.parkingSpaces} parking`,
+                              label: t("pages.app.properties.id.parking", { parkingSpaces: soleUnit.parkingSpaces }),
                             },
                           ]
                         : []),
@@ -355,11 +357,11 @@ export default async function ListingDetailPage({
                     soleUnit
                       ? [
                           {
-                            label: "Security deposit",
+                            label: t("properties.form.units.fields.securityDeposit"),
                             value: formatPrice(soleUnit.deposit),
                           },
                           {
-                            label: "Move-in",
+                            label: t("pages.dash.applications.id.moveIn"),
                             value: moveInText(
                               soleUnit.availableNow,
                               soleUnit.availableFrom,

@@ -22,6 +22,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 
+import { useLocalizationContext } from "@/components/providers/LocalizationProvider";
 type AuditLogRow = {
   _id: string;
   category: string;
@@ -82,6 +83,7 @@ function severityVariant(severity: string) {
 }
 
 export default function AuditLogPage() {
+  const { t } = useLocalizationContext();
   const [logs, setLogs] = useState<AuditLogRow[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
@@ -142,36 +144,36 @@ export default function AuditLogPage() {
     <div className="space-y-6 p-6">
       <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight">Audit Logs</h1>
+          <h1 className="text-3xl font-bold tracking-tight">{t("admin.roles.permissions.audit_logs.name")}</h1>
           <p className="text-muted-foreground">
-            Searchable platform audit trail for tenants, landlords, admins, and system jobs.
+            {t("pages.dash.admin.audit.searchablePlatformAuditTrailFor")}
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
           <Button asChild variant="outline">
             <a href={exportHref}>
               <Download className="mr-2 h-4 w-4" />
-              Export CSV
+              {t("maintenance.emergency.list.export.exportCsv")}
             </a>
           </Button>
           <Button onClick={() => loadLogs(true)} disabled={isRefreshing}>
             <RefreshCw className={`mr-2 h-4 w-4 ${isRefreshing ? "animate-spin" : ""}`} />
-            Refresh
+            {t("admin.roles.refresh")}
           </Button>
         </div>
       </div>
 
       <Card>
         <CardHeader>
-          <CardTitle>Filters</CardTitle>
-          <CardDescription>Filter by keyword, category, or severity.</CardDescription>
+          <CardTitle>{t("maintenance.emergency.list.filters.title")}</CardTitle>
+          <CardDescription>{t("pages.dash.admin.audit.filterByKeywordCategoryOr")}</CardDescription>
         </CardHeader>
         <CardContent className="grid gap-3 md:grid-cols-[1fr_220px_180px]">
           <label className="relative">
             <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
             <input
               className="h-10 w-full rounded-md border bg-background pl-9 pr-3 text-sm"
-              placeholder="Search description, resource, actor email..."
+              placeholder={t("pages.dash.admin.audit.searchDescriptionResourceActorEmail")}
               value={search}
               onChange={(event) => setSearch(event.target.value)}
             />
@@ -183,7 +185,7 @@ export default function AuditLogPage() {
           >
             {categories.map((item) => (
               <option key={item || "all"} value={item}>
-                {item || "All categories"}
+                {item || t("pages.dash.admin.audit.allCategories")}
               </option>
             ))}
           </select>
@@ -194,7 +196,7 @@ export default function AuditLogPage() {
           >
             {severities.map((item) => (
               <option key={item || "all"} value={item}>
-                {item || "All severities"}
+                {item || t("pages.dash.admin.audit.allSeverities")}
               </option>
             ))}
           </select>
@@ -204,12 +206,12 @@ export default function AuditLogPage() {
       <Card>
         <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <CardTitle>Events</CardTitle>
-            <CardDescription>{logs.length} newest matching audit events.</CardDescription>
+            <CardTitle>{t("calendar.settings.tabs.events")}</CardTitle>
+            <CardDescription>{t("pages.dash.admin.audit.newestMatchingAuditEvents", { count: logs.length })}</CardDescription>
           </div>
           <Button variant="outline" disabled={!selected.length} onClick={markReviewed}>
             <ShieldCheck className="mr-2 h-4 w-4" />
-            Mark Reviewed
+            {t("pages.dash.admin.audit.markReviewed")}
           </Button>
         </CardHeader>
         <CardContent>
@@ -226,12 +228,12 @@ export default function AuditLogPage() {
               <TableHeader>
                 <TableRow>
                   <TableHead className="w-10" />
-                  <TableHead>When</TableHead>
-                  <TableHead>Actor</TableHead>
-                  <TableHead>Event</TableHead>
-                  <TableHead>Resource</TableHead>
+                  <TableHead>{t("pages.dash.admin.audit.when")}</TableHead>
+                  <TableHead>{t("pages.dash.admin.audit.actor")}</TableHead>
+                  <TableHead>{t("announcements.filter.type.event")}</TableHead>
+                  <TableHead>{t("pages.dash.admin.audit.resource")}</TableHead>
                   <TableHead>IP</TableHead>
-                  <TableHead>Severity</TableHead>
+                  <TableHead>{t("payments.overdue.table.severity")}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -269,18 +271,18 @@ export default function AuditLogPage() {
                       )}
                     </TableCell>
                     <TableCell>
-                      <div>{row.resourceName || row.resourceType || "System"}</div>
+                      <div>{row.resourceName || row.resourceType || t("admin.roles.permissions.audit_logs.category")}</div>
                       {row.resourceType === "user" && row.resourceId && (
                         <Link
                           href={`/dashboard/admin/users/${row.resourceId}`}
                           className="text-xs text-primary underline-offset-4 hover:underline"
                         >
-                          Open user
+                          {t("pages.dash.admin.audit.openUser")}
                         </Link>
                       )}
                     </TableCell>
                     <TableCell className="text-xs text-muted-foreground">
-                      {row.ipAddress || "Unknown"}
+                      {row.ipAddress || t("admin.userDetail.security.unknown")}
                     </TableCell>
                     <TableCell>
                       <Badge variant={severityVariant(row.severity)}>

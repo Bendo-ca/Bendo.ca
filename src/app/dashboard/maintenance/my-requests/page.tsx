@@ -90,7 +90,7 @@ const tenantRequestsSelector = <T,>(json: any) => {
 export default function TenantMaintenanceRequestsPage() {
   const { data: session } = useSession();
   const { isTenant } = useAuthorization();
-  const { t } = useLocalizationContext();
+  const { t, currentLocale } = useLocalizationContext();
   const [maintenanceRequests, setMaintenanceRequests] = useState<
     MaintenanceRequestWithPopulated[]
   >([]);
@@ -184,7 +184,7 @@ export default function TenantMaintenanceRequestsPage() {
   ).length;
 
   const formatDate = (dateString: string) => {
-    return new Date(dateString).toLocaleDateString("en-US", {
+    return new Date(dateString).toLocaleDateString(currentLocale, {
       year: "numeric",
       month: "short",
       day: "numeric",

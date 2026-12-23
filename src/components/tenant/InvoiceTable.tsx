@@ -86,7 +86,7 @@ export default function InvoiceTable({
   onInvoiceAction,
   className,
 }: InvoiceTableProps) {
-  const { t } = useLocalizationContext();
+  const { t, currentLocale } = useLocalizationContext();
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(ITEMS_PER_PAGE);
   const [selectedInvoice, setSelectedInvoice] =
@@ -114,7 +114,7 @@ export default function InvoiceTable({
   // };
 
   const formatDate = (date: string) => {
-    return new Date(date).toLocaleDateString("en-US", {
+    return new Date(date).toLocaleDateString(currentLocale, {
       year: "numeric",
       month: "short",
       day: "numeric",

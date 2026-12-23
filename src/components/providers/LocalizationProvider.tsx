@@ -30,6 +30,10 @@ import {
   parseLanguage,
 } from "@/lib/i18n/config";
 
+import type { Locale as DateFnsLocale } from "date-fns";
+import { enCA } from "date-fns/locale/en-CA";
+import { frCA } from "date-fns/locale/fr-CA";
+
 export interface LocalizationContextType {
   currentLocale: string;
   currentCurrency: string;
@@ -57,6 +61,8 @@ export interface LocalizationContextType {
   firstDayOfWeek: number;
   loading: boolean;
   language: string;
+  /** Locale date-fns (fr-CA ou en-CA) pour les dates relatives et les mois. */
+  dateFnsLocale: DateFnsLocale;
   t: (key: string, options?: TranslateOptions) => string;
 }
 
@@ -319,6 +325,7 @@ export function LocalizationProvider({
       firstDayOfWeek: localizationService.getFirstDayOfWeek(),
       loading,
       language,
+      dateFnsLocale: language === "fr" ? frCA : enCA,
       t,
     }),
     [

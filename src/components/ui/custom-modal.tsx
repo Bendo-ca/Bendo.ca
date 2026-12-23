@@ -33,6 +33,7 @@ import * as React from "react";
 import { X } from "lucide-react";
 import { cn } from "@/lib/utils";
 
+import { useLocalizationContext } from "@/components/providers/LocalizationProvider";
 interface CustomModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -113,6 +114,7 @@ export function CustomModalHeader({
   onClose,
   className,
 }: CustomModalHeaderProps) {
+  const { t } = useLocalizationContext();
   return (
     <div
       className={cn(
@@ -125,7 +127,7 @@ export function CustomModalHeader({
         <button
           onClick={onClose}
           className="ml-4 text-gray-400 hover:text-gray-600 dark:text-gray-400 dark:hover:text-gray-300 transition-colors"
-          aria-label="Close modal"
+          aria-label={t("pages.comp.ui.customModal.closeModal")}
         >
           <X className="h-5 w-5" />
         </button>

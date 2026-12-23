@@ -61,7 +61,7 @@ export function LeaseCard({
 }: LeaseCardProps) {
   const [isDeleting, setIsDeleting] = useState(false);
   const [showTerminateDialog, setShowTerminateDialog] = useState(false);
-  const { t, formatCurrency } = useLocalizationContext();
+  const { t, formatCurrency, currentLocale } = useLocalizationContext();
   // Mirror the API: deleting a lease needs the explicit lease_delete grant.
   const { can } = useAuthorization();
   const canDelete = can("lease_delete");
@@ -101,7 +101,7 @@ export function LeaseCard({
   };
 
   const formatDate = (dateString: string) => {
-    return new Date(dateString).toLocaleDateString("en-US", {
+    return new Date(dateString).toLocaleDateString(currentLocale, {
       year: "numeric",
       month: "short",
       day: "numeric",

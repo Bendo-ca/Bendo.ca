@@ -49,6 +49,7 @@ import {
 } from "@/components/public-site/use-public-site-config";
 import { MapsSettingsForm } from "@/components/settings/maps/maps-settings-form";
 
+import { useLocalizationContext } from "@/components/providers/LocalizationProvider";
 interface SettingsForm {
   redirectPath: string;
   signedInRedirectPath: string;
@@ -126,6 +127,7 @@ const RESET_TARGETS: ResetTarget[] = [
 ];
 
 export default function PublicSiteSettingsPage() {
+  const { t } = useLocalizationContext();
   const { config, loading, saving, error, save, resetSection } =
     usePublicSiteConfig();
 
@@ -172,8 +174,8 @@ export default function PublicSiteSettingsPage() {
 
   return (
     <EditorPage
-      title="Module settings"
-      description="Settings for the public site module itself — where visitors go when a page is switched off, how much of the portfolio the home page shows, and how to put any section back to the copy the app shipped with. These live here rather than under Settings so the whole marketing site is managed from one place."
+      title={t("pages.dash.publicSite.settings.moduleSettings")}
+      description={t("pages.dash.publicSite.settings.settingsForThePublicSite")}
       loading={loading || !form}
       saving={saving}
       dirty={dirty && !pathError && !signedInPathError}
@@ -184,20 +186,20 @@ export default function PublicSiteSettingsPage() {
       {form && (
         <>
           <EditorSection
-            title="Redirects when a page is off"
-            description="A switched-off page behaves exactly as it did before the marketing site existed: nothing 404s, the visitor simply lands where they would have before. Both targets must be paths inside this app."
+            title={t("pages.dash.publicSite.settings.redirectsWhenAPageIs")}
+            description={t("pages.dash.publicSite.settings.aSwitchedOffPageBehaves")}
             icon={Link2}
           >
             <div className="grid gap-4 sm:grid-cols-2">
               <TextField
-                label="Signed-out visitors"
+                label={t("pages.dash.publicSite.settings.signedOutVisitors")}
                 value={form.redirectPath}
                 onChange={(redirectPath) => setForm({ ...form, redirectPath })}
                 placeholder="/auth/signin"
                 help="Where someone who is not logged in lands. Default /auth/signin."
               />
               <TextField
-                label="Signed-in users"
+                label={t("pages.dash.publicSite.settings.signedInUsers")}
                 value={form.signedInRedirectPath}
                 onChange={(signedInRedirectPath) =>
                   setForm({ ...form, signedInRedirectPath })
@@ -218,12 +220,12 @@ export default function PublicSiteSettingsPage() {
           </EditorSection>
 
           <EditorSection
-            title="Home page listings"
-            description="How many available units the home page's featured rail shows. The rail is three across at its widest, so multiples of three fill the row cleanly."
+            title={t("pages.dash.publicSite.settings.homePageListings")}
+            description={t("pages.dash.publicSite.settings.howManyAvailableUnitsThe")}
             icon={ListOrdered}
           >
             <NumberField
-              label="Listings on the home page"
+              label={t("pages.dash.publicSite.settings.listingsOnTheHomePage")}
               value={form.listingCount}
               onChange={(listingCount) => setForm({ ...form, listingCount })}
               min={PUBLIC_SITE_LIMITS.listingCountMin}
@@ -239,16 +241,16 @@ export default function PublicSiteSettingsPage() {
               both modules. It saves to its own endpoint, which is why it
               carries its own button rather than joining this page's save. */}
           <EditorSection
-            title="Maps"
-            description="Which provider renders the maps on your listing pages. Also used by the address search when you add a property. Saved separately from the fields above."
+            title={t("nav.settings.maps")}
+            description={t("pages.dash.publicSite.settings.whichProviderRendersTheMaps")}
             icon={Map}
           >
             <MapsSettingsForm />
           </EditorSection>
 
           <EditorSection
-            title="Reset to defaults"
-            description="Clears what is stored for a section so it tracks the copy the app ships with again. This cannot be undone, and it takes effect on the live site immediately."
+            title={t("pages.comp.layout.preferences.preferencesDrawer.resetToDefaults")}
+            description={t("pages.dash.publicSite.settings.clearsWhatIsStoredFor")}
             icon={RotateCcw}
           >
             <div className="space-y-2">
@@ -287,6 +289,7 @@ function ResetButton({
   busy: boolean;
   onConfirm: () => Promise<boolean>;
 }) {
+  const { t } = useLocalizationContext();
   const [open, setOpen] = useState(false);
   const destructive = !target.section;
 
@@ -304,23 +307,21 @@ function ResetButton({
           ) : (
             <RotateCcw className="mr-1 h-4 w-4" />
           )}
-          Reset
+          {t("settings.display.branding.resetButton")}
         </Button>
       </AlertDialogTrigger>
       <AlertDialogContent>
         <AlertDialogHeader>
           <AlertDialogTitle>
-            Reset {target.title.toLowerCase()} to defaults?
+            {t("pages.dash.publicSite.settings.resetToDefaults", { value: target.title.toLowerCase() })}
           </AlertDialogTitle>
           <AlertDialogDescription>
-            {target.description} Every customisation you have made
-            {target.section ? " to this section" : ""} will be discarded and the
-            public site will render the copy the app shipped with. This cannot
-            be undone.
+            {t("pages.dash.publicSite.settings.everyCustomisationYouHaveMade", { description: target.description })}
+            {target.section ? t("pages.dash.publicSite.settings.toThisSection") : ""} {t("pages.dash.publicSite.settings.discardTail")}
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel>Cancel</AlertDialogCancel>
+          <AlertDialogCancel>{t("common.cancel")}</AlertDialogCancel>
           <AlertDialogAction
             onClick={async (event) => {
               // The dialog closes itself on action; the await below outlives
@@ -330,7 +331,7 @@ function ResetButton({
               setOpen(false);
             }}
           >
-            Reset
+            {t("settings.display.branding.resetButton")}
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>

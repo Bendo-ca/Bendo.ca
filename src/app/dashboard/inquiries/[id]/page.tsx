@@ -71,7 +71,7 @@ export default function InquiryDetailPage() {
   const params = useParams<{ id: string }>();
   const id = params?.id;
   const { isAdmin } = useAuthorization();
-  const { t, formatDate } = useLocalizationContext();
+  const { t, formatDate, dateFnsLocale } = useLocalizationContext();
 
   const [inquiry, setInquiry] = useState<InquiryListItem | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -333,7 +333,7 @@ export default function InquiryDetailPage() {
                       label={t(`inquiries.status.${inquiry.status}`)}
                     />
                     <span className="text-sm text-muted-foreground">
-                      {formatDistanceToNow(receivedAt, { addSuffix: true })}
+                      {formatDistanceToNow(receivedAt, { addSuffix: true, locale: dateFnsLocale })}
                     </span>
                   </div>
                 </div>

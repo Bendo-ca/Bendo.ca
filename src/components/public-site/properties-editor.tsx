@@ -35,7 +35,9 @@ import {
 } from "@/components/public-site/editor-shell";
 import { usePublicSiteDraft } from "@/components/public-site/use-public-site-config";
 
+import { useLocalizationContext } from "@/components/providers/LocalizationProvider";
 export function PropertiesEditor() {
+  const { t } = useLocalizationContext();
   const {
     config,
     draft,
@@ -53,8 +55,8 @@ export function PropertiesEditor() {
 
   return (
     <EditorPage
-      title="Properties pages"
-      description="The public browse page at /properties and the individual property pages a card opens. Anything left untouched keeps rendering the copy the app shipped with."
+      title={t("pages.comp.publicSite.propertiesEditor.propertiesPages")}
+      description={t("pages.comp.publicSite.propertiesEditor.thePublicBrowsePageAt")}
       loading={loading || !properties || !propertyDetail}
       saving={saving}
       dirty={dirty}
@@ -64,7 +66,7 @@ export function PropertiesEditor() {
       headerActions={
         <Button type="button" variant="outline" size="sm" asChild>
           <a href="/properties" target="_blank" rel="noreferrer">
-            View live page
+            {t("pages.comp.publicSite.propertiesEditor.viewLivePage")}
             <ExternalLink className="ml-2 h-4 w-4" />
           </a>
         </Button>
@@ -73,34 +75,33 @@ export function PropertiesEditor() {
       {properties && propertyDetail && (
         <>
           <PageStateNote
-            message="The browse page is currently switched off."
+            message={t("pages.comp.publicSite.propertiesEditor.theBrowsePageIsCurrently")}
             enabled={config ? isPublicPageEnabled(config, "properties") : true}
           />
 
           <EditorSection
-            title="Browse page"
-            description="The heading block above the filters and the results grid."
+            title={t("pages.comp.publicSite.propertiesEditor.browsePage")}
+            description={t("pages.comp.publicSite.propertiesEditor.theHeadingBlockAboveThe")}
             icon={Building2}
           >
             <TextField
-              label="Heading"
+              label={t("pages.comp.publicSite.propertiesEditor.heading")}
               value={properties.heading}
               onChange={(heading) => patchSection("properties", { heading })}
-              help="The page title, top left above the filter bar."
+              help={t("pages.comp.publicSite.propertiesEditor.thePageTitleTopLeft")}
             />
             <TextField
-              label="Results line"
+              label={t("pages.comp.publicSite.propertiesEditor.resultsLine")}
               value={properties.subheading}
               onChange={(subheading) =>
                 patchSection("properties", { subheading })
               }
               help={
                 <>
-                  The sentence under the heading. <code>{"{count}"}</code>{" "}
-                  becomes the number of matching homes, and{" "}
-                  <code>{"{home|homes}"}</code> picks the first word when that
-                  count is 1 — so the whole line, plural included, stays yours
-                  to rewrite.
+                  {t("pages.comp.publicSite.propertiesEditor.theSentenceUnderTheHeading")}{" "} <code>{"{count}"}</code>{" "}
+                  {t("pages.comp.publicSite.propertiesEditor.countBecomes")}{" "}
+                  <code>{"{home|homes}"}</code>{" "}
+                  {t("pages.comp.publicSite.propertiesEditor.pluralPicks")}
                 </>
               }
             />
@@ -108,38 +109,36 @@ export function PropertiesEditor() {
           </EditorSection>
 
           <EditorSection
-            title="No results"
-            description="What a visitor sees when their filters match nothing."
+            title={t("pages.comp.publicSite.propertiesEditor.noResults")}
+            description={t("pages.comp.publicSite.propertiesEditor.whatAVisitorSeesWhen")}
             icon={SearchX}
           >
             <TextField
-              label="Empty state heading"
+              label={t("pages.comp.publicSite.propertiesEditor.emptyStateHeading")}
               value={properties.emptyHeading}
               onChange={(emptyHeading) =>
                 patchSection("properties", { emptyHeading })
               }
-              help="Shown in place of the grid when no home matches the filters."
+              help={t("pages.comp.publicSite.propertiesEditor.shownInPlaceOfThe")}
             />
             <TextAreaField
-              label="Empty state message"
+              label={t("pages.comp.publicSite.propertiesEditor.emptyStateMessage")}
               value={properties.emptyBody}
               onChange={(emptyBody) =>
                 patchSection("properties", { emptyBody })
               }
               rows={2}
-              help="The line under it, usually a nudge to widen the search. A 'Clear filters' button always follows."
+              help={t("pages.comp.publicSite.propertiesEditor.emptyBodyHelp")}
             />
             <p className="rounded-lg border bg-muted/30 px-4 py-3 text-xs text-muted-foreground">
-              The <span className="font-medium">Saved homes</span> view has its
-              own empty message about the visitor&apos;s own shortlist, so it is
-              not editable here — one of these two sentences would always be
-              wrong for the other case.
+              {t("pages.comp.publicSite.propertiesEditor.savedNotePre")} <span className="font-medium">{t("pages.comp.publicSite.propertiesEditor.savedHomes")}</span>{" "}
+              {t("pages.comp.publicSite.propertiesEditor.savedNotePost")}
             </p>
           </EditorSection>
 
           <SeoSection
-            title="Browse page — search & sharing"
-            description="What search engines list and what a pasted /properties link unfurls into on social apps and chat."
+            title={t("pages.comp.publicSite.propertiesEditor.browsePageSearchSharing")}
+            description={t("pages.comp.publicSite.propertiesEditor.whatSearchEnginesListAnd")}
             value={properties.seo}
             onChange={(seo) => patchSection("properties", { seo })}
           />
@@ -148,68 +147,64 @@ export function PropertiesEditor() {
 
           <div className="space-y-1">
             <h2 className="text-lg font-semibold tracking-tight">
-              Property &amp; unit detail pages
+              {t("pages.comp.publicSite.propertiesEditor.propertyUnitDetailPages")}
             </h2>
             <p className="max-w-3xl text-sm text-muted-foreground">
-              A separate public page — and a separate switch on the overview —
-              covering both an individual property and its unit pages. Almost
-              everything on them comes from the property record itself; the
-              fields below are the fixed furniture around it.
+              {t("pages.comp.publicSite.propertiesEditor.aSeparatePublicPageAnd")}
             </p>
           </div>
 
           <PageStateNote
-            message="The property and unit detail pages are currently switched off."
+            message={t("pages.comp.publicSite.propertiesEditor.thePropertyAndUnitDetail")}
             enabled={
               config ? isPublicPageEnabled(config, "propertyDetail") : true
             }
           />
 
           <EditorSection
-            title="Detail page copy"
-            description="Section titles and the booking card's button."
+            title={t("pages.comp.publicSite.propertiesEditor.detailPageCopy")}
+            description={t("pages.comp.publicSite.propertiesEditor.sectionTitlesAndTheBooking")}
             icon={Home}
           >
             <div className="grid gap-4 sm:grid-cols-2">
               <TextField
-                label="Units heading"
+                label={t("pages.comp.publicSite.propertiesEditor.unitsHeading")}
                 value={propertyDetail.unitsHeading}
                 onChange={(unitsHeading) =>
                   patchSection("propertyDetail", { unitsHeading })
                 }
-                help="Above the list of units on a multi-unit property."
+                help={t("pages.comp.publicSite.propertiesEditor.aboveTheListOfUnits")}
               />
               <TextField
-                label="Nearby heading"
+                label={t("pages.comp.publicSite.propertiesEditor.nearbyHeading")}
                 value={propertyDetail.nearbyHeading}
                 onChange={(nearbyHeading) =>
                   patchSection("propertyDetail", { nearbyHeading })
                 }
-                help="Above the strip of other properties at the foot of the page."
+                help={t("pages.comp.publicSite.propertiesEditor.aboveTheStripOfOther")}
               />
             </div>
             <TextField
-              label="Booking card button"
+              label={t("pages.comp.publicSite.propertiesEditor.bookingCardButton")}
               value={propertyDetail.ctaLabel}
               onChange={(ctaLabel) =>
                 patchSection("propertyDetail", { ctaLabel })
               }
               className="sm:max-w-sm"
-              help="The primary action on a property with something to sign."
+              help={t("pages.comp.publicSite.propertiesEditor.primaryActionHelp")}
             />
             <p className="rounded-lg border bg-muted/30 px-4 py-3 text-xs text-muted-foreground">
-              Two button labels stay fixed on purpose: a fully let property
-              shows <span className="font-medium">Ask about availability</span>{" "}
-              pointing at the contact page, and a single unit&apos;s own page
-              shows <span className="font-medium">Lease this unit</span>. Your
-              wording above would send someone to sign a lease that isn&apos;t
-              there.
+              {t("pages.comp.publicSite.propertiesEditor.fixedButtonsPre")}{" "}
+              <span className="font-medium">{t("pages.comp.publicSite.propertiesEditor.askAboutAvailability")}</span>{" "}
+              {t("pages.comp.publicSite.propertiesEditor.fixedButtonsMid")}{" "}
+              <span className="font-medium">{t("pages.comp.publicSite.propertiesEditor.leaseThisUnit")}</span>.{" "}
+              {t("pages.comp.publicSite.propertiesEditor.fixedButtonsPost")}
             </p>
           </EditorSection>
 
           <SeoSection
-            title="Detail pages — search & sharing"
-            description="A fallback only. A property that resolves supplies its own title, description and photo, which beat any fixed copy — these are what a dead or mistyped property URL falls back to."
+            title={t("pages.comp.publicSite.propertiesEditor.detailPagesSearchSharing")}
+            description={t("pages.comp.publicSite.propertiesEditor.aFallbackOnlyAProperty")}
             value={propertyDetail.seo}
             onChange={(seo) => patchSection("propertyDetail", { seo })}
           />
@@ -231,21 +226,21 @@ function PageStateNote({
   message: string;
   enabled: boolean;
 }) {
+  const { t } = useLocalizationContext();
   if (enabled) return null;
   return (
     <div className="flex flex-wrap items-center gap-3 rounded-lg border border-amber-500/40 bg-amber-500/5 px-4 py-3 text-sm">
       <Badge variant="outline" className="text-xs text-muted-foreground">
-        Off
+        {t("pages.comp.publicSite.propertiesEditor.off")}
       </Badge>
       <span className="min-w-0 flex-1 text-muted-foreground">
-        {message} Nothing you write here is public until it is switched back on
-        — the edits are saved either way.
+        {t("pages.comp.publicSite.propertiesEditor.nothingYouWriteHereIs", { message })}
       </span>
       <Link
         href="/dashboard/public-site"
         className="text-sm font-medium text-primary underline-offset-4 hover:underline"
       >
-        Switches
+        {t("pages.comp.publicSite.propertiesEditor.switches")}
       </Link>
     </div>
   );
@@ -258,12 +253,13 @@ function PageStateNote({
  * the sentence is still being written.
  */
 function SubheadingPreview({ template }: { template: string }) {
+  const { t } = useLocalizationContext();
   return (
     <div className="space-y-1 rounded-lg border bg-muted/30 px-4 py-3">
-      <p className="text-xs font-medium text-muted-foreground">Preview</p>
-      <p className="text-sm">1 result — {formatPublicSiteCount(template, 1)}</p>
+      <p className="text-xs font-medium text-muted-foreground">{t("leases.documents.actions.preview")}</p>
+      <p className="text-sm">{t("pages.comp.publicSite.propertiesEditor.1Result", { formatPublicSiteCount: formatPublicSiteCount(template, 1) })}</p>
       <p className="text-sm">
-        24 results — {formatPublicSiteCount(template, 24)}
+        {t("pages.comp.publicSite.propertiesEditor.24Results", { formatPublicSiteCount: formatPublicSiteCount(template, 24) })}
       </p>
     </div>
   );
@@ -285,42 +281,43 @@ function SeoSection({
   value: SeoContent;
   onChange: (seo: SeoContent) => void;
 }) {
+  const { t } = useLocalizationContext();
   return (
     <EditorSection title={title} description={description} icon={Globe}>
       <div className="grid gap-4 sm:grid-cols-2">
         <TextField
-          label="Browser title"
+          label={t("pages.comp.publicSite.propertiesEditor.browserTitle")}
           value={value.title}
           onChange={(next) => onChange({ ...value, title: next })}
-          help="The tab title and the blue line in a search result."
+          help={t("pages.comp.publicSite.propertiesEditor.theTabTitleAndThe")}
         />
         <TextField
-          label="Share title"
+          label={t("pages.comp.publicSite.propertiesEditor.shareTitle")}
           value={value.ogTitle}
           onChange={(next) => onChange({ ...value, ogTitle: next })}
-          help="The headline on the link card in Messages, Slack or WhatsApp."
+          help={t("pages.comp.publicSite.propertiesEditor.theHeadlineOnTheLink")}
         />
       </div>
       <TextAreaField
-        label="Search description"
+        label={t("pages.comp.publicSite.propertiesEditor.searchDescription")}
         value={value.description}
         onChange={(next) => onChange({ ...value, description: next })}
         rows={2}
-        help="The grey paragraph under the title in search results. Around 160 characters is what gets shown."
+        help={t("pages.comp.publicSite.propertiesEditor.theGreyParagraphUnderThe")}
       />
       <TextAreaField
-        label="Share description"
+        label={t("pages.comp.publicSite.propertiesEditor.shareDescription")}
         value={value.ogDescription}
         onChange={(next) => onChange({ ...value, ogDescription: next })}
         rows={2}
-        help="The same idea on the link card. Usually a shorter version of the line above."
+        help={t("pages.comp.publicSite.propertiesEditor.theSameIdeaOnThe")}
       />
       <ImageField
-        label="Share image"
+        label={t("pages.comp.publicSite.propertiesEditor.shareImage")}
         value={value.ogImage}
         onChange={(next) => onChange({ ...value, ogImage: next })}
         placeholder="/landing/hero.jpg"
-        help="The picture on the link card. A path inside /public or a full URL; wide (roughly 1200×630) crops best."
+        help={t("pages.comp.publicSite.propertiesEditor.thePictureOnTheLink")}
       />
     </EditorSection>
   );

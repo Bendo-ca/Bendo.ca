@@ -160,7 +160,7 @@ export function UserActivityLog({
   showFilters = true,
   className,
 }: UserActivityLogProps) {
-  const { t } = useLocalizationContext();
+  const { t, dateFnsLocale } = useLocalizationContext();
   const [activities, setActivities] = useState<ActivityEntry[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [selectedAction, setSelectedAction] = useState<ActivityAction | "all">(
@@ -472,7 +472,7 @@ export function UserActivityLog({
                     <div className="flex items-center gap-4 text-xs text-muted-foreground">
                       <span className="flex items-center gap-1">
                         <Clock className="h-3 w-3" />
-                        {format(activity.timestamp, "MMM d, yyyy 'at' h:mm a")}
+                        {format(activity.timestamp, "PPp", { locale: dateFnsLocale })}
                       </span>
                       {activity.ipAddress && (
                         <span>{t("pages.comp.users.userActivityLog.ip", { ipAddress: activity.ipAddress })}</span>

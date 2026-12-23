@@ -18,6 +18,7 @@ import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { cn } from "@/lib/utils";
 
+import { useLocalizationContext } from "@/components/providers/LocalizationProvider";
 export interface ErrorAlertProps {
   title?: string;
   message: string;
@@ -139,10 +140,11 @@ export function NetworkErrorAlert({
   onRetry?: () => void;
   onDismiss?: () => void;
 }) {
+  const { t } = useLocalizationContext();
   return (
     <ErrorAlert
-      title="Connection Error"
-      message="Unable to connect to the server. Please check your internet connection and try again."
+      title={t("errorPage.network.title")}
+      message={t("errorPage.network.description")}
       variant="error"
       onRetry={onRetry}
       onDismiss={onDismiss}
@@ -157,9 +159,10 @@ export function ValidationErrorAlert({
   errors: string[];
   onDismiss?: () => void;
 }) {
+  const { t } = useLocalizationContext();
   return (
     <ErrorAlert
-      title="Validation Error"
+      title={t("errorPage.validation.title")}
       message={
         errors.length === 1
           ? errors[0]
@@ -176,10 +179,11 @@ export function PermissionErrorAlert({
 }: {
   onDismiss?: () => void;
 }) {
+  const { t } = useLocalizationContext();
   return (
     <ErrorAlert
-      title="Permission Denied"
-      message="You don't have permission to perform this action. Please contact your administrator."
+      title={t("pages.comp.ui.errorAlert.permissionDenied")}
+      message={t("pages.comp.ui.errorAlert.youDonTHavePermission")}
       variant="error"
       onDismiss={onDismiss}
     />
@@ -195,10 +199,11 @@ export function NotFoundErrorAlert({
   onRetry?: () => void;
   onDismiss?: () => void;
 }) {
+  const { t } = useLocalizationContext();
   return (
     <ErrorAlert
-      title="Not Found"
-      message={`The requested ${resource} could not be found. It may have been deleted or moved.`}
+      title={t("pages.comp.ui.errorAlert.notFound")}
+      message={t("pages.comp.ui.errorAlert.theRequestedCouldNotBe", { resource })}
       variant="warning"
       onRetry={onRetry}
       onDismiss={onDismiss}

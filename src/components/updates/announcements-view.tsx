@@ -197,7 +197,7 @@ export default function AnnouncementsView() {
   const searchParams = useSearchParams();
   const { data: session, status: authStatus } = useSession();
   const { isCompanyStaff } = useAuthorization();
-  const { t, formatDate } = useLocalizationContext();
+  const { t, formatDate, dateFnsLocale } = useLocalizationContext();
 
   // URL-based state
   const currentView = (searchParams.get("view") as AnnouncementView) || "all";
@@ -604,13 +604,13 @@ export default function AnnouncementsView() {
 
   const dateRangeLabel = useMemo(() => {
     if (selectedDateRange?.from && selectedDateRange?.to) {
-      return `${format(selectedDateRange.from, "MMM dd, yyyy")} - ${format(
+      return `${format(selectedDateRange.from, "PP", { locale: dateFnsLocale })} - ${format(
         selectedDateRange.to,
-        "MMM dd, yyyy",
+        "PP",
       )}`;
     }
     if (selectedDateRange?.from) {
-      return format(selectedDateRange.from, "MMM dd, yyyy");
+      return format(selectedDateRange.from, "PP", { locale: dateFnsLocale });
     }
     return t("announcements.filter.dateRange");
   }, [selectedDateRange, t]);
@@ -725,7 +725,7 @@ export default function AnnouncementsView() {
             <div className="space-y-1">
               <p className="text-sm font-medium text-foreground">
                 {date
-                  ? formatDistanceToNow(new Date(date), { addSuffix: true })
+                  ? formatDistanceToNow(new Date(date), { addSuffix: true, locale: dateFnsLocale })
                   : "-"}
               </p>
               <p className="text-sm text-muted-foreground">

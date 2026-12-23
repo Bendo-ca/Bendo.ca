@@ -21,6 +21,7 @@
  *   - the admin policy is the ceiling and tenant settings may only narrow it
  */
 
+import { getRequestLanguage, translate } from "@/lib/i18n/server";
 import mongoose from "mongoose";
 import { connectDB } from "@/lib/db";
 import {
@@ -864,10 +865,12 @@ export class NotificationDispatchService {
     isOverdue: boolean
   ): Promise<void> {
     const total = items.reduce((sum, item) => sum + item.amountDue, 0);
+    // Hors requête (tâche planifiée) : français par défaut.
+    const lang = await getRequestLanguage();
     const summary =
       items.length === 1
-        ? `Invoice ${items[0].invoiceNumber}`
-        : `${items.length} invoices`;
+        ? translate(lang, "emails.inapp.invoiceOne", { number: items[0].invoiceNumber })
+        : translate(lang, "emails.inapp.invoiceMany", { count: items.length });
 
     try {
       await notificationService.sendNotification({
@@ -878,10 +881,15 @@ export class NotificationDispatchService {
           ? NotificationPriority.HIGH
           : NotificationPriority.NORMAL,
         userId: String(group.recipient._id),
-        title: isOverdue ? "Overdue Payment Notice" : "Upcoming Payment Reminder",
-        message: isOverdue
-          ? `${summary} past due.`
-          : `${summary} due soon.`,
+        title: translate(
+          lang,
+          isOverdue ? "emails.inapp.overdueTitle" : "emails.inapp.upcomingTitle"
+        ),
+        message: translate(
+          lang,
+          isOverdue ? "emails.inapp.pastDue" : "emails.inapp.dueSoon",
+          { summary }
+        ),
         // Email already went out through the batched template above.
         preferences: { email: false, inApp: true },
         data: {

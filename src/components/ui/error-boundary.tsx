@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { errorLogger, ErrorCategory, ErrorSeverity } from "@/lib/error-logger";
 
+import { useLocalizationContext } from "@/components/providers/LocalizationProvider";
 interface ErrorBoundaryState {
   hasError: boolean;
   error?: Error;
@@ -148,6 +149,7 @@ export function ImageErrorBoundary({
 }: {
   children: React.ReactNode;
 }) {
+  const { t } = useLocalizationContext();
   return (
     <ErrorBoundary
       fallback={({ error, retry }) => (
@@ -155,11 +157,10 @@ export function ImageErrorBoundary({
           <CardContent className="flex flex-col items-center justify-center py-8">
             <AlertCircle className="h-12 w-12 text-orange-500 mb-4" />
             <h3 className="text-lg font-semibold text-orange-800 mb-2">
-              Image Loading Error
+              {t("pages.comp.ui.errorBoundary.imageLoadingError")}
             </h3>
             <p className="text-orange-700 text-center mb-4">
-              There was a problem loading the images. This might be due to a
-              network issue or invalid image data.
+              {t("pages.comp.ui.errorBoundary.thereWasAProblemLoading")}
             </p>
             <Button
               onClick={retry}
@@ -167,7 +168,7 @@ export function ImageErrorBoundary({
               className="border-orange-300 text-orange-700 hover:bg-orange-100"
             >
               <RefreshCw className="h-4 w-4 mr-2" />
-              Retry Loading Images
+              {t("pages.comp.ui.errorBoundary.retryLoadingImages")}
             </Button>
           </CardContent>
         </Card>

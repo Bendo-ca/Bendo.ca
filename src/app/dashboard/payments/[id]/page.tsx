@@ -95,7 +95,7 @@ export default function PaymentDetailsPage({
 }) {
   const router = useRouter();
   const { data: session } = useSession();
-  const { t, formatCurrency, formatDate } = useLocalizationContext();
+  const { t, formatCurrency, formatDate, currentLocale } = useLocalizationContext();
 
   const [payment, setPayment] = useState<PaymentDetails | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -219,7 +219,7 @@ export default function PaymentDetailsPage({
   };
 
   const formatDateTime = (dateString: string) => {
-    return new Date(dateString).toLocaleString("en-US", {
+    return new Date(dateString).toLocaleString(currentLocale, {
       year: "numeric",
       month: "short",
       day: "numeric",

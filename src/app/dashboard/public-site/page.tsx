@@ -42,6 +42,7 @@ import { PUBLIC_PAGE_KEYS, type PublicPageKey } from "@/lib/public-site/content"
 import { usePublicSiteConfig } from "@/components/public-site/use-public-site-config";
 import { useMarketplaceEnabled } from "@/hooks/useMarketplaceEnabled";
 
+import { useLocalizationContext } from "@/components/providers/LocalizationProvider";
 interface PageRow {
   key: PublicPageKey;
   title: string;
@@ -143,6 +144,7 @@ const EDITOR_LINKS: EditorLink[] = [
 ];
 
 export default function PublicSiteOverviewPage() {
+  const { t } = useLocalizationContext();
   const marketplace = useMarketplaceEnabled();
   const { config, setConfig, loading, saving, error, save } =
     usePublicSiteConfig();
@@ -190,11 +192,9 @@ export default function PublicSiteOverviewPage() {
   return (
     <div className="container mx-auto max-w-5xl space-y-6 p-4 sm:p-6">
       <div className="space-y-1">
-        <h1 className="text-2xl font-semibold tracking-tight">Public Site</h1>
+        <h1 className="text-2xl font-semibold tracking-tight">{t("nav.publicSite")}</h1>
         <p className="max-w-3xl text-sm text-muted-foreground">
-          Switch the public marketing pages on or off and edit every word they
-          render. Everything this module needs — including its own settings —
-          lives under this section.
+          {t("pages.dash.publicSite.switchThePublicMarketingPages")}
         </p>
       </div>
 
@@ -217,12 +217,10 @@ export default function PublicSiteOverviewPage() {
                 <div className="space-y-1.5">
                   <CardTitle className="flex items-center gap-2 text-base">
                     <Globe className="h-4 w-4 text-primary" />
-                    Marketing site
+                    {t("pages.dash.publicSite.marketingSite")}
                   </CardTitle>
                   <CardDescription>
-                    The master switch. Turning this off takes every public page
-                    down at once, without having to clear the individual
-                    switches below.
+                    {t("pages.dash.publicSite.theMasterSwitchTurningThis")}
                   </CardDescription>
                 </div>
                 <div className="flex shrink-0 items-center gap-3">
@@ -233,7 +231,7 @@ export default function PublicSiteOverviewPage() {
                   <Switch
                     checked={config.enabled}
                     disabled={saving}
-                    aria-label="Enable the public marketing site"
+                    aria-label={t("pages.dash.publicSite.enableThePublicMarketingSite")}
                     onCheckedChange={toggleMaster}
                   />
                 </div>
@@ -241,24 +239,20 @@ export default function PublicSiteOverviewPage() {
             </CardHeader>
             <CardContent>
               <p className="rounded-lg border bg-muted/30 px-4 py-3 text-sm text-muted-foreground">
-                When a page is off it behaves exactly as it did before the
-                marketing site existed: visitors who are not signed in are sent
-                to{" "}
+                {t("pages.dash.publicSite.whenAPageIsOff")}
                 <code className="rounded bg-background px-1 py-0.5 text-xs">
                   {config.redirectPath}
                 </code>{" "}
-                and signed-in users go to{" "}
+                {t("pages.dash.publicSite.signedInGoTo")}{" "}
                 <code className="rounded bg-background px-1 py-0.5 text-xs">
                   {config.signedInRedirectPath}
                 </code>
-                . Nothing is deleted — the content stays exactly as you left it
-                and comes back the moment you switch the page on. Change those
-                targets in{" "}
+                {t("pages.dash.publicSite.targetsRest1")}{" "}
                 <Link
                   href="/dashboard/public-site/settings"
                   className="font-medium text-primary underline-offset-4 hover:underline"
                 >
-                  module settings
+                  {t("pages.dash.publicSite.moduleSettingsLink")}
                 </Link>
                 .
               </p>
@@ -267,10 +261,9 @@ export default function PublicSiteOverviewPage() {
 
           <Card>
             <CardHeader>
-              <CardTitle className="text-base">Pages</CardTitle>
+              <CardTitle className="text-base">{t("pages.dash.publicSite.pages")}</CardTitle>
               <CardDescription>
-                A page is live only while both its own switch and the master
-                switch are on.
+                {t("pages.dash.publicSite.aPageIsLiveOnly")}
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-3">
@@ -302,9 +295,7 @@ export default function PublicSiteOverviewPage() {
                       </p>
                       {closedByMarketplace && (
                         <p className="text-xs font-medium text-amber-700 dark:text-amber-400">
-                          Closed: the public marketplace is off on this server
-                          (MARKETPLACE_ENABLED). Your settings here are kept and
-                          apply again when it is turned back on.
+                          {t("pages.dash.publicSite.closedThePublicMarketplaceIs")}
                         </p>
                       )}
                       <div className="flex flex-wrap items-center gap-x-2 gap-y-1 pt-0.5">
@@ -314,7 +305,7 @@ export default function PublicSiteOverviewPage() {
                           rel="noreferrer"
                           className="inline-flex items-center gap-1 text-xs font-medium text-primary underline-offset-4 hover:underline"
                         >
-                          Open page
+                          {t("pages.dash.publicSite.openPage")}
                           <ExternalLink className="h-3 w-3" />
                         </a>
                         {row.hrefNote && (
@@ -331,7 +322,7 @@ export default function PublicSiteOverviewPage() {
                       <Switch
                         checked={pageEnabled}
                         disabled={saving}
-                        aria-label={`Enable the ${row.title} page`}
+                        aria-label={t("pages.dash.publicSite.enableThePage", { title: row.title })}
                         onCheckedChange={(checked) => togglePage(row, checked)}
                       />
                     </div>
@@ -346,12 +337,10 @@ export default function PublicSiteOverviewPage() {
           <div className="space-y-3">
             <div className="space-y-1">
               <h2 className="text-lg font-semibold tracking-tight">
-                Edit content
+                {t("pages.dash.publicSite.editContent")}
               </h2>
               <p className="text-sm text-muted-foreground">
-                Every heading, paragraph, label and image on the public pages.
-                Anything you have not changed keeps rendering the copy the app
-                shipped with.
+                {t("pages.dash.publicSite.everyHeadingParagraphLabelAnd")}
               </p>
             </div>
             <div className="grid gap-4 sm:grid-cols-2">
@@ -388,16 +377,17 @@ function StatusBadge({
   live: boolean;
   mutedByMaster?: boolean;
 }) {
+  const { t } = useLocalizationContext();
   if (live) {
     return (
       <Badge variant="secondary" className="text-xs">
-        Live
+        {t("pages.dash.publicSite.live")}
       </Badge>
     );
   }
   return (
     <Badge variant="outline" className="text-xs text-muted-foreground">
-      {mutedByMaster ? "Hidden by master switch" : "Off"}
+      {mutedByMaster ? t("pages.dash.publicSite.hiddenByMasterSwitch") : t("pages.dash.publicSite.off")}
     </Badge>
   );
 }

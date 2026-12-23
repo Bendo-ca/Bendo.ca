@@ -28,6 +28,7 @@ import {
 import { format } from "date-fns";
 import { toast } from "sonner";
 
+import { useLocalizationContext } from "@/components/providers/LocalizationProvider";
 interface EventDetails {
   _id: string;
   title: string;
@@ -91,6 +92,7 @@ function formatEventLocation(location?: EventDetails["location"]): string {
 }
 
 function RSVPContent() {
+  const { t } = useLocalizationContext();
   const searchParams = useSearchParams();
   const token = searchParams.get("token");
   const quickResponse = searchParams.get("response") as
@@ -119,7 +121,7 @@ function RSVPContent() {
         loadRSVPDetails();
       }
     } else {
-      setError("Invalid invitation link");
+      setError(t("pages.app.calendar.rsvp.invalidInvitationLink"));
       setLoading(false);
     }
   }, [token, quickResponse]);
@@ -137,7 +139,7 @@ function RSVPContent() {
       }
     } catch (error) {
       console.error("Error loading RSVP details:", error);
-      setError("Failed to load invitation details");
+      setError(t("pages.app.calendar.rsvp.failedToLoadInvitationDetails"));
     } finally {
       setLoading(false);
     }
@@ -157,13 +159,13 @@ function RSVPContent() {
         setRsvpData(result.data);
         setSelectedResponse(response);
         setSuccess(true);
-        toast.success("Your response has been recorded!");
+        toast.success(t("pages.app.calendar.rsvp.yourResponseHasBeenRecorded"));
       } else {
         setError(result.error || "Failed to process your response");
       }
     } catch (error) {
       console.error("Error processing quick response:", error);
-      setError("Failed to process your response");
+      setError(t("pages.app.calendar.rsvp.failedToProcessYourResponse"));
     } finally {
       setLoading(false);
       setSubmitting(false);
@@ -172,7 +174,7 @@ function RSVPContent() {
 
   const handleSubmitResponse = async () => {
     if (!selectedResponse) {
-      toast.error("Please select a response");
+      toast.error(t("pages.app.calendar.rsvp.pleaseSelectAResponse"));
       return;
     }
 
@@ -192,15 +194,15 @@ function RSVPContent() {
 
       if (response.ok) {
         setSuccess(true);
-        toast.success("Your response has been recorded!");
+        toast.success(t("pages.app.calendar.rsvp.yourResponseHasBeenRecorded"));
       } else {
         setError(result.error || "Failed to submit your response");
-        toast.error("Failed to submit your response");
+        toast.error(t("pages.app.calendar.rsvp.failedToSubmitYourResponse"));
       }
     } catch (error) {
       console.error("Error submitting RSVP:", error);
-      setError("Failed to submit your response");
-      toast.error("Failed to submit your response");
+      setError(t("pages.app.calendar.rsvp.failedToSubmitYourResponse"));
+      toast.error(t("pages.app.calendar.rsvp.failedToSubmitYourResponse"));
     } finally {
       setSubmitting(false);
     }
@@ -244,7 +246,7 @@ function RSVPContent() {
       <div className="min-h-screen flex items-center justify-center bg-gray-50">
         <div className="text-center">
           <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto mb-4"></div>
-          <p className="text-muted-foreground">Loading invitation...</p>
+          <p className="text-muted-foreground">{t("pages.app.calendar.rsvp.loadingInvitation")}</p>
         </div>
       </div>
     );
@@ -257,7 +259,7 @@ function RSVPContent() {
           <CardContent className="pt-6">
             <div className="text-center">
               <XCircle className="h-12 w-12 text-red-500 mx-auto mb-4" />
-              <h2 className="text-lg font-semibold mb-2">Error</h2>
+              <h2 className="text-lg font-semibold mb-2">{t("pages.app.calendar.rsvp.error")}</h2>
               <p className="text-muted-foreground">{error}</p>
             </div>
           </CardContent>
@@ -273,9 +275,9 @@ function RSVPContent() {
           <CardContent className="pt-6">
             <div className="text-center mb-6">
               <CheckCircle className="h-12 w-12 text-green-500 mx-auto mb-4" />
-              <h2 className="text-xl font-semibold mb-2">Response Recorded</h2>
+              <h2 className="text-xl font-semibold mb-2">{t("pages.app.calendar.rsvp.responseRecorded")}</h2>
               <p className="text-muted-foreground">
-                Thank you for responding to the invitation!
+                {t("pages.app.calendar.rsvp.thankYouForRespondingTo")}
               </p>
             </div>
 
@@ -302,10 +304,10 @@ function RSVPContent() {
 
             <div className="mt-6 text-center">
               <p className="text-sm text-muted-foreground">
-                A confirmation email has been sent to{" "}
+                {t("pages.app.calendar.rsvp.aConfirmationEmailHasBeen")}
                 {rsvpData.isExternal
                   ? rsvpData.email
-                  : rsvpData.attendee?.email || rsvpData.email || "your email"}
+                  : rsvpData.attendee?.email || rsvpData.email || t("pages.app.calendar.rsvp.yourEmail")}
               </p>
             </div>
           </CardContent>
@@ -325,11 +327,10 @@ function RSVPContent() {
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <Mail className="h-5 w-5" />
-              Event Invitation
+              {t("pages.app.calendar.rsvp.eventInvitation")}
             </CardTitle>
             <CardDescription>
-              You have been invited to the following event. Please respond
-              below.
+              {t("pages.app.calendar.rsvp.youHaveBeenInvitedTo")}
             </CardDescription>
           </CardHeader>
 
@@ -387,7 +388,7 @@ function RSVPContent() {
             {/* Current Response */}
             {rsvpData.currentResponse && (
               <div className="flex items-center gap-2 text-sm">
-                <span className="text-muted-foreground">Current response:</span>
+                <span className="text-muted-foreground">{t("pages.app.calendar.rsvp.currentResponse")}</span>
                 <div className="flex items-center gap-1">
                   {getResponseIcon(rsvpData.currentResponse)}
                   <Badge className={getResponseColor(rsvpData.currentResponse)}>
@@ -406,7 +407,7 @@ function RSVPContent() {
 
             {/* Response Options */}
             <div className="space-y-4">
-              <Label className="text-base font-medium">Your Response</Label>
+              <Label className="text-base font-medium">{t("pages.app.calendar.rsvp.yourResponse")}</Label>
               <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                 <Button
                   variant={
@@ -416,7 +417,7 @@ function RSVPContent() {
                   className="flex items-center gap-2 h-auto py-3"
                 >
                   <CheckCircle className="h-4 w-4" />
-                  Accept
+                  {t("pages.app.calendar.rsvp.accept")}
                 </Button>
                 <Button
                   variant={
@@ -426,7 +427,7 @@ function RSVPContent() {
                   className="flex items-center gap-2 h-auto py-3"
                 >
                   <AlertTriangle className="h-4 w-4" />
-                  Maybe
+                  {t("pages.app.calendar.rsvp.maybe")}
                 </Button>
                 <Button
                   variant={
@@ -436,7 +437,7 @@ function RSVPContent() {
                   className="flex items-center gap-2 h-auto py-3"
                 >
                   <XCircle className="h-4 w-4" />
-                  Decline
+                  {t("pages.app.calendar.rsvp.decline")}
                 </Button>
               </div>
             </div>
@@ -445,11 +446,11 @@ function RSVPContent() {
             <div className="space-y-2">
               <Label htmlFor="message" className="flex items-center gap-2">
                 <MessageSquare className="h-4 w-4" />
-                Message (Optional)
+                {t("pages.app.calendar.rsvp.messageOptional")}
               </Label>
               <Textarea
                 id="message"
-                placeholder="Add a note for the organizer..."
+                placeholder={t("pages.app.calendar.rsvp.addANoteForThe")}
                 value={message}
                 onChange={(e) => setMessage(e.target.value)}
                 rows={3}
@@ -463,7 +464,7 @@ function RSVPContent() {
                 disabled={!selectedResponse || submitting}
                 className="min-w-32"
               >
-                {submitting ? "Submitting..." : "Submit Response"}
+                {submitting ? t("tickets.new.submitting") : t("pages.app.calendar.rsvp.submitResponse")}
               </Button>
             </div>
           </CardContent>
@@ -474,13 +475,14 @@ function RSVPContent() {
 }
 
 export default function RSVPPage() {
+  const { t } = useLocalizationContext();
   return (
     <Suspense
       fallback={
         <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 flex items-center justify-center">
           <div className="text-center">
             <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto mb-4"></div>
-            <p className="text-muted-foreground">Loading RSVP details...</p>
+            <p className="text-muted-foreground">{t("pages.app.calendar.rsvp.loadingRsvpDetails")}</p>
           </div>
         </div>
       }

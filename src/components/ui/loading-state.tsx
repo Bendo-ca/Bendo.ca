@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 
+import { useLocalizationContext } from "@/components/providers/LocalizationProvider";
 export interface LoadingStateProps {
   message?: string;
   size?: "sm" | "md" | "lg";
@@ -141,6 +142,7 @@ export function OperationLoading({
   onCancel,
   className,
 }: OperationLoadingProps) {
+  const { t } = useLocalizationContext();
   const getOperationMessage = () => {
     switch (operation.toLowerCase()) {
       case "create":
@@ -194,7 +196,7 @@ export function OperationLoading({
           size="sm"
           className="text-muted-foreground hover:text-foreground"
         >
-          Cancel
+          {t("common.cancel")}
         </Button>
       )}
     </div>
@@ -261,10 +263,11 @@ export function LoadingButton({
   disabled,
   ...props
 }: LoadingButtonProps) {
+  const { t } = useLocalizationContext();
   return (
     <Button disabled={loading || disabled} className={className} {...props}>
       {loading && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
-      {loading ? loadingText || "Loading..." : children}
+      {loading ? loadingText || t("auth.reset.loading") : children}
     </Button>
   );
 }

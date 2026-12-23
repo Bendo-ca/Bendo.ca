@@ -140,7 +140,7 @@ const createTenantSchema = (t: (key: string) => string) =>
   });
 
 export default function EditTenantPage() {
-  const { t } = useLocalizationContext();
+  const { t, dateFnsLocale } = useLocalizationContext();
   const router = useRouter();
   const params = useParams();
   const tenantId = params.id as string;
@@ -506,7 +506,7 @@ export default function EditTenantPage() {
                                   >
                                     <CalendarIcon className="mr-2 h-4 w-4" />
                                     {field.value ? (
-                                      format(field.value, "PPP")
+                                      format(field.value, "PPP", { locale: dateFnsLocale })
                                     ) : (
                                       <span>
                                         {t(

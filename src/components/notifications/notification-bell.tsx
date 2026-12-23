@@ -73,7 +73,7 @@ function getPriorityIconStyles(priority: NotificationItem["priority"]) {
 }
 
 export function NotificationBell() {
-  const { t } = useLocalizationContext();
+  const { t, dateFnsLocale } = useLocalizationContext();
   const router = useRouter();
   const { status } = useSession();
   const { isAdmin, isManager, isTenant } = useAuthorization();
@@ -320,7 +320,7 @@ export function NotificationBell() {
                       </h3>
                       <span className="shrink-0 whitespace-nowrap text-[11px] font-medium text-muted-foreground">
                         {formatDistanceToNow(new Date(notification.createdAt), {
-                          addSuffix: true,
+                          addSuffix: true, locale: dateFnsLocale
                         })}
                       </span>
                     </div>
@@ -388,7 +388,7 @@ export function NotificationBell() {
             {t("calendar.details.updated")}
             {metrics.lastUpdated
               ? ` ${formatDistanceToNow(new Date(metrics.lastUpdated), {
-                  addSuffix: true,
+                  addSuffix: true, locale: dateFnsLocale
                 })}`
               : t("pages.comp.notifications.notificationBell.justNow")}
           </span>

@@ -22,6 +22,7 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
+import { useLocalizationContext } from "@/components/providers/LocalizationProvider";
 interface FileUploadProps {
   onFilesSelected: (files: File[]) => void;
   onFileRemove?: (index: number) => void;
@@ -53,6 +54,7 @@ export function FileUpload({
   className,
   disabled = false,
 }: FileUploadProps) {
+  const { t } = useLocalizationContext();
   const [uploadedFiles, setUploadedFiles] =
     useState<UploadedFile[]>(existingFiles);
 
@@ -170,12 +172,11 @@ export function FileUpload({
           <Upload className="h-8 w-8 text-muted-foreground mb-2" />
           <p className="text-sm font-medium">
             {isDragActive
-              ? "Drop files here..."
-              : "Drag & drop files here, or click to select"}
+              ? t("pages.comp.ui.fileUpload.dropFilesHere")
+              : t("pages.comp.ui.fileUpload.dragDropFilesHereOr")}
           </p>
           <p className="text-xs text-muted-foreground mt-1">
-            Supported formats: {acceptedFileTypes.join(", ")} (max {maxFileSize}
-            MB each)
+            {t("pages.comp.ui.fileUpload.supportedFormats")}{" "} {acceptedFileTypes.join(", ")} {" "}{t("pages.comp.ui.fileUpload.maxMbEach", { maxFileSize })}
           </p>
           <Button
             type="button"
@@ -184,7 +185,7 @@ export function FileUpload({
             className="mt-3"
             disabled={disabled}
           >
-            Choose Files
+            {t("common.upload.chooseFiles")}
           </Button>
         </CardContent>
       </Card>
@@ -193,7 +194,7 @@ export function FileUpload({
       {uploadedFiles.length > 0 && (
         <div className="space-y-2">
           <h4 className="text-sm font-medium">
-            Uploaded Files ({uploadedFiles.length}/{maxFiles})
+            {t("tenants.applicationForm.documents.uploadedFiles", { count: uploadedFiles.length, maxFiles })}
           </h4>
           {uploadedFiles.map((file, index) => (
             <Card key={file.id} className="p-3">
@@ -215,13 +216,13 @@ export function FileUpload({
                     {file.status === "completed" && (
                       <Badge variant="secondary" className="text-green-600">
                         <CheckCircle className="h-3 w-3 mr-1" />
-                        Uploaded
+                        {t("pages.comp.ui.fileUpload.uploaded")}
                       </Badge>
                     )}
                     {file.status === "error" && (
                       <Badge variant="destructive">
                         <AlertCircle className="h-3 w-3 mr-1" />
-                        Error
+                        {t("pages.comp.ui.fileUpload.error")}
                       </Badge>
                     )}
                   </div>

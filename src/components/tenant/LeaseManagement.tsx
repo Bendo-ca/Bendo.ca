@@ -49,7 +49,7 @@ interface LeaseManagementProps {
 const DUE_INVOICE_STATUSES = new Set(["issued", "partial", "overdue"]);
 
 export default function LeaseManagement({ className }: LeaseManagementProps) {
-  const { t } = useLocalizationContext();
+  const { t, currentLocale } = useLocalizationContext();
   const { data: session } = useSession();
   const [leases, setLeases] = useState<TenantLease[]>([]);
   const [invoices, setInvoices] = useState<TenantInvoice[]>([]);
@@ -167,7 +167,7 @@ export default function LeaseManagement({ className }: LeaseManagementProps) {
   // };
 
   const formatDate = (date: string) => {
-    return new Date(date).toLocaleDateString("en-US", {
+    return new Date(date).toLocaleDateString(currentLocale, {
       year: "numeric",
       month: "short",
       day: "numeric",

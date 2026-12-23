@@ -165,7 +165,7 @@ interface EmergencyPageData {
 
 export default function EmergencyMaintenancePage() {
   const searchParams = useSearchParams();
-  const { t } = useLocalizationContext();
+  const { t, dateFnsLocale } = useLocalizationContext();
 
   const [data, setData] = useState<EmergencyPageData | null>(null);
   const [loading, setLoading] = useState(true);
@@ -627,7 +627,7 @@ export default function EmergencyMaintenancePage() {
       visibility: "xl" as const,
       cell: (request) => (
         <div className="text-sm">
-          {formatDistanceToNow(new Date(request.createdAt))} ago
+          {formatDistanceToNow(new Date(request.createdAt), { addSuffix: true, locale: dateFnsLocale })}
         </div>
       ),
     },

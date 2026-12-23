@@ -124,7 +124,7 @@ export default function AnnouncementDetailPage({
   const searchParams = useSearchParams();
   const { data: session, status: sessionStatus } = useSession();
   const { isCompanyStaff } = useAuthorization();
-  const { t, formatDate } = useLocalizationContext();
+  const { t, formatDate, dateFnsLocale } = useLocalizationContext();
 
   const [announcement, setAnnouncement] = useState<AnnouncementDetail | null>(
     null,
@@ -803,7 +803,7 @@ export default function AnnouncementDetailPage({
                   </p>
                   <p className="text-xs text-muted-foreground">
                     {formatDistanceToNow(new Date(announcement.createdAt), {
-                      addSuffix: true,
+                      addSuffix: true, locale: dateFnsLocale
                     })}
                   </p>
                 </div>

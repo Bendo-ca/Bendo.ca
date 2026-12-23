@@ -20,6 +20,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 
+import { useLocalizationContext } from "@/components/providers/LocalizationProvider";
 type Turn = {
   _id: string;
   conversationId: string;
@@ -38,6 +39,7 @@ function date(value: string) {
 }
 
 export default function TrainingReviewPage() {
+  const { t } = useLocalizationContext();
   const [turns, setTurns] = useState<Turn[]>([]);
   const [status, setStatus] = useState("pending");
   const [selected, setSelected] = useState<string[]>([]);
@@ -97,30 +99,30 @@ export default function TrainingReviewPage() {
     <div className="space-y-6 p-6">
       <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight">Bendo AI Training Review</h1>
+          <h1 className="text-3xl font-bold tracking-tight">{t("pages.dash.admin.modelAssistant.training.bendoAiTrainingReview")}</h1>
           <p className="text-muted-foreground">
-            Review redacted financial assistant turns before exporting JSONL for ML training.
+            {t("pages.dash.admin.modelAssistant.training.reviewRedactedFinancialAssistantTurns")}
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
           <Button variant="outline" asChild>
             <a href="/api/admin/model-assistant/training-export">
               <Download className="mr-2 h-4 w-4" />
-              Export Approved JSONL
+              {t("pages.dash.admin.modelAssistant.training.exportApprovedJsonl")}
             </a>
           </Button>
           <Button variant="outline" onClick={load} disabled={loading}>
             <RefreshCw className={`mr-2 h-4 w-4 ${loading ? "animate-spin" : ""}`} />
-            Refresh
+            {t("admin.roles.refresh")}
           </Button>
         </div>
       </div>
 
       <Card>
         <CardHeader>
-          <CardTitle>Review Queue</CardTitle>
+          <CardTitle>{t("pages.dash.admin.modelAssistant.training.reviewQueue")}</CardTitle>
           <CardDescription>
-            Only turns with user training consent can be exported. Approval is separate from consent.
+            {t("pages.dash.admin.modelAssistant.training.onlyTurnsWithUserTraining")}
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
@@ -132,17 +134,17 @@ export default function TrainingReviewPage() {
             ))}
             <Button variant="outline" size="sm" disabled={!selected.length} onClick={() => review(true)}>
               <ShieldCheck className="mr-2 h-4 w-4" />
-              Approve
+              {t("tenants.applications.actions.approve")}
             </Button>
             <Button variant="outline" size="sm" disabled={!selected.length} onClick={() => review(false)}>
               <ShieldX className="mr-2 h-4 w-4" />
-              Reject
+              {t("tenants.applications.actions.reject")}
             </Button>
             <Button variant="outline" size="sm" disabled={!selected.length} onClick={deleteSelected}>
-              Delete Selected
+              {t("tenants.bulk.delete")}
             </Button>
             <label className="flex items-center gap-2 text-sm">
-              Retention days
+              {t("pages.dash.admin.modelAssistant.training.retentionDays")}
               <input
                 className="h-9 w-20 rounded-md border bg-background px-2"
                 type="number"
@@ -152,7 +154,7 @@ export default function TrainingReviewPage() {
               />
             </label>
             <Button variant="outline" size="sm" onClick={cleanupOld}>
-              Delete old unapproved
+              {t("pages.dash.admin.modelAssistant.training.deleteOldUnapproved")}
             </Button>
           </div>
 
@@ -160,11 +162,11 @@ export default function TrainingReviewPage() {
             <TableHeader>
               <TableRow>
                 <TableHead className="w-10" />
-                <TableHead>Created</TableHead>
-                <TableHead>User Prompt</TableHead>
-                <TableHead>Assistant</TableHead>
-                <TableHead>Tools</TableHead>
-                <TableHead>Status</TableHead>
+                <TableHead>{t("admin.usersPage.table.created")}</TableHead>
+                <TableHead>{t("pages.dash.admin.modelAssistant.training.userPrompt")}</TableHead>
+                <TableHead>{t("pages.dash.admin.modelAssistant.training.assistant")}</TableHead>
+                <TableHead>{t("pages.dash.admin.modelAssistant.training.tools")}</TableHead>
+                <TableHead>{t("admin.roles.userAssignment.table.status")}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -200,9 +202,9 @@ export default function TrainingReviewPage() {
                     </TableCell>
                     <TableCell>
                       <div className="flex flex-wrap gap-1">
-                        <Badge variant={turn.trainingAllowed ? "default" : "outline"}>consent</Badge>
+                        <Badge variant={turn.trainingAllowed ? "default" : "outline"}>{t("pages.dash.admin.modelAssistant.training.consentBadge")}</Badge>
                         <Badge variant={turn.labels.approvedForTraining ? "default" : "secondary"}>
-                          {turn.labels.approvedForTraining ? "approved" : turn.labels.reviewed ? "reviewed" : "pending"}
+                          {turn.labels.approvedForTraining ? t("pages.dash.applications.id.approved") : turn.labels.reviewed ? t("pages.dash.admin.modelAssistant.training.reviewed") : t("admin.status.pending")}
                         </Badge>
                       </div>
                     </TableCell>

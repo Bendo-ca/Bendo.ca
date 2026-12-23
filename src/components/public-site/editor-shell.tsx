@@ -60,6 +60,7 @@ import {
   type PublicSiteIconName,
 } from "@/lib/public-site/content";
 
+import { useLocalizationContext } from "@/components/providers/LocalizationProvider";
 /** Where the module's back-links point unless an editor overrides it. */
 const OVERVIEW_HREF = "/dashboard/public-site";
 
@@ -126,6 +127,7 @@ export function EditorPage({
   headerActions,
   children,
 }: EditorPageProps) {
+  const { t } = useLocalizationContext();
   const canSave = !!onSave && dirty && !saving && !loading;
 
   // Held in a ref so the two global listeners below never have to be torn down
@@ -251,10 +253,10 @@ export function EditorPage({
                     aria-hidden="true"
                     className="h-2 w-2 rounded-full bg-amber-500"
                   />
-                  Unsaved changes
+                  {t("pages.comp.settings.properties.propertyConfigurationForm.unsavedChanges")}
                 </span>
               ) : (
-                "All changes saved"
+                t("pages.comp.publicSite.editorShell.allChangesSaved")
               )}
             </p>
             {onDiscard && (
@@ -265,7 +267,7 @@ export function EditorPage({
                 disabled={!dirty || saving}
               >
                 <Undo2 className="mr-2 h-4 w-4" />
-                Discard
+                {t("pages.dash.settings.payment.discard")}
               </Button>
             )}
             <Button type="button" onClick={onSave} disabled={!canSave}>
@@ -646,6 +648,7 @@ export function IconField({
   id,
   className,
 }: IconFieldProps) {
+  const { t } = useLocalizationContext();
   const fieldId = useFieldId(id);
   const isDisabled = useFieldDisabled(disabled);
   return (
@@ -659,7 +662,7 @@ export function IconField({
           id={fieldId}
           aria-describedby={help ? `${fieldId}-help` : undefined}
         >
-          <SelectValue placeholder="Choose an icon" />
+          <SelectValue placeholder={t("pages.comp.publicSite.editorShell.chooseAnIcon")} />
         </SelectTrigger>
         <SelectContent className="max-h-72">
           {PUBLIC_SITE_ICON_NAMES.map((name) => {
@@ -702,6 +705,7 @@ export function ImageField({
   id,
   className,
 }: ImageFieldProps) {
+  const { t } = useLocalizationContext();
   const fieldId = useFieldId(id);
   const isDisabled = useFieldDisabled(disabled);
   const [broken, setBroken] = React.useState(false);
@@ -741,7 +745,7 @@ export function ImageField({
           />
           {value && broken && (
             <p className="mt-1 text-xs text-amber-600 dark:text-amber-500">
-              This path did not load. Check the file exists in /public.
+              {t("pages.comp.publicSite.editorShell.thisPathDidNotLoad")}
             </p>
           )}
         </div>
@@ -799,6 +803,7 @@ export function RepeaterField<T>({
   disabled,
   className,
 }: RepeaterFieldProps<T>) {
+  const { t } = useLocalizationContext();
   const isDisabled = useFieldDisabled(disabled);
   const listRef = React.useRef<HTMLDivElement>(null);
   // Set by a move, consumed by the effect below.
@@ -875,7 +880,7 @@ export function RepeaterField<T>({
                     className="h-8 w-8"
                     data-repeater-action="up"
                     disabled={isDisabled || index === 0}
-                    aria-label={`Move ${singular.toLowerCase()} ${index + 1} up`}
+                    aria-label={t("pages.comp.publicSite.editorShell.moveUp", { value: singular.toLowerCase(), value2: index + 1 })}
                     onClick={() => move(index, index - 1)}
                   >
                     <ChevronUp className="h-4 w-4" />
@@ -887,9 +892,7 @@ export function RepeaterField<T>({
                     className="h-8 w-8"
                     data-repeater-action="down"
                     disabled={isDisabled || index === items.length - 1}
-                    aria-label={`Move ${singular.toLowerCase()} ${
-                      index + 1
-                    } down`}
+                    aria-label={t("pages.comp.publicSite.editorShell.moveDown", { value: singular.toLowerCase(), value2: index + 1 })}
                     onClick={() => move(index, index + 1)}
                   >
                     <ChevronDown className="h-4 w-4" />
@@ -901,7 +904,7 @@ export function RepeaterField<T>({
                     className="h-8 w-8 text-muted-foreground hover:text-destructive"
                     data-repeater-action="remove"
                     disabled={isDisabled}
-                    aria-label={`Remove ${singular.toLowerCase()} ${index + 1}`}
+                    aria-label={t("pages.comp.publicSite.editorShell.remove", { value: singular.toLowerCase(), value2: index + 1 })}
                     onClick={() =>
                       onChange(items.filter((_, i) => i !== index))
                     }
@@ -940,11 +943,11 @@ export function RepeaterField<T>({
           onClick={() => onChange([...items, createItem()])}
         >
           <Plus className="mr-1 h-4 w-4" />
-          {addLabel || `Add ${singular.toLowerCase()}`}
+          {addLabel || t("pages.comp.publicSite.editorShell.add", { value: singular.toLowerCase() })}
         </Button>
         {typeof max === "number" && (
           <span className="text-xs text-muted-foreground">
-            {items.length} of {max}
+            {t("pages.comp.publicSite.editorShell.of", { count: items.length, max })}
           </span>
         )}
       </div>

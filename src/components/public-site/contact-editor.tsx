@@ -36,12 +36,14 @@ import {
 } from "@/components/public-site/editor-shell";
 import { usePublicSiteDraft } from "@/components/public-site/use-public-site-config";
 
+import { useLocalizationContext } from "@/components/providers/LocalizationProvider";
 /** A blank row an admin fills in — deliberately not a copy of the last one. */
 function createMethod(): ContactMethodContent {
   return { icon: "Phone", title: "", value: "", href: "", note: "" };
 }
 
 export function ContactEditor() {
+  const { t } = useLocalizationContext();
   const {
     config,
     draft,
@@ -59,8 +61,8 @@ export function ContactEditor() {
 
   return (
     <EditorPage
-      title="Contact page"
-      description="The hero copy, the phone / email / office card beside the form, and every word of the enquiry form itself."
+      title={t("pages.comp.publicSite.contactEditor.contactPage")}
+      description={t("pages.comp.publicSite.contactEditor.theHeroCopyThePhone")}
       loading={loading || !contact}
       saving={saving}
       dirty={dirty}
@@ -70,7 +72,7 @@ export function ContactEditor() {
       headerActions={
         <Button type="button" variant="outline" size="sm" asChild>
           <a href="/contact" target="_blank" rel="noreferrer">
-            View live page
+            {t("pages.comp.publicSite.contactEditor.viewLivePage")}
             <ExternalLink className="ml-2 h-4 w-4" />
           </a>
         </Button>
@@ -84,45 +86,43 @@ export function ContactEditor() {
                 variant="outline"
                 className="text-xs text-muted-foreground"
               >
-                Off
+                {t("pages.comp.publicSite.contactEditor.off")}
               </Badge>
               <span className="min-w-0 flex-1 text-muted-foreground">
-                The contact page is currently switched off. Nothing you write
-                here is public until it is switched back on — the edits are
-                saved either way.
+                {t("pages.comp.publicSite.contactEditor.theContactPageIsCurrently")}
               </span>
               <Link
                 href="/dashboard/public-site"
                 className="text-sm font-medium text-primary underline-offset-4 hover:underline"
               >
-                Switches
+                {t("pages.comp.publicSite.contactEditor.switches")}
               </Link>
             </div>
           )}
 
           <EditorSection
-            title="Page header"
-            description="The centred block at the top of the page, above the form."
+            title={t("pages.comp.publicSite.contactEditor.pageHeader")}
+            description={t("pages.comp.publicSite.contactEditor.theCentredBlockAtThe")}
             icon={Mail}
           >
             <TextField
-              label="Heading"
+              label={t("pages.comp.publicSite.contactEditor.heading")}
               value={contact.heading}
               onChange={(heading) => patchSection("contact", { heading })}
-              help="The big line at the top of /contact."
+              help={t("pages.comp.publicSite.contactEditor.theBigLineAtThe")}
             />
             <TextAreaField
-              label="Intro"
+              label={t("pages.comp.publicSite.contactEditor.intro")}
               value={contact.subtitle}
               onChange={(subtitle) => patchSection("contact", { subtitle })}
               rows={3}
-              help="The paragraph under the heading. Sets expectations about who replies and how fast."
+              help={t("pages.comp.publicSite.contactEditor.theParagraphUnderTheHeading")}
             />
           </EditorSection>
 
           <EditorSection
-            title="Contact methods"
-            description="The rows in the card beside the form — one per way of reaching you. They render top to bottom in this order."
+            title={t("pages.comp.publicSite.contactEditor.contactMethods")}
+            description={t("pages.comp.publicSite.contactEditor.theRowsInTheCard")}
             icon={Phone}
           >
             <RepeaterField<ContactMethodContent>
@@ -130,9 +130,9 @@ export function ContactEditor() {
               onChange={(methods) => patchSection("contact", { methods })}
               createItem={createMethod}
               max={PUBLIC_SITE_LIMITS.contactMethods}
-              singular="Method"
-              addLabel="Add contact method"
-              emptyMessage="No contact methods — the card beside the form will be empty."
+              singular={t("pages.comp.invoice.PaymentRecordDialog.method")}
+              addLabel={t("pages.comp.publicSite.contactEditor.addContactMethod")}
+              emptyMessage={t("pages.comp.publicSite.contactEditor.noContactMethodsTheCard")}
               itemTitle={(method, index) =>
                 method.title || `Method ${index + 1}`
               }
@@ -142,38 +142,38 @@ export function ContactEditor() {
                     <IconField
                       value={item.icon}
                       onChange={(icon) => update({ icon })}
-                      help="Sits in the circle at the left of the row."
+                      help={t("pages.comp.publicSite.contactEditor.sitsInTheCircleAt")}
                     />
                     <TextField
-                      label="Label"
+                      label={t("pages.comp.publicSite.contactEditor.label")}
                       value={item.title}
                       onChange={(title) => update({ title })}
-                      placeholder="Call or text"
-                      help="What this way of reaching you is called. A row with no label is dropped when you save."
+                      placeholder={t("pages.comp.publicSite.contactEditor.callOrText")}
+                      help={t("pages.comp.publicSite.contactEditor.whatThisWayOfReaching")}
                     />
                   </div>
                   <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
                     <TextField
-                      label="Value"
+                      label={t("reports.export.value")}
                       value={item.value}
                       onChange={(value) => update({ value })}
                       placeholder="(555) 010-2840"
-                      help="The number, address or email as a visitor should read it."
+                      help={t("pages.comp.publicSite.contactEditor.theNumberAddressOrEmail")}
                     />
                     <TextField
-                      label="Link"
+                      label={t("pages.comp.publicSite.contactEditor.link")}
                       value={item.href}
                       onChange={(href) => update({ href })}
                       placeholder="tel:+15550102840"
-                      help="Where tapping the value goes: tel: for a phone, mailto: for an email, https:// for anything else. Leave it blank and the value renders as plain text — that is how the office address behaves."
+                      help={t("pages.comp.publicSite.contactEditor.whereTappingTheValueGoes")}
                     />
                   </div>
                   <TextField
-                    label="Note"
+                    label={t("pages.comp.publicSite.contactEditor.note")}
                     value={item.note}
                     onChange={(note) => update({ note })}
-                    placeholder="Mon–Fri · 9am–5pm"
-                    help="The small grey line under the value — opening hours, a response time, a caveat."
+                    placeholder={t("pages.comp.publicSite.contactEditor.monFri9am5pm")}
+                    help={t("pages.comp.publicSite.contactEditor.theSmallGreyLineUnder")}
                   />
                   <MethodPreview method={item} />
                 </div>
@@ -182,34 +182,34 @@ export function ContactEditor() {
           </EditorSection>
 
           <EditorSection
-            title="Enquiry form"
-            description="The card on the left. The fields themselves are fixed; this is the copy around them."
+            title={t("pages.comp.publicSite.contactEditor.enquiryForm")}
+            description={t("pages.comp.publicSite.contactEditor.theCardOnTheLeft")}
             icon={Send}
           >
             <div className="grid gap-4 sm:grid-cols-2">
               <TextField
-                label="Form heading"
+                label={t("pages.comp.publicSite.contactEditor.formHeading")}
                 value={contact.form.heading}
                 onChange={(heading) =>
                   patchSection("contact", {
                     form: { ...contact.form, heading },
                   })
                 }
-                help="Optional title above the first field. Blank by default, because the page heading is already right above it."
+                help={t("pages.comp.publicSite.contactEditor.optionalTitleAboveTheFirst")}
               />
               <TextField
-                label="Submit button"
+                label={t("pages.comp.publicSite.contactEditor.submitButton")}
                 value={contact.form.submitLabel}
                 onChange={(submitLabel) =>
                   patchSection("contact", {
                     form: { ...contact.form, submitLabel },
                   })
                 }
-                help="The button at the foot of the form."
+                help={t("pages.comp.publicSite.contactEditor.theButtonAtTheFoot")}
               />
             </div>
             <TextAreaField
-              label="Form intro"
+              label={t("pages.comp.publicSite.contactEditor.formIntro")}
               value={contact.form.subheading}
               onChange={(subheading) =>
                 patchSection("contact", {
@@ -217,10 +217,10 @@ export function ContactEditor() {
                 })
               }
               rows={2}
-              help="Optional line under the form heading. Also blank by default — filling either one in adds a block the page does not ship with."
+              help={t("pages.comp.publicSite.contactEditor.optionalLineUnderTheForm")}
             />
             <TextAreaField
-              label="After sending"
+              label={t("pages.comp.publicSite.contactEditor.afterSending")}
               value={contact.form.successMessage}
               onChange={(successMessage) =>
                 patchSection("contact", {
@@ -230,16 +230,14 @@ export function ContactEditor() {
               rows={3}
               help={
                 <>
-                  Replaces the form once a message goes through.{" "}
-                  <code>{"{name}"}</code> becomes the first name the sender
-                  typed — spell it any other way and it appears on screen
-                  exactly as written.
+                  {t("pages.comp.publicSite.contactEditor.replacesTheFormOnceA")}
+                  <code>{"{name}"}</code> {t("pages.comp.publicSite.contactEditor.nameBecomes")}
                 </>
               }
             />
             <div className="space-y-1 rounded-lg border bg-muted/30 px-4 py-3">
               <p className="text-xs font-medium text-muted-foreground">
-                Preview
+                {t("leases.documents.actions.preview")}
               </p>
               <p className="text-sm">
                 {contact.form.successMessage.replace(/\{name\}/g, "Alex")}
@@ -248,30 +246,30 @@ export function ContactEditor() {
           </EditorSection>
 
           <EditorSection
-            title="Search & sharing"
-            description="What search engines list for /contact and what a pasted link unfurls into on social apps and chat."
+            title={t("pages.comp.publicSite.contactEditor.searchSharing")}
+            description={t("pages.comp.publicSite.contactEditor.whatSearchEnginesListFor")}
             icon={Globe}
           >
             <div className="grid gap-4 sm:grid-cols-2">
               <TextField
-                label="Browser title"
+                label={t("pages.comp.publicSite.contactEditor.browserTitle")}
                 value={contact.seo.title}
                 onChange={(title) =>
                   patchSection("contact", { seo: { ...contact.seo, title } })
                 }
-                help="The tab title and the blue line in a search result."
+                help={t("pages.comp.publicSite.contactEditor.theTabTitleAndThe")}
               />
               <TextField
-                label="Share title"
+                label={t("pages.comp.publicSite.contactEditor.shareTitle")}
                 value={contact.seo.ogTitle}
                 onChange={(ogTitle) =>
                   patchSection("contact", { seo: { ...contact.seo, ogTitle } })
                 }
-                help="The headline on the link card in Messages, Slack or WhatsApp."
+                help={t("pages.comp.publicSite.contactEditor.theHeadlineOnTheLink")}
               />
             </div>
             <TextAreaField
-              label="Search description"
+              label={t("pages.comp.publicSite.contactEditor.searchDescription")}
               value={contact.seo.description}
               onChange={(description) =>
                 patchSection("contact", {
@@ -279,10 +277,10 @@ export function ContactEditor() {
                 })
               }
               rows={2}
-              help="The grey paragraph under the title in search results. Around 160 characters is what gets shown."
+              help={t("pages.comp.publicSite.contactEditor.theGreyParagraphUnderThe")}
             />
             <TextAreaField
-              label="Share description"
+              label={t("pages.comp.publicSite.contactEditor.shareDescription")}
               value={contact.seo.ogDescription}
               onChange={(ogDescription) =>
                 patchSection("contact", {
@@ -290,16 +288,16 @@ export function ContactEditor() {
                 })
               }
               rows={2}
-              help="The same idea on the link card. Usually a shorter version of the line above."
+              help={t("pages.comp.publicSite.contactEditor.theSameIdeaOnThe")}
             />
             <ImageField
-              label="Share image"
+              label={t("pages.comp.publicSite.contactEditor.shareImage")}
               value={contact.seo.ogImage}
               onChange={(ogImage) =>
                 patchSection("contact", { seo: { ...contact.seo, ogImage } })
               }
               placeholder="/landing/hero.jpg"
-              help="The picture on the link card. A path inside /public or a full URL; wide (roughly 1200×630) crops best."
+              help={t("pages.comp.publicSite.contactEditor.thePictureOnTheLink")}
             />
           </EditorSection>
         </>
@@ -314,6 +312,7 @@ export function ContactEditor() {
  * a mailto: off an email address gets a dead-looking row rather than an error.
  */
 function MethodPreview({ method }: { method: ContactMethodContent }) {
+  const { t } = useLocalizationContext();
   const Icon = publicSiteIcon(method.icon);
   return (
     <div className="flex items-center gap-3 rounded-lg border bg-muted/30 px-4 py-3">
@@ -322,12 +321,12 @@ function MethodPreview({ method }: { method: ContactMethodContent }) {
       </div>
       <div className="min-w-0 space-y-0.5">
         <p className="truncate text-sm font-medium">
-          {method.title || "Untitled row"}
+          {method.title || t("pages.comp.publicSite.contactEditor.untitledRow")}
         </p>
         <p className="truncate text-sm text-muted-foreground">
           {method.value || "—"}
           <span className="ml-2 text-xs">
-            {method.href ? `links to ${method.href}` : "plain text, not a link"}
+            {method.href ? t("pages.comp.publicSite.contactEditor.linksTo", { href: method.href }) : t("pages.comp.publicSite.contactEditor.plainTextNotALink")}
           </span>
         </p>
         {method.note && (

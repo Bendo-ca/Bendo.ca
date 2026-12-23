@@ -20,6 +20,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 
+import { useLocalizationContext } from "@/components/providers/LocalizationProvider";
 const DEFAULT_HOUR = 9;
 const DEFAULT_MINUTE = 0;
 
@@ -90,7 +91,7 @@ const mergeDateAndTime = (
 export function FormDateTimePicker({
   value,
   onChange,
-  placeholder = "Select date & time",
+  placeholder,
   disabledDate,
   className,
   align = "start",
@@ -98,6 +99,7 @@ export function FormDateTimePicker({
   toYear,
   minuteStep = 15,
 }: FormDateTimePickerProps) {
+  const { t, dateFnsLocale } = useLocalizationContext();
   const [internalValue, setInternalValue] = React.useState<Date | undefined>(
     value
   );
@@ -183,7 +185,7 @@ export function FormDateTimePicker({
           )}
         >
           <CalendarIcon className="mr-2 h-4 w-4" />
-          {internalValue ? format(internalValue, "PPP p") : placeholder}
+          {internalValue ? format(internalValue, "PPP p", { locale: dateFnsLocale }) : (placeholder ?? t("common.date.pickDateTime"))}
         </Button>
       </PopoverTrigger>
       <PopoverContent className="w-auto p-0" align={align}>
@@ -201,7 +203,7 @@ export function FormDateTimePicker({
           <div className="border-t border-border/40 sm:border-t-0 sm:border-l bg-muted/20">
             <div className="p-3 space-y-3">
               <div className="text-sm font-medium text-foreground/80">
-                Time
+                {t("calendar.settings.tabs.time")}
               </div>
               <div className="flex items-center gap-2">
                 <Select
@@ -245,7 +247,7 @@ export function FormDateTimePicker({
                   disabled={!hasDateSelected}
                 >
                   <SelectTrigger className="w-[75px]">
-                    <SelectValue placeholder="AM/PM" />
+                    <SelectValue placeholder={t("pages.comp.ui.dateTimePicker.amPm")} />
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="AM">AM</SelectItem>
@@ -260,7 +262,7 @@ export function FormDateTimePicker({
                   className="h-8"
                   onClick={handleSetNow}
                 >
-                  Now
+                  {t("messages.interface.now")}
                 </Button>
                 <Button
                   variant="ghost"
@@ -268,7 +270,7 @@ export function FormDateTimePicker({
                   className="h-8"
                   onClick={handleClear}
                 >
-                  Clear
+                  {t("expenses.filters.clear")}
                 </Button>
               </div>
             </div>

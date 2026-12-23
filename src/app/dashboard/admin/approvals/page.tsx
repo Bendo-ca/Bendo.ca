@@ -15,6 +15,7 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { useMarketplaceEnabled } from "@/hooks/useMarketplaceEnabled";
 
+import { useLocalizationContext } from "@/components/providers/LocalizationProvider";
 type PendingAccount = {
   _id: string;
   firstName?: string;
@@ -56,6 +57,7 @@ const money = (value?: number) =>
     : "—";
 
 export default function ApprovalsPage() {
+  const { t } = useLocalizationContext();
   // Sans vitrine publique, les propriétés n'ont pas à être approuvées : seule la file des comptes reste.
   const marketplace = useMarketplaceEnabled();
   const [queue, setQueue] = useState<Queue | null>(null);
@@ -135,11 +137,11 @@ export default function ApprovalsPage() {
     <div className="space-y-6">
       <div className="flex items-start justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Approvals</h1>
+          <h1 className="text-2xl font-semibold tracking-tight">{t("pages.dash.admin.approvals.approvals")}</h1>
           <p className="text-sm text-muted-foreground">
             {marketplace
-              ? "New owner accounts cannot sign in, and new properties are not public, until you approve them."
-              : "New owner accounts cannot sign in until you approve them."}
+              ? t("pages.dash.admin.approvals.newOwnerAccountsCannotSign")
+              : t("pages.dash.admin.approvals.newOwnerAccountsCannotSign2")}
           </p>
         </div>
         <Button
@@ -149,7 +151,7 @@ export default function ApprovalsPage() {
           disabled={loading}
         >
           <RefreshCw className="mr-2 h-4 w-4" />
-          Refresh
+          {t("admin.roles.refresh")}
         </Button>
       </div>
 
@@ -160,11 +162,11 @@ export default function ApprovalsPage() {
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
-                Owner accounts
+                {t("pages.dash.admin.approvals.ownerAccounts")}
                 <Badge variant="secondary">{queue?.accounts.length ?? 0}</Badge>
               </CardTitle>
               <CardDescription>
-                People who created an owner account and are waiting to sign in.
+                {t("pages.dash.admin.approvals.peopleWhoCreatedAnOwner")}
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-3">
@@ -191,7 +193,7 @@ export default function ApprovalsPage() {
                         onClick={() => decide("account", account._id, "approved")}
                       >
                         <Check className="mr-2 h-4 w-4" />
-                        Approve
+                        {t("tenants.applications.actions.approve")}
                       </Button>
                       <Button
                         size="sm"
@@ -200,13 +202,13 @@ export default function ApprovalsPage() {
                         onClick={() => decide("account", account._id, "rejected")}
                       >
                         <X className="mr-2 h-4 w-4" />
-                        Reject
+                        {t("tenants.applications.actions.reject")}
                       </Button>
                     </div>
                   </div>
                 ))
               ) : (
-                <p className="text-sm text-muted-foreground">No account is waiting.</p>
+                <p className="text-sm text-muted-foreground">{t("pages.dash.admin.approvals.noAccountIsWaiting")}</p>
               )}
             </CardContent>
           </Card>
@@ -215,12 +217,11 @@ export default function ApprovalsPage() {
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
-                Properties
+                {t("admin.stats.properties")}
                 <Badge variant="secondary">{queue?.properties.length ?? 0}</Badge>
               </CardTitle>
               <CardDescription>
-                Listings submitted by owners. Approving one publishes it on the
-                public site.
+                {t("pages.dash.admin.approvals.listingsSubmittedByOwnersApproving")}
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
@@ -247,7 +248,7 @@ export default function ApprovalsPage() {
                           <p className="text-base font-medium">{property.name}</p>
                           <p className="text-muted-foreground">{address}</p>
                           <p className="text-muted-foreground">
-                            Owner:{" "}
+                            {t("pages.dash.admin.approvals.owner")}
                             {owner
                               ? `${`${owner.firstName ?? ""} ${owner.lastName ?? ""}`.trim()} — ${owner.email ?? ""}`
                               : "—"}
@@ -260,7 +261,7 @@ export default function ApprovalsPage() {
                             onClick={() => decide("property", property._id, "approved")}
                           >
                             <Check className="mr-2 h-4 w-4" />
-                            Approve and publish
+                            {t("pages.dash.admin.approvals.approveAndPublish")}
                           </Button>
                           <Button
                             size="sm"
@@ -269,7 +270,7 @@ export default function ApprovalsPage() {
                             onClick={() => decide("property", property._id, "rejected")}
                           >
                             <X className="mr-2 h-4 w-4" />
-                            Reject
+                            {t("tenants.applications.actions.reject")}
                           </Button>
                         </div>
                       </div>
@@ -281,11 +282,10 @@ export default function ApprovalsPage() {
                       <div className="grid gap-2 text-sm sm:grid-cols-2">
                         {units.map((unit, index) => (
                           <div key={unit.unitNumber ?? index} className="rounded-md bg-muted/50 p-3">
-                            <p className="font-medium">Unit {unit.unitNumber ?? index + 1}</p>
+                            <p className="font-medium">{t("pages.dash.admin.approvals.unit", { value: unit.unitNumber ?? index + 1 })}</p>
                             <p className="text-muted-foreground">
-                              {money(unit.rentAmount)} / month — {unit.bedrooms ?? "?"} bd,{" "}
-                              {unit.bathrooms ?? "?"} ba
-                              {unit.squareFootage ? ` — ${unit.squareFootage} sq ft` : ""}
+                              {t("pages.dash.admin.approvals.unitSummary", { rent: money(unit.rentAmount), bd: unit.bedrooms ?? "?", ba: unit.bathrooms ?? "?" })}
+                              {unit.squareFootage ? t("pages.dash.admin.approvals.unitSqft", { value: unit.squareFootage }) : ""}
                             </p>
                           </div>
                         ))}
@@ -293,7 +293,7 @@ export default function ApprovalsPage() {
 
                       {property.amenities?.length ? (
                         <p className="text-sm text-muted-foreground">
-                          Amenities:{" "}
+                          {t("pages.dash.admin.approvals.amenities")}
                           {property.amenities.map((a) => a.name).filter(Boolean).join(", ")}
                         </p>
                       ) : null}
@@ -305,19 +305,19 @@ export default function ApprovalsPage() {
                             <img
                               key={`${src}-${index}`}
                               src={src}
-                              alt={`${property.name} photo ${index + 1}`}
+                              alt={t("pages.dash.admin.approvals.photo", { name: property.name, value: index + 1 })}
                               className="h-20 w-28 rounded-md border object-cover"
                             />
                           ))}
                         </div>
                       ) : (
-                        <p className="text-sm text-muted-foreground">No photo.</p>
+                        <p className="text-sm text-muted-foreground">{t("pages.dash.admin.approvals.noPhoto")}</p>
                       )}
                     </div>
                   );
                 })
               ) : (
-                <p className="text-sm text-muted-foreground">No property is waiting.</p>
+                <p className="text-sm text-muted-foreground">{t("pages.dash.admin.approvals.noPropertyIsWaiting")}</p>
               )}
             </CardContent>
           </Card>
@@ -325,7 +325,7 @@ export default function ApprovalsPage() {
 
           {total === 0 && !loading ? (
             <p className="text-center text-sm text-muted-foreground">
-              Nothing to approve right now.
+              {t("pages.dash.admin.approvals.nothingToApproveRightNow")}
             </p>
           ) : null}
         </>

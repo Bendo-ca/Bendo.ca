@@ -12,6 +12,7 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { useDebouncedState } from "@/hooks/useDebounce";
 
+import { useLocalizationContext } from "@/components/providers/LocalizationProvider";
 // ============================================================================
 // Types and Interfaces
 // ============================================================================
@@ -77,6 +78,7 @@ export function GlobalSearch({
   ariaLabel = "Search",
   onClear,
 }: GlobalSearchProps) {
+  const { t } = useLocalizationContext();
   // Pass initialValue as externalValue to sync when parent resets the search
   const { value, debouncedValue, setValue, isDebouncing } = useDebouncedState(
     initialValue,
@@ -187,7 +189,7 @@ export function GlobalSearch({
             size="sm"
             onClick={handleClear}
             className="absolute right-1 top-1/2 transform -translate-y-1/2 h-8 w-8 p-0 hover:bg-transparent"
-            aria-label="Clear search"
+            aria-label={t("pages.comp.ui.globalSearch.clearSearch")}
           >
             <X className={iconSizeClasses[size]} />
           </Button>

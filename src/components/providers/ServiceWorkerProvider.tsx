@@ -3,6 +3,16 @@
 import { useEffect } from "react";
 import { toast } from "sonner";
 
+import { translations } from "@/locales";
+
+// Ce composant est monté dans le layout racine, en dehors du fournisseur de langue :
+// on lit donc la langue directement sur <html lang>.
+function tr(key: string): string {
+  const lang = document.documentElement.lang.toLowerCase().startsWith("fr") ? "fr" : "en";
+  const entry = translations[key];
+  return entry?.[lang] ?? entry?.en ?? key;
+}
+
 export function ServiceWorkerProvider() {
   useEffect(() => {
     if (!("serviceWorker" in navigator)) {
@@ -40,9 +50,9 @@ export function ServiceWorkerProvider() {
               newWorker.state === "activated" &&
               navigator.serviceWorker.controller
             ) {
-              toast("A new version is available", {
+              toast(tr("pages.comp.providers.ServiceWorkerProvider.aNewVersionIsAvailable"), {
                 action: {
-                  label: "Reload",
+                  label: tr("pages.comp.providers.ServiceWorkerProvider.reload"),
                   onClick: () => window.location.reload(),
                 },
                 duration: Infinity,

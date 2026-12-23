@@ -86,7 +86,7 @@ export default function EmergencyCard({
   onDelete,
   showActions = true,
 }: EmergencyCardProps) {
-  const { t } = useLocalizationContext();
+  const { t, dateFnsLocale } = useLocalizationContext();
   const getUrgencyBadge = (urgencyLevel: string, isOverdue: boolean) => {
     if (urgencyLevel === "completed") {
       return <StatusBadge status="completed" label={t("calendar.status.completed")} />;
@@ -135,7 +135,7 @@ export default function EmergencyCard({
           </div>
           <div className="text-right text-sm text-muted-foreground">
             <div>
-              Created {formatDistanceToNow(new Date(request.createdAt))} ago
+              {t("pages.comp.emergency.EmergencyCard.createdAgo", { value: formatDistanceToNow(new Date(request.createdAt), { addSuffix: true, locale: dateFnsLocale }) })}
             </div>
             <div className="font-medium">
               {t("pages.comp.emergency.EmergencyCard.hElapsed", { value: Math.round(request.hoursSinceCreation) })}

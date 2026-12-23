@@ -7,6 +7,9 @@ import nodemailer from "nodemailer";
 import { getAppBaseUrl } from "@/lib/utils/app-base-url";
 import { IUser } from "@/types";
 import { formatCurrency } from "@/lib/utils/formatting";
+import { getRequestLanguage, translate } from "@/lib/i18n/server";
+import type { AppLanguage } from "@/lib/i18n/config";
+import { localeForLanguage } from "@/lib/i18n/config";
 import { getEmailConfig } from "@/lib/services/email-config.service";
 import {
   DEFAULT_BRAND_COLOR,
@@ -151,11 +154,18 @@ Current config:
     actionButton?: {
       text: string;
       url: string;
-    }
+    },
+    lang: AppLanguage = "en"
   ): EmailTemplate {
+    const footerSent = translate(lang, "emails.footer.sentFrom", { appName: this.appName });
+    const footerQuestions = translate(lang, "emails.footer.questions");
+    const footerRights = translate(lang, "emails.footer.rights", {
+      year: new Date().getFullYear(),
+      appName: this.appName,
+    });
     const html = `
       <!DOCTYPE html>
-      <html lang="en">
+      <html lang="${lang}">
       <head>
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -249,13 +259,9 @@ Current config:
           }
           
           <div class="footer">
-            <p>This email was sent from ${
-              this.appName
-            }.</p>
-            <p>If you have any questions, please contact our support team.</p>
-            <p>&copy; ${new Date().getFullYear()} ${
-      this.appName
-    }. All rights reserved.</p>
+            <p>${footerSent}</p>
+            <p>${footerQuestions}</p>
+            <p>${footerRights.replace("©", "&copy;")}</p>
           </div>
         </div>
       </body>
@@ -276,9 +282,9 @@ ${content
 ${actionButton ? `${actionButton.text}: ${actionButton.url}` : ""}
 
 ---
-This email was sent from ${this.appName}.
-If you have any questions, please contact our support team.
-© ${new Date().getFullYear()} ${this.appName}. All rights reserved.
+${footerSent}
+${footerQuestions}
+${footerRights}
     `.trim();
 
     return {
@@ -293,44 +299,48 @@ If you have any questions, please contact our support team.
     tenantEmail: string,
     tenantName: string,
     invitationToken: string,
-    invitedBy: string
+    invitedBy: string,
+    language?: AppLanguage
   ): Promise<boolean> {
     await this.refreshBrandName();
+    const lang: AppLanguage = language ?? (await getRequestLanguage());
+    const T = (key: string, values?: Record<string, string | number>) =>
+      translate(lang, key, { appName: this.appName, ...(values || {}) });
     const invitationUrl = `${this.appUrl}/auth/setup-password?token=${invitationToken}`;
 
     const content = `
-      <p>Hello <strong>${tenantName}</strong>,</p>
+      <p>${T("emails.hello", { name: tenantName })}</p>
 
-      <p>You have been invited to join ${this.appName} as a tenant by <strong>${invitedBy}</strong>.</p>
+      <p>${T("emails.invitation.intro", { invitedBy })}</p>
 
-      <p>To complete your account setup and access your tenant portal, please click the button below to set up your password:</p>
+      <p>${T("emails.invitation.cta")}</p>
 
       <div class="security-notice">
-        <strong>Security Notice:</strong> This invitation link will expire in 24 hours for your security.
-        If you don't complete the setup within this time, please contact your property manager for a new invitation.
+        <strong>${T("emails.securityNotice")}</strong> ${T("emails.invitation.notice")}
       </div>
 
-      <p>Once you've set up your password, you'll be able to:</p>
+      <p>${T("emails.invitation.youWillBeAbleTo")}</p>
       <ul>
-        <li>Access your tenant dashboard</li>
-        <li>View lease information and documents</li>
-        <li>Submit maintenance requests</li>
-        <li>Make rent payments online</li>
-        <li>Communicate with your property manager</li>
+        <li>${T("emails.invitation.f1")}</li>
+        <li>${T("emails.invitation.f2")}</li>
+        <li>${T("emails.invitation.f3")}</li>
+        <li>${T("emails.invitation.f4")}</li>
+        <li>${T("emails.invitation.f5")}</li>
       </ul>
 
-      <p>If you have any questions or need assistance, please don't hesitate to contact our support team.</p>
+      <p>${T("emails.invitation.help")}</p>
 
-      <p>Welcome to ${this.appName}!</p>
+      <p>${T("emails.invitation.welcome")}</p>
     `;
 
     const template = this.generateBaseTemplate(
-      `Welcome to ${this.appName} - Complete Your Account Setup`,
+      T("emails.invitation.subject"),
       content,
       {
-        text: "Set Up My Password",
+        text: T("emails.invitation.button"),
         url: invitationUrl,
-      }
+      },
+      lang
     );
 
     return this.sendEmail(tenantEmail, template);
@@ -340,45 +350,49 @@ If you have any questions, please contact our support team.
   async sendPasswordReset(
     userEmail: string,
     userName: string,
-    resetToken: string
+    resetToken: string,
+    language?: AppLanguage
   ): Promise<boolean> {
     await this.refreshBrandName();
+    const lang: AppLanguage = language ?? (await getRequestLanguage());
+    const T = (key: string, values?: Record<string, string | number>) =>
+      translate(lang, key, { appName: this.appName, ...(values || {}) });
     const resetUrl = `${this.appUrl}/auth/reset-password?token=${resetToken}`;
 
     const content = `
-      <p>Hello <strong>${userName}</strong>,</p>
+      <p>${T("emails.hello", { name: userName })}</p>
 
-      <p>We received a request to reset your password for your ${this.appName} account.</p>
+      <p>${T("emails.reset.intro")}</p>
 
-      <p>If you requested this password reset, please click the button below to create a new password:</p>
+      <p>${T("emails.reset.cta")}</p>
 
       <div class="security-notice">
-        <strong>Security Notice:</strong> This password reset link will expire in 1 hour for your security.
-        If you don't reset your password within this time, you'll need to request a new reset link.
+        <strong>${T("emails.securityNotice")}</strong> ${T("emails.reset.notice")}
       </div>
 
-      <p><strong>If you didn't request this password reset:</strong></p>
+      <p><strong>${T("emails.reset.notYou")}</strong></p>
       <ul>
-        <li>You can safely ignore this email</li>
-        <li>Your password will remain unchanged</li>
-        <li>Consider changing your password if you suspect unauthorized access</li>
+        <li>${T("emails.ignoreIfNotYou.safelyIgnore")}</li>
+        <li>${T("emails.reset.unchanged")}</li>
+        <li>${T("emails.reset.consider")}</li>
       </ul>
 
-      <p>For security reasons, we recommend using a strong password that includes:</p>
+      <p>${T("emails.reset.strong")}</p>
       <ul>
-        <li>At least 8 characters</li>
-        <li>A mix of uppercase and lowercase letters</li>
-        <li>Numbers and special characters</li>
+        <li>${T("emails.reset.s1")}</li>
+        <li>${T("emails.reset.s2")}</li>
+        <li>${T("emails.reset.s3")}</li>
       </ul>
     `;
 
     const template = this.generateBaseTemplate(
-      `Reset Your ${this.appName} Password`,
+      T("emails.reset.subject"),
       content,
       {
-        text: "Reset My Password",
+        text: T("emails.reset.button"),
         url: resetUrl,
-      }
+      },
+      lang
     );
 
     return this.sendEmail(userEmail, template);
@@ -388,38 +402,42 @@ If you have any questions, please contact our support team.
   async sendEmailChangeVerification(
     newEmail: string,
     userName: string,
-    token: string
+    token: string,
+    language?: AppLanguage
   ): Promise<boolean> {
     await this.refreshBrandName();
+    const lang: AppLanguage = language ?? (await getRequestLanguage());
+    const T = (key: string, values?: Record<string, string | number>) =>
+      translate(lang, key, { appName: this.appName, ...(values || {}) });
     const confirmUrl = `${this.appUrl}/auth/confirm-email-change?token=${token}`;
 
     const content = `
-      <p>Hello <strong>${userName}</strong>,</p>
+      <p>${T("emails.hello", { name: userName })}</p>
 
-      <p>We received a request to change the email address on your ${this.appName} account to <strong>${newEmail}</strong>.</p>
+      <p>${T("emails.change.intro", { newEmail })}</p>
 
-      <p>To confirm this change, please click the button below:</p>
+      <p>${T("emails.change.cta")}</p>
 
       <div class="security-notice">
-        <strong>Security Notice:</strong> This confirmation link will expire in 1 hour.
-        Your account email will not change until you confirm it here.
+        <strong>${T("emails.securityNotice")}</strong> ${T("emails.change.notice")}
       </div>
 
-      <p><strong>If you didn't request this change:</strong></p>
+      <p><strong>${T("emails.change.notYou")}</strong></p>
       <ul>
-        <li>You can safely ignore this email</li>
-        <li>Your account email will remain unchanged</li>
-        <li>Consider changing your password if you suspect unauthorized access</li>
+        <li>${T("emails.ignoreIfNotYou.safelyIgnore")}</li>
+        <li>${T("emails.change.unchanged")}</li>
+        <li>${T("emails.reset.consider")}</li>
       </ul>
     `;
 
     const template = this.generateBaseTemplate(
-      "Confirm Your New Email Address",
+      T("emails.change.subject"),
       content,
       {
-        text: "Confirm Email Change",
+        text: T("emails.change.button"),
         url: confirmUrl,
-      }
+      },
+      lang
     );
 
     return this.sendEmail(newEmail, template);
@@ -429,37 +447,41 @@ If you have any questions, please contact our support team.
   async sendEmailVerification(
     userEmail: string,
     userName: string,
-    token: string
+    token: string,
+    language?: AppLanguage
   ): Promise<boolean> {
     await this.refreshBrandName();
+    const lang: AppLanguage = language ?? (await getRequestLanguage());
+    const T = (key: string, values?: Record<string, string | number>) =>
+      translate(lang, key, { appName: this.appName, ...(values || {}) });
     const verifyUrl = `${this.appUrl}/auth/verify-email?token=${token}`;
 
     const content = `
-      <p>Hello <strong>${userName}</strong>,</p>
+      <p>${T("emails.hello", { name: userName })}</p>
 
-      <p>Please confirm that <strong>${userEmail}</strong> is your email address for your ${this.appName} account.</p>
+      <p>${T("emails.verify.intro", { email: userEmail })}</p>
 
-      <p>To verify your email, please click the button below:</p>
+      <p>${T("emails.verify.cta")}</p>
 
       <div class="security-notice">
-        <strong>Security Notice:</strong> This verification link will expire in 24 hours.
-        Verifying your email helps keep your account secure and ensures you receive important notifications.
+        <strong>${T("emails.securityNotice")}</strong> ${T("emails.verify.notice")}
       </div>
 
-      <p><strong>If you didn't request this:</strong></p>
+      <p><strong>${T("emails.verify.notYou")}</strong></p>
       <ul>
-        <li>You can safely ignore this email</li>
-        <li>Your account will remain unchanged</li>
+        <li>${T("emails.ignoreIfNotYou.safelyIgnore")}</li>
+        <li>${T("emails.verify.unchanged")}</li>
       </ul>
     `;
 
     const template = this.generateBaseTemplate(
-      "Verify Your Email Address",
+      T("emails.verify.subject"),
       content,
       {
-        text: "Verify My Email",
+        text: T("emails.verify.button"),
         url: verifyUrl,
-      }
+      },
+      lang
     );
 
     return this.sendEmail(userEmail, template);
@@ -468,39 +490,44 @@ If you have any questions, please contact our support team.
   // Send account activation confirmation
   async sendAccountActivated(
     userEmail: string,
-    userName: string
+    userName: string,
+    language?: AppLanguage
   ): Promise<boolean> {
     await this.refreshBrandName();
+    const lang: AppLanguage = language ?? (await getRequestLanguage());
+    const T = (key: string, values?: Record<string, string | number>) =>
+      translate(lang, key, { appName: this.appName, ...(values || {}) });
     const loginUrl = `${this.appUrl}/auth/signin`;
 
     const content = `
-      <p>Hello <strong>${userName}</strong>,</p>
+      <p>${T("emails.hello", { name: userName })}</p>
 
-      <p>Great news! Your ${this.appName} account has been successfully activated.</p>
+      <p>${T("emails.activated.intro")}</p>
 
-      <p>You can now log in to your tenant portal and access all available features:</p>
+      <p>${T("emails.activated.canNow")}</p>
 
       <ul>
-        <li><strong>Dashboard:</strong> View your account overview and important notifications</li>
-        <li><strong>Lease Management:</strong> Access your lease documents and information</li>
-        <li><strong>Maintenance Requests:</strong> Submit and track maintenance requests</li>
-        <li><strong>Payment Portal:</strong> Make rent payments and view payment history</li>
-        <li><strong>Communication:</strong> Message your property manager directly</li>
-        <li><strong>Profile Settings:</strong> Update your contact information and preferences</li>
+        <li>${T("emails.activated.f1")}</li>
+        <li>${T("emails.activated.f2")}</li>
+        <li>${T("emails.activated.f3")}</li>
+        <li>${T("emails.activated.f4")}</li>
+        <li>${T("emails.activated.f5")}</li>
+        <li>${T("emails.activated.f6")}</li>
       </ul>
 
-      <p>If you have any questions about using the platform or need assistance, our support team is here to help.</p>
+      <p>${T("emails.activated.help")}</p>
 
-      <p>Welcome to ${this.appName}!</p>
+      <p>${T("emails.invitation.welcome")}</p>
     `;
 
     const template = this.generateBaseTemplate(
-      `Your ${this.appName} Account is Ready!`,
+      T("emails.activated.subject"),
       content,
       {
-        text: "Access My Portal",
+        text: T("emails.activated.button"),
         url: loginUrl,
-      }
+      },
+      lang
     );
 
     return this.sendEmail(userEmail, template);
@@ -993,58 +1020,60 @@ If you have any questions, please contact our support team.
     propertyName: string,
     rentAmount: number,
     dueDate: Date,
-    daysOverdue: number = 0
+    daysOverdue: number = 0,
+    language?: AppLanguage
   ): Promise<boolean> {
     await this.refreshBrandName();
+    const lang: AppLanguage = language ?? (await getRequestLanguage());
+    const T = (key: string, values?: Record<string, string | number>) =>
+      translate(lang, key, { appName: this.appName, ...(values || {}) });
     const paymentUrl = `${this.appUrl}/dashboard/payments/pay-rent`;
     const isOverdue = daysOverdue > 0;
+    const dateLocale = localeForLanguage(lang);
 
     const content = `
-      <p>Hello <strong>${tenantName}</strong>,</p>
+      <p>${T("emails.hello", { name: tenantName })}</p>
 
       ${
         isOverdue
           ? `<div style="background-color: #fef2f2; border: 1px solid #fca5a5; border-radius: 6px; padding: 16px; margin: 20px 0; color: #dc2626;">
-             <strong>⚠️ Overdue Payment Notice</strong><br>
-             Your rent payment is ${daysOverdue} day${
-              daysOverdue > 1 ? "s" : ""
-            } overdue.
+             <strong>${T("emails.pay.overdueTitle")}</strong><br>
+             ${T("emails.pay.overdueDays", { days: daysOverdue })}
            </div>`
-          : `<p>This is a friendly reminder that your rent payment is due soon.</p>`
+          : `<p>${T("emails.pay.friendly")}</p>`
       }
 
       <div style="background-color: #f3f4f6; border-radius: 6px; padding: 20px; margin: 20px 0;">
-        <h3 style="margin: 0 0 10px 0; color: #1f2937;">Payment Details</h3>
-        <p style="margin: 5px 0;"><strong>Property:</strong> ${propertyName}</p>
-        <p style="margin: 5px 0;"><strong>Amount Due:</strong> ${formatCurrency(
+        <h3 style="margin: 0 0 10px 0; color: #1f2937;">${T("emails.pay.details")}</h3>
+        <p style="margin: 5px 0;"><strong>${T("emails.pay.property")}</strong> ${propertyName}</p>
+        <p style="margin: 5px 0;"><strong>${T("emails.pay.amountDue")}</strong> ${formatCurrency(
           rentAmount
         )}</p>
-        <p style="margin: 5px 0;"><strong>Due Date:</strong> ${dueDate.toLocaleDateString()}</p>
+        <p style="margin: 5px 0;"><strong>${T("emails.pay.dueDate")}</strong> ${dueDate.toLocaleDateString(dateLocale)}</p>
         ${
           isOverdue
-            ? `<p style="margin: 5px 0; color: #dc2626;"><strong>Days Overdue:</strong> ${daysOverdue}</p>`
+            ? `<p style="margin: 5px 0; color: #dc2626;"><strong>${T("emails.pay.daysOverdue")}</strong> ${daysOverdue}</p>`
             : ""
         }
       </div>
 
-      <p>You can make your payment securely through your tenant portal using the button below.</p>
+      <p>${T("emails.pay.securely")}</p>
 
       ${
         isOverdue
-          ? `<p style="color: #dc2626;"><strong>Important:</strong> Please make your payment as soon as possible to avoid any late fees or further action.</p>`
-          : `<p>Thank you for being a valued tenant!</p>`
+          ? `<p style="color: #dc2626;">${T("emails.pay.importantOverdue")}</p>`
+          : `<p>${T("emails.pay.thanks")}</p>`
       }
     `;
 
     const template = this.generateBaseTemplate(
-      isOverdue
-        ? "Overdue Rent Payment - Action Required"
-        : "Rent Payment Reminder",
+      isOverdue ? T("emails.pay.subjectOverdue") : T("emails.pay.subjectReminder"),
       content,
       {
-        text: "Pay Rent Now",
+        text: T("emails.pay.button"),
         url: paymentUrl,
-      }
+      },
+      lang
     );
 
     return this.sendEmail(tenantEmail, template);
@@ -1071,11 +1100,16 @@ If you have any questions, please contact our support team.
       daysOverdue: number;
     }>;
     currencyCode?: string;
+    language?: AppLanguage;
   }): Promise<boolean> {
-    const { tenantEmail, tenantName, isOverdue, items, currencyCode } = params;
+    const { tenantEmail, tenantName, isOverdue, items, currencyCode, language } = params;
     if (items.length === 0) return false;
 
     await this.refreshBrandName();
+    const lang: AppLanguage = language ?? (await getRequestLanguage());
+    const T = (key: string, values?: Record<string, string | number>) =>
+      translate(lang, key, { appName: this.appName, ...(values || {}) });
+    const dateLocale = localeForLanguage(lang);
     const paymentUrl = `${this.appUrl}/dashboard/payments/pay-rent`;
     const totalDue = items.reduce((sum, item) => sum + item.amountDue, 0);
     const maxDaysOverdue = items.reduce(
@@ -1096,12 +1130,15 @@ If you have any questions, please contact our support team.
             }
           </td>
           <td style="padding: 10px 8px; border-bottom: 1px solid #e5e7eb; white-space: nowrap;">
-            ${item.dueDate.toLocaleDateString()}
+            ${item.dueDate.toLocaleDateString(dateLocale)}
             ${
               item.daysOverdue > 0
-                ? `<br><span style="color: #dc2626; font-size: 12px;">${
-                    item.daysOverdue
-                  } day${item.daysOverdue > 1 ? "s" : ""} overdue</span>`
+                ? `<br><span style="color: #dc2626; font-size: 12px;">${T(
+                    item.daysOverdue > 1
+                      ? "emails.notice.dueMany"
+                      : "emails.notice.dueSingle",
+                    { days: item.daysOverdue }
+                  )}</span>`
                 : ""
             }
           </td>
@@ -1113,35 +1150,36 @@ If you have any questions, please contact our support team.
       .join("");
 
     const content = `
-      <p>Hello <strong>${tenantName}</strong>,</p>
+      <p>${T("emails.hello", { name: tenantName })}</p>
 
       ${
         isOverdue
           ? `<div style="background-color: #fef2f2; border: 1px solid #fca5a5; border-radius: 6px; padding: 16px; margin: 20px 0; color: #dc2626;">
-             <strong>⚠️ Overdue Payment Notice</strong><br>
-             You have ${items.length} outstanding item${
-               items.length > 1 ? "s" : ""
-             }, the oldest ${maxDaysOverdue} day${
-               maxDaysOverdue === 1 ? "" : "s"
-             } past due.
+             <strong>${T("emails.pay.overdueTitle")}</strong><br>
+             ${T("emails.notice.overdueIntro", {
+               count: items.length,
+               days: maxDaysOverdue,
+             })}
            </div>`
-          : `<p>This is a reminder about ${
-              items.length > 1 ? "payments" : "a payment"
-            } coming due on your account.</p>`
+          : `<p>${T(
+              items.length > 1
+                ? "emails.notice.upcomingMany"
+                : "emails.notice.upcomingOne"
+            )}</p>`
       }
 
       <table style="width: 100%; border-collapse: collapse; margin: 20px 0; font-size: 14px;">
         <thead>
           <tr style="background-color: #f3f4f6;">
-            <th style="padding: 10px 8px; text-align: left; color: #374151;">Invoice</th>
-            <th style="padding: 10px 8px; text-align: left; color: #374151;">Due</th>
-            <th style="padding: 10px 8px; text-align: right; color: #374151;">Amount</th>
+            <th style="padding: 10px 8px; text-align: left; color: #374151;">${T("emails.notice.invoice")}</th>
+            <th style="padding: 10px 8px; text-align: left; color: #374151;">${T("emails.notice.due")}</th>
+            <th style="padding: 10px 8px; text-align: right; color: #374151;">${T("emails.notice.amount")}</th>
           </tr>
         </thead>
         <tbody>${rows}</tbody>
         <tfoot>
           <tr>
-            <td colspan="2" style="padding: 12px 8px; text-align: right;"><strong>Total due</strong></td>
+            <td colspan="2" style="padding: 12px 8px; text-align: right;"><strong>${T("emails.notice.totalDue")}</strong></td>
             <td style="padding: 12px 8px; text-align: right;"><strong>${formatCurrency(
               totalDue,
               currencyCode
@@ -1150,21 +1188,22 @@ If you have any questions, please contact our support team.
         </tfoot>
       </table>
 
-      <p>You can review each invoice and pay securely through your tenant portal.</p>
+      <p>${T("emails.notice.review")}</p>
 
       ${
         isOverdue
-          ? `<p style="color: #dc2626;"><strong>Important:</strong> Please settle the balance as soon as possible to avoid further late fees.</p>`
-          : `<p>Thank you for being a valued tenant!</p>`
+          ? `<p style="color: #dc2626;">${T("emails.notice.importantOverdue")}</p>`
+          : `<p>${T("emails.pay.thanks")}</p>`
       }
     `;
 
     const template = this.generateBaseTemplate(
       isOverdue
-        ? "Overdue Payment Notice - Action Required"
-        : "Upcoming Payment Reminder",
+        ? T("emails.notice.subjectOverdue")
+        : T("emails.notice.subjectUpcoming"),
       content,
-      { text: "View & Pay", url: paymentUrl }
+      { text: T("emails.notice.button"), url: paymentUrl },
+      lang
     );
 
     return this.sendEmail(tenantEmail, template);
@@ -1176,43 +1215,49 @@ If you have any questions, please contact our support team.
     tenantName: string,
     propertyName: string,
     expiryDate: Date,
-    daysUntilExpiry: number
+    daysUntilExpiry: number,
+    language?: AppLanguage
   ): Promise<boolean> {
     await this.refreshBrandName();
+    const lang: AppLanguage = language ?? (await getRequestLanguage());
+    const T = (key: string, values?: Record<string, string | number>) =>
+      translate(lang, key, { appName: this.appName, ...(values || {}) });
     const renewalUrl = `${this.appUrl}/dashboard/leases/my-lease`;
+    const dateLocale = localeForLanguage(lang);
 
     const content = `
-      <p>Hello <strong>${tenantName}</strong>,</p>
+      <p>${T("emails.hello", { name: tenantName })}</p>
 
-      <p>We wanted to remind you that your lease for <strong>${propertyName}</strong> is approaching its expiration date.</p>
+      <p>${T("emails.lease.intro", { property: propertyName })}</p>
 
       <div style="background-color: ${
         daysUntilExpiry <= 30 ? "#fef3c7" : "#f0f9ff"
       }; border: 1px solid ${
       daysUntilExpiry <= 30 ? "#f59e0b" : "#0ea5e9"
     }; border-radius: 6px; padding: 20px; margin: 20px 0;">
-        <h3 style="margin: 0 0 10px 0; color: #1f2937;">Lease Information</h3>
-        <p style="margin: 5px 0;"><strong>Property:</strong> ${propertyName}</p>
-        <p style="margin: 5px 0;"><strong>Lease Expires:</strong> ${expiryDate.toLocaleDateString()}</p>
-        <p style="margin: 5px 0;"><strong>Days Remaining:</strong> ${daysUntilExpiry}</p>
+        <h3 style="margin: 0 0 10px 0; color: #1f2937;">${T("emails.lease.info")}</h3>
+        <p style="margin: 5px 0;"><strong>${T("emails.pay.property")}</strong> ${propertyName}</p>
+        <p style="margin: 5px 0;"><strong>${T("emails.lease.expires")}</strong> ${expiryDate.toLocaleDateString(dateLocale)}</p>
+        <p style="margin: 5px 0;"><strong>${T("emails.lease.remaining")}</strong> ${daysUntilExpiry}</p>
       </div>
 
       ${
         daysUntilExpiry <= 30
-          ? `<p style="color: #92400e;"><strong>Action Required:</strong> Your lease expires in ${daysUntilExpiry} days. Please contact your property manager to discuss renewal options.</p>`
-          : `<p>Please start considering your renewal options and contact your property manager if you have any questions.</p>`
+          ? `<p style="color: #92400e;">${T("emails.lease.actionRequired", { days: daysUntilExpiry })}</p>`
+          : `<p>${T("emails.lease.consider")}</p>`
       }
 
-      <p>To review your current lease details or contact your property manager, please visit your tenant portal.</p>
+      <p>${T("emails.lease.visit")}</p>
     `;
 
     const template = this.generateBaseTemplate(
-      `Lease Expiry Reminder - ${daysUntilExpiry} Days Remaining`,
+      T("emails.lease.subject", { days: daysUntilExpiry }),
       content,
       {
-        text: "View Lease Details",
+        text: T("emails.lease.button"),
         url: renewalUrl,
-      }
+      },
+      lang
     );
 
     return this.sendEmail(tenantEmail, template);
@@ -1369,27 +1414,29 @@ If you have any questions, please contact our support team.
     topicLabel: string;
     message: string;
     propertyLabel?: string;
+    language?: AppLanguage;
   }): Promise<boolean> {
     await this.refreshBrandName();
+    const lang: AppLanguage = params.language ?? (await getRequestLanguage());
+    const T = (key: string, values?: Record<string, string | number>) =>
+      translate(lang, key, { appName: this.appName, ...(values || {}) });
 
     const content = `
-      <p>Hello <strong>${escapeHtml(params.firstName)}</strong>,</p>
+      <p>${T("emails.hello", { name: escapeHtml(params.firstName) })}</p>
 
-      <p>Thanks for getting in touch with ${escapeHtml(
-        this.appName
-      )} — your message is with our team and someone will reply by email shortly.</p>
+      <p>${T("emails.contact.intro", { appName: escapeHtml(this.appName) })}</p>
 
       <div style="background-color: #f9fafb; border-radius: 6px; padding: 20px; margin: 20px 0;">
-        <h3 style="margin: 0 0 15px 0; color: #1f2937;">Your message</h3>
-        <p style="margin: 5px 0;"><strong>Reference:</strong> ${escapeHtml(
+        <h3 style="margin: 0 0 15px 0; color: #1f2937;">${T("emails.contact.yourMessage")}</h3>
+        <p style="margin: 5px 0;"><strong>${T("emails.contact.reference")}</strong> ${escapeHtml(
           params.referenceNumber
         )}</p>
-        <p style="margin: 5px 0;"><strong>Regarding:</strong> ${escapeHtml(
+        <p style="margin: 5px 0;"><strong>${T("emails.contact.regarding")}</strong> ${escapeHtml(
           params.topicLabel
         )}</p>
         ${
           params.propertyLabel
-            ? `<p style="margin: 5px 0;"><strong>Property:</strong> ${escapeHtml(
+            ? `<p style="margin: 5px 0;"><strong>${T("emails.contact.property")}</strong> ${escapeHtml(
                 params.propertyLabel
               )}</p>`
             : ""
@@ -1399,12 +1446,14 @@ If you have any questions, please contact our support team.
         )}</p>
       </div>
 
-      <p>No action is needed from you — just reply to this email if you have anything to add.</p>
+      <p>${T("emails.contact.noAction")}</p>
     `;
 
     const template = this.generateBaseTemplate(
-      `We received your message — ${params.referenceNumber}`,
-      content
+      T("emails.contact.subject", { reference: params.referenceNumber }),
+      content,
+      undefined,
+      lang
     );
 
     return this.sendEmail(params.to, template);

@@ -37,6 +37,7 @@ import {
 import { requirePublicPage } from "@/lib/public-site/guard";
 import { getPublicSiteConfig } from "@/lib/services/public-site.service";
 
+import { getServerT } from "@/lib/i18n/server";
 /**
  * Public unit detail page — Figma property-detail-page (node 5:4215).
  *
@@ -145,6 +146,7 @@ export default async function UnitDetailPage({
 }: {
   params: Promise<{ id: string; unitId: string }>;
 }) {
+  const { t } = await getServerT();
   // Units live under the property detail page's switch: they are the same
   // listing at a finer grain, and leaving them reachable would keep the whole
   // portfolio browsable through /properties/x/units/y after the toggle.
@@ -171,7 +173,7 @@ export default async function UnitDetailPage({
     { icon: Bath, label: `${unit.baths} ${unit.baths === 1 ? "bath" : "baths"}` },
     { icon: Maximize, label: formatSqft(unit.sqft) },
     ...(unit.parkingSpaces > 0
-      ? [{ icon: Car, label: `${unit.parkingSpaces} parking` }]
+      ? [{ icon: Car, label: t("pages.app.properties.id.units.unitId.parking", { parkingSpaces: unit.parkingSpaces }) }]
       : []),
   ];
 
@@ -217,7 +219,7 @@ export default async function UnitDetailPage({
                   )}
                 >
                   <ChevronLeft className="size-4" />
-                  All units at {listing.name}
+                  {t("pages.app.properties.id.units.unitId.allUnitsAt", { name: listing.name })}
                 </Link>
                 <h1
                   className={cn(
@@ -259,10 +261,10 @@ export default async function UnitDetailPage({
               title={heading}
               price={formatPrice(unit.rent)}
               terms={[
-                { label: "Security deposit", value: formatPrice(unit.deposit) },
-                { label: "Move-in", value: availabilityText(unit) },
+                { label: t("properties.form.units.fields.securityDeposit"), value: formatPrice(unit.deposit) },
+                { label: t("pages.dash.applications.id.moveIn"), value: availabilityText(unit) },
                 {
-                  label: "Unit type",
+                  label: t("properties.form.units.fields.unitType"),
                   value: `${unit.unitType}${
                     typeof unit.floor === "number" ? `, floor ${unit.floor}` : ""
                   }`,
@@ -290,13 +292,13 @@ export default async function UnitDetailPage({
           </div>
 
           <RelatedStrip
-            title={`Other units at ${listing.name}`}
+            title={t("pages.app.properties.id.units.unitId.otherUnitsAt", { name: listing.name })}
             items={siblings.slice(0, 5).map((sibling) => ({
               href: `/properties/${listing.id}/units/${sibling.id}`,
               name: unitHeading(sibling.unitNumber),
-              caption: `${bedroomLabel(sibling.beds)} · ${formatPrice(
+              caption: t("pages.app.properties.id.units.unitId.mo", { bedroomLabel: bedroomLabel(sibling.beds), formatPrice: formatPrice(
                 sibling.rent,
-              )} /mo`,
+              ) }),
               image: sibling.images[0],
             }))}
           />

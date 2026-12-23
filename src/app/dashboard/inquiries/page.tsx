@@ -86,7 +86,7 @@ function InquiriesPageContent() {
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const { isAdmin } = useAuthorization();
-  const { t, formatDate } = useLocalizationContext();
+  const { t, formatDate, dateFnsLocale } = useLocalizationContext();
 
   // ---------- URL-backed state ----------
 
@@ -389,7 +389,7 @@ function InquiriesPageContent() {
           <div className="space-y-1">
             <p className="text-sm font-medium text-foreground">
               {formatDistanceToNow(new Date(item.createdAt), {
-                addSuffix: true,
+                addSuffix: true, locale: dateFnsLocale
               })}
             </p>
             <p className="text-sm text-muted-foreground">

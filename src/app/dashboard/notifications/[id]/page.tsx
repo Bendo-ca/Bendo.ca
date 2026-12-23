@@ -109,7 +109,7 @@ export default function NotificationDetailPage({
   const router = useRouter();
   const { data: session, status: sessionStatus } = useSession();
   const { isAdmin, isManager, isTenant } = useAuthorization();
-  const { t, formatDate } = useLocalizationContext();
+  const { t, formatDate, dateFnsLocale } = useLocalizationContext();
   const [notification, setNotification] = useState<NotificationItem | null>(
     null,
   );
@@ -478,7 +478,7 @@ export default function NotificationDetailPage({
                   </p>
                   <p className="text-xs text-muted-foreground">
                     {formatDistanceToNow(new Date(notification.createdAt), {
-                      addSuffix: true,
+                      addSuffix: true, locale: dateFnsLocale
                     })}
                   </p>
                 </div>

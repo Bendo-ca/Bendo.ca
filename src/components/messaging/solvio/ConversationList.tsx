@@ -28,7 +28,7 @@ export function ConversationList({
   onSelectConversation,
   selectedConversationId,
 }: ConversationListProps) {
-  const { t } = useLocalizationContext();
+  const { t, dateFnsLocale } = useLocalizationContext();
   const [searchQuery, setSearchQuery] = useState("");
   const [activeTab, setActiveTab] = useState<FilterTab>("all");
 
@@ -220,7 +220,7 @@ export function ConversationList({
                     <span className="text-[11px] text-muted-foreground whitespace-nowrap shrink-0">
                       · {formatDistanceToNow(
                         new Date(conversation.lastActivityAt),
-                        { addSuffix: false }
+                        { addSuffix: false, locale: dateFnsLocale }
                       ).replace("about ", "")}
                     </span>
                   )}

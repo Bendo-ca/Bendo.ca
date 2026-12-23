@@ -75,7 +75,7 @@ export function UserSessionManagement({
   userId,
   className,
 }: UserSessionManagementProps) {
-  const { t } = useLocalizationContext();
+  const { t, dateFnsLocale } = useLocalizationContext();
   const [sessions, setSessions] = useState<UserSession[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [showTerminateDialog, setShowTerminateDialog] = useState(false);
@@ -283,7 +283,7 @@ export function UserSessionManagement({
                           <Clock className="h-3 w-3 text-muted-foreground" />
                           <span className="text-sm">
                             {formatDistanceToNow(session.lastActivity, {
-                              addSuffix: true,
+                              addSuffix: true, locale: dateFnsLocale
                             })}
                           </span>
                         </div>

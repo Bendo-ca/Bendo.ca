@@ -75,7 +75,7 @@ interface Application {
 }
 
 export default function ApplicationsPage() {
-  const { t } = useLocalizationContext();
+  const { t, currentLocale } = useLocalizationContext();
   const { data: session } = useSession();
   const [applications, setApplications] = useState<Application[]>([]);
   const [loading, setLoading] = useState(true);
@@ -165,7 +165,7 @@ export default function ApplicationsPage() {
   };
 
   const formatDate = (dateString: string) => {
-    return new Date(dateString).toLocaleDateString("en-US", {
+    return new Date(dateString).toLocaleDateString(currentLocale, {
       year: "numeric",
       month: "short",
       day: "numeric",

@@ -62,7 +62,7 @@ export default function TenantFilters({
   onStatusFilterChange,
   onFiltersChange,
 }: TenantFiltersProps) {
-  const { t } = useLocalizationContext();
+  const { t, dateFnsLocale } = useLocalizationContext();
   const [showAdvancedFilters, setShowAdvancedFilters] = useState(false);
   const [filters, setFilters] = useState<TenantFilterOptions>({
     search: searchTerm,
@@ -283,7 +283,7 @@ export default function TenantFilters({
                       >
                         <CalendarIcon className="mr-2 h-4 w-4" />
                         {filters.applicationDateFrom ? (
-                          format(filters.applicationDateFrom, "PPP")
+                          format(filters.applicationDateFrom, "PPP", { locale: dateFnsLocale })
                         ) : (
                           <span>{t("tenants.form.fields.dateOfBirth.placeholder")}</span>
                         )}
@@ -314,7 +314,7 @@ export default function TenantFilters({
                       >
                         <CalendarIcon className="mr-2 h-4 w-4" />
                         {filters.applicationDateTo ? (
-                          format(filters.applicationDateTo, "PPP")
+                          format(filters.applicationDateTo, "PPP", { locale: dateFnsLocale })
                         ) : (
                           <span>{t("tenants.form.fields.dateOfBirth.placeholder")}</span>
                         )}

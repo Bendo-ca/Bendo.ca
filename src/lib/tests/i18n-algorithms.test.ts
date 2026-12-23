@@ -12,6 +12,7 @@ import {
   resolveLanguage,
 } from "@/lib/i18n/config";
 import { apiMessageKey, tApi } from "@/lib/i18n/api-messages";
+import { translate } from "@/lib/i18n/server";
 import { DEFAULT_PUBLIC_SITE_CONFIG } from "@/lib/public-site/defaults";
 import { DEFAULT_PUBLIC_SITE_CONFIG_FR } from "@/lib/public-site/defaults.fr";
 import {
@@ -211,4 +212,32 @@ test("les visiteurs anglais voient les pages juridiques en anglais, les francoph
     resolvePublicSiteConfig(savedFromEnglishEditor, "fr").companyPages.privacyPolicy.heading,
     "Politique de confidentialité",
   );
+});
+
+test("les courriels transactionnels existent en français et en anglais", () => {
+  const subjects = [
+    "emails.invitation.subject",
+    "emails.reset.subject",
+    "emails.change.subject",
+    "emails.verify.subject",
+    "emails.activated.subject",
+    "emails.pay.subjectOverdue",
+    "emails.pay.subjectReminder",
+    "emails.notice.subjectOverdue",
+    "emails.notice.subjectUpcoming",
+    "emails.lease.subject",
+    "emails.contact.subject",
+  ];
+  for (const key of subjects) {
+    const values = { appName: "Bendo", days: 7, reference: "REF-1" };
+    const fr = translate("fr", key, values);
+    const en = translate("en", key, values);
+    assert.ok(fr && fr !== key, `${key} : manque en français`);
+    assert.ok(en && en !== key, `${key} : manque en anglais`);
+    assert.notEqual(fr, en, `${key} : même texte dans les deux langues`);
+    assert.ok(!/\{\w+\}/.test(fr), `${key} : variable non remplacée en français`);
+  }
+  assert.match(translate("fr", "emails.footer.rights", { year: 2026, appName: "Bendo" }), /Tous droits réservés/);
+  assert.match(translate("en", "emails.footer.rights", { year: 2026, appName: "Bendo" }), /All rights reserved/);
+  assert.equal(translate("fr", "emails.hello", { name: "Marie" }), "Bonjour <strong>Marie</strong>,");
 });
