@@ -31,6 +31,7 @@ import {
   PublicSiteConfig,
   resolvePublicSiteConfig,
 } from "@/lib/public-site/content";
+import { withMarketplaceSwitch } from "@/lib/marketplace/policy";
 
 // Last value that actually came out of the database. Stale-but-real beats the
 // shipped defaults when the DB is briefly unreachable, because only the real
@@ -82,5 +83,18 @@ const readPerRequest = cache(readPublicSiteConfig);
 export async function getPublicSiteConfig(
   force = false
 ): Promise<PublicSiteConfig> {
-  return force ? readPublicSiteConfig() : readPerRequest();
+  const stored = force ? await readPublicSiteConfig() : await readPerRequest();
+  // Les pages de la vitrine (liste, fiche, candidature) sont coupées pour les visiteurs tant que
+  // MARKETPLACE_ENABLED n'est pas activé. Rien n'est écrit en base : voir marketplace/policy.ts.
+  return withMarketplaceSwitch(stored);
+}
+
+/**
+ * La configuration telle que l'administrateur l'a enregistrée, SANS l'interrupteur de la vitrine.
+ * Réservée aux éditeurs du tableau de bord (réponse des PUT/POST de /api/public-site) : s'ils recevaient
+ * la version filtrée, un enregistrement figerait en base les pages de la vitrine comme « désactivées »
+ * et elles resteraient éteintes même après avoir rallumé l'interrupteur.
+ */
+export async function getStoredPublicSiteConfig(): Promise<PublicSiteConfig> {
+  return readPublicSiteConfig();
 }

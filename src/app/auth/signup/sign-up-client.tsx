@@ -36,6 +36,8 @@ interface Branding {
 interface SignUpClientProps {
   initialBranding: Branding;
   withSiteChrome?: boolean;
+  /** MARKETPLACE_ENABLED côté serveur. Éteint par défaut : seul le propriétaire s'inscrit ici. */
+  marketplace?: boolean;
 }
 type VisitorRole = "tenant" | "manager";
 interface FormState {
@@ -84,6 +86,7 @@ const isEmail = (value: string) => /^\S+@\S+\.\S+$/.test(value);
 export function SignUpClient({
   initialBranding,
   withSiteChrome = false,
+  marketplace = false,
 }: SignUpClientProps) {
   const [form, setForm] = useState<FormState>(INITIAL_FORM);
   const [role, setRole] = useState<VisitorRole | null>(null);
@@ -267,9 +270,10 @@ export function SignUpClient({
                 <>
                   <p className="rounded-xl bg-blue-50 px-4 py-3 text-center text-sm leading-6 text-blue-900 dark:bg-blue-950/40 dark:text-blue-100">
                     You will receive an email as soon as an administrator has
-                    reviewed your account. Once it is approved you can sign in,
-                    add your properties with photos and prices, and submit them
-                    for publication.
+                    reviewed your account. Once it is approved you can sign in
+                    and {marketplace
+                      ? "add your properties with photos and prices, and submit them for publication."
+                      : "add your properties, invite your tenants and set up their leases."}
                   </p>
                   <Button asChild variant="outline" className="w-full">
                     <Link href="/auth/signin">Go to sign in</Link>
@@ -331,7 +335,7 @@ export function SignUpClient({
                 details in a few focused steps.
               </p>
             </div>
-            <div className="grid gap-4 sm:grid-cols-3">
+            <div className={marketplace ? "grid gap-4 sm:grid-cols-3" : "grid gap-4"}>
               <button
                 type="button"
                 onClick={() => startRole("manager")}
@@ -342,12 +346,16 @@ export function SignUpClient({
                   Landlord or Property Manager
                 </h2>
                 <p className="mt-2 text-sm leading-6 text-gray-600 dark:text-gray-400">
-                  Create an owner account, list your properties and manage your residents. An administrator approves each new account.
+                  {marketplace
+                    ? "Create an owner account, list your properties and manage your residents. An administrator approves each new account."
+                    : "Create an owner account to manage your properties, leases, rent and residents. An administrator approves each new account."}
                 </p>
                 <span className="mt-5 inline-flex items-center text-sm font-semibold text-blue-600">
                   Get started <ArrowRight className="ml-1 h-4 w-4" />
                 </span>
               </button>
+              {marketplace && (
+                <>
               <Link
                 href="/auth/signin"
                 className="rounded-2xl border border-gray-200 bg-white p-6 text-left shadow-sm transition hover:border-violet-500 hover:shadow-md dark:border-gray-700 dark:bg-gray-950"
@@ -380,7 +388,19 @@ export function SignUpClient({
                   Browse rentals <ArrowRight className="ml-1 h-4 w-4" />
                 </span>
               </Link>
+                </>
+              )}
             </div>
+            {!marketplace && (
+              <p className="text-center text-sm leading-6 text-gray-600 dark:text-gray-400">
+                Tenant? Your landlord invites you by email. Follow the link in
+                that email to choose your password, then{" "}
+                <Link href="/auth/signin" className="font-semibold text-blue-600 hover:underline">
+                  sign in
+                </Link>
+                .
+              </p>
+            )}
           </>
         ) : (
           <>

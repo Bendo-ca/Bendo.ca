@@ -68,6 +68,11 @@ CRON_SECRET=$(secret)
 # permet à un locataire de marquer une facture payée : serveur d'essai seulement.
 $payment_line
 
+# Vitrine publique (liste d'annonces, fiche des logements, candidature en ligne) : ÉTEINTE par défaut.
+# Bendo est d'abord un logiciel de gestion : le propriétaire invite lui-même ses locataires.
+# Pour la rallumer, mettre true puis relancer l'app SANS la reconstruire (docs/marketplace.md).
+MARKETPLACE_ENABLED=false
+
 # Courriels : remplir avec les informations SMTP du service choisi
 # (ex. Brevo : smtp-relay.brevo.com, port 587). Tant que c'est vide, aucun courriel ne part.
 ENABLE_EMAIL_NOTIFICATIONS=true

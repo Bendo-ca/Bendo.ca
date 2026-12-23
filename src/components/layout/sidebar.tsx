@@ -71,6 +71,7 @@ import {
   matchesRequiredRoles,
 } from "@/lib/role-utils";
 import { useRolePermissions } from "@/hooks/useRolePermissions";
+import { useMarketplaceEnabled } from "@/hooks/useMarketplaceEnabled";
 
 interface NavItem {
   title: string;
@@ -87,7 +88,11 @@ interface NavItem {
   roles: UserRole[];
   /** For custom roles: at least one of these permissions is required to see this item */
   requiredPermissions?: string[];
-  featureKey?: "rentalIntelligence";
+  /**
+   * "rentalIntelligence" : réglage de l'administrateur. "marketplace" : MARKETPLACE_ENABLED, la vitrine
+   * publique (annonces, candidatures, équipe de location) est éteinte par défaut.
+   */
+  featureKey?: "rentalIntelligence" | "marketplace";
   /**
    * Company-wide area that is not yet limited to one owner's properties, so
    * owners (system role "manager") do not get it. Administrators and custom
@@ -173,6 +178,7 @@ const navigationSections: NavSection[] = [
         icon: Users,
         roles: [UserRole.ADMIN, UserRole.MANAGER],
         requiredPermissions: ["property_management", "property_view"],
+        featureKey: "marketplace",
       },
       {
         title: "nav.tenants",
@@ -202,6 +208,7 @@ const navigationSections: NavSection[] = [
             countKey: "applications",
             roles: [UserRole.ADMIN, UserRole.MANAGER],
             requiredPermissions: ["application_processing"],
+            featureKey: "marketplace",
           },
         ],
       },
@@ -551,6 +558,7 @@ const navigationSections: NavSection[] = [
             icon: Users,
             roles: [UserRole.ADMIN],
             requiredPermissions: ["user_management", "audit_logs"],
+            featureKey: "marketplace",
           },
           {
             title: "Careers & jobs",
@@ -634,6 +642,7 @@ const navigationSections: NavSection[] = [
             icon: Building2,
             roles: [UserRole.ADMIN],
             requiredPermissions: ["public_site_management", "system_settings"],
+            featureKey: "marketplace",
           },
           {
             title: "nav.publicSite.contact",
@@ -768,7 +777,12 @@ export function Sidebar({ className, isCollapsed = false }: SidebarProps) {
     string | null | undefined
   >(undefined);
   const [hoveredItem, setHoveredItem] = useState<string | null>(null);
-  const [enabledFeatures, setEnabledFeatures] = useState<{ rentalIntelligence: boolean }>({ rentalIntelligence: false });
+  const [rentalIntelligenceEnabled, setRentalIntelligenceEnabled] = useState(false);
+  const marketplaceOn = useMarketplaceEnabled();
+  const enabledFeatures = useMemo(
+    () => ({ rentalIntelligence: rentalIntelligenceEnabled, marketplace: marketplaceOn }),
+    [rentalIntelligenceEnabled, marketplaceOn],
+  );
   const closeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const openFlyout = useCallback((href: string) => {
@@ -789,7 +803,7 @@ export function Sidebar({ className, isCollapsed = false }: SidebarProps) {
       if (closeTimerRef.current) clearTimeout(closeTimerRef.current);
     };
   }, []);
-  useEffect(() => { fetch("/api/rental-intelligence/status").then((response) => response.json()).then((payload) => setEnabledFeatures({ rentalIntelligence: payload?.data?.enabled === true })).catch(() => setEnabledFeatures({ rentalIntelligence: false })); }, []);
+  useEffect(() => { fetch("/api/rental-intelligence/status").then((response) => response.json()).then((payload) => setRentalIntelligenceEnabled(payload?.data?.enabled === true)).catch(() => setRentalIntelligenceEnabled(false)); }, []);
   const pathname = usePathname();
   const { avatarUrl } = useUserAvatar();
 

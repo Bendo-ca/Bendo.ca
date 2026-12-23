@@ -118,9 +118,12 @@ export async function GET(request: NextRequest) {
         const { default: connectDB } = await import("@/lib/mongodb");
         await connectDB();
         const { User, Property } = await import("@/models");
+        const { marketplaceEnabled } = await import("@/lib/marketplace/policy");
         const [accounts, properties] = await Promise.all([
           User.countDocuments({ approvalStatus: "pending", deletedAt: null }),
-          Property.countDocuments({ approvalStatus: "pending", deletedAt: null }),
+          marketplaceEnabled()
+            ? Property.countDocuments({ approvalStatus: "pending", deletedAt: null })
+            : Promise.resolve(0),
         ]);
         counts.approvals = accounts + properties;
       } catch {

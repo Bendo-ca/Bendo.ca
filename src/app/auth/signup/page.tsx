@@ -4,6 +4,7 @@ import Link from "next/link";
 
 import { auth } from "@/lib/auth";
 import { SignUpClient } from "./sign-up-client";
+import { marketplaceEnabled } from "@/lib/marketplace/policy";
 import { getPublicBranding } from "@/lib/utils/public-branding";
 
 export const dynamic = "force-dynamic";
@@ -43,7 +44,7 @@ export default async function SignUpPage() {
           className="h-9 w-auto object-contain"
         />
       </Link>
-      <SignUpClient initialBranding={branding} />
+      <SignUpClient initialBranding={branding} marketplace={marketplaceEnabled()} />
     </div>
   );
 }

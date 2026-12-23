@@ -80,10 +80,13 @@ jobs:
           node scripts/e2e-smoke.mjs
           APP_INTERNAL_URL=http://localhost:3000 node scripts/cron-runner.mjs --once | tee cron.log
           test "$(grep -c -- '-> 200' cron.log)" = 3
-      # Le vrai parcours : le propriétaire s'inscrit, l'administrateur le valide, il publie
-      # une propriété (validée aussi), un locataire postule, le propriétaire puis
+      # Le vrai parcours, vitrine publique ALLUMÉE : le propriétaire s'inscrit, l'administrateur le
+      # valide, il publie une propriété (validée aussi), un locataire postule, le propriétaire puis
       # l'administrateur approuvent, le loyer est payé. Base vide dédiée (un seul administrateur
       # est permis par base) et boîte de réception de test : aucun courriel ne sort.
+      # Ensuite, un second serveur sur les mêmes bases, vitrine ÉTEINTE (le réglage par défaut) :
+      # pages d'annonces et candidature fermées, rien à approuver, et le propriétaire invite quand même
+      # son locataire et établit le bail.
       - name: Parcours propriétaire, administrateur, locataire (base vide)
         env:
           MYSQL_DATABASE: bendo_journey
@@ -100,15 +103,20 @@ jobs:
           npm run db:setup
           npm install --prefix /tmp/mail-sink smtp-server mailparser
           MAIL_SINK_MODULES=/tmp/mail-sink MAIL_SINK_FILE=/tmp/mails.jsonl node scripts/mail-sink.mjs > sink.log 2>&1 &
-          npx next start -p 3001 > journey-server.log 2>&1 &
+          MARKETPLACE_ENABLED=true npx next start -p 3001 > journey-server.log 2>&1 &
           for i in $(seq 1 60); do curl -sf http://localhost:3001/api/health > /dev/null && break; sleep 2; done
-          BASE_URL=http://localhost:3001 MAIL_SINK_FILE=/tmp/mails.jsonl JOURNEY_PUBLIC_LISTING=1 node scripts/e2e-journey.mjs
+          BASE_URL=http://localhost:3001 MAIL_SINK_FILE=/tmp/mails.jsonl JOURNEY_PUBLIC_LISTING=1 JOURNEY_STATE_FILE=/tmp/journey-state.json node scripts/e2e-journey.mjs
+          MARKETPLACE_ENABLED=false BETTER_AUTH_URL=http://localhost:3002 APP_URL=http://localhost:3002 npx next start -p 3002 > nomarket-server.log 2>&1 &
+          for i in $(seq 1 60); do curl -sf http://localhost:3002/api/health > /dev/null && break; sleep 2; done
+          BASE_URL=http://localhost:3002 MAIL_SINK_FILE=/tmp/mails.jsonl JOURNEY_STATE_FILE=/tmp/journey-state.json node scripts/e2e-no-marketplace.mjs
       - name: Journal du serveur
         if: failure()
         run: |
           tail -200 server.log
           echo "--- parcours ---"
           tail -200 journey-server.log || true
+          echo "--- vitrine éteinte ---"
+          tail -200 nomarket-server.log || true
 
   deploiement:
     name: Déploiement (scripts, fichiers de serveur, sauvegardes)
@@ -125,6 +133,8 @@ jobs:
           test "$(grep -cE '^(BETTER_AUTH_SECRET|DATA_ENCRYPTION_KEY|SETUP_SECRET|MYSQL_PASSWORD|CRON_SECRET)=.{64}$' .env.production)" = 5
           # Par défaut aucun paiement simulé ; l'option explicite l'active.
           ! grep -q '^PAYMENT_PROVIDER=' .env.production
+          # La vitrine publique est éteinte par défaut, et la ligne est là pour être changée.
+          grep -q '^MARKETPLACE_ENABLED=false$' .env.production
           rm .env.production
           ./deploy/make-env.sh test.exemple.ca ci@exemple.ca --paiements-simules
           grep -q '^PAYMENT_PROVIDER=simulated$' .env.production

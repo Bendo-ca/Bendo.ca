@@ -41,6 +41,7 @@ import {
   MarketingFooter,
   MarketingHeader,
 } from "@/components/landing/site-chrome";
+import { demoListingsAllowed } from "@/lib/marketplace/policy";
 import { requirePublicPage } from "@/lib/public-site/guard";
 import { getPublicSiteConfig } from "@/lib/services/public-site.service";
 
@@ -58,14 +59,14 @@ import { getPublicSiteConfig } from "@/lib/services/public-site.service";
  */
 
 async function resolveListing(id: string): Promise<PublicListing | null> {
-  const demo = demoListings.find((entry) => entry.id === id);
+  const demo = demoListingsAllowed() ? demoListings.find((entry) => entry.id === id) : undefined;
   if (demo) return demoToPublicListing(demo);
   return getPublicListingById(id);
 }
 
 async function resolveNearby(currentId: string) {
   const listings = await getPublicListings(6);
-  const pool = listings.length > 0 ? listings : demoPublicListings;
+  const pool = listings.length > 0 || !demoListingsAllowed() ? listings : demoPublicListings;
 
   return pool
     .filter((listing) => listing.id !== currentId)

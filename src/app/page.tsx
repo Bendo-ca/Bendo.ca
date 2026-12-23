@@ -27,6 +27,7 @@ import {
 } from "@/components/landing/site-chrome";
 import { publicSiteIcon } from "@/lib/public-site/content";
 import { requirePublicPage } from "@/lib/public-site/guard";
+import { marketplaceEnabled } from "@/lib/marketplace/policy";
 import { getPublicSiteConfig } from "@/lib/services/public-site.service";
 import BendoKompassHome from "@/components/marketing/BendoKompassHome";
 
@@ -101,7 +102,7 @@ export default async function Home() {
 
   return (
     <>
-      <BendoKompassHome content={config.home} />
+      <BendoKompassHome content={config.home} marketplace={marketplaceEnabled()} />
       <MarketingFooter />
     </>
   );

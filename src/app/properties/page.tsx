@@ -19,6 +19,7 @@ import {
   type ListingPage,
   type ListingSearchParams,
 } from "@/lib/listings/types";
+import { demoListingsAllowed } from "@/lib/marketplace/policy";
 import { requirePublicPage } from "@/lib/public-site/guard";
 import { getPublicSiteConfig } from "@/lib/services/public-site.service";
 
@@ -129,7 +130,8 @@ export default async function ListingsPage({
   // filters", so every search from the hero on a new install looked broken.
   // The demo portfolio supplies the filter bar's options too, so the controls
   // are complete instead of half of them hiding for want of data.
-  if (facets.propertyCount === 0) {
+  // Jamais en production : une vitrine vide reste vide plutôt que d'afficher de fausses annonces.
+  if (facets.propertyCount === 0 && demoListingsAllowed()) {
     result = demoPage(filters);
     facets = facetsFromListings(demoPublicListings);
   }

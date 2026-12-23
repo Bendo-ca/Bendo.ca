@@ -13,6 +13,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useMarketplaceEnabled } from "@/hooks/useMarketplaceEnabled";
 
 type PendingAccount = {
   _id: string;
@@ -55,6 +56,8 @@ const money = (value?: number) =>
     : "—";
 
 export default function ApprovalsPage() {
+  // Sans vitrine publique, les propriétés n'ont pas à être approuvées : seule la file des comptes reste.
+  const marketplace = useMarketplaceEnabled();
   const [queue, setQueue] = useState<Queue | null>(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState<string | null>(null);
@@ -134,8 +137,9 @@ export default function ApprovalsPage() {
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">Approvals</h1>
           <p className="text-sm text-muted-foreground">
-            New owner accounts cannot sign in, and new properties are not public,
-            until you approve them.
+            {marketplace
+              ? "New owner accounts cannot sign in, and new properties are not public, until you approve them."
+              : "New owner accounts cannot sign in until you approve them."}
           </p>
         </div>
         <Button
@@ -207,6 +211,7 @@ export default function ApprovalsPage() {
             </CardContent>
           </Card>
 
+          {marketplace && (
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
@@ -316,6 +321,7 @@ export default function ApprovalsPage() {
               )}
             </CardContent>
           </Card>
+          )}
 
           {total === 0 && !loading ? (
             <p className="text-center text-sm text-muted-foreground">

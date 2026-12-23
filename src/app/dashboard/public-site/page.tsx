@@ -40,6 +40,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
 import { PUBLIC_PAGE_KEYS, type PublicPageKey } from "@/lib/public-site/content";
 import { usePublicSiteConfig } from "@/components/public-site/use-public-site-config";
+import { useMarketplaceEnabled } from "@/hooks/useMarketplaceEnabled";
 
 interface PageRow {
   key: PublicPageKey;
@@ -142,6 +143,7 @@ const EDITOR_LINKS: EditorLink[] = [
 ];
 
 export default function PublicSiteOverviewPage() {
+  const marketplace = useMarketplaceEnabled();
   const { config, setConfig, loading, saving, error, save } =
     usePublicSiteConfig();
   // Which switch is mid-request, so only that row spins while the rest of the
@@ -274,7 +276,11 @@ export default function PublicSiteOverviewPage() {
             <CardContent className="space-y-3">
               {PAGE_ROWS.map((row) => {
                 const pageEnabled = config.pages[row.key].enabled;
-                const live = config.enabled && pageEnabled;
+                // La vitrine publique est coupée par MARKETPLACE_ENABLED, quel que soit l'interrupteur ci-dessous.
+                const closedByMarketplace =
+                  !marketplace &&
+                  (row.key === "properties" || row.key === "propertyDetail");
+                const live = config.enabled && pageEnabled && !closedByMarketplace;
                 return (
                   <div
                     key={row.key}
@@ -294,6 +300,13 @@ export default function PublicSiteOverviewPage() {
                       <p className="text-sm text-muted-foreground">
                         {row.description}
                       </p>
+                      {closedByMarketplace && (
+                        <p className="text-xs font-medium text-amber-700 dark:text-amber-400">
+                          Closed: the public marketplace is off on this server
+                          (MARKETPLACE_ENABLED). Your settings here are kept and
+                          apply again when it is turned back on.
+                        </p>
+                      )}
                       <div className="flex flex-wrap items-center gap-x-2 gap-y-1 pt-0.5">
                         <a
                           href={row.href}

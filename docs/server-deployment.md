@@ -114,6 +114,9 @@ un service de surveillance gratuit comme UptimeRobot).
   propriétaire enregistre le loyer reçu dans Bendo (le locataire reçoit son reçu). Pour un serveur d'**essai**
   seulement, `./deploy/make-env.sh <adresse> <courriel> --paiements-simules` écrit `PAYMENT_PROVIDER=simulated`,
   qui permet à un locataire de marquer une facture comme payée : jamais avec de vrais locataires.
+- La **vitrine publique** (liste d'annonces, candidature en ligne) est éteinte par défaut :
+  `make-env.sh` écrit `MARKETPLACE_ENABLED=false`. Pour la rallumer, changer cette ligne en `true` puis
+  relancer l'app sans la reconstruire : voir [`docs/marketplace.md`](marketplace.md).
 - Loi 25 : héberger les renseignements personnels hors du Québec exige une évaluation des facteurs relatifs à
   la vie privée. Pour de vrais clients, préférer un hébergeur au Québec ou au moins au Canada et garder la trace
   de ce choix. La liste complète de ce qu'il reste à faire avant le lancement est dans

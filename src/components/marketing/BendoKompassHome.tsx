@@ -84,7 +84,7 @@ const benefits = [
 
 const faqs = [
   ["Who is Bendo for?", "Bendo is built for landlords and property managers who want one connected place to manage properties, leases, residents, payments, and day-to-day operations."],
-  ["Can tenants use Bendo too?", "Yes. Tenants can apply for rentals, view tenancy details, follow updates, and stay connected with their property team through their own experience."],
+  ["Can tenants use Bendo too?", "Yes. Your landlord invites you by email, and you can then view your lease and invoices, follow updates, and stay connected with your property team through your own experience."],
   ["What can I manage from Bendo?", "You can manage properties, availability, leases, invoices, financial performance, inspections, maintenance, resident communication, and team administration."],
   ["Does Bendo support Canadian rental operations?", "Yes. Bendo is designed for Canadian rental teams and the workflows they need to manage homes and residents with confidence."],
   ["How do I get started?", "Choose whether you are a landlord, property manager, or tenant, then follow the guided setup steps. You can begin with the tools that matter most to you."],
@@ -108,12 +108,20 @@ const productSuites = [
   { name: "Bendo Casefile", color: "#f59e0b", icon: FolderOpen, description: "A protected incident workspace for organizing the facts, files, and actions behind a tenancy issue.", points: ["Build a dated event timeline", "Attach supporting evidence", "Document formal notices", "Prepare a complete case record"] },
 ];
 
+/** Cartes et blocs qui n'existent que si la vitrine publique (annonces, candidatures) est allumée. */
+const MARKETPLACE_PRODUCT_TITLES = new Set(["Listings & lead matching", "Application workflow"]);
+const MARKETPLACE_SUITE_NAMES = new Set(["Bendo Tenant Passport"]);
+
 type BendoKompassHomeProps = {
   /** Public-site CMS content rendered by the live homepage. */
   content?: Pick<PublicSiteConfig["home"], "hero" | "faq">;
+  /** MARKETPLACE_ENABLED côté serveur. Éteint par défaut : la page présente le logiciel de gestion seulement. */
+  marketplace?: boolean;
 };
 
-export default function BendoKompassHome({ content }: BendoKompassHomeProps) {
+export default function BendoKompassHome({ content, marketplace = false }: BendoKompassHomeProps) {
+  const visibleProducts = marketplace ? products : products.filter((product) => !MARKETPLACE_PRODUCT_TITLES.has(product.title));
+  const visibleSuites = marketplace ? productSuites : productSuites.filter((suite) => !MARKETPLACE_SUITE_NAMES.has(suite.name));
   const [menuOpen, setMenuOpen] = useState(false);
   const [activePreview, setActivePreview] = useState(0);
   const [openFaq, setOpenFaq] = useState(0);
@@ -182,8 +190,8 @@ export default function BendoKompassHome({ content }: BendoKompassHomeProps) {
           <h1 className="max-w-3xl text-4xl font-medium leading-[1.05] tracking-[-0.04em] sm:text-6xl lg:text-7xl">{hero?.title || "Property management that moves at your speed."}</h1>
           <p className="mt-6 max-w-2xl text-base leading-7 text-[#0d2340]/75 sm:text-lg">{hero?.subtitle || "One intelligent place to list homes, find tenants, manage leases, collect rent, and keep every property operation in flow."}</p>
           <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-            <a href="#intelligence" className="rounded-full px-6 py-3 text-sm font-bold text-white shadow-lg shadow-[#1a8fe3]/25" style={{ backgroundColor: BLUE }}>Explore Bendo <ArrowRight className="ml-1 inline size-4" /></a>
-            <Link href="/properties" className="rounded-full border border-[#0d2340]/20 bg-white/80 px-6 py-3 text-sm font-bold backdrop-blur hover:bg-white">Browse rentals</Link>
+            <a href={marketplace ? "#intelligence" : "#products"} className="rounded-full px-6 py-3 text-sm font-bold text-white shadow-lg shadow-[#1a8fe3]/25" style={{ backgroundColor: BLUE }}>Explore Bendo <ArrowRight className="ml-1 inline size-4" /></a>
+            {marketplace && <Link href="/properties" className="rounded-full border border-[#0d2340]/20 bg-white/80 px-6 py-3 text-sm font-bold backdrop-blur hover:bg-white">Browse rentals</Link>}
           </div>
         </div>
 
@@ -240,7 +248,7 @@ export default function BendoKompassHome({ content }: BendoKompassHomeProps) {
           </div>
 
           <div className="mt-14 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {products.map(({ title, description, icon: Icon, points }, index) => (
+            {visibleProducts.map(({ title, description, icon: Icon, points }, index) => (
               <article key={title} className={`group rounded-2xl border border-[#0d2340]/10 bg-white p-6 transition duration-300 hover:-translate-y-1 hover:border-[#1a8fe3]/35 hover:shadow-[0_16px_38px_rgba(13,35,64,0.1)] ${points ? "min-h-[285px]" : "min-h-[235px]"}`}>
                 <div className="flex items-start justify-between"><span className="grid size-11 place-items-center rounded-xl bg-[#eaf6fd]" style={{ color: index % 3 === 1 ? GREEN : BLUE }}><Icon className="size-5" /></span><span className="text-xs font-semibold text-[#0d2340]/30">0{index + 1}</span></div>
                 <h3 className={`mt-9 text-lg font-bold tracking-[-0.02em] ${points ? "min-h-[48px]" : ""}`}>{title}</h3>
@@ -248,9 +256,9 @@ export default function BendoKompassHome({ content }: BendoKompassHomeProps) {
                 {points && <ul className="mt-5 grid gap-2 text-sm leading-5 text-[#0d2340]/65">{points.map((point) => <li key={point} className="flex gap-2.5"><span className="mt-1.5 size-1.5 shrink-0 rounded-full" style={{ backgroundColor: index % 3 === 1 ? GREEN : BLUE }} />{point}</li>)}</ul>}
               </article>
             ))}
-            {productSuites.map(({ name, color, icon: Icon, description, points, status }, index) => (
+            {visibleSuites.map(({ name, color, icon: Icon, description, points, status }, index) => (
               <article key={name} className="group min-h-[309px] rounded-2xl border border-[#0d2340]/10 bg-white p-6 transition duration-300 hover:-translate-y-1 hover:border-[#1a8fe3]/35 hover:shadow-[0_16px_38px_rgba(13,35,64,0.1)]">
-                <div className="flex items-start justify-between gap-3"><span className="grid size-11 place-items-center rounded-xl bg-[#eaf6fd]" style={{ color }}><Icon className="size-5" /></span>{status ? <span className="rounded-full bg-[#eaf6fd] px-2.5 py-1 text-[9px] font-bold uppercase tracking-[0.08em] text-[#0d2340]/60">{status}</span> : <span className="text-xs font-semibold text-[#0d2340]/30">{String(products.length + index + 1).padStart(2, "0")}</span>}</div>
+                <div className="flex items-start justify-between gap-3"><span className="grid size-11 place-items-center rounded-xl bg-[#eaf6fd]" style={{ color }}><Icon className="size-5" /></span>{status ? <span className="rounded-full bg-[#eaf6fd] px-2.5 py-1 text-[9px] font-bold uppercase tracking-[0.08em] text-[#0d2340]/60">{status}</span> : <span className="text-xs font-semibold text-[#0d2340]/30">{String(visibleProducts.length + index + 1).padStart(2, "0")}</span>}</div>
                 <h3 className="mt-9 min-h-[48px] text-lg font-bold tracking-[-0.02em]">{name}</h3>
                 <p className="mt-3 min-h-[120px] text-sm leading-6 text-[#0d2340]/65">{description}</p>
                 <ul className="mt-5 grid gap-2 text-sm leading-5 text-[#0d2340]/65">{points.map((point) => <li key={point} className="flex gap-2.5"><span className="mt-1.5 size-1.5 shrink-0 rounded-full" style={{ backgroundColor: color }} />{point}</li>)}</ul>
@@ -268,11 +276,12 @@ export default function BendoKompassHome({ content }: BendoKompassHomeProps) {
           <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#8bd2ff]">Made for the people behind great homes</p>
           <h2 className="mt-4 max-w-2xl text-3xl font-medium leading-tight text-white sm:text-5xl">A better experience for your whole rental community.</h2>
           <div className="mt-12 grid gap-5 md:grid-cols-3">
-            {["Owners", "Property managers", "Tenants"].map((role, index) => <article key={role} className="rounded-2xl bg-white/95 p-6 shadow-xl"><p className="text-lg font-bold" style={{ color: index === 1 ? GREEN : BLUE }}>{role}</p><p className="mt-3 text-sm leading-6 text-[#0d2340]/75">{index === 0 ? "See the health of your portfolio without chasing updates." : index === 1 ? "Bring leasing, payments, and operations into one rhythm." : "Search, apply, sign, and stay connected from one place."}</p></article>)}
+            {["Owners", "Property managers", "Tenants"].map((role, index) => <article key={role} className="rounded-2xl bg-white/95 p-6 shadow-xl"><p className="text-lg font-bold" style={{ color: index === 1 ? GREEN : BLUE }}>{role}</p><p className="mt-3 text-sm leading-6 text-[#0d2340]/75">{index === 0 ? "See the health of your portfolio without chasing updates." : index === 1 ? "Bring leasing, payments, and operations into one rhythm." : marketplace ? "Search, apply, sign, and stay connected from one place." : "Sign your lease, follow your rent, and stay connected from one place."}</p></article>)}
           </div>
         </div>
       </section>
 
+      {marketplace && (
       <section id="intelligence" className="relative overflow-hidden bg-[#f7fafc] px-5 pb-36 pt-20 sm:px-8 lg:pb-44 lg:px-12">
         <div className="pointer-events-none absolute inset-x-0 bottom-0 h-40 bg-gradient-to-b from-[#f7fafc] to-[#4caf50] lg:h-48" aria-hidden="true" />
         <div className="relative z-10 mx-auto max-w-6xl">
@@ -286,6 +295,7 @@ export default function BendoKompassHome({ content }: BendoKompassHomeProps) {
           </div>
         </div>
       </section>
+      )}
 
       <section id="why-bendo" className="-mt-px bg-[#4caf50] px-6 pb-24 pt-12 text-white sm:px-10 lg:pb-32 lg:pt-16">
         <div className="mx-auto max-w-6xl">

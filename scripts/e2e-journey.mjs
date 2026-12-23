@@ -10,7 +10,7 @@
  * Ne jamais le pointer vers une vraie installation : il crée des comptes.
  */
 import { randomBytes } from "node:crypto";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 
 const BASE = process.env.BASE_URL || "http://localhost:3000";
 const SETUP_SECRET = process.env.SETUP_SECRET;
@@ -220,6 +220,9 @@ async function main() {
       && pendingProperty.units?.[0]?.rentAmount === 1850, queue3);
 
   console.log("4. Rien n'est public avant l'approbation, tout l'est après");
+  const marketplaceStatus = await anonymous("GET", "/api/marketplace/status");
+  check("ce parcours tourne avec la vitrine publique allumée (MARKETPLACE_ENABLED=true)",
+    marketplaceStatus.status === 200 && marketplaceStatus.data?.enabled === true, marketplaceStatus);
   check("la fiche publique répond 404 avant l'approbation",
     (await anonymous("GET", `/properties/${propertyId}`)).status === 404);
   const early = await anonymous("POST", "/api/checkout", applicationBody(propertyId, unitId, "avant@journey.example"));
@@ -666,6 +669,13 @@ async function main() {
   const termsPage = await client()("GET", "/terms-of-service");
   check("les conditions d'utilisation sont publiées en français",
     termsPage.status === 200 && /Conditions d(?:'|&#x27;|&#39;)utilisation/.test(termsPage.text || ""), termsPage);
+
+  // Les comptes et la propriété servent au deuxième script (scripts/e2e-no-marketplace.mjs, vitrine éteinte).
+  if (process.env.JOURNEY_STATE_FILE) {
+    writeFileSync(process.env.JOURNEY_STATE_FILE, JSON.stringify({
+      password, adminEmail: "admin@journey.example", ownerEmail, otherEmail, propertyId, unitId,
+    }));
+  }
 
   console.log(`\n${passes} réussies, ${failures} échecs`);
   process.exitCode = failures ? 1 : 0;

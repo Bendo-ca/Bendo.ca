@@ -30,6 +30,8 @@ import {
   setUserPassword,
 } from "@/lib/auth-credentials";
 import { ObjectId } from "mongodb";
+import connectDB from "@/lib/mongodb";
+import { User } from "@/models";
 import { getAuthUserByEmail, upsertAuthUser } from "@/lib/auth-sql";
 
 // Password setup validation schema
@@ -87,9 +89,13 @@ async function handleSetupPassword(request: NextRequest) {
     const invitation = tokenResult.invitation;
 
     // Check if user already exists
-    const existingUser = await getAuthUserByEmail(invitation.email);
+    await connectDB();
+    const [existingUser, existingProfile] = await Promise.all([
+      getAuthUserByEmail(invitation.email),
+      User.findOne({ email: invitation.email }).select("_id").lean(),
+    ]);
 
-    if (existingUser) {
+    if (existingUser || existingProfile) {
       return createErrorResponse(
         "An account with this email already exists",
         409
@@ -98,6 +104,25 @@ async function handleSetupPassword(request: NextRequest) {
 
     const userId = new ObjectId().toString();
     const tenantData = invitation.tenantData!;
+
+    // Le profil MongoDB est celui que lit tout le reste de l'application (baux, liste des locataires,
+    // tableaux de bord, cloisonnement par propriétaire) ; la copie MySQL ne sert qu'à la connexion.
+    // Sans lui, le propriétaire ne pouvait ni établir de bail pour ce locataire ni le voir dans sa liste.
+    // `createdBy` rattache d'emblée le locataire au propriétaire qui l'a invité.
+    await new User({
+      _id: userId,
+      firstName: tenantData.firstName,
+      lastName: tenantData.lastName,
+      email: invitation.email,
+      phone: tenantData.phone,
+      avatar: tenantData.avatar ?? null,
+      role: UserRole.TENANT,
+      tenantStatus: "approved",
+      isActive: true,
+      emailVerified: new Date(),
+      createdBy: invitation.invitedBy,
+    }).save();
+
     await upsertAuthUser({
       id: userId,
       name: `${tenantData.firstName} ${tenantData.lastName}`.trim(),

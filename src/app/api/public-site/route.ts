@@ -32,7 +32,7 @@ import {
   validateSchema,
 } from "@/lib/validations";
 import { resolvePublicSiteConfig } from "@/lib/public-site/content";
-import { getPublicSiteConfig } from "@/lib/services/public-site.service";
+import { getStoredPublicSiteConfig } from "@/lib/services/public-site.service";
 import { auditSystemSettingsChange } from "@/lib/services/settings-change-audit.service";
 
 /**
@@ -168,7 +168,7 @@ export const PUT = withPermissionAndDB(PUBLIC_SITE_PERMISSIONS)(
       // Re-read rather than echoing `normalized`: the response is then what
       // actually round-tripped through mongoose, so a field the schema quietly
       // dropped shows up in the editor instead of only on the live site.
-      const resolved = await getPublicSiteConfig(true);
+      const resolved = await getStoredPublicSiteConfig();
 
       return createSuccessResponse(
         { config: resolved },
@@ -236,7 +236,7 @@ export const POST = withPermissionAndDB(PUBLIC_SITE_PERMISSIONS)(
       settings.updatedBy = user.id as any;
       await settings.save();
 
-      const resolved = await getPublicSiteConfig(true);
+      const resolved = await getStoredPublicSiteConfig();
 
       await auditSystemSettingsChange({
         section: "public-site",

@@ -39,7 +39,7 @@ export const DEFAULT_PUBLIC_SITE_CONFIG: PublicSiteConfig = {
     logo: "/landing/logo.svg",
     // Not rendered as a tagline anywhere today; this is the home page's own
     // metadata title, which is the closest thing the site has to one.
-    tagline: "Long-term rentals, direct from the owner",
+    tagline: "Rental management software for Québec landlords",
   },
 
   nav: {
@@ -50,7 +50,7 @@ export const DEFAULT_PUBLIC_SITE_CONFIG: PublicSiteConfig = {
       { label: "Contact", href: "/contact" },
       { label: "FAQ", href: "/#faq" },
     ],
-    signInLabel: "Apply / Login",
+    signInLabel: "Log in",
     // The phone-width label — the full call to action wraps at 390px.
     signInLabelShort: "Log in",
     // What the same pill says to a visitor who is already signed in, when it
@@ -60,7 +60,7 @@ export const DEFAULT_PUBLIC_SITE_CONFIG: PublicSiteConfig = {
 
   footer: {
     tagline:
-      "A boutique platform for long-term rentals. Connecting mindful owners with reliable residents.",
+      "Rental management software for Québec landlords: leases, rent, maintenance and residents in one place.",
     navHeading: "Navigation",
     legalHeading: "Legal",
     // Plain labels, not links: no routes exist for these yet.
@@ -77,18 +77,18 @@ export const DEFAULT_PUBLIC_SITE_CONFIG: PublicSiteConfig = {
 
   home: {
     seo: {
-      title: "Long-term rentals, direct from the owner",
+      title: "Rental management software for Québec landlords",
       description:
-        "Browse owner-managed homes and apartments for long-term rent. No brokers, no agency fees — apply, sign, and message the owner from one dashboard.",
-      ogTitle: "Bendo — long-term rentals, direct from the owner",
+        "Manage your properties, leases, rent and maintenance in one place, with Québec rental rules built in. Free to start.",
+      ogTitle: "Bendo — rental management software for Québec landlords",
       ogDescription:
-        "Browse owner-managed homes and apartments for long-term rent. No brokers, no agency fees.",
+        "Manage your properties, leases, rent and maintenance in one place, with Québec rental rules built in.",
       ogImage: "/landing/hero.jpg",
     },
     hero: {
-      title: "Find your next home",
+      title: "Property management that moves at your speed.",
       subtitle:
-        "Long-term rentals, managed directly by the owner. No brokers, no fuss, just beautiful spaces.",
+        "One place to manage your properties, leases, rent and maintenance, with Québec rental rules built in.",
       image: "/landing/hero.jpg",
       // All three controls are real filters on /properties. Only their
       // captions live here: the places, price bands and bedroom counts they
@@ -113,8 +113,8 @@ export const DEFAULT_PUBLIC_SITE_CONFIG: PublicSiteConfig = {
       items: [
         {
           icon: "UserCheck",
-          title: "Rent direct",
-          body: "Work directly with property owners. No hidden broker fees or complex agency hierarchies.",
+          title: "Built for Québec",
+          body: "No deposits or late fees, which Québec law does not allow, and the official TAL lease form stays the reference.",
         },
         {
           icon: "Wrench",
@@ -123,8 +123,8 @@ export const DEFAULT_PUBLIC_SITE_CONFIG: PublicSiteConfig = {
         },
         {
           icon: "SquarePen",
-          title: "Simple online applying",
-          body: "Securely upload your documents and manage your application from a single, intuitive dashboard.",
+          title: "Invite your tenants",
+          body: "Invite each tenant by email. They get their own space for their lease, invoices and requests.",
         },
       ],
     },
@@ -158,7 +158,7 @@ export const DEFAULT_PUBLIC_SITE_CONFIG: PublicSiteConfig = {
     faq: {
       heading: "Help & FAQ",
       eyebrow:
-        "Everything about leasing, paying rent, maintenance, and applying — answered by the owner.",
+        "Everything about leases, paying rent, maintenance and your data.",
       // The filter chips are derived from these, never hand-listed — a second
       // literal list is how "Maintenance & pets" on a chip came to sit above a
       // "Maintenance & Pets" heading.
@@ -168,16 +168,16 @@ export const DEFAULT_PUBLIC_SITE_CONFIG: PublicSiteConfig = {
           label: "Leasing",
           items: [
             {
-              q: "How long are the lease terms?",
-              a: "Standard leases run 12 months. After the first year, most tenants renew annually or switch to month-to-month at a slightly higher rate — your choice.",
+              q: "Does Bendo replace the official TAL lease form?",
+              a: "No. In Québec the Tribunal administratif du logement's mandatory lease form is the reference, and the landlord must give the tenant a copy within 10 days of signing. Bendo helps you keep track of your leases and renewal dates; it does not replace that form.",
             },
             {
               q: "Can I renew or go month-to-month?",
-              a: "Yes. About 60 days before your lease ends we'll reach out with renewal options — sign on for another year or move to a flexible month-to-month arrangement.",
+              a: "That depends on the lease and on Québec rules about renewal and rent increases. Your landlord will tell you the options before the end of your lease, and the TAL website explains how each works.",
             },
             {
               q: "What is included in the rent?",
-              a: "Rent covers the home and any amenities listed on the property page. Utilities like electricity, gas, and internet are billed separately unless a property notes otherwise.",
+              a: "What your lease says. Heating, electricity and other services are shown on the lease itself.",
             },
           ],
         },
@@ -187,51 +187,47 @@ export const DEFAULT_PUBLIC_SITE_CONFIG: PublicSiteConfig = {
           items: [
             {
               q: "Is a security deposit required?",
-              a: "Most homes ask for a deposit equal to one month's rent, collected before move-in and returned within 30 days of move-out, less any documented damages.",
+              a: "No. In Québec a landlord cannot ask for a security deposit, a pet deposit or a key deposit. The only amount that can be asked in advance is the first month of rent (article 1904 of the Civil Code of Québec). Bendo does not create deposit invoices.",
             },
             {
               q: "How do I pay rent each month?",
-              a: "Rent is paid online from your tenant dashboard — connect a bank account or card and turn on autopay so you never miss a due date.",
+              a: "Payment options depend on your landlord. Your tenant space shows what is due, and your landlord records the payments they receive so you get a receipt.",
             },
             {
               q: "Are there late fees?",
-              a: "Rent is due on the 1st with a short grace period. After that a small flat late fee applies; reach out early if you're ever in a tight spot and we'll work with you.",
+              a: "No. Late fees and penalty clauses cannot be enforced in Québec, and Bendo does not apply them. If rent is unpaid, the landlord's recourse is through the Tribunal administratif du logement.",
             },
           ],
         },
         {
-          id: "applying",
-          label: "Applying",
+          id: "accounts",
+          label: "Accounts & privacy",
           items: [
             {
-              q: "How do I apply for a unit?",
-              a: "Tap Apply on any property, create an account, and complete the online application. You can upload documents and track your status from one dashboard.",
+              q: "How do I get an account?",
+              a: "Landlords and property managers create an owner account, which an administrator approves. Tenants are invited by their landlord by email and choose their own password.",
             },
             {
-              q: "What is the application timeline?",
-              a: "Most applications are reviewed within 1–2 business days once your documents and references are in. You'll get an email at every step.",
+              q: "What happens to my personal information?",
+              a: "It is used to run your tenancy: leases, invoices and messages with your landlord. You can ask to see, correct or delete it, and we answer within 30 days. See the Privacy Policy for the details and for who is responsible for privacy.",
             },
             {
-              q: "What are the income and credit requirements?",
-              a: "We generally look for combined monthly income around 3× the rent and a fair-or-better credit history. Co-signers and guarantors are welcome if you're just starting out.",
+              q: "Does Bendo hold my rent money?",
+              a: "No. Bendo does not collect or hold rent. Rent goes from the tenant to the landlord, and Bendo only records and tracks it.",
             },
           ],
         },
         {
           id: "maintenance",
-          label: "Maintenance & Pets",
+          label: "Maintenance",
           items: [
             {
               q: "How are maintenance requests handled?",
-              a: "Submit a request from your dashboard with photos and we'll schedule a fix fast. Emergencies are handled 24/7 through the same channel.",
+              a: "Submit a request from your tenant space with photos. Your landlord is notified and you can follow the request until it is done.",
             },
             {
-              q: "Are pets allowed?",
-              a: "Many of our homes are pet friendly — check the badge on each property. Where pets are welcome, a small pet deposit or monthly pet rent may apply.",
-            },
-            {
-              q: "Can I tour a unit before applying?",
-              a: "Absolutely. Request a tour from any property or the contact page and the owner will set up an in-person or video walkthrough at a time that suits you.",
+              q: "Who do I contact in an emergency?",
+              a: "Use the emergency contact your landlord gave you. An urgent situation such as a fire, a flood or a gas smell should go to 911 first.",
             },
           ],
         },
@@ -280,37 +276,24 @@ export const DEFAULT_PUBLIC_SITE_CONFIG: PublicSiteConfig = {
     seo: {
       title: "Contact",
       description:
-        "Questions about a rental, booking a tour, or help with your application — get in touch and hear back within one business day.",
+        "Questions about Bendo, a demo, or help with your account — get in touch and hear back within one business day.",
       ogTitle: "Contact",
       ogDescription:
-        "Questions about a rental, booking a tour, or help with your application — get in touch and hear back within one business day.",
+        "Questions about Bendo, a demo, or help with your account — get in touch and hear back within one business day.",
       ogImage: "/landing/hero.jpg",
     },
     heading: "Get in touch!",
     subtitle:
-      "Questions about a rental, booking a tour, or help with your application — send a note and you'll hear back from the person who actually owns the place.",
+      "Questions about Bendo, a demo, or help with your account — send a note and we'll get back to you.",
+    // Volontairement sans téléphone ni adresse : l'ancien exemple affichait un numéro et une adresse
+    // fictifs. L'administrateur ajoute les vrais dans Tableau de bord > Site public > Contact.
     methods: [
-      {
-        icon: "Phone",
-        title: "Call or text",
-        value: "(555) 010-2840",
-        href: "tel:+15550102840",
-        note: "Mon–Fri · 9am–5pm",
-      },
       {
         icon: "Mail",
         title: "Email",
         value: "hello@bendo.ca",
         href: "mailto:hello@bendo.ca",
         note: "Replies within 1 business day",
-      },
-      {
-        icon: "MapPin",
-        title: "Office",
-        value: "210 Harbor St, Old Town",
-        // No href: the address is not a link today.
-        href: "",
-        note: "Tours by appointment",
       },
     ],
     form: {
@@ -338,8 +321,8 @@ export const DEFAULT_PUBLIC_SITE_CONFIG: PublicSiteConfig = {
     tenantGuides: { seo: { title: "Tenant Guides | Bendo", description: "Guides for renters.", ogTitle: "Tenant Guides", ogDescription: "Guides for renters.", ogImage: "/landing/hero.jpg" }, eyebrow: "Tenant guides", heading: "Clear guidance for renters.", description: "Find practical resources for searching, applying, and renting with confidence.", blocks: [] },
     leasingAgentGuides: { seo: { title: "Leasing Agent Guides | Bendo", description: "Guides for Bendo leasing agents.", ogTitle: "Leasing Agent Guides", ogDescription: "Resources for secure, effective leasing operations.", ogImage: "/landing/hero.jpg" }, eyebrow: "Leasing agent guides", heading: "Guidance for every leasing workflow.", description: "Learn how to manage viewings, applicant follow-up, document requests, and manager handoffs within your assigned Bendo workspace.", blocks: [] },
     systemStatus: { seo: { title: "System Status | Bendo", description: "The current status of Bendo services.", ogTitle: "Bendo System Status", ogDescription: "The current status of Bendo services.", ogImage: "/landing/hero.jpg" }, eyebrow: "System status", heading: "Service status and updates.", description: "Review the current availability of Bendo services and planned maintenance updates.", blocks: [] },
-    privacyPolicy: {"seo": {"title": "Politique de confidentialité | Bendo", "description": "Comment Bendo recueille, utilise, conserve et protège vos renseignements personnels.", "ogTitle": "Politique de confidentialité", "ogDescription": "Comment Bendo recueille, utilise, conserve et protège vos renseignements personnels.", "ogImage": "/landing/hero.jpg"}, "eyebrow": "Juridique et confiance", "heading": "Politique de confidentialité", "description": "Comment Bendo recueille, utilise, conserve et protège vos renseignements personnels, conformément à la Loi sur la protection des renseignements personnels dans le secteur privé (Québec).", "blocks": [{"type": "text", "title": "Qui est responsable de vos renseignements", "body": "Bendo est exploitée par [À compléter : dénomination sociale exacte, NEQ et adresse au Québec] (« Bendo », « nous »). Nous sommes responsables des renseignements personnels que nous détenons.\n\nResponsable de la protection des renseignements personnels : [À compléter : nom et titre de la personne responsable].\nPour une question, une demande d'accès ou une plainte : [À compléter : courriel dédié aux questions de confidentialité].", "src": "", "href": ""}, {"type": "text", "title": "Les renseignements que nous recueillons", "body": "Nous ne recueillons que ce dont nous avons besoin :\n• Compte : nom, courriel, téléphone et mot de passe (conservé sous une forme protégée, que personne ne peut relire).\n• Candidature de location : date de naissance, emploi et revenu, personnes qui emménagent, animaux, véhicules, personne à joindre en cas d'urgence et documents que vous choisissez de téléverser.\n• Bail et loyers : dates, montant du loyer, factures, reçus et historique des paiements.\n• Propriétaires : renseignements sur l'entreprise, les immeubles et les logements publiés.\n• Utilisation du service : adresse IP, type d'appareil et journaux de connexion, pour la sécurité et le dépannage.", "src": "", "href": ""}, {"type": "text", "title": "Pourquoi nous les utilisons", "body": "• Créer et gérer votre compte.\n• Traiter une candidature et la transmettre au propriétaire concerné.\n• Préparer et suivre les baux, les factures et les reçus.\n• Vous envoyer les courriels liés à votre dossier (avis de service).\n• Assurer la sécurité du service, prévenir la fraude et respecter la loi.\n\nNous ne vendons pas vos renseignements et nous ne les utilisons pas pour de la publicité. Aucune décision à votre sujet n'est prise uniquement par un traitement automatisé; si cela devait changer, nous vous en informerions d'abord.", "src": "", "href": ""}, {"type": "text", "title": "Avec qui nous les partageons", "body": "• Le propriétaire de l'immeuble visé par votre candidature ou votre bail. Chaque propriétaire voit uniquement les renseignements de ses propres candidats et locataires.\n• Nos fournisseurs techniques (hébergement, envoi de courriels, cartes et recherche d'adresses), qui n'ont accès qu'à ce qu'il faut pour rendre leur service et qui sont liés par contrat. Liste actuelle : [À compléter : hébergeur et pays d'hébergement, service de courriel, autres fournisseurs].\n• Les autorités, lorsque la loi l'exige.\n\nAvant de confier des renseignements à un fournisseur ou de les héberger à l'extérieur du Québec, nous évaluons les risques pour la vie privée et nous nous assurons qu'ils seront protégés de façon adéquate.", "src": "", "href": ""}, {"type": "text", "title": "Combien de temps nous les conservons", "body": "Nous conservons vos renseignements tant que votre compte est actif, puis aussi longtemps que la loi nous oblige à garder certains documents (baux, pièces comptables). Ensuite, nous les détruisons ou nous les rendons anonymes.\n\nDurées précises : [À compléter : p. ex. candidatures refusées, comptes fermés, pièces financières].", "src": "", "href": ""}, {"type": "text", "title": "Vos droits", "body": "Vous pouvez :\n• savoir quels renseignements nous détenons à votre sujet et en obtenir une copie;\n• les faire corriger;\n• retirer votre consentement;\n• demander qu'ils vous soient remis dans un format technologique structuré et couramment utilisé;\n• demander la fermeture de votre compte et la destruction de vos renseignements, sous réserve des durées de conservation que la loi impose.\n\nÉcrivez-nous à [À compléter : courriel dédié aux questions de confidentialité]. Nous répondons par écrit dans les 30 jours. Si vous n'êtes pas satisfait, vous pouvez porter plainte à la Commission d'accès à l'information du Québec (cai.gouv.qc.ca).", "src": "", "href": ""}, {"type": "text", "title": "Protection et incidents", "body": "• Connexions chiffrées (HTTPS).\n• Accès limité selon le rôle de chaque personne; chaque propriétaire ne voit que ses propres dossiers.\n• Certains renseignements sensibles sont chiffrés dans la base de données.\n• Les actions importantes sont journalisées et des sauvegardes sont faites régulièrement.\n\nNous tenons un registre des incidents de confidentialité. Si un incident présente un risque de préjudice sérieux, nous avisons la Commission d'accès à l'information et les personnes concernées.", "src": "", "href": ""}, {"type": "text", "title": "Témoins et mesure d'audience", "body": "Nous utilisons seulement les témoins nécessaires au fonctionnement du site (connexion, sécurité, préférences d'affichage). Nous n'utilisons pas de témoins publicitaires.\n\nMesure d'audience : [À compléter : « aucune » ou nom de l'outil, but et pays]. Voir aussi la politique sur les témoins.", "src": "", "href": ""}, {"type": "text", "title": "Modifications de cette politique", "body": "Nous pouvons modifier cette politique. Nous vous signalerons les changements importants.\n\nDernière mise à jour : [À compléter : date de mise en ligne]. Version du texte : 2026-12.", "src": "", "href": ""}]},
-    termsOfService: {"seo": {"title": "Conditions d'utilisation | Bendo", "description": "Les conditions qui encadrent l'utilisation de Bendo.", "ogTitle": "Conditions d'utilisation", "ogDescription": "Les conditions qui encadrent l'utilisation de Bendo.", "ogImage": "/landing/hero.jpg"}, "eyebrow": "Juridique et confiance", "heading": "Conditions d'utilisation", "description": "Les règles qui s'appliquent quand vous utilisez Bendo, que vous soyez propriétaire, candidat ou locataire.", "blocks": [{"type": "text", "title": "Ce qu'est Bendo", "body": "Bendo est un outil de gestion locative et de mise en relation entre propriétaires et locataires, exploité par [À compléter : dénomination sociale exacte, NEQ et adresse au Québec].\n\nBendo n'est pas partie au bail. Nous ne sommes ni courtier immobilier ni conseiller juridique, nous ne choisissons ni les locataires ni les logements, et nous ne garantissons pas qu'une candidature sera acceptée. Le propriétaire est responsable de ses annonces, de son bail et de ses décisions.", "src": "", "href": ""}, {"type": "text", "title": "Votre compte", "body": "• Vous devez avoir 18 ans ou plus et fournir des renseignements exacts.\n• Gardez votre mot de passe confidentiel et avisez-nous si vous pensez que quelqu'un d'autre utilise votre compte.\n• Un compte de propriétaire est vérifié par l'équipe de Bendo avant d'être activé. Nous pouvons refuser ou suspendre un compte qui ne respecte pas ces conditions.", "src": "", "href": ""}, {"type": "text", "title": "Règles pour les propriétaires", "body": "En utilisant Bendo, vous vous engagez à respecter la loi, notamment :\n• conclure le bail sur le formulaire obligatoire du Tribunal administratif du logement et en remettre un exemplaire au locataire dans les 10 jours de sa conclusion;\n• n'exiger aucune somme autre que le loyer : pas de dépôt de garantie, de dépôt pour animaux ni de clés (art. 1904 du Code civil du Québec). Bendo bloque ces montants;\n• ne pas imposer de frais de retard ni de pénalité : ils ne sont pas applicables au Québec. Bendo ne les calcule pas;\n• ne pas discriminer, en vertu de la Charte des droits et libertés de la personne;\n• publier des annonces exactes;\n• ne conserver que les renseignements nécessaires sur vos candidats et locataires, et les protéger.", "src": "", "href": ""}, {"type": "text", "title": "Règles pour les candidats et les locataires", "body": "• Fournir des renseignements véridiques dans votre candidature.\n• Respecter votre bail et le règlement de l'immeuble.\n• Payer votre loyer directement à votre propriétaire, selon le mode prévu au bail (voir les conditions de paiement).", "src": "", "href": ""}, {"type": "text", "title": "Usages interdits", "body": "Il est interdit de :\n• publier de fausses annonces ou fournir de faux renseignements;\n• accéder aux données d'une autre personne ou tenter de contourner la sécurité du service;\n• perturber le fonctionnement de Bendo ou l'utiliser de façon automatisée sans notre accord;\n• utiliser Bendo à des fins illégales.", "src": "", "href": ""}, {"type": "text", "title": "Prix", "body": "Pour le moment, l'inscription et la publication d'un immeuble sont gratuites pour les propriétaires.\n\nSi des frais sont ajoutés plus tard, nous vous en informerons à l'avance ([À compléter : délai de préavis]) et vous pourrez fermer votre compte avant leur entrée en vigueur, sans pénalité.", "src": "", "href": ""}, {"type": "text", "title": "Responsabilité", "body": "Dans la mesure permise par la loi, Bendo est fourni « tel quel » et nous ne sommes pas responsables des décisions des propriétaires ou des locataires, ni des litiges entre eux. Rien dans ces conditions ne limite les droits que la loi vous accorde, notamment comme consommateur.\n\n[À compléter : clause de limitation de responsabilité, rédigée ou validée par un juriste].", "src": "", "href": ""}, {"type": "text", "title": "Fermeture du compte", "body": "Vous pouvez fermer votre compte en tout temps. Nous pouvons le suspendre ou le fermer si vous ne respectez pas ces conditions. Vos renseignements sont ensuite traités selon la politique de confidentialité.", "src": "", "href": ""}, {"type": "text", "title": "Droit applicable et langue", "body": "Ces conditions sont régies par les lois du Québec. Les litiges entre un locateur et un locataire relèvent du Tribunal administratif du logement. Pour tout autre litige, les tribunaux du district de [À compléter : district judiciaire] sont compétents.\n\nLes parties ont exigé que les présentes conditions soient rédigées en français. The parties have required that these terms be drafted in French.\n\nDernière mise à jour : [À compléter : date de mise en ligne]. Version du texte : 2026-12.", "src": "", "href": ""}]},
+    privacyPolicy: {"seo": {"title": "Politique de confidentialité | Bendo", "description": "Comment Bendo recueille, utilise, conserve et protège vos renseignements personnels.", "ogTitle": "Politique de confidentialité", "ogDescription": "Comment Bendo recueille, utilise, conserve et protège vos renseignements personnels.", "ogImage": "/landing/hero.jpg"}, "eyebrow": "Juridique et confiance", "heading": "Politique de confidentialité", "description": "Comment Bendo recueille, utilise, conserve et protège vos renseignements personnels, conformément à la Loi sur la protection des renseignements personnels dans le secteur privé (Québec).", "blocks": [{"type": "text", "title": "Qui est responsable de vos renseignements", "body": "Bendo est exploitée par [À compléter : dénomination sociale exacte, NEQ et adresse au Québec] (« Bendo », « nous »). Nous sommes responsables des renseignements personnels que nous détenons.\n\nResponsable de la protection des renseignements personnels : [À compléter : nom et titre de la personne responsable].\nPour une question, une demande d'accès ou une plainte : [À compléter : courriel dédié aux questions de confidentialité].", "src": "", "href": ""}, {"type": "text", "title": "Les renseignements que nous recueillons", "body": "Nous ne recueillons que ce dont nous avons besoin :\n• Compte : nom, courriel, téléphone et mot de passe (conservé sous une forme protégée, que personne ne peut relire).\n• Candidature de location (seulement si la candidature en ligne est offerte) : date de naissance, emploi et revenu, personnes qui emménagent, animaux, véhicules, personne à joindre en cas d'urgence et documents que vous choisissez de téléverser.\n• Bail et loyers : dates, montant du loyer, factures, reçus et historique des paiements.\n• Propriétaires : renseignements sur l'entreprise, les immeubles et les logements publiés.\n• Utilisation du service : adresse IP, type d'appareil et journaux de connexion, pour la sécurité et le dépannage.", "src": "", "href": ""}, {"type": "text", "title": "Pourquoi nous les utilisons", "body": "• Créer et gérer votre compte.\n• Le cas échéant, traiter une candidature en ligne et la transmettre au propriétaire concerné.\n• Préparer et suivre les baux, les factures et les reçus.\n• Vous envoyer les courriels liés à votre dossier (avis de service).\n• Assurer la sécurité du service, prévenir la fraude et respecter la loi.\n\nNous ne vendons pas vos renseignements et nous ne les utilisons pas pour de la publicité. Aucune décision à votre sujet n'est prise uniquement par un traitement automatisé; si cela devait changer, nous vous en informerions d'abord.", "src": "", "href": ""}, {"type": "text", "title": "Avec qui nous les partageons", "body": "• Le propriétaire de l'immeuble visé par votre candidature ou votre bail. Chaque propriétaire voit uniquement les renseignements de ses propres candidats et locataires.\n• Nos fournisseurs techniques (hébergement, envoi de courriels, cartes et recherche d'adresses), qui n'ont accès qu'à ce qu'il faut pour rendre leur service et qui sont liés par contrat. Liste actuelle : [À compléter : hébergeur et pays d'hébergement, service de courriel, autres fournisseurs].\n• Les autorités, lorsque la loi l'exige.\n\nAvant de confier des renseignements à un fournisseur ou de les héberger à l'extérieur du Québec, nous évaluons les risques pour la vie privée et nous nous assurons qu'ils seront protégés de façon adéquate.", "src": "", "href": ""}, {"type": "text", "title": "Combien de temps nous les conservons", "body": "Nous conservons vos renseignements tant que votre compte est actif, puis aussi longtemps que la loi nous oblige à garder certains documents (baux, pièces comptables). Ensuite, nous les détruisons ou nous les rendons anonymes.\n\nDurées précises : [À compléter : p. ex. candidatures refusées, comptes fermés, pièces financières].", "src": "", "href": ""}, {"type": "text", "title": "Vos droits", "body": "Vous pouvez :\n• savoir quels renseignements nous détenons à votre sujet et en obtenir une copie;\n• les faire corriger;\n• retirer votre consentement;\n• demander qu'ils vous soient remis dans un format technologique structuré et couramment utilisé;\n• demander la fermeture de votre compte et la destruction de vos renseignements, sous réserve des durées de conservation que la loi impose.\n\nÉcrivez-nous à [À compléter : courriel dédié aux questions de confidentialité]. Nous répondons par écrit dans les 30 jours. Si vous n'êtes pas satisfait, vous pouvez porter plainte à la Commission d'accès à l'information du Québec (cai.gouv.qc.ca).", "src": "", "href": ""}, {"type": "text", "title": "Protection et incidents", "body": "• Connexions chiffrées (HTTPS).\n• Accès limité selon le rôle de chaque personne; chaque propriétaire ne voit que ses propres dossiers.\n• Certains renseignements sensibles sont chiffrés dans la base de données.\n• Les actions importantes sont journalisées et des sauvegardes sont faites régulièrement.\n\nNous tenons un registre des incidents de confidentialité. Si un incident présente un risque de préjudice sérieux, nous avisons la Commission d'accès à l'information et les personnes concernées.", "src": "", "href": ""}, {"type": "text", "title": "Témoins et mesure d'audience", "body": "Nous utilisons seulement les témoins nécessaires au fonctionnement du site (connexion, sécurité, préférences d'affichage). Nous n'utilisons pas de témoins publicitaires.\n\nMesure d'audience : [À compléter : « aucune » ou nom de l'outil, but et pays]. Voir aussi la politique sur les témoins.", "src": "", "href": ""}, {"type": "text", "title": "Modifications de cette politique", "body": "Nous pouvons modifier cette politique. Nous vous signalerons les changements importants.\n\nDernière mise à jour : [À compléter : date de mise en ligne]. Version du texte : 2026-12.", "src": "", "href": ""}]},
+    termsOfService: {"seo": {"title": "Conditions d'utilisation | Bendo", "description": "Les conditions qui encadrent l'utilisation de Bendo.", "ogTitle": "Conditions d'utilisation", "ogDescription": "Les conditions qui encadrent l'utilisation de Bendo.", "ogImage": "/landing/hero.jpg"}, "eyebrow": "Juridique et confiance", "heading": "Conditions d'utilisation", "description": "Les règles qui s'appliquent quand vous utilisez Bendo, que vous soyez propriétaire, candidat ou locataire.", "blocks": [{"type": "text", "title": "Ce qu'est Bendo", "body": "Bendo est un outil de gestion locative pour propriétaires et locataires, exploité par [À compléter : dénomination sociale exacte, NEQ et adresse au Québec].\n\nBendo n'est pas partie au bail. Nous ne sommes ni courtier immobilier ni conseiller juridique, nous ne choisissons ni les locataires ni les logements, et nous ne garantissons pas qu'une candidature sera acceptée. Le propriétaire est responsable de ses annonces, de son bail et de ses décisions.", "src": "", "href": ""}, {"type": "text", "title": "Votre compte", "body": "• Vous devez avoir 18 ans ou plus et fournir des renseignements exacts.\n• Gardez votre mot de passe confidentiel et avisez-nous si vous pensez que quelqu'un d'autre utilise votre compte.\n• Un compte de propriétaire est vérifié par l'équipe de Bendo avant d'être activé. Nous pouvons refuser ou suspendre un compte qui ne respecte pas ces conditions.", "src": "", "href": ""}, {"type": "text", "title": "Règles pour les propriétaires", "body": "En utilisant Bendo, vous vous engagez à respecter la loi, notamment :\n• conclure le bail sur le formulaire obligatoire du Tribunal administratif du logement et en remettre un exemplaire au locataire dans les 10 jours de sa conclusion;\n• n'exiger aucune somme autre que le loyer : pas de dépôt de garantie, de dépôt pour animaux ni de clés (art. 1904 du Code civil du Québec). Bendo bloque ces montants;\n• ne pas imposer de frais de retard ni de pénalité : ils ne sont pas applicables au Québec. Bendo ne les calcule pas;\n• ne pas discriminer, en vertu de la Charte des droits et libertés de la personne;\n• s'ils publient des annonces, qu'elles soient exactes;\n• ne conserver que les renseignements nécessaires sur vos candidats et locataires, et les protéger.", "src": "", "href": ""}, {"type": "text", "title": "Règles pour les candidats et les locataires", "body": "• Fournir des renseignements véridiques dans votre candidature.\n• Respecter votre bail et le règlement de l'immeuble.\n• Payer votre loyer directement à votre propriétaire, selon le mode prévu au bail (voir les conditions de paiement).", "src": "", "href": ""}, {"type": "text", "title": "Usages interdits", "body": "Il est interdit de :\n• publier de fausses annonces ou fournir de faux renseignements;\n• accéder aux données d'une autre personne ou tenter de contourner la sécurité du service;\n• perturber le fonctionnement de Bendo ou l'utiliser de façon automatisée sans notre accord;\n• utiliser Bendo à des fins illégales.", "src": "", "href": ""}, {"type": "text", "title": "Prix", "body": "Pour le moment, l'inscription et l'utilisation de Bendo sont gratuites pour les propriétaires.\n\nSi des frais sont ajoutés plus tard, nous vous en informerons à l'avance ([À compléter : délai de préavis]) et vous pourrez fermer votre compte avant leur entrée en vigueur, sans pénalité.", "src": "", "href": ""}, {"type": "text", "title": "Responsabilité", "body": "Dans la mesure permise par la loi, Bendo est fourni « tel quel » et nous ne sommes pas responsables des décisions des propriétaires ou des locataires, ni des litiges entre eux. Rien dans ces conditions ne limite les droits que la loi vous accorde, notamment comme consommateur.\n\n[À compléter : clause de limitation de responsabilité, rédigée ou validée par un juriste].", "src": "", "href": ""}, {"type": "text", "title": "Fermeture du compte", "body": "Vous pouvez fermer votre compte en tout temps. Nous pouvons le suspendre ou le fermer si vous ne respectez pas ces conditions. Vos renseignements sont ensuite traités selon la politique de confidentialité.", "src": "", "href": ""}, {"type": "text", "title": "Droit applicable et langue", "body": "Ces conditions sont régies par les lois du Québec. Les litiges entre un locateur et un locataire relèvent du Tribunal administratif du logement. Pour tout autre litige, les tribunaux du district de [À compléter : district judiciaire] sont compétents.\n\nLes parties ont exigé que les présentes conditions soient rédigées en français. The parties have required that these terms be drafted in French.\n\nDernière mise à jour : [À compléter : date de mise en ligne]. Version du texte : 2026-12.", "src": "", "href": ""}]},
     paymentTerms: {"seo": {"title": "Conditions de paiement | Bendo", "description": "Comment le loyer est payé et ce que Bendo fait ou ne fait pas avec l'argent.", "ogTitle": "Conditions de paiement", "ogDescription": "Comment le loyer est payé et ce que Bendo fait ou ne fait pas avec l'argent.", "ogImage": "/landing/hero.jpg"}, "eyebrow": "Juridique et confiance", "heading": "Conditions de paiement", "description": "Comment le loyer se paie, ce que Bendo fait (et ne fait pas) avec l'argent, et ce que la loi interdit.", "blocks": [{"type": "text", "title": "Le loyer se paie directement au propriétaire", "body": "Bendo ne reçoit pas et ne détient pas l'argent du loyer. Le locataire paie son propriétaire directement, par le moyen prévu au bail (virement Interac, prélèvement préautorisé, chèque ou autre).\n\nLe propriétaire confirme la réception du paiement dans Bendo, et le locataire peut consulter son reçu.", "src": "", "href": ""}, {"type": "text", "title": "Aucuns frais de Bendo sur le loyer", "body": "Bendo ne prélève aucuns frais sur les loyers. Les frais que votre institution financière peut facturer (par exemple pour un virement ou un chèque) restent entre vous et elle.", "src": "", "href": ""}, {"type": "text", "title": "Ce que la loi interdit", "body": "Au Québec, un propriétaire ne peut pas exiger de dépôt de garantie, de dépôt pour animaux ni de clés, et ne peut pas imposer de frais de retard ni de pénalité. Seul le loyer peut être demandé, et au plus le premier terme d'avance (art. 1904 du Code civil du Québec).\n\nEn cas de retard, le propriétaire peut s'adresser au Tribunal administratif du logement, qui peut accorder l'intérêt légal. Bendo n'ajoute ni dépôt ni frais de retard.", "src": "", "href": ""}, {"type": "text", "title": "Paiement en ligne, plus tard", "body": "Si Bendo ajoute un jour le paiement en ligne, il passera par un fournisseur de paiement reconnu. Nous vous en informerons avant son activation et nous mettrons ces conditions à jour.", "src": "", "href": ""}, {"type": "text", "title": "Erreur ou désaccord", "body": "En cas d'erreur sur un paiement, communiquez d'abord avec votre propriétaire. Pour un désaccord sur le loyer ou le bail, le Tribunal administratif du logement est l'instance compétente. Bendo peut vous aider à retrouver l'historique des paiements et des reçus.", "src": "", "href": ""}]},
     cookiePolicy: {"seo": {"title": "Politique sur les témoins | Bendo", "description": "Comment Bendo utilise les témoins (cookies).", "ogTitle": "Politique sur les témoins", "ogDescription": "Comment Bendo utilise les témoins (cookies).", "ogImage": "/landing/hero.jpg"}, "eyebrow": "Juridique et confiance", "heading": "Politique sur les témoins", "description": "Les témoins (cookies) sont de petits fichiers que votre navigateur garde. Voici ceux que Bendo utilise, et pourquoi.", "blocks": [{"type": "text", "title": "Témoins nécessaires", "body": "Ils font fonctionner le site et ne peuvent pas être désactivés sans empêcher son utilisation :\n• garder votre session ouverte une fois connecté;\n• protéger votre compte et le site contre les attaques;\n• mémoriser vos préférences d'affichage (par exemple le thème clair ou sombre).", "src": "", "href": ""}, {"type": "text", "title": "Ce que nous n'utilisons pas", "body": "Nous n'utilisons pas de témoins publicitaires et nous ne suivons pas votre navigation d'un site à l'autre.", "src": "", "href": ""}, {"type": "text", "title": "Mesure d'audience", "body": "[À compléter : « Bendo n'utilise aucune mesure d'audience. » ou, si un outil est activé, son nom, son but, les données recueillies et le pays où elles sont traitées.]", "src": "", "href": ""}, {"type": "text", "title": "Votre contrôle", "body": "Vous pouvez bloquer ou effacer les témoins dans les réglages de votre navigateur. Si vous bloquez les témoins nécessaires, vous ne pourrez plus vous connecter.", "src": "", "href": ""}]},
     securityTrustCentre: {"seo": {"title": "Sécurité et confiance | Bendo", "description": "Les mesures de sécurité qui protègent les données sur Bendo.", "ogTitle": "Sécurité et confiance", "ogDescription": "Les mesures de sécurité qui protègent les données sur Bendo.", "ogImage": "/landing/hero.jpg"}, "eyebrow": "Juridique et confiance", "heading": "Sécurité et confiance", "description": "Les mesures qui protègent vos comptes et vos données sur Bendo.", "blocks": [{"type": "text", "title": "Connexions", "body": "Toutes les connexions au site sont chiffrées (HTTPS).", "src": "", "href": ""}, {"type": "text", "title": "Comptes", "body": "• Les mots de passe sont conservés sous une forme que personne ne peut relire.\n• Les tentatives de connexion répétées sont limitées et un compte peut être verrouillé après des échecs.\n• Les comptes de propriétaires sont vérifiés par l'équipe de Bendo avant activation.", "src": "", "href": ""}, {"type": "text", "title": "Cloisonnement des données", "body": "Chaque personne n'accède qu'à ce que son rôle permet. Un propriétaire ne voit que ses propres immeubles, locataires, baux et factures.", "src": "", "href": ""}, {"type": "text", "title": "Protection des données", "body": "• Certains renseignements sensibles sont chiffrés dans la base de données.\n• Des sauvegardes sont faites régulièrement et leur restauration est vérifiée par des tests automatiques.\n• L'accès aux serveurs est restreint.", "src": "", "href": ""}, {"type": "text", "title": "Journal et incidents", "body": "Les actions importantes sont journalisées. Nous tenons un registre des incidents de confidentialité et, lorsque la loi l'exige, nous avisons la Commission d'accès à l'information et les personnes concernées.", "src": "", "href": ""}, {"type": "text", "title": "Signaler un problème de sécurité", "body": "Si vous croyez avoir trouvé une faille, écrivez-nous à [À compléter : courriel de sécurité]. Merci de nous laisser le temps de la corriger avant d'en parler publiquement.", "src": "", "href": ""}]},

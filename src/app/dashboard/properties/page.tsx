@@ -48,6 +48,7 @@ import {
   PropertyPortfolioStats,
 } from "@/lib/services/property.service";
 import { usePropertyConfig } from "@/hooks/usePropertyConfig";
+import { useMarketplaceEnabled } from "@/hooks/useMarketplaceEnabled";
 import { resolveTypeLabel } from "@/lib/properties/property-config";
 import {
   AlertDialog,
@@ -84,6 +85,7 @@ function PropertyCard({
   deleteLoading,
 }: PropertyCardProps) {
   const { t, formatCurrency, formatDate } = useLocalizationContext();
+  const marketplace = useMarketplaceEnabled();
 
   const getStatusColor = (status?: PropertyStatus) => {
     switch (status) {
@@ -191,14 +193,15 @@ function PropertyCard({
           >
             {statusLabel}
           </span>
-          {/* A listing the administrator has not approved is not public yet. */}
-          {(property as { approvalStatus?: string })?.approvalStatus ===
+          {/* A listing the administrator has not approved is not public yet. Without the public
+              marketplace nothing is public, so the badge would only confuse the owner. */}
+          {marketplace && (property as { approvalStatus?: string })?.approvalStatus ===
             "pending" && (
             <span className="ml-2 inline-flex items-center rounded-full border border-amber-300 bg-amber-100 px-2.5 py-0.5 text-xs font-medium text-amber-800">
               Awaiting approval
             </span>
           )}
-          {(property as { approvalStatus?: string })?.approvalStatus ===
+          {marketplace && (property as { approvalStatus?: string })?.approvalStatus ===
             "rejected" && (
             <span className="ml-2 inline-flex items-center rounded-full border border-red-300 bg-red-100 px-2.5 py-0.5 text-xs font-medium text-red-800">
               Not approved

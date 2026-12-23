@@ -9,6 +9,7 @@ import { NextRequest, after } from "next/server";
 import { Property } from "@/models";
 import { UserRole, PropertyStatus, LeaseStatus, ApprovalStatus } from "@/types";
 import { notifyPropertySubmitted } from "@/lib/services/approval-workflow.service";
+import { marketplaceEnabled } from "@/lib/marketplace/policy";
 import {
   AuthenticatedAccessUser,
   createSuccessResponse,
@@ -470,7 +471,9 @@ export const POST = withPermissionAndDB("property_create")(
 
       // Tell the administrators everything they need to approve it: in-app
       // and by email, after the response so the owner never waits on SMTP.
-      if (!user.isAdmin) {
+      // Sans vitrine publique il n'y a rien à approuver : la propriété reste « en attente » sans
+      // avertir personne, et réapparaît dans la file si la vitrine est rallumée.
+      if (!user.isAdmin && marketplaceEnabled()) {
         const submitted = property.toObject();
         after(() =>
           notifyPropertySubmitted(

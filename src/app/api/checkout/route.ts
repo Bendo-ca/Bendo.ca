@@ -20,6 +20,10 @@ import {
   withDatabase,
 } from "@/lib/api-utils";
 import { auth } from "@/lib/auth";
+import {
+  MARKETPLACE_CLOSED_MESSAGE,
+  marketplaceEnabled,
+} from "@/lib/marketplace/policy";
 import { withRateLimit, rateLimitConfigs } from "@/lib/rate-limit";
 import { rentalApplicationSchema, validateSchema } from "@/lib/validations";
 import {
@@ -30,6 +34,11 @@ import {
 export const dynamic = "force-dynamic";
 
 const handler = withDatabase(async (request: NextRequest) => {
+  // Vitrine éteinte : aucune candidature publique, aucun compte créé par ce chemin.
+  if (!marketplaceEnabled()) {
+    return createErrorResponse(MARKETPLACE_CLOSED_MESSAGE, 404);
+  }
+
   try {
     const body = await parseRequestBody(request);
     if (!body.success) {
