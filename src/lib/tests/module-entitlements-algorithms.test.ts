@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { canAccessModule } from "@/lib/platform/entitlements";
+import { activeEntitlementFor, canAccessModule } from "@/lib/platform/entitlements";
 
 const base = {
   moduleId: "residential_operations" as const,
@@ -31,4 +31,11 @@ test("experimental sector modules require explicit experimental access", () => {
 
 test("a module cannot be used under an unrelated sector", () => {
   assert.equal(canAccessModule({ ...base, sector: "commercial", organizationEnabledSectors: ["commercial"] }), false);
+});
+
+test("an entitlement expires strictly at its expiry time and disabled records fail closed", () => {
+  const now = new Date("2026-12-22T12:00:00.000Z");
+  assert.equal(activeEntitlementFor([{ moduleId: "residential_operations", source: "manual", enabled: true, expiresAt: now }], "residential_operations", now), null);
+  assert.equal(activeEntitlementFor([{ moduleId: "residential_operations", source: "manual", enabled: false }], "residential_operations", now), null);
+  assert.equal(activeEntitlementFor([{ moduleId: "residential_operations", source: "manual", enabled: true, expiresAt: new Date("2026-12-23T12:00:00.000Z") }], "residential_operations", now)?.moduleId, "residential_operations");
 });

@@ -24,3 +24,23 @@ export function canAccessModule(input: ModuleAccessInput): boolean {
   if (definition.availability === "experimental" && !input.experimentalAccess) return false;
   return true;
 }
+
+export type EntitlementRecord = {
+  moduleId: ModuleId;
+  source: "subscription" | "experimental" | "manual";
+  enabled: boolean;
+  expiresAt?: Date | null;
+};
+
+/** Expired or disabled records never grant access. */
+export function activeEntitlementFor(
+  records: readonly EntitlementRecord[],
+  moduleId: ModuleId,
+  now: Date = new Date(),
+): EntitlementRecord | null {
+  return records.find((record) =>
+    record.moduleId === moduleId &&
+    record.enabled &&
+    (!record.expiresAt || record.expiresAt.getTime() > now.getTime()),
+  ) ?? null;
+}
