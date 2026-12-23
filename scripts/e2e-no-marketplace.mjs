@@ -119,14 +119,35 @@ async function main() {
   const home = await anonymous("GET", "/");
   check("la page d'accueil s'affiche", home.status === 200, home);
   check("la page d'accueil n'a plus de lien vers les annonces",
-    !/href="\/properties/.test(home.text) && !/Browse rentals/.test(home.text), home);
-  check("la page d'accueil présente le logiciel de gestion",
-    /Property management that moves at your speed/.test(home.text) && !/Find your next home/.test(home.text), home);
+    !/href="\/properties/.test(home.text) && !/Browse rentals/.test(home.text) && !/Parcourir les logements/.test(home.text), home);
+  // La langue par défaut est le français (Charte de la langue française) ; l'anglais s'obtient avec le cookie du sélecteur.
+  check("la page d'accueil est en français par défaut", /<html lang="fr"/.test(home.text)
+    && /Une gestion locative qui va à votre rythme/.test(home.text) && !/Property management that moves at your speed/.test(home.text), home);
+  const homeEn = await anonymous("GET", "/", undefined, { Cookie: "bendo-lang=en" });
+  check("la page d'accueil passe en anglais avec le sélecteur de langue",
+    /<html lang="en"/.test(homeEn.text) && /Property management that moves at your speed/.test(homeEn.text)
+      && !/Une gestion locative qui va à votre rythme/.test(homeEn.text), homeEn);
+  check("le sélecteur FR | EN est présent sur la page d'accueil", /aria-pressed/.test(home.text) && /lang="en"/.test(home.text), home);
   const signup = await anonymous("GET", "/auth/signup");
   check("l'inscription ne propose que le compte propriétaire",
-    signup.status === 200 && /Landlord or Property Manager/.test(signup.text)
-      && !/Browse rentals/.test(signup.text) && !/Leasing Agent/.test(signup.text)
-      && /Your landlord invites you by email/.test(signup.text), signup);
+    signup.status === 200 && /Propriétaire ou gestionnaire immobilier/.test(signup.text)
+      && !/Parcourir les logements/.test(signup.text) && !/Agent de location/.test(signup.text)
+      && /Votre propriétaire vous invite par courriel/.test(signup.text), signup);
+  const signupEn = await anonymous("GET", "/auth/signup", undefined, { Cookie: "bendo-lang=en" });
+  check("l'inscription existe aussi en anglais",
+    signupEn.status === 200 && /Landlord or Property Manager/.test(signupEn.text)
+      && !/Browse rentals/.test(signupEn.text) && !/Leasing Agent/.test(signupEn.text)
+      && /Your landlord invites you by email/.test(signupEn.text), signupEn);
+  const signinEn = await anonymous("GET", "/auth/signin", undefined, { Cookie: "bendo-lang=en" });
+  const signinFr = await anonymous("GET", "/auth/signin");
+  check("la connexion est en français par défaut et en anglais avec le cookie",
+    signinFr.status === 200 && signinEn.status === 200 && /<html lang="fr"/.test(signinFr.text) && /<html lang="en"/.test(signinEn.text)
+      && /Mot de passe/.test(signinFr.text) && /Password/.test(signinEn.text), signinFr);
+  const privacyFr = await anonymous("GET", "/privacy-policy");
+  const privacyEn = await anonymous("GET", "/privacy-policy", undefined, { Cookie: "bendo-lang=en" });
+  check("la politique de confidentialité est en français par défaut et a une version anglaise de courtoisie",
+    privacyFr.status === 200 && /Politique de confidentialité/.test(privacyFr.text) && !/Courtesy translation/.test(privacyFr.text)
+      && privacyEn.status === 200 && /Privacy Policy/.test(privacyEn.text) && /Courtesy translation: the French version prevails/.test(privacyEn.text), privacyEn);
   const contact = await anonymous("GET", "/contact");
   check("la page de contact n'affiche plus de faux numéro ni de fausse adresse",
     contact.status === 200 && !/555/.test(contact.text) && !/Harbor St/.test(contact.text), contact);

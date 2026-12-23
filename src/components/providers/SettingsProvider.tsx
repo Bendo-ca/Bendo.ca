@@ -254,6 +254,9 @@ export function SettingsProvider({ children }: SettingsProviderProps) {
           rtl: _r,
           navColor: _n,
           sidebarCollapsed: _s,
+          // La langue ne vient plus du document partagé : c'est le choix de la personne (cookie
+          // `bendo-lang` + sélecteur FR / EN), sinon l'anglais du document partagé écraserait le français.
+          language: _l,
           ...shared
         } = normalized;
         setSettings(

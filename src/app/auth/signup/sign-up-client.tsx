@@ -24,6 +24,7 @@ import {
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { useLocalizationContext } from "@/components/providers/LocalizationProvider";
 
 interface Branding {
   logoLight: string;
@@ -88,6 +89,7 @@ export function SignUpClient({
   withSiteChrome = false,
   marketplace = false,
 }: SignUpClientProps) {
+  const { t } = useLocalizationContext();
   const [form, setForm] = useState<FormState>(INITIAL_FORM);
   const [role, setRole] = useState<VisitorRole | null>(null);
   const [step, setStep] = useState(0);
@@ -125,17 +127,17 @@ export function SignUpClient({
   };
   const validateStep = (target: number): string | null => {
     if (target === 1 && (!form.firstName.trim() || !form.lastName.trim()))
-      return "Enter your first and last name to continue.";
+      return t("auth.signup.validate.name");
     if (target === 2 && (!isEmail(form.email.trim()) || !form.phone.trim()))
-      return "Enter a valid email address and phone number.";
+      return t("auth.signup.validate.contact");
     if (target === 3 && form.password.length < 6)
-      return "Choose a password with at least 6 characters.";
+      return t("auth.signup.validate.passwordLength");
     if (target === 3 && form.password !== form.confirmPassword)
-      return "Your passwords do not match.";
+      return t("auth.signup.validate.passwordMatch");
     if (role === "tenant" && target === 4) {
       const age = ageFromDob(form.dateOfBirth);
       if (age === null || age < 18 || age > 120)
-        return "Enter a valid date of birth. Tenant applicants must be 18 or older.";
+        return t("auth.signup.validate.dob");
     }
     if (role === "tenant" && target === 5) {
       if (
@@ -144,9 +146,9 @@ export function SignUpClient({
         !form.income ||
         !form.employmentStartDate
       )
-        return "Complete your employment details to continue.";
+        return t("auth.signup.validate.employment");
       if (Number(form.income) < 0 || Number.isNaN(Number(form.income)))
-        return "Enter a valid annual income.";
+        return t("auth.signup.validate.income");
     }
     return null;
   };
@@ -168,9 +170,7 @@ export function SignUpClient({
       return;
     }
     if (!acceptTerms) {
-      setError(
-        "Vous devez accepter les conditions d'utilisation et la politique de confidentialité. / You must accept the Terms of Service and the Privacy Policy.",
-      );
+      setError(t("auth.signup.validate.terms"));
       return;
     }
     setIsLoading(true);
@@ -214,14 +214,14 @@ export function SignUpClient({
         setError(
           payload?.error ||
             payload?.message ||
-            "Something went wrong. Please try again.",
+            t("auth.signup.error.generic"),
         );
         return;
       }
       setSubmitted(true);
     } catch (requestError) {
       console.error("Sign up error:", requestError);
-      setError("An error occurred while creating your account.");
+      setError(t("auth.signup.error.create"));
     } finally {
       setIsLoading(false);
     }
@@ -242,13 +242,13 @@ export function SignUpClient({
               </div>
               <CardTitle>
                 {tenant
-                  ? "You&apos;re ready to find a home"
-                  : "Your account request was received"}
+                  ? t("auth.signup.done.tenantTitle")
+                  : t("auth.signup.done.ownerTitle")}
               </CardTitle>
               <CardDescription>
                 {tenant
-                  ? `Thanks, ${form.firstName || "there"}. Browse available rentals and apply to the home that fits you.`
-                  : `Thanks, ${form.firstName || "there"}. An administrator will review your owner account.`}
+                  ? t("auth.signup.done.tenantBody", { name: form.firstName || t("auth.signup.done.thereName") })
+                  : t("auth.signup.done.ownerBody", { name: form.firstName || t("auth.signup.done.thereName") })}
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
@@ -256,27 +256,23 @@ export function SignUpClient({
                 <>
                   <Button asChild className="w-full">
                     <Link href="/properties">
-                      Browse available listings{" "}
+                      {t("auth.signup.done.browse")}{" "}
                       <ArrowRight className="ml-2 h-4 w-4" />
                     </Link>
                   </Button>
                   <p className="text-center text-sm leading-6 text-gray-600 dark:text-gray-400">
-                    After your application clears screening and the landlord or
-                    property manager accepts it, you&apos;ll be able to sign in
-                    to your tenant portal.
+                    {t("auth.signup.done.tenantNote")}
                   </p>
                 </>
               ) : (
                 <>
                   <p className="rounded-xl bg-blue-50 px-4 py-3 text-center text-sm leading-6 text-blue-900 dark:bg-blue-950/40 dark:text-blue-100">
-                    You will receive an email as soon as an administrator has
-                    reviewed your account. Once it is approved you can sign in
-                    and {marketplace
-                      ? "add your properties with photos and prices, and submit them for publication."
-                      : "add your properties, invite your tenants and set up their leases."}
+                    {marketplace
+                      ? t("auth.signup.done.ownerNoteMarketplace")
+                      : t("auth.signup.done.ownerNote")}
                   </p>
                   <Button asChild variant="outline" className="w-full">
-                    <Link href="/auth/signin">Go to sign in</Link>
+                    <Link href="/auth/signin">{t("auth.signup.done.signIn")}</Link>
                   </Button>
                 </>
               )}
@@ -296,30 +292,8 @@ export function SignUpClient({
       <Input id={id} value={form[id]} onChange={update(id)} {...options} />
     </div>
   );
-  const stepTitle =
-    step === 1
-      ? "What should we call you?"
-      : step === 2
-        ? "How can we reach you?"
-        : step === 3
-          ? "Secure your account"
-          : step === 4
-            ? "A little more about you"
-            : step === 5
-              ? "Tell us about your employment"
-              : "Optional emergency contact";
-  const stepDescription =
-    step === 1
-      ? "Start with your first and last name. We’ll take it one step at a time."
-      : step === 2
-        ? "We’ll use these details for your account and important updates."
-        : step === 3
-          ? "Choose a password you’ll use to sign in."
-          : step === 4
-            ? "This helps us confirm your tenant application."
-            : step === 5
-              ? "This information is included with your rental application."
-              : "Add someone we can contact if there is an emergency.";
+  const stepTitle = t(`auth.signup.step${Math.min(Math.max(step, 1), 6)}.title`);
+  const stepDescription = t(`auth.signup.step${Math.min(Math.max(step, 1), 6)}.desc`);
 
   return (
     <div className={pageClass}>
@@ -328,11 +302,10 @@ export function SignUpClient({
           <>
             <div className="text-center">
               <h1 className="text-3xl font-extrabold text-gray-900 dark:text-gray-100">
-                How will you use the platform?
+                {t("auth.signup.how.title")}
               </h1>
               <p className="mt-2 text-sm text-gray-600 dark:text-gray-400">
-                Choose the experience that fits you. You can complete your
-                details in a few focused steps.
+                {t("auth.signup.how.desc")}
               </p>
             </div>
             <div className={marketplace ? "grid gap-4 sm:grid-cols-3" : "grid gap-4"}>
@@ -343,15 +316,15 @@ export function SignUpClient({
               >
                 <Building2 className="h-8 w-8 text-blue-500" />
                 <h2 className="mt-5 text-lg font-bold text-gray-900 dark:text-gray-100">
-                  Landlord or Property Manager
+                  {t("auth.signup.owner.title")}
                 </h2>
                 <p className="mt-2 text-sm leading-6 text-gray-600 dark:text-gray-400">
                   {marketplace
-                    ? "Create an owner account, list your properties and manage your residents. An administrator approves each new account."
-                    : "Create an owner account to manage your properties, leases, rent and residents. An administrator approves each new account."}
+                    ? t("auth.signup.owner.descMarketplace")
+                    : t("auth.signup.owner.desc")}
                 </p>
                 <span className="mt-5 inline-flex items-center text-sm font-semibold text-blue-600">
-                  Get started <ArrowRight className="ml-1 h-4 w-4" />
+                  {t("auth.signup.owner.cta")} <ArrowRight className="ml-1 h-4 w-4" />
                 </span>
               </button>
               {marketplace && (
@@ -362,14 +335,13 @@ export function SignUpClient({
               >
                 <Briefcase className="h-8 w-8 text-violet-500" />
                 <h2 className="mt-5 text-lg font-bold text-gray-900 dark:text-gray-100">
-                  Leasing Agent
+                  {t("auth.signup.agent.title")}
                 </h2>
                 <p className="mt-2 text-sm leading-6 text-gray-600 dark:text-gray-400">
-                  Your landlord or property manager provisions your branded
-                  Bendo Leasing login and assigned workspace.
+                  {t("auth.signup.agent.desc")}
                 </p>
                 <span className="mt-5 inline-flex items-center text-sm font-semibold text-violet-600">
-                  Sign in to Leasing <ArrowRight className="ml-1 h-4 w-4" />
+                  {t("auth.signup.agent.cta")} <ArrowRight className="ml-1 h-4 w-4" />
                 </span>
               </Link>
               <Link
@@ -378,14 +350,13 @@ export function SignUpClient({
               >
                 <UserRound className="h-8 w-8 text-green-500" />
                 <h2 className="mt-5 text-lg font-bold text-gray-900 dark:text-gray-100">
-                  Tenant
+                  {t("auth.signup.tenant.title")}
                 </h2>
                 <p className="mt-2 text-sm leading-6 text-gray-600 dark:text-gray-400">
-                  Browse available rentals first. Your tenant account and
-                  application are created when you apply for a home.
+                  {t("auth.signup.tenant.desc")}
                 </p>
                 <span className="mt-5 inline-flex items-center text-sm font-semibold text-green-600">
-                  Browse rentals <ArrowRight className="ml-1 h-4 w-4" />
+                  {t("auth.signup.tenant.cta")} <ArrowRight className="ml-1 h-4 w-4" />
                 </span>
               </Link>
                 </>
@@ -393,10 +364,9 @@ export function SignUpClient({
             </div>
             {!marketplace && (
               <p className="text-center text-sm leading-6 text-gray-600 dark:text-gray-400">
-                Tenant? Your landlord invites you by email. Follow the link in
-                that email to choose your password, then{" "}
+                {t("auth.signup.tenantInvite.before")}{" "}
                 <Link href="/auth/signin" className="font-semibold text-blue-600 hover:underline">
-                  sign in
+                  {t("auth.signup.tenantInvite.link")}
                 </Link>
                 .
               </p>
@@ -407,8 +377,8 @@ export function SignUpClient({
             <div className="text-center">
               <p className="text-sm font-semibold text-blue-600">
                 {role === "tenant"
-                  ? "Tenant application"
-                  : "Create your owner account"}
+                  ? t("auth.signup.form.tenantEyebrow")
+                  : t("auth.signup.form.ownerEyebrow")}
               </p>
               <h1 className="mt-1 text-3xl font-extrabold text-gray-900 dark:text-gray-100">
                 {stepTitle}
@@ -422,9 +392,9 @@ export function SignUpClient({
                 <div className="mb-7">
                   <div className="flex items-center justify-between text-xs font-semibold text-gray-500">
                     <span>
-                      Step {step} of {totalSteps}
+                      {t("auth.signup.form.stepOf", { step, total: totalSteps })}
                     </span>
-                    <span>{progress}% complete</span>
+                    <span>{t("auth.signup.form.percent", { percent: progress })}</span>
                   </div>
                   <div className="mt-2 h-2 overflow-hidden rounded-full bg-gray-100 dark:bg-gray-800">
                     <div
@@ -443,42 +413,42 @@ export function SignUpClient({
                   <div className="space-y-4">
                     {step === 1 && (
                       <div className="grid gap-4 sm:grid-cols-2">
-                        {field("firstName", "First name", {
-                          placeholder: "Jane",
+                        {field("firstName", t("auth.signup.field.firstName"), {
+                          placeholder: t("auth.signup.field.firstNamePh"),
                           autoFocus: true,
                         })}
-                        {field("lastName", "Last name", { placeholder: "Doe" })}
+                        {field("lastName", t("auth.signup.field.lastName"), { placeholder: t("auth.signup.field.lastNamePh") })}
                       </div>
                     )}
                     {step === 2 && (
                       <>
-                        {field("email", "Email address", {
+                        {field("email", t("auth.signup.field.email"), {
                           type: "email",
-                          placeholder: "jane@example.com",
+                          placeholder: t("auth.signup.field.emailPh"),
                           autoFocus: true,
                         })}
-                        {field("phone", "Phone number", {
+                        {field("phone", t("auth.signup.field.phone"), {
                           type: "tel",
-                          placeholder: "(555) 123-4567",
+                          placeholder: t("auth.signup.field.phonePh"),
                         })}
                       </>
                     )}
                     {step === 3 && (
                       <>
-                        {field("password", "Password", {
+                        {field("password", t("auth.signup.field.password"), {
                           type: "password",
-                          placeholder: "At least 6 characters",
+                          placeholder: t("auth.signup.field.passwordPh"),
                           autoFocus: true,
                         })}
-                        {field("confirmPassword", "Confirm password", {
+                        {field("confirmPassword", t("auth.signup.field.confirmPassword"), {
                           type: "password",
-                          placeholder: "Re-enter your password",
+                          placeholder: t("auth.signup.field.confirmPasswordPh"),
                         })}
                       </>
                     )}
                     {role === "tenant" &&
                       step === 4 &&
-                      field("dateOfBirth", "Date of birth", {
+                      field("dateOfBirth", t("auth.signup.field.dob"), {
                         type: "date",
                         autoFocus: true,
                       })}
@@ -486,24 +456,24 @@ export function SignUpClient({
                       <>
                         <div className="flex items-center gap-2 text-sm font-semibold text-gray-900 dark:text-gray-100">
                           <Briefcase className="h-4 w-4 text-blue-500" />
-                          Employment details
+                          {t("auth.signup.employment.title")}
                         </div>
                         <div className="grid gap-4 sm:grid-cols-2">
-                          {field("employer", "Employer", {
-                            placeholder: "Acme Inc.",
+                          {field("employer", t("auth.signup.field.employer"), {
+                            placeholder: t("auth.signup.field.employerPh"),
                             autoFocus: true,
                           })}
-                          {field("position", "Position", {
-                            placeholder: "Software engineer",
+                          {field("position", t("auth.signup.field.position"), {
+                            placeholder: t("auth.signup.field.positionPh"),
                           })}
                         </div>
                         <div className="grid gap-4 sm:grid-cols-2">
-                          {field("income", "Annual income", {
+                          {field("income", t("auth.signup.field.income"), {
                             type: "number",
                             min: "0",
                             placeholder: "60000",
                           })}
-                          {field("employmentStartDate", "Start date", {
+                          {field("employmentStartDate", t("auth.signup.field.startDate"), {
                             type: "date",
                           })}
                         </div>
@@ -513,28 +483,28 @@ export function SignUpClient({
                       <>
                         <div className="flex items-center gap-2 text-sm font-semibold text-gray-900 dark:text-gray-100">
                           <Phone className="h-4 w-4 text-blue-500" />
-                          Emergency contact{" "}
+                          {t("auth.signup.emergency.title")}{" "}
                           <span className="font-normal text-gray-400">
-                            (optional)
+                            {t("auth.signup.emergency.optional")}
                           </span>
                         </div>
                         <div className="grid gap-4 sm:grid-cols-2">
-                          {field("emergencyName", "Name", {
-                            placeholder: "John Doe",
+                          {field("emergencyName", t("auth.signup.field.emergencyName"), {
+                            placeholder: t("auth.signup.field.emergencyNamePh"),
                             autoFocus: true,
                           })}
-                          {field("emergencyRelationship", "Relationship", {
-                            placeholder: "Sibling",
+                          {field("emergencyRelationship", t("auth.signup.field.relationship"), {
+                            placeholder: t("auth.signup.field.relationshipPh"),
                           })}
                         </div>
                         <div className="grid gap-4 sm:grid-cols-2">
-                          {field("emergencyPhone", "Phone number", {
+                          {field("emergencyPhone", t("auth.signup.field.phone"), {
                             type: "tel",
-                            placeholder: "(555) 987-6543",
+                            placeholder: t("auth.signup.field.emergencyPhonePh"),
                           })}
-                          {field("emergencyEmail", "Email address", {
+                          {field("emergencyEmail", t("auth.signup.field.email"), {
                             type: "email",
-                            placeholder: "john@example.com",
+                            placeholder: t("auth.signup.field.emergencyEmailPh"),
                           })}
                         </div>
                       </>
@@ -556,28 +526,23 @@ export function SignUpClient({
                         }}
                       />
                       <span>
-                        J&apos;ai lu et j&apos;accepte les{" "}
+                        {t("auth.signup.terms.lead")}{" "}
                         <Link
                           href="/terms-of-service"
                           target="_blank"
                           className="underline"
                         >
-                          conditions d&apos;utilisation
+                          {t("auth.signup.terms.terms")}
                         </Link>{" "}
-                        et la{" "}
+                        {t("auth.signup.terms.and")}{" "}
                         <Link
                           href="/privacy-policy"
                           target="_blank"
                           className="underline"
                         >
-                          politique de confidentialité
+                          {t("auth.signup.terms.privacy")}
                         </Link>
-                        , y compris la collecte et l&apos;utilisation de mes
-                        renseignements personnels qui y sont décrites. /{" "}
-                        <span className="text-muted-foreground">
-                          I have read and accept the Terms of Service and the
-                          Privacy Policy.
-                        </span>
+                        {t("auth.signup.terms.tail")}
                       </span>
                     </label>
                   )}
@@ -594,24 +559,24 @@ export function SignUpClient({
                       }}
                     >
                       <ArrowLeft className="mr-2 h-4 w-4" />
-                      Back
+                      {t("auth.signup.back")}
                     </Button>
                     {step === totalSteps ? (
                       <Button type="submit" disabled={isLoading}>
                         {isLoading ? (
                           <>
                             <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                            Creating account...
+                            {t("auth.signup.creating")}
                           </>
                         ) : role === "tenant" ? (
-                          "Submit application"
+                          t("auth.signup.submitTenant")
                         ) : (
-                          "Request my owner account"
+                          t("auth.signup.submitOwner")
                         )}
                       </Button>
                     ) : (
                       <Button type="button" onClick={nextStep}>
-                        Continue <ArrowRight className="ml-2 h-4 w-4" />
+                        {t("auth.signup.continue")} <ArrowRight className="ml-2 h-4 w-4" />
                       </Button>
                     )}
                   </div>
@@ -621,12 +586,12 @@ export function SignUpClient({
           </>
         )}
         <p className="text-center text-sm text-gray-600 dark:text-gray-400">
-          Already have an account?{" "}
+          {t("auth.signup.haveAccount")}{" "}
           <Link
             href="/auth/signin"
             className="font-medium text-primary hover:underline"
           >
-            Sign in
+            {t("auth.signup.signIn")}
           </Link>
         </p>
       </div>

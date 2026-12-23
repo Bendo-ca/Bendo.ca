@@ -15,6 +15,9 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { useLocalizationContext } from "@/components/providers/LocalizationProvider";
+import { LanguageSwitcher } from "@/components/i18n/LanguageSwitcher";
+import { tApi } from "@/lib/i18n/api-messages";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import {
   Loader2,
@@ -53,6 +56,7 @@ type TokenStatus = "verifying" | "valid" | "invalid" | "done";
 export function ResetPasswordClient({
   initialBranding,
 }: ResetPasswordClientProps) {
+  const { t } = useLocalizationContext();
   return (
     <Suspense
       fallback={
@@ -60,7 +64,7 @@ export function ResetPasswordClient({
           <Card>
             <CardContent className="flex items-center justify-center gap-2 py-10 text-sm text-gray-600 dark:text-gray-400">
               <Loader2 className="h-4 w-4 animate-spin" />
-              Loading...
+              {t("auth.reset.loading")}
             </CardContent>
           </Card>
         </ResetPasswordShell>
@@ -73,6 +77,7 @@ export function ResetPasswordClient({
 
 function ResetPasswordForm({ initialBranding }: ResetPasswordClientProps) {
   const router = useRouter();
+  const { t } = useLocalizationContext();
   const searchParams = useSearchParams();
   const token = searchParams.get("token") ?? "";
 
@@ -93,7 +98,7 @@ function ResetPasswordForm({ initialBranding }: ResetPasswordClientProps) {
 
     if (!token) {
       setStatus("invalid");
-      setTokenError("Invalid or expired reset token");
+      setTokenError(t("apiError.Invalid or expired reset token"));
       return;
     }
 
@@ -111,13 +116,13 @@ function ResetPasswordForm({ initialBranding }: ResetPasswordClientProps) {
           setStatus("valid");
         } else {
           setTokenError(
-            payload?.error || "Invalid or expired reset token",
+            tApi(t, payload?.error, t("apiError.Invalid or expired reset token")),
           );
           setStatus("invalid");
         }
       } catch {
         if (cancelled) return;
-        setTokenError("Invalid or expired reset token");
+        setTokenError(t("apiError.Invalid or expired reset token"));
         setStatus("invalid");
       }
     })();
@@ -132,14 +137,12 @@ function ResetPasswordForm({ initialBranding }: ResetPasswordClientProps) {
     setError("");
 
     if (password.length < MIN_PASSWORD_LENGTH) {
-      setError(
-        `Password must be at least ${MIN_PASSWORD_LENGTH} characters long`,
-      );
+      setError(t("auth.reset.tooShort", { min: MIN_PASSWORD_LENGTH }));
       return;
     }
 
     if (password !== confirmPassword) {
-      setError("Passwords don't match");
+      setError(t("auth.reset.mismatch"));
       return;
     }
 
@@ -155,18 +158,18 @@ function ResetPasswordForm({ initialBranding }: ResetPasswordClientProps) {
 
       if (res.ok && payload?.success) {
         toast.success(
-          payload?.message || "Password has been reset successfully",
+          tApi(t, payload?.message, t("apiError.Password has been reset successfully")),
         );
         setStatus("done");
         setTimeout(() => {
           router.push("/auth/signin");
         }, 2000);
       } else {
-        setError(payload?.error || "Failed to reset password");
+        setError(tApi(t, payload?.error, t("apiError.Failed to reset password")));
         setIsSubmitting(false);
       }
     } catch {
-      setError("An error occurred while resetting your password");
+      setError(t("auth.reset.errorGeneric"));
       setIsSubmitting(false);
     }
   };
@@ -177,7 +180,7 @@ function ResetPasswordForm({ initialBranding }: ResetPasswordClientProps) {
         <Card>
           <CardContent className="flex items-center justify-center gap-2 py-10 text-sm text-gray-600 dark:text-gray-400">
             <Loader2 className="h-4 w-4 animate-spin" />
-            Verifying your reset link...
+            {t("auth.reset.verifying")}
           </CardContent>
         </Card>
       )}
@@ -185,9 +188,9 @@ function ResetPasswordForm({ initialBranding }: ResetPasswordClientProps) {
       {status === "invalid" && (
         <Card>
           <CardHeader>
-            <CardTitle>Reset link invalid</CardTitle>
+            <CardTitle>{t("auth.reset.invalidTitle")}</CardTitle>
             <CardDescription>
-              This password reset link cannot be used.
+              {t("auth.reset.invalidBody")}
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
@@ -196,10 +199,10 @@ function ResetPasswordForm({ initialBranding }: ResetPasswordClientProps) {
               <AlertDescription>{tokenError}</AlertDescription>
             </Alert>
             <Button asChild className="w-full">
-              <Link href="/auth/forgot-password">Request a new reset link</Link>
+              <Link href="/auth/forgot-password">{t("auth.reset.requestNew")}</Link>
             </Button>
             <Button asChild variant="ghost" className="w-full">
-              <Link href="/auth/signin">Back to sign in</Link>
+              <Link href="/auth/signin">{t("auth.common.backToSignIn")}</Link>
             </Button>
           </CardContent>
         </Card>
@@ -208,20 +211,20 @@ function ResetPasswordForm({ initialBranding }: ResetPasswordClientProps) {
       {status === "done" && (
         <Card>
           <CardHeader>
-            <CardTitle>Password updated</CardTitle>
+            <CardTitle>{t("auth.reset.doneTitle")}</CardTitle>
             <CardDescription>
-              Your password has been reset successfully.
+              {t("auth.reset.doneBody")}
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             <Alert>
               <CheckCircle2 className="h-4 w-4" />
               <AlertDescription>
-                You can now sign in with your new password. Redirecting...
+                {t("auth.reset.doneRedirect")}
               </AlertDescription>
             </Alert>
             <Button asChild className="w-full">
-              <Link href="/auth/signin">Continue to sign in</Link>
+              <Link href="/auth/signin">{t("auth.reset.continue")}</Link>
             </Button>
           </CardContent>
         </Card>
@@ -230,11 +233,11 @@ function ResetPasswordForm({ initialBranding }: ResetPasswordClientProps) {
       {status === "valid" && (
         <Card>
           <CardHeader>
-            <CardTitle>Set a new password</CardTitle>
+            <CardTitle>{t("auth.reset.formTitle")}</CardTitle>
             <CardDescription>
               {email
-                ? `Choose a new password for ${email}`
-                : "Choose a new password for your account"}
+                ? t("auth.reset.formForEmail", { email })
+                : t("auth.reset.formForAccount")}
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -247,7 +250,7 @@ function ResetPasswordForm({ initialBranding }: ResetPasswordClientProps) {
               )}
 
               <div className="space-y-2">
-                <Label htmlFor="password">New password</Label>
+                <Label htmlFor="password">{t("auth.reset.newPassword")}</Label>
                 <div className="relative">
                   <Lock className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400 dark:text-gray-500" />
                   <Input
@@ -255,19 +258,19 @@ function ResetPasswordForm({ initialBranding }: ResetPasswordClientProps) {
                     type="password"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    placeholder="Enter a new password"
+                    placeholder={t("auth.reset.newPasswordPh")}
                     className="pl-10"
                     minLength={MIN_PASSWORD_LENGTH}
                     required
                   />
                 </div>
                 <p className="text-xs text-gray-500 dark:text-gray-400">
-                  Must be at least {MIN_PASSWORD_LENGTH} characters long.
+                  {t("auth.reset.minLength", { min: MIN_PASSWORD_LENGTH })}
                 </p>
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="confirmPassword">Confirm new password</Label>
+                <Label htmlFor="confirmPassword">{t("auth.reset.confirm")}</Label>
                 <div className="relative">
                   <Lock className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400 dark:text-gray-500" />
                   <Input
@@ -275,7 +278,7 @@ function ResetPasswordForm({ initialBranding }: ResetPasswordClientProps) {
                     type="password"
                     value={confirmPassword}
                     onChange={(e) => setConfirmPassword(e.target.value)}
-                    placeholder="Re-enter your new password"
+                    placeholder={t("auth.reset.confirmPh")}
                     className="pl-10"
                     minLength={MIN_PASSWORD_LENGTH}
                     required
@@ -291,10 +294,10 @@ function ResetPasswordForm({ initialBranding }: ResetPasswordClientProps) {
                 {isSubmitting ? (
                   <>
                     <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                    Resetting password...
+                    {t("auth.reset.submitting")}
                   </>
                 ) : (
-                  "Reset password"
+                  t("auth.reset.submit")
                 )}
               </Button>
             </form>
@@ -313,6 +316,7 @@ function ResetPasswordShell({
   children: React.ReactNode;
 }) {
   const [logoError, setLogoError] = useState(false);
+  const { t } = useLocalizationContext();
 
   // Branding is fully DB-backed; nothing ships as a static file. When no custom
   // logo is uploaded the stored value is just a placeholder path
@@ -331,7 +335,10 @@ function ResetPasswordShell({
   const showLogo = !isMissingLogoAsset(lightLogo) && !logoError;
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-50 dark:bg-gray-900 py-12 px-4 sm:px-6 lg:px-8">
+    <div className="relative min-h-screen flex items-center justify-center bg-gray-50 dark:bg-gray-900 py-12 px-4 sm:px-6 lg:px-8">
+      <div className="absolute right-5 top-5 z-10 sm:right-8 sm:top-7">
+        <LanguageSwitcher variant="app" />
+      </div>
       <div className="max-w-lg w-full space-y-8">
         {/* Header */}
         <div className="text-center">
@@ -364,10 +371,10 @@ function ResetPasswordShell({
             )}
           </div>
           <h2 className="mt-6 text-3xl font-extrabold text-gray-900 dark:text-gray-100">
-            Reset your password
+            {t("auth.reset.heading")}
           </h2>
           <p className="mt-2 text-sm text-gray-600 dark:text-gray-400">
-            Create a new password to secure your account
+            {t("auth.reset.subheading")}
           </p>
         </div>
 

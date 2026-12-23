@@ -50,7 +50,7 @@ const LANGUAGE_FLAGS: Record<string, string> = {
 };
 
 // Languages exposed in the drawer (kept in sync with the appearance page).
-const ALLOWED_LANGUAGES = ["en", "es", "fr", "de", "ar"];
+const ALLOWED_LANGUAGES = ["fr", "en"];
 const RTL_LANGUAGES = new Set(["ar", "he", "fa", "ur"]);
 const RTL_LANGUAGE_LOCK_MESSAGE =
   "Please change Arabic language first, then try RTL mode.";

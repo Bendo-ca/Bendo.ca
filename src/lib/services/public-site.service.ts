@@ -32,16 +32,19 @@ import {
   resolvePublicSiteConfig,
 } from "@/lib/public-site/content";
 import { withMarketplaceSwitch } from "@/lib/marketplace/policy";
+import { getRequestLanguage } from "@/lib/i18n/server";
+import type { AppLanguage } from "@/lib/i18n/config";
 
 // Last value that actually came out of the database. Stale-but-real beats the
 // shipped defaults when the DB is briefly unreachable, because only the real
 // row knows whether the site is supposed to be switched off — the defaults say
 // "on", so degrading to them would put a site the admin had taken down back on
 // the internet.
-let lastGood: PublicSiteConfig | null = null;
+// On garde la valeur BRUTE (non résolue) : elle se résout ensuite dans la langue de chaque requête.
+let lastGoodRaw: { value: unknown } | null = null;
 
-/** Uncached read — every call is a round trip. */
-async function readPublicSiteConfig(): Promise<PublicSiteConfig> {
+/** Uncached read — every call is a round trip. Renvoie le contenu enregistré, tel quel. */
+async function readRawPublicSite(): Promise<{ value: unknown }> {
   try {
     await connectDB();
     const mongoose = (await import("mongoose")).default;
@@ -50,14 +53,18 @@ async function readPublicSiteConfig(): Promise<PublicSiteConfig> {
         "@/models/SystemSettingsNew"
       );
       const settings = await SystemSettingsNew.getSettings();
-      const resolved = resolvePublicSiteConfig(settings?.publicSite);
-      lastGood = resolved;
-      return resolved;
+      const raw = { value: settings?.publicSite };
+      lastGoodRaw = raw;
+      return raw;
     }
   } catch (error) {
     // Degrade silently
   }
-  return lastGood ?? resolvePublicSiteConfig(undefined);
+  return lastGoodRaw ?? { value: undefined };
+}
+
+async function readPublicSiteConfig(language: AppLanguage): Promise<PublicSiteConfig> {
+  return resolvePublicSiteConfig((await readRawPublicSite()).value, language);
 }
 
 /**
@@ -83,7 +90,10 @@ const readPerRequest = cache(readPublicSiteConfig);
 export async function getPublicSiteConfig(
   force = false
 ): Promise<PublicSiteConfig> {
-  const stored = force ? await readPublicSiteConfig() : await readPerRequest();
+  const language = await getRequestLanguage();
+  const stored = force
+    ? await readPublicSiteConfig(language)
+    : await readPerRequest(language);
   // Les pages de la vitrine (liste, fiche, candidature) sont coupées pour les visiteurs tant que
   // MARKETPLACE_ENABLED n'est pas activé. Rien n'est écrit en base : voir marketplace/policy.ts.
   return withMarketplaceSwitch(stored);
@@ -96,5 +106,5 @@ export async function getPublicSiteConfig(
  * et elles resteraient éteintes même après avoir rallumé l'interrupteur.
  */
 export async function getStoredPublicSiteConfig(): Promise<PublicSiteConfig> {
-  return readPublicSiteConfig();
+  return readPublicSiteConfig(await getRequestLanguage());
 }

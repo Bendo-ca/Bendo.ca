@@ -15,8 +15,11 @@ import {
   ArrowLeft,
 } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { useLocalizationContext } from "@/components/providers/LocalizationProvider";
+import { LanguageSwitcher } from "@/components/i18n/LanguageSwitcher";
 
 function AuthErrorContent() {
+  const { t } = useLocalizationContext();
   const searchParams = useSearchParams();
   const router = useRouter();
   const error = searchParams.get("error");
@@ -27,105 +30,105 @@ function AuthErrorContent() {
       case "Configuration":
         return {
           icon: AlertCircle,
-          title: "Configuration Error",
-          description: "There is a problem with the server configuration.",
-          suggestion: "Please contact the administrator.",
+          title: t("auth.error.Configuration.title"),
+          description: t("auth.error.Configuration.description"),
+          suggestion: t("auth.error.Configuration.suggestion"),
           color: "red",
         };
       case "AccessDenied":
         return {
           icon: UserX,
-          title: "Access Denied",
-          description: "You do not have permission to sign in.",
-          suggestion: "Please contact your administrator if you believe this is an error.",
+          title: t("auth.error.AccessDenied.title"),
+          description: t("auth.error.AccessDenied.description"),
+          suggestion: t("auth.error.AccessDenied.suggestion"),
           color: "orange",
         };
       case "Verification":
         return {
           icon: Mail,
-          title: "Verification Required",
-          description: "The verification token has expired or has already been used.",
-          suggestion: "Please request a new verification email.",
+          title: t("auth.error.Verification.title"),
+          description: t("auth.error.Verification.description"),
+          suggestion: t("auth.error.Verification.suggestion"),
           color: "blue",
         };
       case "OAuthSignin":
         return {
           icon: Shield,
-          title: "OAuth Sign In Error",
-          description: "Error occurred while trying to sign in with the OAuth provider.",
-          suggestion: "Please try again or use a different sign-in method.",
+          title: t("auth.error.OAuthSignin.title"),
+          description: t("auth.error.OAuthSignin.description"),
+          suggestion: t("auth.error.OAuthSignin.suggestion"),
           color: "purple",
         };
       case "OAuthCallback":
         return {
           icon: Shield,
-          title: "OAuth Callback Error",
-          description: "Error occurred during the OAuth callback process.",
-          suggestion: "Please try signing in again.",
+          title: t("auth.error.OAuthCallback.title"),
+          description: t("auth.error.OAuthCallback.description"),
+          suggestion: t("auth.error.OAuthCallback.suggestion"),
           color: "purple",
         };
       case "OAuthCreateAccount":
         return {
           icon: Shield,
-          title: "Account Creation Error",
-          description: "Could not create an account with the OAuth provider.",
-          suggestion: "The email might already be in use. Try signing in instead.",
+          title: t("auth.error.OAuthCreateAccount.title"),
+          description: t("auth.error.OAuthCreateAccount.description"),
+          suggestion: t("auth.error.OAuthCreateAccount.suggestion"),
           color: "purple",
         };
       case "EmailCreateAccount":
         return {
           icon: Mail,
-          title: "Email Account Error",
-          description: "Could not create an account with the provided email.",
-          suggestion: "The email might already be in use. Try signing in instead.",
+          title: t("auth.error.EmailCreateAccount.title"),
+          description: t("auth.error.EmailCreateAccount.description"),
+          suggestion: t("auth.error.EmailCreateAccount.suggestion"),
           color: "blue",
         };
       case "Callback":
         return {
           icon: AlertCircle,
-          title: "Callback Error",
-          description: "Error occurred during the authentication callback.",
-          suggestion: "Please try signing in again.",
+          title: t("auth.error.Callback.title"),
+          description: t("auth.error.Callback.description"),
+          suggestion: t("auth.error.Callback.suggestion"),
           color: "red",
         };
       case "OAuthAccountNotLinked":
         return {
           icon: Shield,
-          title: "Account Not Linked",
-          description: "This email is already associated with another account.",
-          suggestion: "Please sign in using your original sign-in method.",
+          title: t("auth.error.OAuthAccountNotLinked.title"),
+          description: t("auth.error.OAuthAccountNotLinked.description"),
+          suggestion: t("auth.error.OAuthAccountNotLinked.suggestion"),
           color: "orange",
         };
       case "EmailSignin":
         return {
           icon: Mail,
-          title: "Email Sign In Error",
-          description: "The email sign-in link is invalid or has expired.",
-          suggestion: "Please request a new sign-in link.",
+          title: t("auth.error.EmailSignin.title"),
+          description: t("auth.error.EmailSignin.description"),
+          suggestion: t("auth.error.EmailSignin.suggestion"),
           color: "blue",
         };
       case "CredentialsSignin":
         return {
           icon: Key,
-          title: "Invalid Credentials",
-          description: "The email or password you entered is incorrect.",
-          suggestion: "Please check your credentials and try again.",
+          title: t("auth.error.CredentialsSignin.title"),
+          description: t("auth.error.CredentialsSignin.description"),
+          suggestion: t("auth.error.CredentialsSignin.suggestion"),
           color: "red",
         };
       case "SessionRequired":
         return {
           icon: Shield,
-          title: "Session Required",
-          description: "You must be signed in to access this page.",
-          suggestion: "Please sign in to continue.",
+          title: t("auth.error.SessionRequired.title"),
+          description: t("auth.error.SessionRequired.description"),
+          suggestion: t("auth.error.SessionRequired.suggestion"),
           color: "orange",
         };
       default:
         return {
           icon: AlertCircle,
-          title: "Authentication Error",
-          description: "An unexpected error occurred during authentication.",
-          suggestion: "Please try again or contact support if the problem persists.",
+          title: t("auth.error.default.title"),
+          description: t("auth.error.default.description"),
+          suggestion: t("auth.error.default.suggestion"),
           color: "red",
         };
     }
@@ -135,7 +138,10 @@ function AuthErrorContent() {
   const ErrorIcon = errorDetails.icon;
 
   return (
-    <div className="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-background via-background to-muted/20">
+    <div className="relative min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-background via-background to-muted/20">
+      <div className="absolute right-5 top-5 z-10 sm:right-8 sm:top-7">
+        <LanguageSwitcher variant="app" />
+      </div>
       <Card className="max-w-lg w-full shadow-xl">
         <CardHeader className="text-center pb-4">
           <div className="mx-auto mb-4 relative">
@@ -153,7 +159,7 @@ function AuthErrorContent() {
           {/* Error Alert */}
           <Alert>
             <AlertCircle className="h-4 w-4" />
-            <AlertTitle>What happened?</AlertTitle>
+            <AlertTitle>{t("auth.error.whatHappened")}</AlertTitle>
             <AlertDescription className="mt-2">
               {errorDetails.description}
             </AlertDescription>
@@ -161,7 +167,7 @@ function AuthErrorContent() {
 
           {/* Suggestion */}
           <div className="bg-muted/50 rounded-lg p-4 shadow-[0_1px_2px_rgba(15,23,42,0.04),0_6px_18px_rgba(15,23,42,0.025)] dark:shadow-none">
-            <p className="text-sm font-medium mb-2">What should I do?</p>
+            <p className="text-sm font-medium mb-2">{t("auth.error.whatToDo")}</p>
             <p className="text-sm text-muted-foreground">
               {errorDetails.suggestion}
             </p>
@@ -170,7 +176,7 @@ function AuthErrorContent() {
           {/* Error Code (for debugging) */}
           {error && (
             <div className="text-center text-xs text-muted-foreground">
-              <p>Error Code: <code className="font-mono bg-muted px-2 py-1 rounded">{error}</code></p>
+              <p>{t("auth.error.code")} <code className="font-mono bg-muted px-2 py-1 rounded">{error}</code></p>
             </div>
           )}
 
@@ -182,7 +188,7 @@ function AuthErrorContent() {
               size="lg"
             >
               <RefreshCw className="size-4" />
-              Try Signing In Again
+              {t("auth.error.tryAgain")}
             </Button>
 
             <div className="grid grid-cols-2 gap-3">
@@ -192,7 +198,7 @@ function AuthErrorContent() {
                 className="gap-2"
               >
                 <ArrowLeft className="size-4" />
-                Go Back
+                {t("auth.error.back")}
               </Button>
               <Button
                 onClick={() => router.push("/")}
@@ -200,7 +206,7 @@ function AuthErrorContent() {
                 className="gap-2"
               >
                 <Home className="size-4" />
-                Home
+                {t("auth.error.home")}
               </Button>
             </div>
           </div>
@@ -208,7 +214,7 @@ function AuthErrorContent() {
           {/* Additional Help */}
           <div className="pt-4 border-t border-border/50 text-center">
             <p className="text-xs text-muted-foreground mb-3">
-              Need more help?
+              {t("auth.error.moreHelp")}
             </p>
             <div className="flex flex-col sm:flex-row gap-2 justify-center">
               <Button
@@ -217,7 +223,7 @@ function AuthErrorContent() {
                 size="sm"
                 className="text-xs"
               >
-                <a href="/auth/forgot-password">Reset Password</a>
+                <a href="/auth/forgot-password">{t("auth.error.reset")}</a>
               </Button>
               <Button
                 asChild
@@ -225,7 +231,7 @@ function AuthErrorContent() {
                 size="sm"
                 className="text-xs"
               >
-                <a href="/auth/signup">Create Account</a>
+                <a href="/auth/signup">{t("auth.error.create")}</a>
               </Button>
               <Button
                 asChild
@@ -233,7 +239,7 @@ function AuthErrorContent() {
                 size="sm"
                 className="text-xs"
               >
-                <a href="mailto:support@bendo.ca">Contact Support</a>
+                <a href="mailto:support@bendo.ca">{t("auth.error.support")}</a>
               </Button>
             </div>
           </div>

@@ -3,7 +3,7 @@
 import { ReactNode } from "react";
 import { signOut, useSession } from "@/lib/auth-client";
 import { useRouter } from "next/navigation";
-import { LayoutDashboard, LogOut, Settings, User } from "lucide-react";
+import { Check, LayoutDashboard, LogOut, Settings, User } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -14,6 +14,8 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { useAuthorization } from "@/hooks/useAuthorization";
 import { useLocalizationContext } from "@/components/providers/LocalizationProvider";
+import { useSettings } from "@/components/providers/SettingsProvider";
+import { LANGUAGES, LANGUAGE_LABELS, parseLanguage } from "@/lib/i18n/config";
 
 interface UserMenuProps {
   children: ReactNode;
@@ -42,7 +44,9 @@ export function UserMenu({
 }: UserMenuProps) {
   const { data: session } = useSession();
   const { isAdmin } = useAuthorization();
-  const { t } = useLocalizationContext();
+  const { t, language } = useLocalizationContext();
+  const { updateSettings } = useSettings();
+  const activeLanguage = parseLanguage(language) ?? "fr";
   const router = useRouter();
 
   const user = session?.user;
@@ -93,6 +97,25 @@ export function UserMenu({
             <span>{t("header.menu.settings")}</span>
           </DropdownMenuItem>
         )}
+        <DropdownMenuSeparator />
+        {/* Choix de la langue : visible aussi sur téléphone, où la barre du haut est réduite. */}
+        <DropdownMenuLabel className="text-xs font-normal text-muted-foreground">
+          {t("header.menu.language")}
+        </DropdownMenuLabel>
+        {LANGUAGES.map((code) => (
+          <DropdownMenuItem
+            key={code}
+            lang={code}
+            onSelect={() => {
+              if (code !== activeLanguage) updateSettings({ language: code });
+            }}
+          >
+            <Check
+              className={`mr-2 h-4 w-4 ${code === activeLanguage ? "opacity-100" : "opacity-0"}`}
+            />
+            <span>{LANGUAGE_LABELS[code].native}</span>
+          </DropdownMenuItem>
+        ))}
         <DropdownMenuSeparator />
         <DropdownMenuItem
           className="text-red-600"

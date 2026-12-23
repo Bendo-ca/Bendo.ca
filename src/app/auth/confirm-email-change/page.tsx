@@ -11,11 +11,15 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { useLocalizationContext } from "@/components/providers/LocalizationProvider";
+import { LanguageSwitcher } from "@/components/i18n/LanguageSwitcher";
+import { tApi } from "@/lib/i18n/api-messages";
 import { Loader2, CheckCircle2, XCircle, Mail } from "lucide-react";
 
 type Status = "validating" | "ready" | "confirming" | "success" | "error";
 
 function ConfirmEmailChangeInner() {
+  const { t } = useLocalizationContext();
   const searchParams = useSearchParams();
   const token = searchParams.get("token") || "";
 
@@ -27,7 +31,7 @@ function ConfirmEmailChangeInner() {
   useEffect(() => {
     if (!token) {
       setStatus("error");
-      setMessage("No confirmation token was provided.");
+      setMessage(t("auth.emailChange.noToken"));
       return;
     }
 
@@ -38,14 +42,14 @@ function ConfirmEmailChangeInner() {
         );
         const data = await res.json();
         if (!res.ok || data?.success === false) {
-          throw new Error(data?.error || "This link is invalid or has expired.");
+          throw new Error(tApi(t, data?.error, t("auth.verify.invalidLink")));
         }
         setNewEmail(data?.data?.newEmail || "");
         setStatus("ready");
       } catch (err) {
         setStatus("error");
         setMessage(
-          err instanceof Error ? err.message : "This link is invalid or has expired."
+          err instanceof Error ? err.message : t("auth.verify.invalidLink")
         );
       }
     })();
@@ -61,16 +65,14 @@ function ConfirmEmailChangeInner() {
       });
       const data = await res.json();
       if (!res.ok || data?.success === false) {
-        throw new Error(data?.error || "Failed to confirm email change.");
+        throw new Error(tApi(t, data?.error, t("auth.emailChange.failed")));
       }
       setStatus("success");
-      setMessage(
-        "Your email address has been updated. Please sign in again with your new email."
-      );
+      setMessage(t("auth.emailChange.success"));
     } catch (err) {
       setStatus("error");
       setMessage(
-        err instanceof Error ? err.message : "Failed to confirm email change."
+        err instanceof Error ? err.message : t("auth.emailChange.failed")
       );
     }
   };
@@ -88,12 +90,12 @@ function ConfirmEmailChangeInner() {
               <Mail className="h-6 w-6 text-primary" />
             )}
           </div>
-          <CardTitle>Confirm Email Change</CardTitle>
+          <CardTitle>{t("auth.emailChange.title")}</CardTitle>
           <CardDescription>
-            {status === "validating" && "Validating your confirmation link…"}
+            {status === "validating" && t("auth.emailChange.validating")}
             {status === "ready" &&
-              `Confirm changing your account email to ${newEmail}.`}
-            {status === "confirming" && "Updating your email…"}
+              t("auth.emailChange.ready", { email: newEmail })}
+            {status === "confirming" && t("auth.emailChange.updating")}
             {(status === "success" || status === "error") && message}
           </CardDescription>
         </CardHeader>
@@ -106,27 +108,27 @@ function ConfirmEmailChangeInner() {
 
           {status === "ready" && (
             <Button className="w-full" onClick={handleConfirm}>
-              Confirm Change to {newEmail}
+              {t("auth.emailChange.button", { email: newEmail })}
             </Button>
           )}
 
           {status === "confirming" && (
             <Button className="w-full" disabled>
               <Loader2 className="h-4 w-4 animate-spin" />
-              Confirming…
+              {t("auth.emailChange.busy")}
             </Button>
           )}
 
           {status === "success" && (
             <Button className="w-full" asChild>
-              <Link href="/auth/signin">Go to Sign In</Link>
+              <Link href="/auth/signin">{t("auth.emailChange.goSignIn")}</Link>
             </Button>
           )}
 
           {status === "error" && (
             <Button variant="outline" className="w-full" asChild>
               <Link href="/dashboard/settings/security">
-                Back to Security Settings
+                {t("auth.verify.backToSecurity")}
               </Link>
             </Button>
           )}

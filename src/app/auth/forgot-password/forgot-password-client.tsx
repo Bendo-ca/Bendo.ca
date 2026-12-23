@@ -14,6 +14,8 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { useLocalizationContext } from "@/components/providers/LocalizationProvider";
+import { LanguageSwitcher } from "@/components/i18n/LanguageSwitcher";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import {
   Loader2,
@@ -48,6 +50,7 @@ interface ForgotPasswordClientProps {
 export function ForgotPasswordClient({
   initialBranding,
 }: ForgotPasswordClientProps) {
+  const { t } = useLocalizationContext();
   const [email, setEmail] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState("");
@@ -70,19 +73,19 @@ export function ForgotPasswordClient({
       if (!response.ok) {
         const data = await response.json().catch(() => null);
         setError(
-          data?.error || "Something went wrong. Please try again.",
+          data?.error || t("auth.signup.error.generic"),
         );
         setIsLoading(false);
         return;
       }
 
       // Email-enumeration-safe: always show the same neutral confirmation.
-      toast.success("Password reset request sent");
+      toast.success(t("auth.forgot.toast"));
       setSubmitted(true);
       setIsLoading(false);
     } catch (error) {
       console.error("Forgot password error:", error);
-      setError("An error occurred. Please try again.");
+      setError(t("auth.forgot.error"));
       setIsLoading(false);
     }
   };
@@ -104,7 +107,10 @@ export function ForgotPasswordClient({
   const showLogo = !isMissingLogoAsset(lightLogo) && !logoError;
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-50 dark:bg-gray-900 py-12 px-4 sm:px-6 lg:px-8">
+    <div className="relative min-h-screen flex items-center justify-center bg-gray-50 dark:bg-gray-900 py-12 px-4 sm:px-6 lg:px-8">
+      <div className="absolute right-5 top-5 z-10 sm:right-8 sm:top-7">
+        <LanguageSwitcher variant="app" />
+      </div>
       <div className="max-w-lg w-full space-y-8">
         {/* Header */}
         <div className="text-center">
@@ -137,20 +143,19 @@ export function ForgotPasswordClient({
             )}
           </div>
           <h2 className="mt-6 text-3xl font-extrabold text-gray-900 dark:text-gray-100">
-            Reset your password
+            {t("auth.forgot.heading")}
           </h2>
           <p className="mt-2 text-sm text-gray-600 dark:text-gray-400">
-            We&apos;ll email you a link to get back into your account
+            {t("auth.forgot.subheading")}
           </p>
         </div>
 
         {/* Forgot Password Form */}
         <Card>
           <CardHeader>
-            <CardTitle>Forgot password</CardTitle>
+            <CardTitle>{t("auth.forgot.title")}</CardTitle>
             <CardDescription>
-              Enter the email associated with your account and we&apos;ll send
-              you a reset link
+              {t("auth.forgot.description")}
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -159,12 +164,11 @@ export function ForgotPasswordClient({
                 <Alert>
                   <CheckCircle2 className="h-4 w-4" />
                   <AlertDescription>
-                    If an account exists for that email, we&apos;ve sent a
-                    password reset link. Please check your inbox.
+                    {t("auth.forgot.sent")}
                   </AlertDescription>
                 </Alert>
                 <Button asChild className="w-full">
-                  <Link href="/auth/signin">Back to sign in</Link>
+                  <Link href="/auth/signin">{t("auth.common.backToSignIn")}</Link>
                 </Button>
               </div>
             ) : (
@@ -177,7 +181,7 @@ export function ForgotPasswordClient({
                 )}
 
                 <div className="space-y-2">
-                  <Label htmlFor="email">Email address</Label>
+                  <Label htmlFor="email">{t("auth.signin.email")}</Label>
                   <div className="relative">
                     <Mail className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400 dark:text-gray-500" />
                     <Input
@@ -185,7 +189,7 @@ export function ForgotPasswordClient({
                       type="email"
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
-                      placeholder="Enter your email"
+                      placeholder={t("auth.signin.emailPlaceholder")}
                       className="pl-10"
                       required
                     />
@@ -196,10 +200,10 @@ export function ForgotPasswordClient({
                   {isLoading ? (
                     <>
                       <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                      Sending reset link...
+                      {t("auth.forgot.sending")}
                     </>
                   ) : (
-                    "Send reset link"
+                    t("auth.forgot.send")
                   )}
                 </Button>
 
@@ -209,7 +213,7 @@ export function ForgotPasswordClient({
                     className="inline-flex items-center gap-1 text-sm text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-100 transition-colors"
                   >
                     <ArrowLeft className="h-4 w-4" />
-                    Back to sign in
+                    {t("auth.common.backToSignIn")}
                   </Link>
                 </div>
               </form>

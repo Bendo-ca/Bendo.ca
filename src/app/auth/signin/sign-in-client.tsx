@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { signIn } from "@/lib/auth-client";
+import { useLocalizationContext } from "@/components/providers/LocalizationProvider";
 import { safeCallbackUrl } from "@/lib/safe-callback-url";
 import Link from "next/link";
 import {
@@ -71,26 +72,28 @@ const DEMO_ACCOUNTS =
       )
     : [];
 
-const DEFAULT_SIGN_IN_ERROR = "Invalid email or password";
-
-const RATE_LIMITED_ERROR =
-  "Too many sign-in attempts. Please wait a few minutes and try again.";
-
 /**
  * Whether a sign-in failure came from the account-status gate rather than from
- * a wrong password. Only these may be shown verbatim — everything else collapses
- * into the generic message so the form never confirms that an address is
+ * a wrong password. Only these may be shown — everything else collapses into
+ * the generic message so the form never confirms that an address is
  * registered.
+ *
+ * Le serveur (better-auth.ts) répond en anglais : on reconnaît chaque message par son début et on
+ * affiche sa version dans la langue de la personne. Un message inconnu reste générique.
  */
-const ACCOUNT_STATUS_PREFIXES = [
-  "Account is",
-  "Account not found",
-  "Your application",
-  "Your tenancy",
+const ACCOUNT_STATUS_MESSAGES: Array<[prefix: string, key: string]> = [
+  ["Account not found", "auth.signin.status.notFound"],
+  ["Account is deactivated", "auth.signin.status.deactivated"],
+  ["Account is temporarily locked", "auth.signin.status.locked"],
+  ["Account is blocked", "auth.signin.status.blocked"],
+  ["Your account is pending approval", "auth.signin.status.ownerPending"],
+  ["Your account request was not approved", "auth.signin.status.ownerRejected"],
+  ["Your application", "auth.signin.status.tenantPending"],
+  ["Your tenancy", "auth.signin.status.tenantRejected"],
 ];
 
-function isAccountStatusMessage(message: string): boolean {
-  return ACCOUNT_STATUS_PREFIXES.some((prefix) => message.startsWith(prefix));
+function accountStatusKey(message: string): string | null {
+  return ACCOUNT_STATUS_MESSAGES.find(([prefix]) => message.startsWith(prefix))?.[1] ?? null;
 }
 
 interface SignInClientProps {
@@ -111,6 +114,7 @@ export function SignInClient({
 }: SignInClientProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const { t } = useLocalizationContext();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [isLoading, setIsLoading] = useState(false);
@@ -146,12 +150,13 @@ export function SignInClient({
         // reset it for nothing. Only a bad email/password pair falls through
         // to the generic wording, which is deliberate: it must not reveal
         // whether the account exists.
+        const statusKey = accountStatusKey(result.error);
         setError(
           result.status === 429
-            ? RATE_LIMITED_ERROR
-            : isAccountStatusMessage(result.error)
-              ? result.error
-              : DEFAULT_SIGN_IN_ERROR,
+            ? t("auth.signin.error.rateLimited")
+            : statusKey
+              ? t(statusKey)
+              : t("auth.signin.error.invalid"),
         );
         setIsLoading(false);
       } else if (result?.ok) {
@@ -160,7 +165,7 @@ export function SignInClient({
       }
     } catch (error) {
       console.error("Sign in error:", error);
-      setError("An error occurred during sign in");
+      setError(t("auth.signin.error.generic"));
       setIsLoading(false);
     }
   };
@@ -182,19 +187,19 @@ export function SignInClient({
         {/* Header */}
         <div className="text-center">
           <h2 className="text-3xl font-extrabold text-gray-900 dark:text-gray-100">
-            Sign in to your account
+            {t("auth.signin.heading")}
           </h2>
           <p className="mt-2 text-sm text-gray-600 dark:text-gray-400">
-            Manage your properties with ease
+            {t("auth.signin.subheading")}
           </p>
         </div>
 
         {/* Sign In Form */}
         <Card>
           <CardHeader>
-            <CardTitle>Welcome back</CardTitle>
+            <CardTitle>{t("auth.signin.welcome")}</CardTitle>
             <CardDescription>
-              Enter your credentials to access your account
+              {t("auth.signin.credentials")}
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -207,7 +212,7 @@ export function SignInClient({
               )}
 
               <div className="space-y-2">
-                <Label htmlFor="email">Email address</Label>
+                <Label htmlFor="email">{t("auth.signin.email")}</Label>
                 <div className="relative">
                   <Mail className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400 dark:text-gray-500" />
                   <Input
@@ -215,7 +220,7 @@ export function SignInClient({
                     type="email"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    placeholder="Enter your email"
+                    placeholder={t("auth.signin.emailPlaceholder")}
                     className="pl-10"
                     required
                   />
@@ -224,12 +229,12 @@ export function SignInClient({
 
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
-                  <Label htmlFor="password">Password</Label>
+                  <Label htmlFor="password">{t("auth.signin.password")}</Label>
                   <a
                     href="/auth/forgot-password"
                     className="text-sm font-medium text-primary hover:underline"
                   >
-                    Forgot password?
+                    {t("auth.signin.forgot")}
                   </a>
                 </div>
                 <div className="relative">
@@ -239,7 +244,7 @@ export function SignInClient({
                     type="password"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    placeholder="Enter your password"
+                    placeholder={t("auth.signin.passwordPlaceholder")}
                     className="pl-10"
                     required
                   />
@@ -249,10 +254,10 @@ export function SignInClient({
                 {isLoading ? (
                   <>
                     <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                    Signing in...
+                    {t("auth.signin.submitting")}
                   </>
                 ) : (
-                  "Sign in"
+                  t("auth.signin.submit")
                 )}
               </Button>
             </form>
@@ -261,12 +266,12 @@ export function SignInClient({
 
         {/* Sign up prompt */}
         <p className="text-center text-sm text-gray-600 dark:text-gray-400">
-          New tenant?{" "}
+          {t("auth.signin.newHere")}{" "}
           <Link
             href="/auth/signup"
             className="font-medium text-primary hover:underline"
           >
-            Apply for an account
+            {t("auth.signin.createAccount")}
           </Link>
         </p>
 
@@ -275,7 +280,7 @@ export function SignInClient({
           <Card className="bg-blue-50 dark:bg-blue-950/30 border-blue-200 dark:border-blue-800">
             <CardContent>
               <h3 className="text-sm font-semibold text-gray-900 dark:text-gray-100 mb-3">
-                Demo account login credentials
+                {t("auth.signin.demoTitle")}
               </h3>
               <div className="space-y-2">
                 {DEMO_ACCOUNTS.map((account) => (

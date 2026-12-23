@@ -6,6 +6,8 @@ import { usePathname } from "next/navigation";
 import { Menu, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { fontDM } from "./fonts";
+import { LanguageSwitcher } from "@/components/i18n/LanguageSwitcher";
+import { useLocalizationContext } from "@/components/providers/LocalizationProvider";
 
 /**
  * The marketing header's small-screen menu.
@@ -22,6 +24,7 @@ export function MobileNav({
   active?: string;
 }) {
   const [open, setOpen] = useState(false);
+  const { t } = useLocalizationContext();
   const pathname = usePathname();
 
   // Route changes must close the sheet; an in-page anchor (`/#faq`) scrolls
@@ -55,7 +58,7 @@ export function MobileNav({
         onClick={() => setOpen((value) => !value)}
         aria-expanded={open}
         aria-controls="mobile-nav"
-        aria-label={open ? "Close menu" : "Open menu"}
+        aria-label={open ? t("public.header.closeMenu") : t("public.header.openMenu")}
         className={cn(
           "flex size-9 shrink-0 items-center justify-center rounded-full border border-mk-line-strong bg-mk-surface text-mk-body transition-colors hover:bg-mk-surface-2 lg:hidden",
           "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-mk-brand",
@@ -86,12 +89,12 @@ export function MobileNav({
                   "text-[12px] font-bold uppercase tracking-[0.5px] text-mk-faint",
                 )}
               >
-                Menu
+                {t("public.header.menu")}
               </span>
               <button
                 type="button"
                 onClick={() => setOpen(false)}
-                aria-label="Close menu"
+                aria-label={t("public.header.closeMenu")}
                 autoFocus
                 className="flex size-9 items-center justify-center rounded-full border border-mk-line-strong text-mk-body transition-colors hover:bg-mk-surface-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-mk-brand"
               >
@@ -100,7 +103,7 @@ export function MobileNav({
             </div>
             {/* The header's own <nav> is hidden below lg, so this carries the
                 navigation landmark on a phone. */}
-            <nav aria-label="Main" className="flex flex-col gap-1">
+            <nav aria-label={t("public.header.mainNav")} className="flex flex-col gap-1">
               {links.map((link) => (
                 <Link
                   key={link.label}
@@ -118,6 +121,13 @@ export function MobileNav({
                 </Link>
               ))}
             </nav>
+            {/* Sur téléphone, le sélecteur de langue de l'en-tête est masqué : il est ici. */}
+            <div className="flex items-center justify-between px-3 pb-1 pt-3 sm:hidden">
+              <span className={cn(fontDM, "text-[12px] font-bold uppercase tracking-[0.5px] text-mk-faint")}>
+                {t("public.header.language")}
+              </span>
+              <LanguageSwitcher />
+            </div>
           </div>
         </div>
       )}

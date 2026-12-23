@@ -45,6 +45,7 @@ import { z } from "zod";
 import { useLocalizationContext } from "@/components/providers/LocalizationProvider";
 import { BrandingSection } from "./branding-section";
 import { useSettings } from "@/components/providers/SettingsProvider";
+import { parseLanguage } from "@/lib/i18n/config";
 import { clearCompanyInfoCache } from "@/lib/utils/company-info";
 import { logClientError, logClientInfo, logClientWarn } from "@/utils/logger";
 
@@ -146,7 +147,7 @@ export function DisplaySettings({
   const lastSyncedCurrencyRef = useRef<string | null>(null);
 
   const languageOptions = useMemo(() => {
-    const allowedOrder = ["en", "es", "fr", "de", "ar"];
+    const allowedOrder = ["fr", "en"];
     const map = new Map<
       string,
       { code: string; label: string; nativeLabel: string }
@@ -502,16 +503,10 @@ export function DisplaySettings({
                     shouldTouch: false,
                   });
 
-                  const selectedLocale = localization.allLocales.find(
-                    (locale) =>
-                      locale.code.toLowerCase() === value.toLowerCase() ||
-                      locale.code
-                        .toLowerCase()
-                        .startsWith(`${value.toLowerCase()}-`),
-                  );
-
-                  if (selectedLocale) {
-                    localization.setLocale(selectedLocale.code);
+                  // Français → fr-CA, anglais → en-CA (dates, nombres et devises du Québec / Canada).
+                  const chosen = parseLanguage(value);
+                  if (chosen) {
+                    updateSettings({ language: chosen });
                   }
 
                   updateState({ hasUnsavedChanges: true });

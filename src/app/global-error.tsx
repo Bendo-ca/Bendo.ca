@@ -12,7 +12,56 @@ interface GlobalErrorProps {
   reset: () => void;
 }
 
+// Cette page remplace le layout racine : aucun fournisseur de langue n'existe ici.
+// Elle lit donc elle-même le cookie de langue (français par défaut) avec un petit dictionnaire intégré.
+const TEXT = {
+  fr: {
+    title: "Erreur critique - Bendo",
+    heading: "Erreur critique de l'application",
+    lead: "Une erreur critique a empêché l'application de se charger",
+    what: "Que s'est-il passé?",
+    body: "Une erreur critique s'est produite dans le cœur de l'application. Elle est généralement causée par un problème de configuration, un problème réseau ou une panne temporaire du serveur.",
+    dev: "Détails techniques (mode développement)",
+    message: "Message d'erreur :",
+    digest: "Identifiant de l'erreur :",
+    stack: "Trace :",
+    reference: "Référence de l'erreur :",
+    referenceHelp: "Veuillez inclure cette référence si vous communiquez avec le soutien.",
+    retry: "Réessayer",
+    home: "Aller à l'accueil",
+    help: "Besoin d'aide immédiate?",
+    support: "Communiquer avec le soutien",
+    status: "État du système",
+  },
+  en: {
+    title: "Critical Error - Bendo",
+    heading: "Critical Application Error",
+    lead: "We encountered a critical error that prevented the application from loading",
+    what: "What happened?",
+    body: "A critical error occurred in the application's core system. This is usually caused by a configuration issue, network problem, or temporary server error.",
+    dev: "Technical Details (Development Mode)",
+    message: "Error Message:",
+    digest: "Error Digest:",
+    stack: "Stack Trace:",
+    reference: "Error Reference:",
+    referenceHelp: "Please include this reference when contacting support.",
+    retry: "Try Again",
+    home: "Go to Homepage",
+    help: "Need immediate assistance?",
+    support: "Contact Support",
+    status: "System Status",
+  },
+} as const;
+
+function readLanguage(): "fr" | "en" {
+  if (typeof document === "undefined") return "fr";
+  const match = document.cookie.match(/(?:^|;\s*)bendo-lang=(fr|en)/);
+  return match ? (match[1] as "fr" | "en") : "fr";
+}
+
 export default function GlobalError({ error, reset }: GlobalErrorProps) {
+  const language = readLanguage();
+  const text = TEXT[language];
   useEffect(() => {
     // Log critical error
     console.error("Critical Application Error:", {
@@ -34,11 +83,11 @@ export default function GlobalError({ error, reset }: GlobalErrorProps) {
   }, [error]);
 
   return (
-    <html lang="en">
+    <html lang={language}>
       <head>
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
-        <title>Critical Error - Bendo</title>
+        <title>{text.title}</title>
         <style>{`
           * {
             margin: 0;
@@ -255,35 +304,34 @@ export default function GlobalError({ error, reset }: GlobalErrorProps) {
             <div className="icon-container">
               <AlertTriangle className="icon" />
             </div>
-            <h1>Critical Application Error</h1>
-            <p>We encountered a critical error that prevented the application from loading</p>
+            <h1>{text.heading}</h1>
+            <p>{text.lead}</p>
           </div>
 
           <div className="content">
             <div className="alert">
-              <div className="alert-title">What happened?</div>
+              <div className="alert-title">{text.what}</div>
               <div className="alert-description">
-                A critical error occurred in the application's core system. This is usually
-                caused by a configuration issue, network problem, or temporary server error.
+                {text.body}
               </div>
             </div>
 
             {process.env.NODE_ENV === "development" && (
               <div className="error-details">
                 <details>
-                  <summary>Technical Details (Development Mode)</summary>
+                  <summary>{text.dev}</summary>
                   <div className="error-code">
-                    <div><strong>Error Message:</strong></div>
+                    <div><strong>{text.message}</strong></div>
                     <div>{error.message}</div>
                     {error.digest && (
                       <>
-                        <div style={{ marginTop: '0.5rem' }}><strong>Error Digest:</strong></div>
+                        <div style={{ marginTop: '0.5rem' }}><strong>{text.digest}</strong></div>
                         <div>{error.digest}</div>
                       </>
                     )}
                     {error.stack && (
                       <>
-                        <div style={{ marginTop: '0.5rem' }}><strong>Stack Trace:</strong></div>
+                        <div style={{ marginTop: '0.5rem' }}><strong>{text.stack}</strong></div>
                         <div>{error.stack}</div>
                       </>
                     )}
@@ -294,9 +342,9 @@ export default function GlobalError({ error, reset }: GlobalErrorProps) {
 
             {process.env.NODE_ENV === "production" && error.digest && (
               <div className="error-ref">
-                <p>Error Reference: <code>{error.digest}</code></p>
+                <p>{text.reference} <code>{error.digest}</code></p>
                 <p style={{ marginTop: '0.25rem' }}>
-                  Please include this reference when contacting support.
+                  {text.referenceHelp}
                 </p>
               </div>
             )}
@@ -304,22 +352,22 @@ export default function GlobalError({ error, reset }: GlobalErrorProps) {
             <div className="actions">
               <button onClick={() => reset()} className="btn btn-primary">
                 <RefreshCw style={{ width: '1rem', height: '1rem' }} />
-                Try Again
+                {text.retry}
               </button>
               <a href="/" className="btn btn-secondary">
                 <Home style={{ width: '1rem', height: '1rem' }} />
-                Go to Homepage
+                {text.home}
               </a>
             </div>
 
             <div className="footer">
-              <div className="footer-title">Need immediate assistance?</div>
+              <div className="footer-title">{text.help}</div>
               <div className="footer-links">
                 <a href="mailto:support@bendo.ca" className="footer-link">
-                  Contact Support
+                  {text.support}
                 </a>
                 <a href="https://status.bendo.ca" className="footer-link" target="_blank" rel="noopener noreferrer">
-                  System Status
+                  {text.status}
                 </a>
               </div>
             </div>

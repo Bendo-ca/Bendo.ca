@@ -17,6 +17,8 @@ import {
   FileWarning,
 } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { useLocalizationContext } from "@/components/providers/LocalizationProvider";
+import { LanguageSwitcher } from "@/components/i18n/LanguageSwitcher";
 
 interface ErrorPageProps {
   error: Error & { digest?: string };
@@ -63,52 +65,27 @@ function getErrorIcon(type: string) {
   }
 }
 
-// Get user-friendly error message
-function getErrorMessage(type: string, error: Error) {
-  switch (type) {
-    case "network":
-      return {
-        title: "Connection Error",
-        description: "Unable to connect to the server. Please check your internet connection and try again.",
-        suggestion: "Check your network connection or try again in a few moments.",
-      };
-    case "auth":
-      return {
-        title: "Authentication Error",
-        description: "Your session may have expired or you don't have permission to access this resource.",
-        suggestion: "Please sign in again to continue.",
-      };
-    case "permission":
-      return {
-        title: "Access Denied",
-        description: "You don't have permission to access this resource.",
-        suggestion: "Contact your administrator if you believe this is an error.",
-      };
-    case "database":
-      return {
-        title: "Database Error",
-        description: "We're having trouble accessing the database. This is usually temporary.",
-        suggestion: "Please try again in a few moments. If the problem persists, contact support.",
-      };
-    case "validation":
-      return {
-        title: "Validation Error",
-        description: "The data provided is invalid or incomplete.",
-        suggestion: "Please check your input and try again.",
-      };
-    default:
-      return {
-        title: "Something Went Wrong",
-        description: error.message || "An unexpected error occurred while processing your request.",
-        suggestion: "Try refreshing the page or going back to the previous page.",
-      };
-  }
+// Get user-friendly error message (le texte vient du catalogue, selon la langue choisie)
+function getErrorMessage(
+  type: string,
+  error: Error,
+  t: (key: string) => string,
+) {
+  const known = ["network", "auth", "permission", "database", "validation"];
+  const kind = known.includes(type) ? type : "unknown";
+  return {
+    title: t(`errorPage.${kind}.title`),
+    // Le message technique brut n'est jamais montré aux visiteurs : il est en anglais et peut révéler des détails internes.
+    description: t(`errorPage.${kind}.description`),
+    suggestion: t(`errorPage.${kind}.suggestion`),
+  };
 }
 
 export default function ErrorPage({ error, reset }: ErrorPageProps) {
+  const { t } = useLocalizationContext();
   const router = useRouter();
   const errorType = getErrorType(error);
-  const errorInfo = getErrorMessage(errorType, error);
+  const errorInfo = getErrorMessage(errorType, error, t);
   const ErrorIcon = getErrorIcon(errorType);
 
   useEffect(() => {
@@ -130,7 +107,10 @@ export default function ErrorPage({ error, reset }: ErrorPageProps) {
   }, [error, errorType]);
 
   return (
-    <div className="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-background via-background to-muted/20">
+    <div className="relative min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-background via-background to-muted/20">
+      <div className="absolute right-5 top-5 z-10 sm:right-8 sm:top-7">
+        <LanguageSwitcher variant="app" />
+      </div>
       <Card className="max-w-3xl p-0 w-full shadow-2xl overflow-hidden">
         <CardContent className="p-0">
           {/* Decorative Header */}
@@ -163,7 +143,7 @@ export default function ErrorPage({ error, reset }: ErrorPageProps) {
             <Alert className="border-destructive/50 bg-destructive/5">
               <AlertCircle className="h-4 w-4 text-destructive" />
               <AlertDescription className="text-sm">
-                <strong>Suggestion:</strong> {errorInfo.suggestion}
+                <strong>{t("errorPage.suggestion")}</strong> {errorInfo.suggestion}
               </AlertDescription>
             </Alert>
 
@@ -171,7 +151,7 @@ export default function ErrorPage({ error, reset }: ErrorPageProps) {
             {process.env.NODE_ENV === "development" && (
               <details className="mt-4">
                 <summary className="cursor-pointer text-sm font-medium text-muted-foreground hover:text-foreground transition-colors">
-                  Technical Details (Development Mode)
+                  {t("errorPage.devDetails")}
                 </summary>
                 <div className="mt-3 p-4 bg-muted/50 rounded-lg shadow-[0_1px_2px_rgba(15,23,42,0.04),0_6px_18px_rgba(15,23,42,0.025)] dark:shadow-none">
                   <div className="space-y-2 text-sm">
@@ -212,10 +192,10 @@ export default function ErrorPage({ error, reset }: ErrorPageProps) {
             {process.env.NODE_ENV === "production" && error.digest && (
               <div className="text-center">
                 <p className="text-xs text-muted-foreground">
-                  Error Reference: <code className="font-mono">{error.digest}</code>
+                  {t("errorPage.reference")} <code className="font-mono">{error.digest}</code>
                 </p>
                 <p className="text-xs text-muted-foreground mt-1">
-                  Please include this reference when contacting support.
+                  {t("errorPage.referenceHelp")}
                 </p>
               </div>
             )}
@@ -228,7 +208,7 @@ export default function ErrorPage({ error, reset }: ErrorPageProps) {
                 className="gap-2"
               >
                 <RefreshCw className="size-4" />
-                Try Again
+                {t("errorPage.tryAgain")}
               </Button>
               <Button
                 onClick={() => router.back()}
@@ -237,7 +217,7 @@ export default function ErrorPage({ error, reset }: ErrorPageProps) {
                 className="gap-2"
               >
                 <ArrowLeft className="size-4" />
-                Go Back
+                {t("errorPage.back")}
               </Button>
               <Button
                 onClick={() => router.push("/")}
@@ -246,14 +226,14 @@ export default function ErrorPage({ error, reset }: ErrorPageProps) {
                 className="gap-2"
               >
                 <Home className="size-4" />
-                Go Home
+                {t("errorPage.home")}
               </Button>
             </div>
 
             {/* Help Section */}
             <div className="pt-6 border-t border-border/50 text-center">
               <p className="text-sm text-muted-foreground mb-3">
-                Need help? Here are some options:
+                {t("errorPage.needHelp")}
               </p>
               <div className="flex flex-wrap gap-2 justify-center">
                 <Button
@@ -262,7 +242,7 @@ export default function ErrorPage({ error, reset }: ErrorPageProps) {
                   size="sm"
                   className="text-xs"
                 >
-                  <a href="/dashboard">Go to Dashboard</a>
+                  <a href="/dashboard">{t("errorPage.dashboard")}</a>
                 </Button>
                 <Button
                   asChild
@@ -270,7 +250,7 @@ export default function ErrorPage({ error, reset }: ErrorPageProps) {
                   size="sm"
                   className="text-xs"
                 >
-                  <a href="mailto:support@bendo.ca">Contact Support</a>
+                  <a href="mailto:support@bendo.ca">{t("errorPage.support")}</a>
                 </Button>
               </div>
             </div>

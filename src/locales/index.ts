@@ -14,6 +14,18 @@ import enReports from "./en/reports.json";
 import enInspections from "./en/inspections.json";
 import enInquiries from "./en/inquiries.json";
 import enFinancial from "./en/financial.json";
+import enPublic from "./en/public.json";
+import enAuth from "./en/auth.json";
+import enHome from "./en/home.json";
+import enErrors from "./en/errors.json";
+import enPages from "./en/pages.json";
+import enEmails from "./en/emails.json";
+import frPublic from "./fr/public.json";
+import frAuth from "./fr/auth.json";
+import frHome from "./fr/home.json";
+import frErrors from "./fr/errors.json";
+import frPages from "./fr/pages.json";
+import frEmails from "./fr/emails.json";
 import esCommon from "./es/common.json";
 import esSettings from "./es/settings.json";
 import esDashboard from "./es/dashboard.json";
@@ -99,7 +111,13 @@ const catalogsByLanguage: Record<string, LanguageCatalog> = {
     enReports,
     enInspections,
     enInquiries,
-    enFinancial
+    enFinancial,
+    enPublic,
+    enAuth,
+    enHome,
+    enErrors,
+    enPages,
+    enEmails
   ),
   es: mergeCatalogs(
     esCommon,
@@ -134,7 +152,13 @@ const catalogsByLanguage: Record<string, LanguageCatalog> = {
     frReports,
     frInspections,
     frInquiries,
-    frFinancial
+    frFinancial,
+    frPublic,
+    frAuth,
+    frHome,
+    frErrors,
+    frPages,
+    frEmails
   ),
   de: mergeCatalogs(
     deCommon,

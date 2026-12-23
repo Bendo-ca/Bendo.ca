@@ -8,9 +8,11 @@ import { UserAvatarProvider } from "@/components/providers/UserAvatarProvider";
 
 interface ProvidersProps {
   children: React.ReactNode;
+  /** Région de la langue choisie (fr-CA ou en-CA), connue du serveur grâce au cookie `bendo-lang`. */
+  initialLocale?: string;
 }
 
-export function Providers({ children }: ProvidersProps) {
+export function Providers({ children, initialLocale }: ProvidersProps) {
   return (
     <SessionProvider>
       {/*
@@ -27,7 +29,7 @@ export function Providers({ children }: ProvidersProps) {
         disableTransitionOnChange
       >
         <SettingsProvider>
-          <LocalizationProvider>
+          <LocalizationProvider initialLocale={initialLocale}>
             <UserAvatarProvider>{children}</UserAvatarProvider>
           </LocalizationProvider>
         </SettingsProvider>

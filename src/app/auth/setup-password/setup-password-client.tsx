@@ -14,6 +14,9 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { useLocalizationContext } from "@/components/providers/LocalizationProvider";
+import { LanguageSwitcher } from "@/components/i18n/LanguageSwitcher";
+import { tApi } from "@/lib/i18n/api-messages";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import {
   Loader2,
@@ -54,14 +57,13 @@ interface SetupPasswordClientProps {
 function SetupPasswordInner({ initialBranding }: SetupPasswordClientProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const { t } = useLocalizationContext();
   const token = searchParams.get("token") || "";
 
   const branding = { ...DEFAULT_BRANDING, ...initialBranding };
 
   const [tokenStatus, setTokenStatus] = useState<TokenStatus>("validating");
-  const [tokenError, setTokenError] = useState(
-    "Invalid or expired invitation token"
-  );
+  const [tokenError, setTokenError] = useState("");
   const [tenantName, setTenantName] = useState("");
   const [email, setEmail] = useState("");
 
@@ -76,7 +78,7 @@ function SetupPasswordInner({ initialBranding }: SetupPasswordClientProps) {
   useEffect(() => {
     if (!token) {
       setTokenStatus("invalid");
-      setTokenError("No invitation token was provided.");
+      setTokenError(t("auth.setup.noToken"));
       return;
     }
 
@@ -92,7 +94,7 @@ function SetupPasswordInner({ initialBranding }: SetupPasswordClientProps) {
 
         if (!res.ok || data?.success === false || !data?.data?.valid) {
           throw new Error(
-            data?.error || "Invalid or expired invitation token"
+            tApi(t, data?.error, t("apiError.Invalid or expired invitation token"))
           );
         }
 
@@ -105,7 +107,7 @@ function SetupPasswordInner({ initialBranding }: SetupPasswordClientProps) {
         setTokenError(
           err instanceof Error
             ? err.message
-            : "Invalid or expired invitation token"
+            : t("apiError.Invalid or expired invitation token")
         );
       }
     })();
@@ -120,14 +122,12 @@ function SetupPasswordInner({ initialBranding }: SetupPasswordClientProps) {
     setError("");
 
     if (password.length < MIN_PASSWORD_LENGTH) {
-      setError(
-        `Password must be at least ${MIN_PASSWORD_LENGTH} characters long`
-      );
+      setError(t("auth.reset.tooShort", { min: MIN_PASSWORD_LENGTH }));
       return;
     }
 
     if (password !== confirmPassword) {
-      setError("Passwords don't match");
+      setError(t("auth.reset.mismatch"));
       return;
     }
 
@@ -143,12 +143,12 @@ function SetupPasswordInner({ initialBranding }: SetupPasswordClientProps) {
 
       if (!res.ok || data?.success === false) {
         throw new Error(
-          data?.error || "Failed to set up your password. Please try again."
+          tApi(t, data?.error, t("auth.setup.errorFallback"))
         );
       }
 
       setSuccess(true);
-      toast.success("Your account is ready. You can now sign in.");
+      toast.success(t("auth.setup.toastDone"));
       setTimeout(() => {
         router.push("/auth/signin");
       }, 2000);
@@ -179,7 +179,10 @@ function SetupPasswordInner({ initialBranding }: SetupPasswordClientProps) {
   const showLogo = !isMissingLogoAsset(lightLogo) && !logoError;
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-50 dark:bg-gray-900 py-12 px-4 sm:px-6 lg:px-8">
+    <div className="relative min-h-screen flex items-center justify-center bg-gray-50 dark:bg-gray-900 py-12 px-4 sm:px-6 lg:px-8">
+      <div className="absolute right-5 top-5 z-10 sm:right-8 sm:top-7">
+        <LanguageSwitcher variant="app" />
+      </div>
       <div className="max-w-lg w-full space-y-8">
         {/* Header */}
         <div className="text-center">
@@ -212,10 +215,10 @@ function SetupPasswordInner({ initialBranding }: SetupPasswordClientProps) {
             )}
           </div>
           <h2 className="mt-6 text-3xl font-extrabold text-gray-900 dark:text-gray-100">
-            Set up your password
+            {t("auth.setup.heading")}
           </h2>
           <p className="mt-2 text-sm text-gray-600 dark:text-gray-400">
-            Activate your account to get started
+            {t("auth.setup.subheading")}
           </p>
         </div>
 
@@ -226,7 +229,7 @@ function SetupPasswordInner({ initialBranding }: SetupPasswordClientProps) {
               <div className="flex flex-col items-center justify-center gap-3 text-center">
                 <Loader2 className="h-8 w-8 animate-spin text-gray-400 dark:text-gray-500" />
                 <p className="text-sm text-gray-600 dark:text-gray-400">
-                  Verifying your invitation…
+                  {t("auth.setup.verifying")}
                 </p>
               </div>
             </CardContent>
@@ -240,7 +243,7 @@ function SetupPasswordInner({ initialBranding }: SetupPasswordClientProps) {
               <div className="mx-auto mb-2 flex h-12 w-12 items-center justify-center rounded-full bg-red-100 dark:bg-red-950/40">
                 <XCircle className="h-6 w-6 text-red-600 dark:text-red-400" />
               </div>
-              <CardTitle>Invitation not valid</CardTitle>
+              <CardTitle>{t("auth.setup.invalidTitle")}</CardTitle>
               <CardDescription>{tokenError}</CardDescription>
             </CardHeader>
             <CardContent>
@@ -248,7 +251,7 @@ function SetupPasswordInner({ initialBranding }: SetupPasswordClientProps) {
                 className="w-full"
                 onClick={() => router.push("/auth/signin")}
               >
-                Go to sign in
+                {t("auth.setup.goSignIn")}
               </Button>
             </CardContent>
           </Card>
@@ -261,9 +264,9 @@ function SetupPasswordInner({ initialBranding }: SetupPasswordClientProps) {
               <div className="mx-auto mb-2 flex h-12 w-12 items-center justify-center rounded-full bg-green-100 dark:bg-green-950/40">
                 <CheckCircle2 className="h-6 w-6 text-green-600 dark:text-green-400" />
               </div>
-              <CardTitle>Account activated</CardTitle>
+              <CardTitle>{t("auth.setup.doneTitle")}</CardTitle>
               <CardDescription>
-                Your password has been set. You can now sign in to your account.
+                {t("auth.setup.doneBody")}
               </CardDescription>
             </CardHeader>
             <CardContent>
@@ -271,7 +274,7 @@ function SetupPasswordInner({ initialBranding }: SetupPasswordClientProps) {
                 className="w-full"
                 onClick={() => router.push("/auth/signin")}
               >
-                Continue to sign in
+                {t("auth.reset.continue")}
               </Button>
             </CardContent>
           </Card>
@@ -282,12 +285,12 @@ function SetupPasswordInner({ initialBranding }: SetupPasswordClientProps) {
           <Card>
             <CardHeader>
               <CardTitle>
-                {tenantName ? `Welcome, ${tenantName}` : "Create your password"}
+                {tenantName ? t("auth.setup.welcome", { name: tenantName }) : t("auth.setup.createPassword")}
               </CardTitle>
               <CardDescription>
                 {email
-                  ? `Choose a password for ${email}`
-                  : "Choose a password to activate your account"}
+                  ? t("auth.setup.forEmail", { email })
+                  : t("auth.setup.forAccount")}
               </CardDescription>
             </CardHeader>
             <CardContent>
@@ -300,7 +303,7 @@ function SetupPasswordInner({ initialBranding }: SetupPasswordClientProps) {
                 )}
 
                 <div className="space-y-2">
-                  <Label htmlFor="password">Password</Label>
+                  <Label htmlFor="password">{t("auth.setup.password")}</Label>
                   <div className="relative">
                     <Lock className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400 dark:text-gray-500" />
                     <Input
@@ -308,19 +311,19 @@ function SetupPasswordInner({ initialBranding }: SetupPasswordClientProps) {
                       type="password"
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
-                      placeholder="Create a password"
+                      placeholder={t("auth.setup.passwordPh")}
                       className="pl-10"
                       minLength={MIN_PASSWORD_LENGTH}
                       required
                     />
                   </div>
                   <p className="text-xs text-gray-500 dark:text-gray-400">
-                    Must be at least {MIN_PASSWORD_LENGTH} characters long
+                    {t("auth.setup.minLength", { min: MIN_PASSWORD_LENGTH })}
                   </p>
                 </div>
 
                 <div className="space-y-2">
-                  <Label htmlFor="confirmPassword">Confirm password</Label>
+                  <Label htmlFor="confirmPassword">{t("auth.setup.confirm")}</Label>
                   <div className="relative">
                     <Lock className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400 dark:text-gray-500" />
                     <Input
@@ -328,7 +331,7 @@ function SetupPasswordInner({ initialBranding }: SetupPasswordClientProps) {
                       type="password"
                       value={confirmPassword}
                       onChange={(e) => setConfirmPassword(e.target.value)}
-                      placeholder="Re-enter your password"
+                      placeholder={t("auth.setup.confirmPh")}
                       className="pl-10"
                       minLength={MIN_PASSWORD_LENGTH}
                       required
@@ -344,10 +347,10 @@ function SetupPasswordInner({ initialBranding }: SetupPasswordClientProps) {
                   {isSubmitting ? (
                     <>
                       <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                      Setting up…
+                      {t("auth.setup.submitting")}
                     </>
                   ) : (
-                    "Set password"
+                    t("auth.setup.submit")
                   )}
                 </Button>
               </form>

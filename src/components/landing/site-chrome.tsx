@@ -9,32 +9,50 @@ import {
   visibleNavLinks,
 } from "@/lib/public-site/content";
 import { getPublicSiteConfig } from "@/lib/services/public-site.service";
+import { getServerT, type ServerTranslate } from "@/lib/i18n/server";
 import { fontDM, fontInstrument } from "./fonts";
 import { MarketingThemeToggle } from "./ThemeToggle";
+import { LanguageSwitcher } from "@/components/i18n/LanguageSwitcher";
 import { MobileNav } from "./MobileNav";
 import { HeaderAvatar } from "./HeaderAvatar";
 import { UserMenu } from "@/components/layout/user-menu";
 
 const HEADER_LOGO_SRC = "/landing/bendo-header-logo.png";
 
-const FOOTER_RESOURCES = [
-  { label: "Help Centre", href: "/help-center" },
-  { label: "Bendo Insights / Blog", href: "/insights" },
-  { label: "Rental Market Reports", href: "/rental-market-reports" },
-  { label: "Landlord Guides", href: "/landlord-guides" },
-  { label: "Leasing Agent Guides", href: "/leasing-agent-guides" },
-  { label: "Tenant Guides", href: "/tenant-guides" },
-  { label: "System Status", href: "/system-status" },
+const ACTIVE_HREF: Record<string, string> = {
+  Properties: "/properties",
+  Contact: "/contact",
+};
+
+// Les libellés viennent du catalogue (src/locales/*/public.json) ; seuls les chemins sont ici.
+const footerCompany = (t: ServerTranslate) => [
+  { label: t("public.footer.link.about"), href: "/about" },
+  { label: t("public.footer.link.aiData"), href: "/ai-data" },
+  { label: t("public.footer.link.esg"), href: "/esg-impact" },
+  { label: t("public.footer.link.defi"), href: "/defi-world" },
+  { label: t("public.footer.link.careers"), href: "/careers" },
+  { label: t("public.footer.link.investors"), href: "/investors" },
+  { label: t("public.footer.link.contact"), href: "/contact" },
 ];
 
-const FOOTER_LEGAL_TRUST = [
-  { label: "Privacy Policy", href: "/privacy-policy" },
-  { label: "Terms of Service", href: "/terms-of-service" },
-  { label: "Payment Terms", href: "/payment-terms" },
-  { label: "Cookie Policy", href: "/cookie-policy" },
-  { label: "Security & Trust Centre", href: "/security-trust-centre" },
-  { label: "Accessibility", href: "/accessibility" },
-  { label: "Québec / TAL Legal Information", href: "/quebec-tal-legal-information" },
+const footerResources = (t: ServerTranslate) => [
+  { label: t("public.footer.link.helpCentre"), href: "/help-center" },
+  { label: t("public.footer.link.insights"), href: "/insights" },
+  { label: t("public.footer.link.marketReports"), href: "/rental-market-reports" },
+  { label: t("public.footer.link.landlordGuides"), href: "/landlord-guides" },
+  { label: t("public.footer.link.agentGuides"), href: "/leasing-agent-guides" },
+  { label: t("public.footer.link.tenantGuides"), href: "/tenant-guides" },
+  { label: t("public.footer.link.status"), href: "/system-status" },
+];
+
+const footerLegalTrust = (t: ServerTranslate) => [
+  { label: t("public.footer.link.privacy"), href: "/privacy-policy" },
+  { label: t("public.footer.link.terms"), href: "/terms-of-service" },
+  { label: t("public.footer.link.paymentTerms"), href: "/payment-terms" },
+  { label: t("public.footer.link.cookies"), href: "/cookie-policy" },
+  { label: t("public.footer.link.security"), href: "/security-trust-centre" },
+  { label: t("public.footer.link.accessibility"), href: "/accessibility" },
+  { label: t("public.footer.link.tal"), href: "/quebec-tal-legal-information" },
 ];
 
 export function Logo({
@@ -149,12 +167,19 @@ export async function MarketingHeader({
   active?: string;
   showSignIn?: boolean;
 }) {
+  const { t } = await getServerT();
   const config = await getPublicSiteConfig();
   const { brand } = config;
   // Only the live pages. See visibleNavLinks — linking to a switched-off page
   // bounces the visitor to sign-in, which reads as breakage.
   const links = visibleNavLinks(config);
   const homePath = firstEnabledPublicPath(config);
+  // Les pages indiquent leur section par un nom fixe (« Properties », « Contact ») ; les libellés du menu,
+  // eux, changent avec la langue. On retrouve donc le lien courant par son adresse.
+  const activeHref = active ? ACTIVE_HREF[active] : undefined;
+  const activeLabel =
+    links.find((link) => link.label === active || (activeHref && link.href === activeHref))
+      ?.label ?? active;
 
   // A signed-in visitor gets their own face — a link into the dashboard —
   // instead of a button asking them to sign in again. Resolved server-side —
@@ -191,7 +216,7 @@ export async function MarketingHeader({
         {homePath ? (
           <Link
             href={homePath}
-            aria-label={`${brand.wordmark} home`}
+            aria-label={t("public.header.home", { name: brand.wordmark })}
             className="shrink-0 justify-self-start rounded-md focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-mk-brand"
           >
             <BrandLogo className="h-11 sm:h-12" />
@@ -202,10 +227,10 @@ export async function MarketingHeader({
           </div>
         )}
 
-        <nav aria-label="Main" className="hidden justify-self-center lg:block">
+        <nav aria-label={t("public.header.mainNav")} className="hidden justify-self-center lg:block">
           <ul className="flex items-center gap-10">
             {links.map((link) => {
-              const current = active === link.label;
+              const current = activeLabel === link.label;
               return (
                 <li key={link.label}>
                   <Link
@@ -227,6 +252,8 @@ export async function MarketingHeader({
         </nav>
 
         <div className="flex items-center gap-2 justify-self-end sm:gap-3">
+          {/* Sur téléphone, le sélecteur passe dans le menu (MobileNav) : la barre est déjà pleine. */}
+          <LanguageSwitcher className="hidden sm:inline-flex" />
           <MarketingThemeToggle />
           {showSignIn &&
             (isSignedIn ? (
@@ -246,7 +273,7 @@ export async function MarketingHeader({
               <UserMenu dashboardLabel={config.nav.dashboardLabel}>
                 <button
                   type="button"
-                  aria-label="Open user menu"
+                  aria-label={t("public.header.openUserMenu")}
                   title={accountName ?? config.nav.dashboardLabel}
                   className={cn(
                     "flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-full border border-mk-line-strong bg-mk-surface-2 text-mk-body transition-opacity hover:opacity-90",
@@ -281,7 +308,7 @@ export async function MarketingHeader({
               of the homepage on a phone was the sign-in button. Suppressed
               when there are no links, since the trigger would open an empty
               sheet. */}
-          {links.length > 0 && <MobileNav links={links} active={active} />}
+          {links.length > 0 && <MobileNav links={links} active={activeLabel} />}
         </div>
       </div>
     </header>
@@ -289,6 +316,7 @@ export async function MarketingHeader({
 }
 
 export async function MarketingFooter() {
+  const { t } = await getServerT();
   const config = await getPublicSiteConfig();
   const { brand, footer } = config;
   // Rendered, not stored: a hard-coded year in the settings row would quietly
@@ -300,32 +328,32 @@ export async function MarketingFooter() {
       <footer className="mx-auto flex max-w-none flex-col justify-between gap-14 bg-white px-6 pb-12 pt-14 text-[#0d2340] md:px-12 lg:px-20 lg:pt-16">
         <div className="grid gap-12 md:grid-cols-2 lg:grid-cols-[0.7fr_1fr_1.1fr_1.5fr] md:items-start">
           <div className="flex flex-col gap-5">
-            <p className={cn(fontDM, "text-[12px] font-bold uppercase tracking-[0.7px] text-[#0d2340]")}>Company</p>
+            <p className={cn(fontDM, "text-[12px] font-bold uppercase tracking-[0.7px] text-[#0d2340]")}>{t("public.footer.company")}</p>
             <ul className={cn(fontDM, "flex flex-col gap-3 text-[14px]")}>
-              {[{ label: "About", href: "/about" }, { label: "AI & Data", href: "/ai-data" }, { label: "ESG Impact", href: "/esg-impact" }, { label: "DeFi World", href: "/defi-world" }, { label: "Careers", href: "/careers" }, { label: "Investors", href: "/investors" }, { label: "Contact", href: "/contact" }].map((link) => <li key={link.label}><Link href={link.href} className="text-[#0d2340]/75 transition-colors hover:text-[#4caf50]">{link.label}</Link></li>)}
+              {footerCompany(t).map((link) => <li key={link.label}><Link href={link.href} className="text-[#0d2340]/75 transition-colors hover:text-[#4caf50]">{link.label}</Link></li>)}
             </ul>
           </div>
           <div className="flex flex-col gap-5">
-            <p className={cn(fontDM, "text-[12px] font-bold uppercase tracking-[0.7px] text-[#0d2340]")}>Resources</p>
+            <p className={cn(fontDM, "text-[12px] font-bold uppercase tracking-[0.7px] text-[#0d2340]")}>{t("public.footer.resources")}</p>
             <ul className={cn(fontDM, "flex flex-col gap-3 text-[14px]")}>
-              {FOOTER_RESOURCES.map((link) => <li key={link.label}><Link href={link.href} className="text-[#0d2340]/75 transition-colors hover:text-[#4caf50]">{link.label}</Link></li>)}
+              {footerResources(t).map((link) => <li key={link.label}><Link href={link.href} className="text-[#0d2340]/75 transition-colors hover:text-[#4caf50]">{link.label}</Link></li>)}
             </ul>
           </div>
           <div className="flex flex-col gap-5">
-            <p className={cn(fontDM, "text-[12px] font-bold uppercase tracking-[0.7px] text-[#0d2340]")}>Legal &amp; Trust</p>
+            <p className={cn(fontDM, "text-[12px] font-bold uppercase tracking-[0.7px] text-[#0d2340]")}>{t("public.footer.legalTrust")}</p>
             <ul className={cn(fontDM, "flex flex-col gap-3 text-[14px]")}>
-              {FOOTER_LEGAL_TRUST.map((link) => <li key={link.label}><Link href={link.href} className="text-[#0d2340]/75 transition-colors hover:text-[#4caf50]">{link.label}</Link></li>)}
+              {footerLegalTrust(t).map((link) => <li key={link.label}><Link href={link.href} className="text-[#0d2340]/75 transition-colors hover:text-[#4caf50]">{link.label}</Link></li>)}
             </ul>
           </div>
           <div className="max-w-md">
-            <p className={cn(fontDM, "text-lg font-medium text-[#1a8fe3]")}>Sign-up to our newsletter</p>
-            <p className={cn(fontDM, "mt-2 text-sm leading-6 text-[#0d2340]/70")}>Product updates, new features, and the latest tips for running a sharper portfolio straight to your inbox.</p>
+            <p className={cn(fontDM, "text-lg font-medium text-[#1a8fe3]")}>{t("public.footer.newsletter.title")}</p>
+            <p className={cn(fontDM, "mt-2 text-sm leading-6 text-[#0d2340]/70")}>{t("public.footer.newsletter.body")}</p>
             <form action="/contact" className="mt-6 flex overflow-hidden rounded-full border border-[#1a8fe3]/70 focus-within:border-[#1a8fe3]">
-              <label className="sr-only" htmlFor="footer-email">Email address</label>
-              <input id="footer-email" name="email" type="email" required placeholder="ENTER YOUR EMAIL" className={cn(fontDM, "min-w-0 flex-1 border-0 bg-white px-4 py-3 text-xs font-bold tracking-[0.04em] text-[#0d2340] outline-none placeholder:text-[#0d2340]/45")} />
-              <button type="submit" aria-label="Subscribe to newsletter" className="grid w-12 place-items-center bg-[#1a8fe3] text-lg font-bold text-white transition-colors hover:bg-[#4caf50]">›</button>
+              <label className="sr-only" htmlFor="footer-email">{t("public.footer.newsletter.emailLabel")}</label>
+              <input id="footer-email" name="email" type="email" required placeholder={t("public.footer.newsletter.placeholder")} className={cn(fontDM, "min-w-0 flex-1 border-0 bg-white px-4 py-3 text-xs font-bold tracking-[0.04em] text-[#0d2340] outline-none placeholder:text-[#0d2340]/45")} />
+              <button type="submit" aria-label={t("public.footer.newsletter.subscribe")} className="grid w-12 place-items-center bg-[#1a8fe3] text-lg font-bold text-white transition-colors hover:bg-[#4caf50]">›</button>
             </form>
-            <p className={cn(fontDM, "mt-3 text-xs leading-5 text-[#0d2340]/60")}>By subscribing, you agree to receive emails from Bendo. You can unsubscribe at any time. See our Privacy Policy.</p>
+            <p className={cn(fontDM, "mt-3 text-xs leading-5 text-[#0d2340]/60")}>{t("public.footer.newsletter.consent")}</p>
           </div>
         </div>
         <div className="flex flex-col gap-7 border-t border-[#0d2340]/15 pt-8">
@@ -355,7 +383,7 @@ export async function MarketingFooter() {
                 <span
                   key={social.label}
                   aria-label={social.label}
-                  title={`${social.label} — coming soon`}
+                  title={t("public.footer.comingSoon", { label: social.label })}
                 >
                   <Icon className="size-5 text-[#0d2340]/45" />
                 </span>

@@ -22,6 +22,13 @@ import {
 } from "@/lib/services/localization.service";
 import { ensureIntlCurrencyPatch } from "@/lib/utils/ensure-intl-currency-patch";
 import { useSettings } from "@/components/providers/SettingsProvider";
+import { useRouter } from "next/navigation";
+import {
+  LANGUAGE_COOKIE,
+  LANGUAGE_COOKIE_MAX_AGE,
+  localeForLanguage,
+  parseLanguage,
+} from "@/lib/i18n/config";
 
 export interface LocalizationContextType {
   currentLocale: string;
@@ -83,6 +90,14 @@ export function LocalizationProvider({
 
   // Currency + language now flow from the global SettingsProvider (single source of truth).
   const { settings: displaySettings } = useSettings();
+  const router = useRouter();
+
+  // La langue vient d'abord du serveur (cookie `bendo-lang`, voir src/lib/i18n) : la page est déjà rendue
+  // dans la bonne langue. On aligne tout de suite le service de formatage (dates, nombres, devises) pour
+  // que le premier rendu, côté serveur comme côté client, utilise la même région.
+  if (initialLocale && localizationService.getCurrentLocale() !== initialLocale) {
+    localizationService.setLocale(initialLocale);
+  }
 
   const [currentLocale, setCurrentLocale] = useState(
     initialLocale || localizationService.getCurrentLocale()
@@ -168,15 +183,35 @@ export function LocalizationProvider({
     initializeLocalization();
   }, [initialLocale, initialCurrency, applyCurrency]);
 
+  // Dernière langue (fr / en) réellement appliquée : évite de réécrire le cookie et de rafraîchir la page
+  // quand un réglage répète la langue déjà active.
+  const appliedLanguageRef = useRef(
+    parseLanguage(initialLocale || localizationService.getCurrentLocale())
+  );
+
   const handleSetLocale = useCallback(
     (localeCode: string) => {
       localizationService.setLocale(localeCode);
       setCurrentLocale(localeCode);
       setLocale(localizationService.getLocale(localeCode));
 
-      localStorage.setItem("Bendo-locale", localeCode);
+      try {
+        localStorage.setItem("Bendo-locale", localeCode);
+      } catch {
+        // navigation privée : le cookie suffit
+      }
+
+      const language = parseLanguage(localeCode);
+      if (language && language !== appliedLanguageRef.current) {
+        appliedLanguageRef.current = language;
+        const secure = window.location.protocol === "https:" ? "; Secure" : "";
+        document.cookie = `${LANGUAGE_COOKIE}=${language}; Path=/; Max-Age=${LANGUAGE_COOKIE_MAX_AGE}; SameSite=Lax${secure}`;
+        document.documentElement.lang = language;
+        // Les composants serveur (accueil, connexion, pages légales) se redessinent dans la nouvelle langue.
+        router.refresh();
+      }
     },
-    []
+    [router]
   );
 
   const handleSetCurrency = useCallback(
@@ -210,22 +245,10 @@ export function LocalizationProvider({
       applyCurrency(displaySettings.currency, true);
     }
 
-    if (displaySettings?.language) {
-      // Display settings store a short language code; locate a matching locale.
-      const normalized = displaySettings.language.toLowerCase();
-      const availableLocales = localizationService.getAllLocales();
-      const matchingLocale = availableLocales.find(
-        (locale) => locale.code.toLowerCase() === normalized
-      );
-      const localeByLanguage =
-        matchingLocale ||
-        availableLocales.find((locale) =>
-          locale.code.toLowerCase().startsWith(`${normalized}-`)
-        );
-
-      if (localeByLanguage) {
-        handleSetLocale(localeByLanguage.code);
-      }
+    // Seuls le français et l'anglais sont offerts ; une ancienne préférence (es, de, ar…) est ignorée.
+    const preferred = parseLanguage(displaySettings?.language);
+    if (preferred && preferred !== appliedLanguageRef.current) {
+      handleSetLocale(localeForLanguage(preferred));
     }
   }, [
     displaySettings?.currency,

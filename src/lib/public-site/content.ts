@@ -58,6 +58,9 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { DEFAULT_PUBLIC_SITE_CONFIG } from "./defaults";
+import { DEFAULT_PUBLIC_SITE_CONFIG_FR } from "./defaults.fr";
+import { LEGAL_PAGES_EN } from "./defaults.en-legal";
+import type { AppLanguage } from "@/lib/i18n/config";
 
 export const PUBLIC_PAGE_KEYS = [
   "home",
@@ -582,9 +585,69 @@ function companyBlockItem(entry: unknown): CompanyContentBlock | null {
  * renderable configuration. Pure — safe on both server and client, and it
  * never throws, because every caller sits on the render path of a public page.
  */
-export function resolvePublicSiteConfig(raw: unknown): PublicSiteConfig {
-  const defaults = DEFAULT_PUBLIC_SITE_CONFIG;
-  const src = obj(raw);
+/** Texte d'origine par défaut dans la langue demandée (les pages juridiques sont déjà en français dans la base). */
+/**
+ * Défauts en anglais : le texte anglais de `defaults.ts`, avec les pages juridiques en traduction de
+ * courtoisie (dans `defaults.ts` elles sont en français, la version qui fait foi).
+ */
+export const DEFAULT_PUBLIC_SITE_CONFIG_EN: PublicSiteConfig = {
+  ...DEFAULT_PUBLIC_SITE_CONFIG,
+  companyPages: { ...DEFAULT_PUBLIC_SITE_CONFIG.companyPages, ...LEGAL_PAGES_EN },
+};
+
+export function getDefaultPublicSiteConfig(language: AppLanguage = "en"): PublicSiteConfig {
+  return language === "fr" ? DEFAULT_PUBLIC_SITE_CONFIG_FR : DEFAULT_PUBLIC_SITE_CONFIG_EN;
+}
+
+function sameJson(a: unknown, b: unknown): boolean {
+  return JSON.stringify(a) === JSON.stringify(b);
+}
+
+/**
+ * Retire du contenu enregistré tout ce qui est encore identique au texte par défaut (anglais OU français).
+ *
+ * Pourquoi : l'éditeur du tableau de bord enregistre la configuration complète, y compris les textes
+ * qu'on n'a jamais modifiés. Sans ce nettoyage, ces copies d'anglais « figeraient » la page dans une seule
+ * langue pour toujours. Un texte réellement personnalisé (différent des deux versions par défaut) est
+ * conservé tel quel et s'affiche dans les deux langues.
+ */
+export function stripDefaultCopy(raw: unknown): unknown {
+  const en = DEFAULT_PUBLIC_SITE_CONFIG_EN as unknown;
+  const fr = DEFAULT_PUBLIC_SITE_CONFIG_FR as unknown;
+
+  const walk = (value: unknown, a: unknown, b: unknown): unknown => {
+    if (typeof value === "string") {
+      const trimmed = value.trim();
+      const isDefault = [a, b].some((d) => typeof d === "string" && d.trim() === trimmed);
+      return isDefault ? undefined : value;
+    }
+    if (Array.isArray(value)) {
+      return sameJson(value, a) || sameJson(value, b) ? undefined : value;
+    }
+    if (value && typeof value === "object") {
+      const out: Record<string, unknown> = {};
+      for (const [key, child] of Object.entries(value as Record<string, unknown>)) {
+        const kept = walk(
+          child,
+          a && typeof a === "object" ? (a as Record<string, unknown>)[key] : undefined,
+          b && typeof b === "object" ? (b as Record<string, unknown>)[key] : undefined,
+        );
+        if (kept !== undefined) out[key] = kept;
+      }
+      return out;
+    }
+    return value;
+  };
+
+  return raw && typeof raw === "object" && !Array.isArray(raw) ? walk(raw, en, fr) : raw;
+}
+
+export function resolvePublicSiteConfig(
+  raw: unknown,
+  language: AppLanguage = "en",
+): PublicSiteConfig {
+  const defaults = getDefaultPublicSiteConfig(language);
+  const src = obj(stripDefaultCopy(raw));
 
   const pagesSrc = obj(src.pages);
   const pages = {} as Record<PublicPageKey, { enabled: boolean }>;

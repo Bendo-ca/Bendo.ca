@@ -6,6 +6,8 @@ import { auth } from "@/lib/auth";
 import { SignUpClient } from "./sign-up-client";
 import { marketplaceEnabled } from "@/lib/marketplace/policy";
 import { getPublicBranding } from "@/lib/utils/public-branding";
+import { LanguageSwitcher } from "@/components/i18n/LanguageSwitcher";
+import { getServerT } from "@/lib/i18n/server";
 
 export const dynamic = "force-dynamic";
 
@@ -18,6 +20,7 @@ export default async function SignUpPage() {
   }
 
   const branding = await getPublicBranding();
+  const { t } = await getServerT();
 
   /**
    * Registration is the other half of the front door, so it wears the same
@@ -32,7 +35,7 @@ export default async function SignUpPage() {
     <div className="relative min-h-screen">
       <Link
         href="/"
-        aria-label="Bendo home"
+        aria-label={t("auth.common.homeAria")}
         className="absolute left-5 top-5 z-10 rounded-md focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 sm:left-8 sm:top-7"
       >
         <Image
@@ -44,6 +47,9 @@ export default async function SignUpPage() {
           className="h-9 w-auto object-contain"
         />
       </Link>
+      <div className="absolute right-5 top-5 z-10 sm:right-8 sm:top-7">
+        <LanguageSwitcher variant="app" />
+      </div>
       <SignUpClient initialBranding={branding} marketplace={marketplaceEnabled()} />
     </div>
   );

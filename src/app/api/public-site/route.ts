@@ -32,6 +32,7 @@ import {
   validateSchema,
 } from "@/lib/validations";
 import { resolvePublicSiteConfig } from "@/lib/public-site/content";
+import { getRequestLanguage } from "@/lib/i18n/server";
 import { getStoredPublicSiteConfig } from "@/lib/services/public-site.service";
 import { auditSystemSettingsChange } from "@/lib/services/settings-change-audit.service";
 
@@ -104,7 +105,8 @@ export const GET = withPermissionAndDB(PUBLIC_SITE_PERMISSIONS)(
       // the service holds nothing across requests, but it reuses the settings
       // document already fetched above rather than issuing a second findOne.
       return createSuccessResponse({
-        config: resolvePublicSiteConfig(settings.publicSite),
+        // L'éditeur affiche les textes dans la langue de l'administrateur, comme les visiteurs les voient.
+        config: resolvePublicSiteConfig(settings.publicSite, await getRequestLanguage()),
       });
     } catch (error) {
       console.error("GET /api/public-site error:", error);

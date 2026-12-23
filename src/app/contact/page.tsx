@@ -1,4 +1,3 @@
-import Image from "next/image";
 import { cn } from "@/lib/utils";
 import type { Metadata } from "next";
 import {
@@ -10,6 +9,8 @@ import {
   MarketingHeader,
 } from "@/components/landing/site-chrome";
 import { ContactForm } from "@/components/landing/ContactForm";
+import { demoListings } from "@/components/landing/listings-data";
+import { demoListingsAllowed, marketplaceEnabled } from "@/lib/marketplace/policy";
 import { publicSiteIcon } from "@/lib/public-site/content";
 import { requirePublicPage } from "@/lib/public-site/guard";
 import { getPublicSiteConfig } from "@/lib/services/public-site.service";
@@ -84,6 +85,12 @@ export default async function ContactPage() {
               subheading={contact.form.subheading}
               submitLabel={contact.form.submitLabel}
               successMessage={contact.form.successMessage}
+              marketplace={marketplaceEnabled()}
+              propertyOptions={
+                demoListingsAllowed()
+                  ? demoListings.map((listing) => ({ id: listing.id, name: listing.name }))
+                  : []
+              }
             />
 
             <div className="flex w-full flex-col gap-5 lg:w-[456px]">
@@ -132,32 +139,6 @@ export default async function ContactPage() {
                 })}
               </div>
 
-              {/* Map card */}
-              <div className="relative h-[384px] overflow-hidden rounded-[24px] shadow-[0_1px_2px_rgba(15,23,42,0.04),0_6px_18px_rgba(15,23,42,0.025)] dark:shadow-none">
-                <Image
-                  src="/landing/map.jpg"
-                  alt="Map showing the Bendo office in Old Town"
-                  fill
-                  sizes="(max-width: 1024px) 100vw, 456px"
-                  className="object-cover"
-                />
-                <div className="absolute left-1/2 top-1/2 flex -translate-x-1/2 -translate-y-1/2 flex-col items-center gap-2">
-                  <span className="relative flex size-5 items-center justify-center">
-                    <span className="absolute inline-flex size-full animate-ping rounded-full bg-[#1a56ff]/40" />
-                    <span className="relative inline-flex size-5 items-center justify-center rounded-full border-2 border-white bg-[#1a56ff] shadow-lg">
-                      <span className="size-1.5 rounded-full bg-white" />
-                    </span>
-                  </span>
-                  <span
-                    className={cn(
-                      fontJakarta,
-                      "rounded-full bg-white px-4 py-2 text-[12.5px] font-semibold text-[#101828] shadow-[0px_12px_16px_rgba(0,0,0,0.05)] dark:bg-[#111826] dark:text-[#e8ecf3]",
-                    )}
-                  >
-                    Bendo office — Old Town
-                  </span>
-                </div>
-              </div>
             </div>
           </section>
 

@@ -8,6 +8,8 @@ import { Providers } from "@/components/providers";
 import { ServiceWorkerProvider } from "@/components/providers/ServiceWorkerProvider";
 import { getPublicBranding } from "@/lib/utils/public-branding";
 import { getPwaIconUrl } from "@/lib/utils/branding-icons";
+import { getServerT } from "@/lib/i18n/server";
+import { localeForLanguage } from "@/lib/i18n/config";
 
 const inter = Inter({ subsets: ["latin"] });
 
@@ -36,6 +38,7 @@ const appearanceBootScript = `(function(){try{var p=JSON.parse(localStorage.getI
 export async function generateMetadata(): Promise<Metadata> {
   const branding = await getPublicBranding();
   const companyName = branding.companyName || "Bendo";
+  const { t } = await getServerT();
 
   return {
     metadataBase: getMetadataBase(),
@@ -44,8 +47,7 @@ export async function generateMetadata(): Promise<Metadata> {
       default: companyName,
       template: `%s | ${companyName}`,
     },
-    description:
-      "Owner-managed long-term rental platform for listings, applications, leasing, and tenant communication.",
+    description: t("public.meta.description"),
     manifest: "/manifest.webmanifest",
     appleWebApp: {
       capable: true,
@@ -65,13 +67,17 @@ export async function generateViewport(): Promise<Viewport> {
   };
 }
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  // Langue choisie par le visiteur (cookie `bendo-lang`), français par défaut : le serveur rend la page
+  // directement dans la bonne langue. Voir src/lib/i18n/config.ts.
+  const { language } = await getServerT();
+
   return (
-    <html lang="en" suppressHydrationWarning>
+    <html lang={language} suppressHydrationWarning>
       <head>
         <Script
           id="bendo-appearance"
@@ -89,7 +95,7 @@ export default function RootLayout({
         ) : null}
       </head>
       <body className={inter.className} suppressHydrationWarning>
-        <Providers>
+        <Providers initialLocale={localeForLanguage(language)}>
           {children}
           <Toaster />
         </Providers>

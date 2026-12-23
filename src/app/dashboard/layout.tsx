@@ -7,6 +7,7 @@ import { useSession } from "@/lib/auth-client";
 import { Button } from "@/components/ui/button";
 import { Sidebar } from "@/components/layout/sidebar";
 import { UserMenu } from "@/components/layout/user-menu";
+import { LanguageSwitcher } from "@/components/i18n/LanguageSwitcher";
 import { GlobalSearch } from "@/components/layout/global-search";
 import { Menu, X, PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import { useUserAvatar } from "@/components/providers/UserAvatarProvider";
@@ -174,6 +175,9 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
                 its own fetch + poll + SSE stream, so a hidden duplicate
                 doubles every notifications request. */}
             <NotificationBell />
+
+            {/* Language (FR | EN) */}
+            <LanguageSwitcher variant="app" />
 
             {/* Preferences */}
             <PreferencesDrawer />
