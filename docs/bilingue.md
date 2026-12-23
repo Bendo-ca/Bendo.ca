@@ -101,7 +101,7 @@ découpe en plusieurs clés (`...Pre`, `...Post`).
 ## Ce qui n'est pas encore bilingue
 
 - Il reste du texte écrit en dur en anglais dans : les composants de la vitrine publique/marketplace
-  (`src/components/landing`, désactivée par défaut), la page `/calendar/rsvp`, `/investors`, et quelques
+  (`src/components/landing`, désactivée par défaut), la page `/investors` et quelques
   textes isolés.
 - Les courriels d'événements (invitations, rappels, annulations), de maintenance, de candidature de
   location et les alertes internes pour le personnel sont encore en anglais.
