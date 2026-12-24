@@ -38,16 +38,16 @@ test("the public marketplace is OFF unless the switch says otherwise", () => {
   assert.equal(withSwitch("ture", marketplaceEnabled), false);
 });
 
-test("the switch turns ON for the usual spellings, whatever the case or spaces", () => {
+test("legacy environment settings cannot reopen the discontinued marketplace", () => {
   for (const value of ["true", "TRUE", " True ", "1", "yes", "on", "oui"]) {
-    assert.equal(withSwitch(value, marketplaceEnabled), true, value);
+    assert.equal(withSwitch(value, marketplaceEnabled), false, value);
   }
 });
 
-test("the switch is read on every call, so a restart is enough to flip it", () => {
-  assert.equal(withSwitch("true", marketplaceEnabled), true);
+test("marketplace remains closed when configuration changes", () => {
+  assert.equal(withSwitch("true", marketplaceEnabled), false);
   assert.equal(withSwitch(undefined, marketplaceEnabled), false);
-  assert.equal(withSwitch("true", marketplaceEnabled), true);
+  assert.equal(withSwitch("true", marketplaceEnabled), false);
 });
 
 test("with the marketplace off, the browse and detail pages are closed for visitors", () => {

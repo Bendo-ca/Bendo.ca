@@ -601,6 +601,11 @@ export default function DashboardPage() {
           </p>
         </div>
         <div className="flex items-center gap-2 sm:gap-3 flex-wrap">
+          <Button asChild variant="outline">
+            <Link href="/onboarding">
+              {t("dashboard.actions.organizationSetup")}
+            </Link>
+          </Button>
           <Button asChild variant="outline" className="gap-2">
             <Link href="/dashboard/properties/new">
               <Building2 className="h-4 w-4" />

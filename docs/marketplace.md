@@ -1,4 +1,6 @@
-# La vitrine publique (« marketplace ») : éteinte par défaut
+# La vitrine publique (« marketplace ») : désactivée
+
+**Mise à jour :** la vitrine publique est désactivée dans le code, même si `MARKETPLACE_ENABLED=true`. Les instructions historiques ci-dessous pour la rallumer ne sont plus applicables. Les dossiers et données existants sont conservés.
 
 Bendo est d'abord un **logiciel de gestion locative** pour les propriétaires et les gestionnaires.
 La **vitrine publique** est un module à part : une liste d'annonces ouverte à tous, la fiche d'un

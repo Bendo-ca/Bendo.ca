@@ -202,6 +202,9 @@ const OWNER_ALLOWED: OwnerAllowRule[] = [
   { prefix: "/api/errors" },
   { prefix: "/api/feedback" },
   { prefix: "/api/leasing" },
+  // The workspace handler verifies organization membership for every selection.
+  { prefix: "/api/workspace", exact: true, methods: ["GET", "POST"] },
+  { prefix: "/api/onboarding", exact: true, methods: ["GET", "POST"] },
   { prefix: "/api/settings/profile" },
   { prefix: "/api/settings/display" },
   { prefix: "/api/settings/notifications" },

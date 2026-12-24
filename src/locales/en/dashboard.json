@@ -9,6 +9,7 @@
   "dashboard.actions.refresh": "Refresh",
   "dashboard.actions.retry": "Retry",
   "dashboard.actions.addProperty": "Add Property",
+  "dashboard.actions.organizationSetup": "Organization setup",
   "dashboard.actions.createLease": "Create Lease",
   "dashboard.actions.reports": "Reports",
 

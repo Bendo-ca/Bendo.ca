@@ -9,6 +9,7 @@ import { ObjectId } from "mongodb";
 import { setUserPassword } from "@/lib/auth-credentials";
 import { upsertAuthUser } from "@/lib/auth-sql";
 import { LeasingAgentProfile, LeasingAssignment, User } from "@/models";
+import { marketplaceEnabled } from "@/lib/marketplace/policy";
 
 export const GET = withDatabase(async () => {
   try {
@@ -20,6 +21,7 @@ export const GET = withDatabase(async () => {
 });
 
 export const POST = withDatabase(async (request: NextRequest) => {
+  if (!marketplaceEnabled()) return createErrorResponse("Independent leasing-agent invitations are no longer available", 410);
   try {
     const access = await getLeasingAccess();
     if (!access?.isOwnerOrManager) return createErrorResponse("Only an owner or property manager can invite leasing staff", 403);

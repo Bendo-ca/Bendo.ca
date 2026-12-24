@@ -24,12 +24,9 @@
 
 import type { PublicSiteConfig } from "@/lib/public-site/content";
 
-const TRUTHY = new Set(["1", "true", "yes", "on", "oui"]);
-
-/** Vrai seulement si `MARKETPLACE_ENABLED` vaut explicitement true/1/yes/on/oui (casse et espaces ignorés). */
+/** Public marketplace access has been discontinued regardless of old configuration. */
 export function marketplaceEnabled(): boolean {
-  const raw = process.env.MARKETPLACE_ENABLED;
-  return Boolean(raw) && TRUTHY.has(raw!.trim().toLowerCase());
+  return false;
 }
 
 /**
