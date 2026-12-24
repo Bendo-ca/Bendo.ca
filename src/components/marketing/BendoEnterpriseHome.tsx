@@ -27,7 +27,19 @@ export default function BendoEnterpriseHome({ content, contactLabel, signInLabel
     <span id="features" />
     <span id="how-it-works" />
     {features.items.length > 0 && <section className="mx-auto max-w-[1160px] px-6 pb-24 pt-8 sm:pb-32"><div className="flex flex-wrap items-center justify-between gap-6"><h2 className="text-3xl font-semibold tracking-tight sm:text-4xl">{howItWorks.eyebrow}</h2><Link href="/contact" className="rounded-full bg-blue-600 px-6 py-3 text-sm font-semibold text-white hover:bg-blue-700">{contactLabel}</Link></div><div className="mt-14 grid grid-cols-2 items-center gap-8 sm:grid-cols-3 lg:grid-cols-6">{features.items.map((item, index) => { const Icon = publicSiteIcon(item.icon); return <div key={index} className="flex items-center gap-2 text-slate-700"><Icon className="size-6 shrink-0" /><span className="text-base font-semibold">{item.title}</span></div>; })}</div></section>}
-    <section className="mx-auto max-w-7xl px-6 py-20"><h2 className="text-4xl font-semibold tracking-tight sm:text-5xl">{fr ? "Types de propriétés" : "Property types"}</h2><div className="mt-10 grid gap-8 sm:grid-cols-2 lg:grid-cols-3">{sectors.map((sector) => <article key={sector.title} className="space-y-3"><div className="relative aspect-square overflow-hidden rounded-3xl bg-slate-100"><Image src={sector.image} alt="" fill sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw" className="object-cover" /><div className="absolute inset-0 bg-gradient-to-t from-black/75 via-transparent to-transparent" /><h3 className="absolute bottom-6 left-6 right-6 text-2xl font-semibold text-white">{sector.title}</h3></div><span className="inline-flex rounded-full bg-slate-100 px-3 py-1 text-sm text-slate-600">{sector.available ? (fr ? "Disponible" : "Available") : (fr ? "À venir" : "Coming soon")}</span></article>)}</div></section>
+    <section className="mx-auto max-w-[1160px] px-6 py-16 sm:py-24">
+      <h2 className="text-4xl font-semibold tracking-tight sm:text-5xl">{fr ? "Types de propriétés" : "Property types"}</h2>
+      <div className="mt-10 grid grid-cols-1 gap-x-6 gap-y-8 sm:grid-cols-2 lg:grid-cols-4">
+        {sectors.map((sector) => <article key={sector.title} className="min-w-0">
+          <div className="relative aspect-[4/3] overflow-hidden rounded-2xl bg-slate-100">
+            <Image src={sector.image} alt="" fill sizes="(min-width: 1024px) 25vw, (min-width: 640px) 50vw, 100vw" className="object-cover" />
+            <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/10 to-transparent" />
+            <h3 className="absolute bottom-5 left-5 right-5 text-xl font-semibold leading-tight text-white">{sector.title}</h3>
+          </div>
+          <span className="mt-3 inline-flex rounded-full bg-slate-100 px-3 py-1 text-sm text-slate-600">{sector.available ? (fr ? "Disponible" : "Available") : (fr ? "À venir" : "Coming soon")}</span>
+        </article>)}
+      </div>
+    </section>
     {features.items.length > 0 && <section className="mx-auto max-w-7xl px-6 py-16"><div className="rounded-[32px] bg-gradient-to-br from-sky-400 to-blue-600 px-8 py-14 text-white sm:px-12"><div className="grid gap-10 md:grid-cols-3">{features.items.map((item, index) => { const Icon = publicSiteIcon(item.icon); return <article key={index}><Icon className="mb-6 size-8" /><h2 className="text-2xl font-semibold">{item.title}</h2><p className="mt-3 leading-relaxed text-white/90">{item.body}</p></article>; })}</div></div></section>}
     <FaqSection heading={faq.heading} eyebrow={faq.eyebrow} categories={faq.categories} />
   </main>;
