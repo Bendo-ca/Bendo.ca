@@ -103,7 +103,7 @@ export default async function Home() {
 
   return (
     <>
-      <BendoEnterpriseHome content={config.home} contactLabel={config.contact.heading} signInLabel={config.nav.signInLabel} />
+      <BendoEnterpriseHome content={config.home} contactLabel={config.contact.heading} signInLabel={config.nav.signInLabel} navLinks={config.nav.links.filter((link) => !link.href.startsWith("/properties"))} />
       <MarketingFooter />
     </>
   );

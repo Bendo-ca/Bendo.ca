@@ -46,9 +46,11 @@ export const DEFAULT_PUBLIC_SITE_CONFIG: PublicSiteConfig = {
     // site-chrome's `navLinks`, shared by the header, the mobile sheet and the
     // footer's Navigation column.
     links: [
-      { label: "Properties", href: "/properties" },
-      { label: "Contact", href: "/contact" },
-      { label: "FAQ", href: "/#faq" },
+      { label: "Property types", href: "/#how-it-works" },
+      { label: "Features", href: "/#features" },
+      { label: "Pricing", href: "/contact" },
+      { label: "Customers", href: "/contact" },
+      { label: "Integrations", href: "/contact" },
     ],
     signInLabel: "Log in",
     // The phone-width label — the full call to action wraps at 390px.
@@ -89,7 +91,7 @@ export const DEFAULT_PUBLIC_SITE_CONFIG: PublicSiteConfig = {
       title: "Property management that moves at your speed.",
       subtitle:
         "One place to manage your properties, leases, rent and maintenance, with Québec rental rules built in.",
-      image: "/landing/hero.jpg",
+      image: "/landing/manager-dashboard-hero-latest.png",
       // All three controls are real filters on /properties. Only their
       // captions live here: the places, price bands and bedroom counts they
       // offer are read from the portfolio, so nothing in the bar can point at
@@ -130,28 +132,28 @@ export const DEFAULT_PUBLIC_SITE_CONFIG: PublicSiteConfig = {
     },
     howItWorks: {
       heading: "How it works",
-      eyebrow: "Moving house doesn't have to be a headache.",
+      eyebrow: "A clearer way to manage your portfolio.",
       steps: [
         {
           eyebrow: "SECTION // 01",
           num: "1",
-          title: "Browse",
-          body: "Explore high-quality photos and virtual tours of our verified properties.",
-          image: "/landing/step-1.jpg",
+          title: "Organize your properties",
+          body: "Keep property, unit and lease information together in one workspace.",
+          image: "/landing/properties.png",
         },
         {
           eyebrow: "SECTION // 02",
           num: "2",
-          title: "Apply online",
-          body: "Complete your background check and sign your lease—all through our platform.",
-          image: "/landing/step-2.jpg",
+          title: "Manage your leases",
+          body: "Follow agreements and important dates throughout the lease lifecycle.",
+          image: "/landing/leases.png",
         },
         {
           eyebrow: "SECTION // 03",
           num: "3",
-          title: "Contact owner",
-          body: "Message owners directly to ask questions or schedule a private viewing.",
-          image: "/landing/step-3.jpg",
+          title: "Stay on top of operations",
+          body: "Track maintenance requests, invoices and communications in one place.",
+          image: "/landing/maintenance-requests.png",
         },
       ],
     },

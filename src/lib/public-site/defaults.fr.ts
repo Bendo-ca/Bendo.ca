@@ -76,9 +76,11 @@ const FR_OVERRIDES: DeepPartial<PublicSiteConfig> = {
 
   nav: {
     links: [
-      { label: "Logements", href: "/properties" },
-      { label: "Contact", href: "/contact" },
-      { label: "FAQ", href: "/#faq" },
+      { label: "Types de propriétés", href: "/#how-it-works" },
+      { label: "Fonctionnalités", href: "/#features" },
+      { label: "Tarifs", href: "/contact" },
+      { label: "Clients", href: "/contact" },
+      { label: "Intégrations", href: "/contact" },
     ],
     signInLabel: "Connexion",
     signInLabelShort: "Connexion",
@@ -148,28 +150,28 @@ const FR_OVERRIDES: DeepPartial<PublicSiteConfig> = {
     },
     howItWorks: {
       heading: "Comment ça fonctionne",
-      eyebrow: "Déménager ne devrait pas être un casse-tête.",
+      eyebrow: "Une gestion plus claire de votre portefeuille.",
       steps: [
         {
           eyebrow: "ÉTAPE // 01",
           num: "1",
-          title: "Parcourir",
-          body: "Explorez des photos de qualité et des visites virtuelles de nos logements vérifiés.",
-          image: "/landing/step-1.jpg",
+          title: "Organisez vos propriétés",
+          body: "Regroupez les informations sur vos propriétés, logements et baux dans un seul espace.",
+          image: "/landing/properties.png",
         },
         {
           eyebrow: "ÉTAPE // 02",
           num: "2",
-          title: "Postuler en ligne",
-          body: "Remplissez votre candidature et signez votre bail, le tout sur notre plateforme.",
-          image: "/landing/step-2.jpg",
+          title: "Gérez vos baux",
+          body: "Suivez les ententes et les dates importantes tout au long du bail.",
+          image: "/landing/leases.png",
         },
         {
           eyebrow: "ÉTAPE // 03",
           num: "3",
-          title: "Joindre le propriétaire",
-          body: "Écrivez directement aux propriétaires pour poser vos questions ou planifier une visite privée.",
-          image: "/landing/step-3.jpg",
+          title: "Suivez vos opérations",
+          body: "Suivez l'entretien, les factures et les communications au même endroit.",
+          image: "/landing/maintenance-requests.png",
         },
       ],
     },
