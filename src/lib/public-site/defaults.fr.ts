@@ -150,7 +150,7 @@ const FR_OVERRIDES: DeepPartial<PublicSiteConfig> = {
     },
     integrations: { buttonLabel: "En savoir plus", note: "Illustration conceptuelle : la disponibilité des intégrations varie." },
     howItWorks: {
-      heading: "Rassemblez vos opérations immobilières",
+      heading: "À propos de nous",
       eyebrow: "Une gestion plus claire de votre portefeuille.",
       steps: [
         {

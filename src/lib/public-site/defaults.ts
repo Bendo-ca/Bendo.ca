@@ -132,7 +132,7 @@ export const DEFAULT_PUBLIC_SITE_CONFIG: PublicSiteConfig = {
     },
     integrations: { image: "/landing/integrations-ecosystem-updated.png", buttonLabel: "Learn more", buttonHref: "/contact", note: "Concept illustration: integration availability varies." },
     howItWorks: {
-      heading: "Bring your property operations together",
+      heading: "About Us",
       eyebrow: "A clearer way to manage your portfolio.",
       steps: [
         {
