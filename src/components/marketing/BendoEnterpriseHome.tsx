@@ -20,9 +20,13 @@ export default function BendoEnterpriseHome({ content, contactLabel, signInLabel
   ];
   return <main className="bg-white text-slate-950">
     <header className="relative z-20 bg-white"><div className="mx-auto flex h-[72px] max-w-[1440px] items-center gap-6 px-6 sm:px-10"><Link href="/" className="mr-auto shrink-0"><Image src="/landing/bendo-header-logo.png" alt="Bendo" width={154} height={42} className="h-8 w-auto" /></Link><nav className="hidden items-center gap-8 lg:flex">{navLinks.map((link, index) => <Link key={index} href={link.href} className="text-sm font-semibold text-black hover:text-blue-600">{link.label}</Link>)}</nav><div className="flex items-center gap-2 sm:gap-3"><LanguageSwitcher className="hidden sm:inline-flex" /><Link href="/auth/signin" className="rounded-full bg-slate-100 px-5 py-3 text-sm font-semibold text-black">{signInLabel}</Link><Link href="/contact" className="hidden rounded-full bg-green-600 px-5 py-3 text-sm font-semibold text-white sm:inline-flex">{contactLabel}</Link></div></div></header>
-    <section className="relative mx-auto grid max-w-[1160px] items-center gap-12 px-6 pb-20 pt-16 lg:min-h-[510px] lg:grid-cols-2 lg:pb-24 lg:pt-16 before:pointer-events-none before:absolute before:inset-0 before:bg-[radial-gradient(ellipse_at_70%_45%,#e7efff_0%,transparent_60%)]">
-      <div className="relative space-y-6"><h1 className="text-4xl font-semibold leading-tight tracking-tight sm:text-5xl lg:text-6xl">{hero.title}</h1><p className="max-w-xl text-lg leading-relaxed text-slate-600">{hero.subtitle}</p><div className="flex flex-wrap gap-3"><Link className="rounded-full bg-green-600 px-6 py-3 font-semibold text-white hover:bg-green-700" href="/contact">{contactLabel}</Link><Link className="rounded-full bg-slate-100 px-6 py-3 font-semibold hover:bg-slate-200" href="/auth/signin">{signInLabel}</Link></div></div>
-      <div className="relative aspect-[4/3] overflow-hidden rounded-3xl">{hero.image && <Image src={hero.image} alt="" fill priority sizes="(min-width: 1024px) 50vw, 100vw" className="object-contain" />}</div>
+    <section className="relative overflow-hidden bg-[radial-gradient(ellipse_at_center,#eaf2ff_0%,#fff_72%)] px-6 pb-16 pt-16 sm:pt-20">
+      <div className="relative mx-auto flex max-w-4xl flex-col items-center text-center">
+        <h1 className="max-w-4xl text-4xl font-semibold leading-tight tracking-tight sm:text-5xl lg:text-6xl">{hero.title}</h1>
+        <p className="mt-5 max-w-2xl text-lg leading-relaxed text-slate-600">{hero.subtitle}</p>
+        <div className="mt-7 flex flex-wrap justify-center gap-3"><Link className="rounded-full bg-green-600 px-6 py-3 font-semibold text-white hover:bg-green-700" href="/contact">{contactLabel}</Link><Link className="rounded-full bg-slate-100 px-6 py-3 font-semibold hover:bg-slate-200" href="/auth/signin">{signInLabel}</Link></div>
+      </div>
+      {hero.image && <div className="relative mx-auto mt-12 aspect-[16/9] w-full max-w-[1100px] overflow-hidden rounded-2xl bg-white shadow-[0_20px_70px_rgba(35,83,160,0.14)] sm:mt-16"><Image src={hero.image} alt={fr ? "Aperçu du tableau de bord Bendo" : "Preview of the Bendo dashboard"} fill priority sizes="(min-width: 1100px) 1100px, 100vw" className="object-contain object-top" /></div>}
     </section>
     <span id="features" />
     <span id="how-it-works" />
