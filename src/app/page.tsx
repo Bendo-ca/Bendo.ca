@@ -31,6 +31,7 @@ import { marketplaceEnabled } from "@/lib/marketplace/policy";
 import { getPublicSiteConfig } from "@/lib/services/public-site.service";
 import BendoKompassHome from "@/components/marketing/BendoKompassHome";
 import BendoEnterpriseHome from "@/components/marketing/BendoEnterpriseHome";
+import { getServerT } from "@/lib/i18n/server";
 
 /**
  * Every string on this page now comes out of the public-site settings, and the
@@ -100,10 +101,11 @@ const fieldControl =
 
 export default async function Home() {
   const config = await requirePublicPage("home");
+  const { language } = await getServerT();
 
   return (
     <>
-      <BendoEnterpriseHome content={config.home} contactLabel={config.contact.heading} signInLabel={config.nav.signInLabel} navLinks={config.nav.links.filter((link) => !link.href.startsWith("/properties"))} />
+      <BendoEnterpriseHome content={config.home} contactLabel={config.contact.heading} signInLabel={config.nav.signInLabel} navLinks={config.nav.links.filter((link) => !link.href.startsWith("/properties"))} language={language} />
       <MarketingFooter />
     </>
   );
