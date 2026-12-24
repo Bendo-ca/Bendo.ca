@@ -50,8 +50,11 @@ export default function BendoEnterpriseHome({ content, contactLabel, signInLabel
       {howItWorks.steps[0]?.image && <div className="relative aspect-[4/5] w-full overflow-hidden rounded-2xl bg-slate-100"><Image src={howItWorks.steps[0].image} alt="" fill sizes="(min-width: 1024px) 50vw, 100vw" className="object-cover" /></div>}
     </section>}
     <section className="mx-auto max-w-[1440px] px-4 py-12 sm:px-6 sm:py-20">
-      <Image src="/landing/integrations-ecosystem.png" alt={fr ? "Illustration de l’écosystème d’intégrations envisagé pour Bendo" : "Illustration of Bendo’s proposed integrations ecosystem"} width={1664} height={936} sizes="(min-width: 1440px) 1400px, 100vw" className="h-auto w-full" />
-      <div className="flex flex-col items-center gap-3"><p className="text-center text-sm text-slate-600">{fr ? "Illustration conceptuelle : la disponibilité des intégrations varie." : "Concept illustration: integration availability varies."}</p><Link href="/contact" className="rounded-full bg-blue-600 px-6 py-3 text-sm font-semibold text-white hover:bg-blue-700">{fr ? "En savoir plus" : "Learn more"}</Link></div>
+      <div className="relative">
+        <Image src="/landing/integrations-ecosystem.png" alt={fr ? "Illustration de l’écosystème d’intégrations envisagé pour Bendo" : "Illustration of Bendo’s proposed integrations ecosystem"} width={1664} height={936} sizes="(min-width: 1440px) 1400px, 100vw" className="h-auto w-full" />
+        <Link href="/contact" className="absolute left-[7%] top-[65%] rounded-full bg-white px-3 py-1.5 text-[11px] font-semibold text-slate-900 shadow-sm hover:bg-slate-100 sm:px-5 sm:py-2.5 sm:text-sm">{fr ? "En savoir plus" : "Learn more"}</Link>
+      </div>
+      <p className="text-center text-sm text-slate-600">{fr ? "Illustration conceptuelle : la disponibilité des intégrations varie." : "Concept illustration: integration availability varies."}</p>
     </section>
     <FaqSection heading={faq.heading} eyebrow={faq.eyebrow} categories={faq.categories} />
   </main>;
