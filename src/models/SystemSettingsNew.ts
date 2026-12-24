@@ -390,6 +390,9 @@ export interface ISystemSettingsNew extends Document {
       howItWorks?: {
         heading?: string;
         eyebrow?: string;
+        description?: string;
+        buttonLabel?: string;
+        buttonHref?: string;
         steps?: PublicSiteStoredStep[];
       };
       faq?: {
@@ -897,6 +900,9 @@ const systemSettingsNewSchema = new Schema<
         howItWorks: {
           heading: publicSiteText(),
           eyebrow: publicSiteText(),
+          description: publicSiteText(),
+          buttonLabel: publicSiteText(),
+          buttonHref: publicSiteText(),
           steps: { type: [publicSiteStepSchema], default: undefined },
         },
         faq: {

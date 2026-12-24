@@ -291,7 +291,7 @@ export interface PublicSiteConfig {
     listings: { heading: string; count: number; ctaLabel: string };
     features: { items: IconCardContent[] };
     integrations: { image: string; buttonLabel: string; buttonHref: string; note: string };
-    howItWorks: { heading: string; eyebrow: string; steps: StepContent[] };
+    howItWorks: { heading: string; eyebrow: string; description: string; buttonLabel: string; buttonHref: string; steps: StepContent[] };
     faq: { heading: string; eyebrow: string; categories: FaqCategoryContent[] };
   };
   properties: {
@@ -779,6 +779,9 @@ export function resolvePublicSiteConfig(
       howItWorks: {
         heading: text(howItWorksSrc.heading, defaults.home.howItWorks.heading),
         eyebrow: text(howItWorksSrc.eyebrow, defaults.home.howItWorks.eyebrow),
+        description: text(howItWorksSrc.description, defaults.home.howItWorks.description),
+        buttonLabel: text(howItWorksSrc.buttonLabel, defaults.home.howItWorks.buttonLabel),
+        buttonHref: internalPath(howItWorksSrc.buttonHref, defaults.home.howItWorks.buttonHref),
         steps: list(
           howItWorksSrc.steps,
           defaults.home.howItWorks.steps,

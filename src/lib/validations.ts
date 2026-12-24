@@ -2212,6 +2212,9 @@ export const publicSiteConfigSchema = z
           .object({
             heading: publicSiteText,
             eyebrow: publicSiteText,
+            description: publicSiteText,
+            buttonLabel: publicSiteText,
+            buttonHref: publicSiteText,
             steps: z.array(publicSiteStepSchema).max(6),
           })
           .partial(),

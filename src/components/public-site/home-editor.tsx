@@ -323,6 +323,10 @@ export function PublicSiteHomeEditor() {
               help={t("pages.comp.publicSite.homeEditor.renderedInSmallCapsAfter")}
             />
 
+            <TextAreaField label="Description" value={home.howItWorks.description} onChange={(description) => updateHowItWorks({ description })} rows={3} />
+            <TextField label="Button label" value={home.howItWorks.buttonLabel} onChange={(buttonLabel) => updateHowItWorks({ buttonLabel })} />
+            <TextField label="Button path" value={home.howItWorks.buttonHref} onChange={(buttonHref) => updateHowItWorks({ buttonHref })} />
+
             <RepeaterField<StepContent>
               label={t("pages.comp.publicSite.homeEditor.steps")}
               description={t("pages.comp.publicSite.homeEditor.threeAcrossOnAWide2")}
