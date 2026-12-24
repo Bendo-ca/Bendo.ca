@@ -1,7 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { LanguageSwitcher } from "@/components/i18n/LanguageSwitcher";
-import { FaqSection } from "@/components/landing/FaqSection";
+import { EnterpriseFaq } from "@/components/marketing/EnterpriseFaq";
 import { publicSiteIcon, type PublicSiteConfig } from "@/lib/public-site/content";
 
 /** Homepage sections use the existing public-site editor's persisted content. */
@@ -75,6 +75,6 @@ export default function BendoEnterpriseHome({ content, contactLabel, signInLabel
         <Link href="/contact" className="mt-8 inline-flex rounded-full bg-green-600 px-6 py-3 text-sm font-semibold text-white hover:bg-green-700">{contactLabel}</Link>
       </div>
     </section>
-    <FaqSection heading={faq.heading} eyebrow={faq.eyebrow} categories={faq.categories} />
+    <EnterpriseFaq heading={faq.heading} categories={faq.categories} />
   </main>;
 }
