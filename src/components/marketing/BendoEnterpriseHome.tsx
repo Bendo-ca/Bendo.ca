@@ -26,7 +26,7 @@ export default function BendoEnterpriseHome({ content, contactLabel, signInLabel
         <p className="mt-5 max-w-2xl text-lg leading-relaxed text-slate-600">{hero.subtitle}</p>
         <div className="mt-7 flex flex-wrap justify-center gap-3"><Link className="rounded-full bg-green-600 px-6 py-3 font-semibold text-white hover:bg-green-700" href="/contact">{contactLabel}</Link><Link className="rounded-full bg-slate-100 px-6 py-3 font-semibold hover:bg-slate-200" href="/auth/signin">{signInLabel}</Link></div>
       </div>
-      {hero.image && <div className="relative mx-auto mt-12 aspect-[16/9] w-full max-w-[1100px] overflow-hidden rounded-2xl bg-white shadow-[0_20px_70px_rgba(35,83,160,0.14)] sm:mt-16"><Image src={hero.image} alt={fr ? "Aperçu du tableau de bord Bendo" : "Preview of the Bendo dashboard"} fill priority sizes="(min-width: 1100px) 1100px, 100vw" className="object-contain object-top" /></div>}
+      {hero.image && <div className="relative mx-auto mt-12 w-full max-w-[1100px] overflow-hidden rounded-2xl shadow-[0_20px_70px_rgba(35,83,160,0.14)] sm:mt-16"><Image src={hero.image} alt={fr ? "Aperçu du tableau de bord Bendo" : "Preview of the Bendo dashboard"} width={1614} height={766} priority sizes="(min-width: 1100px) 1100px, 100vw" className="block h-auto w-full" /></div>}
     </section>
     <span id="features" />
     <span id="how-it-works" />
