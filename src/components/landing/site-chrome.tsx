@@ -29,7 +29,6 @@ const footerCompany = (t: ServerTranslate) => [
   { label: t("public.footer.link.about"), href: "/about" },
   { label: t("public.footer.link.aiData"), href: "/ai-data" },
   { label: t("public.footer.link.esg"), href: "/esg-impact" },
-  { label: t("public.footer.link.defi"), href: "/defi-world" },
   { label: t("public.footer.link.careers"), href: "/careers" },
   { label: t("public.footer.link.investors"), href: "/investors" },
   { label: t("public.footer.link.contact"), href: "/contact" },
@@ -40,7 +39,6 @@ const footerResources = (t: ServerTranslate) => [
   { label: t("public.footer.link.insights"), href: "/insights" },
   { label: t("public.footer.link.marketReports"), href: "/rental-market-reports" },
   { label: t("public.footer.link.landlordGuides"), href: "/landlord-guides" },
-  { label: t("public.footer.link.agentGuides"), href: "/leasing-agent-guides" },
   { label: t("public.footer.link.tenantGuides"), href: "/tenant-guides" },
   { label: t("public.footer.link.status"), href: "/system-status" },
 ];
