@@ -40,6 +40,15 @@ export default function BendoEnterpriseHome({ content, contactLabel, signInLabel
         </article>)}
       </div>
     </section>
+    {howItWorks.steps.length > 0 && <section className="mx-auto grid max-w-[1160px] items-center gap-12 px-6 py-20 lg:grid-cols-2 lg:gap-20 lg:py-28">
+      <div>
+        <p className="text-sm font-semibold text-slate-900">{howItWorks.eyebrow}</p>
+        <h2 className="mt-3 max-w-xl text-4xl font-semibold leading-[1.08] tracking-tight sm:text-5xl">{howItWorks.heading}</h2>
+        <ol className="mt-8 space-y-6">{howItWorks.steps.map((step, index) => <li key={index} className="flex items-start gap-4"><span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-black text-sm font-semibold text-white">{step.num || index + 1}</span><div><h3 className="font-semibold">{step.title}</h3><p className="mt-1 text-sm leading-relaxed text-slate-600">{step.body}</p></div></li>)}</ol>
+        <Link href="/contact" className="mt-9 inline-flex rounded-full bg-green-600 px-6 py-3 text-sm font-semibold text-white hover:bg-green-700">{contactLabel}</Link>
+      </div>
+      {howItWorks.steps[0]?.image && <div className="relative aspect-[4/5] w-full overflow-hidden rounded-2xl bg-slate-100"><Image src={howItWorks.steps[0].image} alt="" fill sizes="(min-width: 1024px) 50vw, 100vw" className="object-cover" /></div>}
+    </section>}
     {features.items.length > 0 && <section className="mx-auto max-w-7xl px-6 py-16"><div className="rounded-[32px] bg-gradient-to-br from-sky-400 to-blue-600 px-8 py-14 text-white sm:px-12"><div className="grid gap-10 md:grid-cols-3">{features.items.map((item, index) => { const Icon = publicSiteIcon(item.icon); return <article key={index}><Icon className="mb-6 size-8" /><h2 className="text-2xl font-semibold">{item.title}</h2><p className="mt-3 leading-relaxed text-white/90">{item.body}</p></article>; })}</div></div></section>}
     <FaqSection heading={faq.heading} eyebrow={faq.eyebrow} categories={faq.categories} />
   </main>;

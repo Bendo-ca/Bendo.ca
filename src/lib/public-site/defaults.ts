@@ -131,7 +131,7 @@ export const DEFAULT_PUBLIC_SITE_CONFIG: PublicSiteConfig = {
       ],
     },
     howItWorks: {
-      heading: "How it works",
+      heading: "Bring your property operations together",
       eyebrow: "A clearer way to manage your portfolio.",
       steps: [
         {
@@ -139,7 +139,7 @@ export const DEFAULT_PUBLIC_SITE_CONFIG: PublicSiteConfig = {
           num: "1",
           title: "Organize your properties",
           body: "Keep property, unit and lease information together in one workspace.",
-          image: "/landing/properties.png",
+          image: "/landing/riverside-property-manager.png",
         },
         {
           eyebrow: "SECTION // 02",

@@ -149,7 +149,7 @@ const FR_OVERRIDES: DeepPartial<PublicSiteConfig> = {
       ],
     },
     howItWorks: {
-      heading: "Comment ça fonctionne",
+      heading: "Rassemblez vos opérations immobilières",
       eyebrow: "Une gestion plus claire de votre portefeuille.",
       steps: [
         {
@@ -157,7 +157,7 @@ const FR_OVERRIDES: DeepPartial<PublicSiteConfig> = {
           num: "1",
           title: "Organisez vos propriétés",
           body: "Regroupez les informations sur vos propriétés, logements et baux dans un seul espace.",
-          image: "/landing/properties.png",
+          image: "/landing/riverside-property-manager.png",
         },
         {
           eyebrow: "ÉTAPE // 02",
