@@ -68,13 +68,6 @@ export default function BendoEnterpriseHome({ content, contactLabel, signInLabel
         <div className="mt-12 text-center"><Link href="/contact" className="inline-flex rounded-full bg-white px-6 py-3 text-sm font-semibold text-slate-900 hover:bg-slate-100">{contactLabel}</Link></div>
       </div>
     </section>}
-    <section className="bg-[radial-gradient(ellipse_at_center,#e6f3ff_0%,#fff_65%)] px-6 py-20 text-center sm:py-28">
-      <div className="mx-auto flex max-w-3xl flex-col items-center">
-        <div className="relative size-28 overflow-hidden rounded-2xl bg-slate-100"><Image src="/landing/bendo-team.png" alt="" fill sizes="112px" className="object-cover" /></div>
-        <h2 className="mt-8 text-3xl font-semibold leading-tight tracking-tight sm:text-5xl">{fr ? "Prêt à simplifier votre gestion immobilière ?" : "Ready to simplify your property management?"}</h2>
-        <Link href="/contact" className="mt-8 inline-flex rounded-full bg-green-600 px-6 py-3 text-sm font-semibold text-white hover:bg-green-700">{contactLabel}</Link>
-      </div>
-    </section>
     <EnterpriseFaq heading={faq.heading} categories={faq.categories} />
   </main>;
 }
