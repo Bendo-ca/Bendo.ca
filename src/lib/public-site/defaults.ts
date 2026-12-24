@@ -140,7 +140,7 @@ export const DEFAULT_PUBLIC_SITE_CONFIG: PublicSiteConfig = {
           num: "1",
           title: "Organize your properties",
           body: "Keep property, unit and lease information together in one workspace.",
-          image: "/landing/riverside-property-manager.png",
+          image: "/landing/bendo-office.png",
         },
         {
           eyebrow: "SECTION // 02",

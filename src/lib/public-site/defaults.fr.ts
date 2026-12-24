@@ -158,7 +158,7 @@ const FR_OVERRIDES: DeepPartial<PublicSiteConfig> = {
           num: "1",
           title: "Organisez vos propriétés",
           body: "Regroupez les informations sur vos propriétés, logements et baux dans un seul espace.",
-          image: "/landing/riverside-property-manager.png",
+          image: "/landing/bendo-office.png",
         },
         {
           eyebrow: "ÉTAPE // 02",
