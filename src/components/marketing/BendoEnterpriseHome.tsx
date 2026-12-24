@@ -49,7 +49,10 @@ export default function BendoEnterpriseHome({ content, contactLabel, signInLabel
       </div>
       {howItWorks.steps[0]?.image && <div className="relative aspect-[4/5] w-full overflow-hidden rounded-2xl bg-slate-100"><Image src={howItWorks.steps[0].image} alt="" fill sizes="(min-width: 1024px) 50vw, 100vw" className="object-cover" /></div>}
     </section>}
-    {features.items.length > 0 && <section className="mx-auto max-w-7xl px-6 py-16"><div className="rounded-[32px] bg-gradient-to-br from-sky-400 to-blue-600 px-8 py-14 text-white sm:px-12"><div className="grid gap-10 md:grid-cols-3">{features.items.map((item, index) => { const Icon = publicSiteIcon(item.icon); return <article key={index}><Icon className="mb-6 size-8" /><h2 className="text-2xl font-semibold">{item.title}</h2><p className="mt-3 leading-relaxed text-white/90">{item.body}</p></article>; })}</div></div></section>}
+    <section className="mx-auto max-w-[1440px] px-4 py-12 sm:px-6 sm:py-20">
+      <Image src="/landing/integrations-ecosystem.png" alt={fr ? "Illustration de l’écosystème d’intégrations envisagé pour Bendo" : "Illustration of Bendo’s proposed integrations ecosystem"} width={1664} height={936} sizes="(min-width: 1440px) 1400px, 100vw" className="h-auto w-full" />
+      <div className="flex flex-col items-center gap-3"><p className="text-center text-sm text-slate-600">{fr ? "Illustration conceptuelle : la disponibilité des intégrations varie." : "Concept illustration: integration availability varies."}</p><Link href="/contact" className="rounded-full bg-blue-600 px-6 py-3 text-sm font-semibold text-white hover:bg-blue-700">{fr ? "En savoir plus" : "Learn more"}</Link></div>
+    </section>
     <FaqSection heading={faq.heading} eyebrow={faq.eyebrow} categories={faq.categories} />
   </main>;
 }
