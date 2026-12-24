@@ -66,6 +66,7 @@ export function PublicSiteHomeEditor() {
         hero: current.home.hero,
         listings: current.home.listings,
         features: current.home.features,
+        integrations: current.home.integrations,
         howItWorks: current.home.howItWorks,
       },
     }));
@@ -296,6 +297,12 @@ export function PublicSiteHomeEditor() {
             />
           </EditorSection>
 
+          <EditorSection title="Integrations" description="Edit the integrations image and button." icon={LayoutGrid}>
+            <ImageField label="Image" value={home.integrations.image} onChange={(image) => setSection("home", (current) => ({ ...current, integrations: { ...current.integrations, image } }))} />
+            <TextField label="Button label" value={home.integrations.buttonLabel} onChange={(buttonLabel) => setSection("home", (current) => ({ ...current, integrations: { ...current.integrations, buttonLabel } }))} />
+            <TextField label="Button path" value={home.integrations.buttonHref} onChange={(buttonHref) => setSection("home", (current) => ({ ...current, integrations: { ...current.integrations, buttonHref } }))} />
+            <TextField label="Availability note" value={home.integrations.note} onChange={(note) => setSection("home", (current) => ({ ...current, integrations: { ...current.integrations, note } }))} />
+          </EditorSection>
           <EditorSection
             title={t("home.nav.howItWorks")}
             description={t("pages.comp.publicSite.homeEditor.theNumberedWalkthroughFurtherDown")}

@@ -290,6 +290,7 @@ export interface PublicSiteConfig {
     };
     listings: { heading: string; count: number; ctaLabel: string };
     features: { items: IconCardContent[] };
+    integrations: { image: string; buttonLabel: string; buttonHref: string; note: string };
     howItWorks: { heading: string; eyebrow: string; steps: StepContent[] };
     faq: { heading: string; eyebrow: string; categories: FaqCategoryContent[] };
   };
@@ -665,6 +666,7 @@ export function resolvePublicSiteConfig(
   const heroSrc = obj(homeSrc.hero);
   const listingsSrc = obj(homeSrc.listings);
   const featuresSrc = obj(homeSrc.features);
+  const integrationsSrc = obj(homeSrc.integrations);
   const howItWorksSrc = obj(homeSrc.howItWorks);
   const faqSrc = obj(homeSrc.faq);
 
@@ -767,6 +769,12 @@ export function resolvePublicSiteConfig(
           PUBLIC_SITE_LIMITS.features,
           iconCardItem,
         ),
+      },
+      integrations: {
+        image: text(integrationsSrc.image, defaults.home.integrations.image),
+        buttonLabel: text(integrationsSrc.buttonLabel, defaults.home.integrations.buttonLabel),
+        buttonHref: internalPath(integrationsSrc.buttonHref, defaults.home.integrations.buttonHref),
+        note: text(integrationsSrc.note, defaults.home.integrations.note),
       },
       howItWorks: {
         heading: text(howItWorksSrc.heading, defaults.home.howItWorks.heading),
