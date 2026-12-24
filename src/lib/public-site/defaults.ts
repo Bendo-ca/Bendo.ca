@@ -140,7 +140,7 @@ export const DEFAULT_PUBLIC_SITE_CONFIG: PublicSiteConfig = {
           num: "1",
           title: "Organize your properties",
           body: "Keep property, unit and lease information together in one workspace.",
-          image: "/landing/bendo-office.png",
+          image: "/landing/montreal-skyline.webp",
         },
         {
           eyebrow: "SECTION // 02",
