@@ -60,6 +60,14 @@ export default function BendoEnterpriseHome({ content, contactLabel, signInLabel
       </div>
       <p className="text-center text-sm text-slate-600">{content.integrations.note}</p>
     </section>
+    {features.items.length > 0 && <section className="mx-auto max-w-7xl px-4 py-12 sm:px-6 sm:py-20">
+      <div className="rounded-[28px] bg-[#f3f5fa] px-6 py-16 sm:px-12 lg:px-16">
+        <p className="text-center text-sm font-semibold uppercase tracking-wider text-blue-600">{fr ? "Exemples de témoignages" : "Sample testimonials"}</p>
+        <h2 className="mx-auto mt-4 max-w-3xl text-center text-3xl font-semibold tracking-tight sm:text-4xl">{fr ? "Pensé pour les équipes immobilières" : "Made for property teams"}</h2>
+        <div className="mt-12 grid gap-8 md:grid-cols-3">{features.items.map((item, index) => <article key={index} className="space-y-3"><h3 className="font-semibold text-slate-900">{item.title}</h3><p className="text-sm leading-relaxed text-slate-600">{item.body}</p><p className="text-xs font-medium uppercase tracking-wide text-slate-500">{fr ? "Contenu d’exemple" : "Sample content"}</p></article>)}</div>
+        <div className="mt-12 text-center"><Link href="/contact" className="inline-flex rounded-full bg-white px-6 py-3 text-sm font-semibold text-slate-900 hover:bg-slate-100">{contactLabel}</Link></div>
+      </div>
+    </section>}
     <FaqSection heading={faq.heading} eyebrow={faq.eyebrow} categories={faq.categories} />
   </main>;
 }
