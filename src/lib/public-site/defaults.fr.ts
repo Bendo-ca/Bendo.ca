@@ -148,7 +148,7 @@ const FR_OVERRIDES: DeepPartial<PublicSiteConfig> = {
         },
       ],
     },
-    integrations: { buttonLabel: "En savoir plus", note: "Illustration conceptuelle : la disponibilité des intégrations varie." },
+    integrations: { eyebrow: "Intégrations", heading: "Connectez tout votre écosystème immobilier.", description: "Réunissez la comptabilité, les paiements, les documents et les opérations dans Bendo.", buttonLabel: "En savoir plus", note: "Illustration conceptuelle : la disponibilité des intégrations varie." },
     howItWorks: {
       heading: "Façonner l’avenir de la gestion immobilière",
       eyebrow: "Créé à Montréal. Conçu pour un marché mondial.",

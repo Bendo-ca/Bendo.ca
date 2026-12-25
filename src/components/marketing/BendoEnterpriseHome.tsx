@@ -55,11 +55,18 @@ export default function BendoEnterpriseHome({ content, contactLabel, signInLabel
       {howItWorks.steps[0]?.image && <div className="relative aspect-[4/5] w-full overflow-hidden rounded-2xl bg-slate-100"><Image src={howItWorks.steps[0].image} alt="" fill sizes="(min-width: 1024px) 50vw, 100vw" className="object-cover" /></div>}
     </section>}
     <section className="mx-auto max-w-[1440px] px-4 py-12 sm:px-6 sm:py-20">
-      <div className="relative">
-        {content.integrations.image && <Image src={content.integrations.image} alt={fr ? "Illustration de l’écosystème d’intégrations envisagé pour Bendo" : "Illustration of Bendo’s proposed integrations ecosystem"} width={1664} height={936} sizes="(min-width: 1440px) 1400px, 100vw" draggable={false} className="h-auto w-full select-none" />}
-        <Link href={content.integrations.buttonHref} className="absolute left-[7%] top-[65%] inline-flex min-h-11 items-center justify-center rounded-full bg-white px-3 text-[10px] font-semibold leading-tight text-slate-900 shadow-sm hover:bg-slate-100 sm:px-5 sm:text-sm">{content.integrations.buttonLabel}</Link>
+      <div className="grid items-center gap-10 overflow-hidden rounded-[28px] bg-gradient-to-br from-[#0879e9] to-[#009ff5] px-6 py-12 text-white sm:px-12 sm:py-16 lg:grid-cols-[0.85fr_1.15fr] lg:gap-8 lg:px-16">
+        <div>
+          <h2 className="max-w-xl text-4xl font-semibold leading-[1.08] tracking-tight sm:text-5xl">{content.integrations.heading}</h2>
+          <p className="mt-6 max-w-lg text-lg leading-relaxed sm:text-2xl">{content.integrations.description}</p>
+          <Link href={content.integrations.buttonHref} className="mt-8 inline-flex min-h-11 items-center justify-center rounded-full bg-white px-6 text-sm font-semibold text-slate-900 shadow-sm hover:bg-slate-100">{content.integrations.buttonLabel}</Link>
+        </div>
+        <div className="min-w-0">
+          <p className="mb-6 text-center text-sm font-semibold uppercase tracking-[0.3em]">{content.integrations.eyebrow}</p>
+          {content.integrations.networkImage && <Image src={content.integrations.networkImage} alt={fr ? "Illustration du réseau d’intégrations de Bendo" : "Illustration of Bendo’s integrations network"} width={1616} height={978} sizes="(min-width: 1024px) 55vw, 100vw" draggable={false} className="h-auto w-full select-none" />}
+        </div>
       </div>
-      <p className="text-center text-sm text-slate-600">{content.integrations.note}</p>
+      <p className="mt-3 text-center text-sm text-slate-600">{content.integrations.note}</p>
     </section>
     {features.items.length > 0 && <section className="mx-auto max-w-7xl px-4 py-12 sm:px-6 sm:py-20">
       <div className="rounded-[28px] bg-[#f3f5fa] px-6 py-16 sm:px-12 lg:px-16">

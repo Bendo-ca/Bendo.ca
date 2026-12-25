@@ -290,7 +290,7 @@ export interface PublicSiteConfig {
     };
     listings: { heading: string; count: number; ctaLabel: string };
     features: { items: IconCardContent[] };
-    integrations: { image: string; buttonLabel: string; buttonHref: string; note: string };
+    integrations: { image: string; networkImage: string; eyebrow: string; heading: string; description: string; buttonLabel: string; buttonHref: string; note: string };
     howItWorks: { heading: string; eyebrow: string; description: string; buttonLabel: string; buttonHref: string; steps: StepContent[] };
     faq: { heading: string; eyebrow: string; categories: FaqCategoryContent[] };
   };
@@ -772,6 +772,10 @@ export function resolvePublicSiteConfig(
       },
       integrations: {
         image: text(integrationsSrc.image, defaults.home.integrations.image),
+        networkImage: text(integrationsSrc.networkImage, defaults.home.integrations.networkImage),
+        eyebrow: text(integrationsSrc.eyebrow, defaults.home.integrations.eyebrow),
+        heading: text(integrationsSrc.heading, defaults.home.integrations.heading),
+        description: text(integrationsSrc.description, defaults.home.integrations.description),
         buttonLabel: text(integrationsSrc.buttonLabel, defaults.home.integrations.buttonLabel),
         buttonHref: internalPath(integrationsSrc.buttonHref, defaults.home.integrations.buttonHref),
         note: text(integrationsSrc.note, defaults.home.integrations.note),

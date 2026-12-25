@@ -130,7 +130,7 @@ export const DEFAULT_PUBLIC_SITE_CONFIG: PublicSiteConfig = {
         },
       ],
     },
-    integrations: { image: "/landing/integrations-ecosystem-updated.png", buttonLabel: "Learn more", buttonHref: "/contact", note: "Concept illustration: integration availability varies." },
+    integrations: { image: "/landing/integrations-ecosystem-updated.png", networkImage: "/landing/integration-network.png", eyebrow: "Integrations", heading: "Connect your entire property ecosystem.", description: "Bring accounting, payments, documents and operations together in Bendo.", buttonLabel: "Learn more", buttonHref: "/contact", note: "Concept illustration: integration availability varies." },
     howItWorks: {
       heading: "Shaping the Future of Property Management",
       eyebrow: "Built in Montréal. Designed for a global market.",
