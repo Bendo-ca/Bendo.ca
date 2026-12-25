@@ -56,7 +56,7 @@ export default function BendoEnterpriseHome({ content, contactLabel, signInLabel
     </section>}
     <section className="mx-auto max-w-[1440px] px-4 py-12 sm:px-6 sm:py-20">
       <div className="relative">
-        {content.integrations.image && <Image src={content.integrations.image} alt={fr ? "Illustration de l’écosystème d’intégrations envisagé pour Bendo" : "Illustration of Bendo’s proposed integrations ecosystem"} width={1664} height={936} sizes="(min-width: 1440px) 1400px, 100vw" className="h-auto w-full" />}
+        {content.integrations.image && <Image src={content.integrations.image} alt={fr ? "Illustration de l’écosystème d’intégrations envisagé pour Bendo" : "Illustration of Bendo’s proposed integrations ecosystem"} width={1664} height={936} sizes="(min-width: 1440px) 1400px, 100vw" draggable={false} className="h-auto w-full select-none" />}
         <Link href={content.integrations.buttonHref} className="absolute left-[7%] top-[65%] rounded-full bg-white px-3 py-1.5 text-[11px] font-semibold text-slate-900 shadow-sm hover:bg-slate-100 sm:px-5 sm:py-2.5 sm:text-sm">{content.integrations.buttonLabel}</Link>
       </div>
       <p className="text-center text-sm text-slate-600">{content.integrations.note}</p>
