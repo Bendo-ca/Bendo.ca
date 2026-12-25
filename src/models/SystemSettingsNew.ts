@@ -386,9 +386,13 @@ export interface ISystemSettingsNew extends Document {
       };
       listings?: { heading?: string; count?: number; ctaLabel?: string };
       features?: { items?: PublicSiteStoredIconCard[] };
+      integrations?: { image?: string; networkImage?: string; eyebrow?: string; heading?: string; description?: string; buttonLabel?: string; buttonHref?: string; note?: string };
       howItWorks?: {
         heading?: string;
         eyebrow?: string;
+        description?: string;
+        buttonLabel?: string;
+        buttonHref?: string;
         steps?: PublicSiteStoredStep[];
       };
       faq?: {
@@ -892,9 +896,13 @@ const systemSettingsNewSchema = new Schema<
         features: {
           items: { type: [publicSiteIconCardSchema], default: undefined },
         },
+        integrations: { image: publicSiteText(), networkImage: publicSiteText(), eyebrow: publicSiteText(), heading: publicSiteText(), description: publicSiteText(), buttonLabel: publicSiteText(), buttonHref: publicSiteText(), note: publicSiteText() },
         howItWorks: {
           heading: publicSiteText(),
           eyebrow: publicSiteText(),
+          description: publicSiteText(),
+          buttonLabel: publicSiteText(),
+          buttonHref: publicSiteText(),
           steps: { type: [publicSiteStepSchema], default: undefined },
         },
         faq: {

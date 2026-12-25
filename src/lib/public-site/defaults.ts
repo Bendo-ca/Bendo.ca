@@ -46,9 +46,11 @@ export const DEFAULT_PUBLIC_SITE_CONFIG: PublicSiteConfig = {
     // site-chrome's `navLinks`, shared by the header, the mobile sheet and the
     // footer's Navigation column.
     links: [
-      { label: "Properties", href: "/properties" },
-      { label: "Contact", href: "/contact" },
-      { label: "FAQ", href: "/#faq" },
+      { label: "Property types", href: "/#how-it-works" },
+      { label: "Features", href: "/#features" },
+      { label: "Pricing", href: "/contact" },
+      { label: "Customers", href: "/contact" },
+      { label: "Integrations", href: "/contact" },
     ],
     signInLabel: "Log in",
     // The phone-width label — the full call to action wraps at 390px.
@@ -89,7 +91,7 @@ export const DEFAULT_PUBLIC_SITE_CONFIG: PublicSiteConfig = {
       title: "Property management that moves at your speed.",
       subtitle:
         "One place to manage your properties, leases, rent and maintenance, with Québec rental rules built in.",
-      image: "/landing/hero.jpg",
+      image: "/landing/manager-dashboard-hero-latest.png",
       // All three controls are real filters on /properties. Only their
       // captions live here: the places, price bands and bedroom counts they
       // offer are read from the portfolio, so nothing in the bar can point at
@@ -128,30 +130,34 @@ export const DEFAULT_PUBLIC_SITE_CONFIG: PublicSiteConfig = {
         },
       ],
     },
+    integrations: { image: "/landing/integrations-ecosystem-updated.png", networkImage: "/landing/integration-network.png", eyebrow: "Integrations", heading: "Connect your entire property ecosystem.", description: "Bring accounting, payments, documents and operations together in Bendo.", buttonLabel: "Learn more", buttonHref: "/contact", note: "Concept illustration: integration availability varies." },
     howItWorks: {
-      heading: "How it works",
-      eyebrow: "Moving house doesn't have to be a headache.",
+      heading: "Shaping the Future of Property Management",
+      eyebrow: "Built in Montréal. Designed for a global market.",
+      description: "Bendo is a Canadian real estate technology company developing intelligent software to simplify, automate and modernize property management across multiple real estate sectors.",
+      buttonLabel: "Get to know us",
+      buttonHref: "/contact",
       steps: [
         {
           eyebrow: "SECTION // 01",
-          num: "1",
-          title: "Browse",
-          body: "Explore high-quality photos and virtual tours of our verified properties.",
-          image: "/landing/step-1.jpg",
+          num: "01",
+          title: "Our Mission",
+          body: "Empower property owners and operators with the technology they need to manage their portfolios more efficiently.",
+          image: "/landing/montreal-skyline.webp",
         },
         {
           eyebrow: "SECTION // 02",
-          num: "2",
-          title: "Apply online",
-          body: "Complete your background check and sign your lease—all through our platform.",
-          image: "/landing/step-2.jpg",
+          num: "02",
+          title: "Our Technology",
+          body: "Unify property operations, financial management, automation and artificial intelligence within one connected platform.",
+          image: "/landing/leases.png",
         },
         {
           eyebrow: "SECTION // 03",
-          num: "3",
-          title: "Contact owner",
-          body: "Message owners directly to ask questions or schedule a private viewing.",
-          image: "/landing/step-3.jpg",
+          num: "03",
+          title: "Our Vision",
+          body: "Become a global technology partner for the real estate industry, connecting every property type through a unified software ecosystem.",
+          image: "/landing/maintenance-requests.png",
         },
       ],
     },

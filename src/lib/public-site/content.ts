@@ -290,7 +290,8 @@ export interface PublicSiteConfig {
     };
     listings: { heading: string; count: number; ctaLabel: string };
     features: { items: IconCardContent[] };
-    howItWorks: { heading: string; eyebrow: string; steps: StepContent[] };
+    integrations: { image: string; networkImage: string; eyebrow: string; heading: string; description: string; buttonLabel: string; buttonHref: string; note: string };
+    howItWorks: { heading: string; eyebrow: string; description: string; buttonLabel: string; buttonHref: string; steps: StepContent[] };
     faq: { heading: string; eyebrow: string; categories: FaqCategoryContent[] };
   };
   properties: {
@@ -665,6 +666,7 @@ export function resolvePublicSiteConfig(
   const heroSrc = obj(homeSrc.hero);
   const listingsSrc = obj(homeSrc.listings);
   const featuresSrc = obj(homeSrc.features);
+  const integrationsSrc = obj(homeSrc.integrations);
   const howItWorksSrc = obj(homeSrc.howItWorks);
   const faqSrc = obj(homeSrc.faq);
 
@@ -768,9 +770,22 @@ export function resolvePublicSiteConfig(
           iconCardItem,
         ),
       },
+      integrations: {
+        image: text(integrationsSrc.image, defaults.home.integrations.image),
+        networkImage: text(integrationsSrc.networkImage, defaults.home.integrations.networkImage),
+        eyebrow: text(integrationsSrc.eyebrow, defaults.home.integrations.eyebrow),
+        heading: text(integrationsSrc.heading, defaults.home.integrations.heading),
+        description: text(integrationsSrc.description, defaults.home.integrations.description),
+        buttonLabel: text(integrationsSrc.buttonLabel, defaults.home.integrations.buttonLabel),
+        buttonHref: internalPath(integrationsSrc.buttonHref, defaults.home.integrations.buttonHref),
+        note: text(integrationsSrc.note, defaults.home.integrations.note),
+      },
       howItWorks: {
         heading: text(howItWorksSrc.heading, defaults.home.howItWorks.heading),
         eyebrow: text(howItWorksSrc.eyebrow, defaults.home.howItWorks.eyebrow),
+        description: text(howItWorksSrc.description, defaults.home.howItWorks.description),
+        buttonLabel: text(howItWorksSrc.buttonLabel, defaults.home.howItWorks.buttonLabel),
+        buttonHref: internalPath(howItWorksSrc.buttonHref, defaults.home.howItWorks.buttonHref),
         steps: list(
           howItWorksSrc.steps,
           defaults.home.howItWorks.steps,

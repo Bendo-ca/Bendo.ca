@@ -2207,10 +2207,14 @@ export const publicSiteConfigSchema = z
         features: z
           .object({ items: z.array(publicSiteIconCardSchema).max(6) })
           .partial(),
+        integrations: z.object({ image: publicSiteText, networkImage: publicSiteText, eyebrow: publicSiteText, heading: publicSiteText, description: publicSiteText, buttonLabel: publicSiteText, buttonHref: publicSiteText, note: publicSiteText }).partial(),
         howItWorks: z
           .object({
             heading: publicSiteText,
             eyebrow: publicSiteText,
+            description: publicSiteText,
+            buttonLabel: publicSiteText,
+            buttonHref: publicSiteText,
             steps: z.array(publicSiteStepSchema).max(6),
           })
           .partial(),
