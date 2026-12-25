@@ -40,7 +40,6 @@ export default function BendoEnterpriseHome({ content, contactLabel, signInLabel
             <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/10 to-transparent" />
             <h3 className="absolute bottom-5 left-5 right-5 text-xl font-semibold leading-tight text-white">{sector.title}</h3>
           </div>
-          <span className="mt-3 inline-flex rounded-full bg-slate-100 px-3 py-1 text-sm text-slate-600">{sector.available ? (fr ? "Disponible" : "Available") : (fr ? "À venir" : "Coming soon")}</span>
         </article>)}
       </div>
     </section>
