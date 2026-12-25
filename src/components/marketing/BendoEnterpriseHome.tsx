@@ -49,7 +49,7 @@ export default function BendoEnterpriseHome({ content, contactLabel, signInLabel
         <p className="text-sm font-semibold text-slate-900">{howItWorks.eyebrow}</p>
         <h2 className="mt-3 max-w-xl text-4xl font-semibold leading-[1.08] tracking-tight sm:text-5xl">{howItWorks.heading}</h2>
         <p className="mt-5 text-sm leading-relaxed text-slate-600">{howItWorks.description}</p>
-        <ol className="mt-8 space-y-6">{howItWorks.steps.map((step, index) => <li key={index}><h3 className="font-semibold">{step.num || String(index + 1).padStart(2, "0")} — {step.title}</h3><p className="mt-2 text-sm leading-relaxed text-slate-600">{step.body}</p></li>)}</ol>
+        <ul className="mt-8 space-y-6">{howItWorks.steps.map((step, index) => <li key={index}><h3 className="font-semibold">{step.title}</h3><p className="mt-2 text-sm leading-relaxed text-slate-600">{step.body}</p></li>)}</ul>
         <Link href={howItWorks.buttonHref} className="mt-9 inline-flex rounded-full bg-green-600 px-6 py-3 text-sm font-semibold text-white hover:bg-green-700">{howItWorks.buttonLabel} →</Link>
       </div>
       {howItWorks.steps[0]?.image && <div className="relative aspect-[4/5] w-full overflow-hidden rounded-2xl bg-slate-100"><Image src={howItWorks.steps[0].image} alt="" fill sizes="(min-width: 1024px) 50vw, 100vw" className="object-cover" /></div>}
