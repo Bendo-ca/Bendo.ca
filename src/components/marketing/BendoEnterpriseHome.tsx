@@ -43,16 +43,6 @@ export default function BendoEnterpriseHome({ content, contactLabel, signInLabel
         </article>)}
       </div>
     </section>
-    {howItWorks.steps.length > 0 && <section className="mx-auto grid max-w-[1160px] items-center gap-12 px-6 py-20 lg:grid-cols-2 lg:gap-20 lg:py-28">
-      <div>
-        <p className="text-sm font-semibold text-slate-900">{howItWorks.eyebrow}</p>
-        <h2 className="mt-3 max-w-xl text-4xl font-semibold leading-[1.08] tracking-tight sm:text-5xl">{howItWorks.heading}</h2>
-        <p className="mt-5 text-sm leading-relaxed text-slate-600">{howItWorks.description}</p>
-        <ul className="mt-8 space-y-6">{howItWorks.steps.map((step, index) => <li key={index}><h3 className="font-semibold">{step.title}</h3><p className="mt-2 text-sm leading-relaxed text-slate-600">{step.body}</p></li>)}</ul>
-        <Link href={howItWorks.buttonHref} className="mt-9 inline-flex rounded-full bg-green-600 px-6 py-3 text-sm font-semibold text-white hover:bg-green-700">{howItWorks.buttonLabel} →</Link>
-      </div>
-      {howItWorks.steps[0]?.image && <div className="relative aspect-[4/5] w-full overflow-hidden rounded-2xl bg-slate-100"><Image src={howItWorks.steps[0].image} alt="" fill sizes="(min-width: 1024px) 50vw, 100vw" className="object-cover" /></div>}
-    </section>}
     <section className="mx-auto max-w-[1160px] px-6 py-12 sm:py-20">
       <div className="grid items-center gap-10 overflow-hidden rounded-[28px] bg-gradient-to-br from-[#0879e9] to-[#009ff5] px-6 py-12 text-white sm:px-12 sm:py-16 lg:grid-cols-[0.85fr_1.15fr] lg:gap-8 lg:px-16">
         <div>
@@ -67,6 +57,16 @@ export default function BendoEnterpriseHome({ content, contactLabel, signInLabel
       </div>
       <p className="mt-3 text-center text-sm text-slate-600">{content.integrations.note}</p>
     </section>
+    {howItWorks.steps.length > 0 && <section className="mx-auto grid max-w-[1160px] items-center gap-12 px-6 py-20 lg:grid-cols-2 lg:gap-20 lg:py-28">
+      <div>
+        <p className="text-sm font-semibold text-slate-900">{howItWorks.eyebrow}</p>
+        <h2 className="mt-3 max-w-xl text-4xl font-semibold leading-[1.08] tracking-tight sm:text-5xl">{howItWorks.heading}</h2>
+        <p className="mt-5 text-sm leading-relaxed text-slate-600">{howItWorks.description}</p>
+        <ul className="mt-8 space-y-6">{howItWorks.steps.map((step, index) => <li key={index}><h3 className="font-semibold">{step.title}</h3><p className="mt-2 text-sm leading-relaxed text-slate-600">{step.body}</p></li>)}</ul>
+        <Link href={howItWorks.buttonHref} className="mt-9 inline-flex rounded-full bg-green-600 px-6 py-3 text-sm font-semibold text-white hover:bg-green-700">{howItWorks.buttonLabel} →</Link>
+      </div>
+      {howItWorks.steps[0]?.image && <div className="relative aspect-[4/5] w-full overflow-hidden rounded-2xl bg-slate-100"><Image src={howItWorks.steps[0].image} alt="" fill sizes="(min-width: 1024px) 50vw, 100vw" className="object-cover" /></div>}
+    </section>}
     <EnterpriseFaq heading={faq.heading} categories={faq.categories} />
   </main>;
 }
