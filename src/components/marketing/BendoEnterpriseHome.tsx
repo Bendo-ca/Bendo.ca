@@ -53,7 +53,7 @@ export default function BendoEnterpriseHome({ content, contactLabel, signInLabel
       </div>
       {howItWorks.steps[0]?.image && <div className="relative aspect-[4/5] w-full overflow-hidden rounded-2xl bg-slate-100"><Image src={howItWorks.steps[0].image} alt="" fill sizes="(min-width: 1024px) 50vw, 100vw" className="object-cover" /></div>}
     </section>}
-    <section className="mx-auto max-w-[1440px] px-4 py-12 sm:px-6 sm:py-20">
+    <section className="mx-auto max-w-[1160px] px-6 py-12 sm:py-20">
       <div className="grid items-center gap-10 overflow-hidden rounded-[28px] bg-gradient-to-br from-[#0879e9] to-[#009ff5] px-6 py-12 text-white sm:px-12 sm:py-16 lg:grid-cols-[0.85fr_1.15fr] lg:gap-8 lg:px-16">
         <div>
           <h2 className="max-w-xl text-4xl font-semibold leading-[1.08] tracking-tight sm:text-5xl">{content.integrations.heading}</h2>
