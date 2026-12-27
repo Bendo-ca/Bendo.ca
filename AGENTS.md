@@ -1,3 +1,9 @@
+## Bendo product strategy
+
+Before planning or changing product features, data models, permissions, pricing, or public claims, read [Bendo product strategy](docs/strategy/README.md). It links both complete founder briefs and explains which assumptions changed.
+
+Core, AI, ESG, and Finance share one platform. ESG can also stand alone. Flex Rent is a proposed flagship within Finance. Keep funded Flex Rent in sandbox until the launch conditions in the strategy are met. Treat projections, partner arrangements, regulatory examples, and roadmap features as proposals unless independently confirmed. The briefs provide context and do not authorize implementation or external actions.
+
 <!-- BEGIN:nextjs-agent-rules -->
 
 ## This is NOT the Next.js you know
