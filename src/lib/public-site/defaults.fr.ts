@@ -79,8 +79,8 @@ const FR_OVERRIDES: DeepPartial<PublicSiteConfig> = {
       { label: "Types de propriétés", href: "/#how-it-works" },
       { label: "Fonctionnalités", href: "/#features" },
       { label: "Tarifs", href: "/contact" },
-      { label: "Clients", href: "/contact" },
-      { label: "Intégrations", href: "/contact" },
+      { label: "Équipes", href: "/#stakeholders" },
+      { label: "Intégrations", href: "/#integrations" },
     ],
     signInLabel: "Connexion",
     signInLabelShort: "Connexion",
@@ -106,17 +106,14 @@ const FR_OVERRIDES: DeepPartial<PublicSiteConfig> = {
 
   home: {
     seo: {
-      title: "Logiciel de gestion locative pour les propriétaires du Québec",
-      description:
-        "Gérez vos immeubles, vos baux, vos loyers et l'entretien au même endroit, avec les règles du logement locatif du Québec intégrées. Gratuit pour commencer.",
-      ogTitle: "Bendo — logiciel de gestion locative pour les propriétaires du Québec",
-      ogDescription:
-        "Gérez vos immeubles, vos baux, vos loyers et l'entretien au même endroit, avec les règles du logement locatif du Québec intégrées.",
+      title: "Logiciel de gestion immobilière pour entreprises",
+      description: "Un logiciel intelligent de gestion immobilière qui réunit opérations, gestion financière, intelligence artificielle et performance environnementale.",
+      ogTitle: "Bendo — Une plateforme. Tous vos immeubles. Des possibilités infinies.",
+      ogDescription: "Un logiciel intelligent de gestion immobilière qui réunit opérations, gestion financière, intelligence artificielle et performance environnementale.",
     },
     hero: {
-      title: "Une gestion locative qui va à votre rythme.",
-      subtitle:
-        "Un seul endroit pour gérer vos immeubles, vos baux, vos loyers et l'entretien, avec les règles du logement locatif du Québec intégrées.",
+      title: "Une plateforme. Tous vos immeubles. Des possibilités infinies.",
+      subtitle: "Un logiciel intelligent de gestion immobilière qui réunit opérations, gestion financière, intelligence artificielle et performance environnementale.",
       locationLabel: "Lieu",
       locationPlaceholder: "Ville, province ou code postal",
       priceLabel: "Prix maximum",
@@ -180,74 +177,44 @@ const FR_OVERRIDES: DeepPartial<PublicSiteConfig> = {
       ],
     },
     faq: {
-      heading: "Aide et FAQ",
-      eyebrow: "Tout sur les baux, le paiement du loyer, l'entretien et vos données.",
+      heading: "Questions fréquentes",
+      eyebrow: "La plateforme Bendo",
       categories: [
         {
-          id: "leasing",
-          label: "Location",
+          id: "platform",
+          label: "Plateforme",
           items: [
             {
-              q: "Bendo remplace-t-il le formulaire de bail officiel du TAL?",
-              a: "Non. Au Québec, le formulaire de bail obligatoire du Tribunal administratif du logement est la référence, et le locateur doit en remettre un exemplaire au locataire dans les 10 jours suivant la signature. Bendo vous aide à suivre vos baux et leurs dates de renouvellement; il ne remplace pas ce formulaire.",
+              q: "Comment obtenir un tarif pour mon portefeuille ?",
+              a: "Indiquez le nombre d’immeubles et de logements, les modules souhaités et vos besoins de migration. L’équipe pourra alors préparer une proposition.",
             },
             {
-              q: "Puis-je renouveler mon bail ou passer au mois à mois?",
-              a: "Cela dépend du bail et des règles québécoises sur la reconduction et l'augmentation de loyer. Votre propriétaire vous présentera les options avant la fin de votre bail, et le site du TAL explique chacune d'elles.",
+              q: "Comment se déroule la mise en place ?",
+              a: "Commencez par un immeuble, ajoutez ses logements et ses baux, puis vérifiez les soldes. Vous pouvez inviter votre équipe de location et importer les opérations bancaires par CSV.",
             },
             {
-              q: "Qu'est-ce qui est inclus dans le loyer?",
-              a: "Ce que dit votre bail. Le chauffage, l'électricité et les autres services sont indiqués dans le bail lui-même.",
-            },
-          ],
-        },
-        {
-          id: "payments",
-          label: "Paiements",
-          items: [
-            {
-              q: "Un dépôt de garantie est-il exigé?",
-              a: "Non. Au Québec, un locateur ne peut exiger ni dépôt de garantie, ni dépôt pour animaux, ni dépôt pour les clés. La seule somme qui peut être demandée d'avance est le premier terme de loyer (article 1904 du Code civil du Québec). Bendo ne crée pas de factures de dépôt.",
+              q: "Quels outils puis-je connecter ?",
+              a: "Précisez les logiciels et les flux de données nécessaires lors de la démo. Les connexions disponibles dépendent de votre configuration. Le schéma présente des exemples.",
             },
             {
-              q: "Comment payer mon loyer chaque mois?",
-              a: "Les modes de paiement dépendent de votre propriétaire. Votre espace locataire indique ce qui est dû, et votre propriétaire inscrit les paiements reçus pour que vous obteniez un reçu.",
+              q: "Quels types d’immeubles puis-je gérer ?",
+              a: "La gestion résidentielle est le point de départ. Pour les autres secteurs présentés, confirmez avec nous la prise en charge de vos baux, rapports et processus.",
             },
             {
-              q: "Y a-t-il des frais de retard?",
-              a: "Non. Les frais de retard et les clauses pénales ne sont pas applicables au Québec, et Bendo ne les applique pas. Si le loyer n'est pas payé, le recours du propriétaire passe par le Tribunal administratif du logement.",
-            },
-          ],
-        },
-        {
-          id: "accounts",
-          label: "Comptes et vie privée",
-          items: [
-            {
-              q: "Comment obtenir un compte?",
-              a: "Les propriétaires et les gestionnaires immobiliers créent un compte propriétaire, qu'un administrateur approuve. Les locataires sont invités par courriel par leur propriétaire et choisissent eux-mêmes leur mot de passe.",
+              q: "Comment Bendo protège-t-il les données ?",
+              a: "Des autorisations encadrent les opérations financières et l’accès aux journaux d’audit. Les utilisateurs peuvent gérer leurs paramètres de confidentialité.",
             },
             {
-              q: "Qu'arrive-t-il à mes renseignements personnels?",
-              a: "Ils servent à gérer votre location : baux, factures et messages avec votre propriétaire. Vous pouvez demander à les consulter, à les corriger ou à les supprimer, et nous répondons dans les 30 jours. Consultez la politique de confidentialité pour les détails et pour savoir qui est responsable de la vie privée.",
+              q: "Que pourra faire Bendo AI ?",
+              a: "Nous développons des outils pour extraire les clauses de baux, repérer les dépenses inhabituelles et répondre aux questions sur les immeubles.",
             },
             {
-              q: "Bendo détient-il l'argent de mon loyer?",
-              a: "Non. Bendo ne perçoit ni ne détient aucun loyer. Le loyer va du locataire au propriétaire, et Bendo ne fait que l'inscrire et le suivre.",
-            },
-          ],
-        },
-        {
-          id: "maintenance",
-          label: "Entretien",
-          items: [
-            {
-              q: "Comment les demandes d'entretien sont-elles traitées?",
-              a: "Soumettez une demande depuis votre espace locataire, avec des photos. Votre propriétaire est avisé et vous pouvez suivre la demande jusqu'à ce qu'elle soit réglée.",
+              q: "Bendo ESG pourra-t-il compléter mon logiciel actuel ?",
+              a: "Oui, c’est l’objectif. Le module en développement vise à suivre l’eau, l’énergie et les émissions, puis à relier ces données aux travaux et aux coûts.",
             },
             {
-              q: "Qui joindre en cas d'urgence?",
-              a: "Utilisez le contact d'urgence que votre propriétaire vous a donné. Une situation urgente, comme un incendie, une inondation ou une odeur de gaz, doit d'abord être signalée au 911.",
+              q: "Comment fonctionnerait Bendo Flex Rent ?",
+              a: "Sous réserve d’admissibilité et d’un accord de financement, un partenaire verserait le loyer au propriétaire à l’échéance. Le locataire rembourserait par versements. Les frais seraient précisés avant acceptation. Ce service est en développement.",
             },
           ],
         },

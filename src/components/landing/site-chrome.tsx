@@ -323,7 +323,7 @@ export async function MarketingFooter() {
 
   return (
     <section className="w-full bg-white px-0 pb-0 pt-0">
-      <footer className="mx-auto flex max-w-none flex-col justify-between gap-14 bg-white px-6 pb-12 pt-14 text-[#0d2340] md:px-12 lg:px-20 lg:pt-16">
+      <footer className="mx-auto flex max-w-[1160px] flex-col justify-between gap-14 bg-white px-6 pb-12 pt-14 text-[#0d2340] lg:pt-16">
         <div className="grid gap-12 md:grid-cols-2 lg:grid-cols-[0.7fr_1fr_1.1fr_1.5fr] md:items-start">
           <div className="flex flex-col gap-5">
             <p className={cn(fontDM, "text-[12px] font-bold uppercase tracking-[0.7px] text-[#0d2340]")}>{t("public.footer.company")}</p>

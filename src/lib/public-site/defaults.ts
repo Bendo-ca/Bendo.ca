@@ -49,8 +49,8 @@ export const DEFAULT_PUBLIC_SITE_CONFIG: PublicSiteConfig = {
       { label: "Property types", href: "/#how-it-works" },
       { label: "Features", href: "/#features" },
       { label: "Pricing", href: "/contact" },
-      { label: "Customers", href: "/contact" },
-      { label: "Integrations", href: "/contact" },
+      { label: "Teams", href: "/#stakeholders" },
+      { label: "Integrations", href: "/#integrations" },
     ],
     signInLabel: "Log in",
     // The phone-width label — the full call to action wraps at 390px.
@@ -79,18 +79,15 @@ export const DEFAULT_PUBLIC_SITE_CONFIG: PublicSiteConfig = {
 
   home: {
     seo: {
-      title: "Rental management software for Québec landlords",
-      description:
-        "Manage your properties, leases, rent and maintenance in one place, with Québec rental rules built in. Free to start.",
-      ogTitle: "Bendo — rental management software for Québec landlords",
-      ogDescription:
-        "Manage your properties, leases, rent and maintenance in one place, with Québec rental rules built in.",
+      title: "Enterprise real estate management software",
+      description: "Intelligent real estate management software unifying operations, financial management, artificial intelligence and environmental performance.",
+      ogTitle: "Bendo — One platform. Every property. Endless possibilities.",
+      ogDescription: "Intelligent real estate management software unifying operations, financial management, artificial intelligence and environmental performance.",
       ogImage: "/landing/hero.jpg",
     },
     hero: {
-      title: "Property management that moves at your speed.",
-      subtitle:
-        "One place to manage your properties, leases, rent and maintenance, with Québec rental rules built in.",
+      title: "One platform. Every property. Endless possibilities.",
+      subtitle: "Intelligent real estate management software unifying operations, financial management, artificial intelligence and environmental performance.",
       image: "/landing/manager-dashboard-hero-latest.png",
       // All three controls are real filters on /properties. Only their
       // captions live here: the places, price bands and bedroom counts they
@@ -162,78 +159,44 @@ export const DEFAULT_PUBLIC_SITE_CONFIG: PublicSiteConfig = {
       ],
     },
     faq: {
-      heading: "Help & FAQ",
-      eyebrow:
-        "Everything about leases, paying rent, maintenance and your data.",
-      // The filter chips are derived from these, never hand-listed — a second
-      // literal list is how "Maintenance & pets" on a chip came to sit above a
-      // "Maintenance & Pets" heading.
+      heading: "Frequently asked questions",
+      eyebrow: "The Bendo platform",
       categories: [
         {
-          id: "leasing",
-          label: "Leasing",
+          id: "platform",
+          label: "Platform",
           items: [
             {
-              q: "Does Bendo replace the official TAL lease form?",
-              a: "No. In Québec the Tribunal administratif du logement's mandatory lease form is the reference, and the landlord must give the tenant a copy within 10 days of signing. Bendo helps you keep track of your leases and renewal dates; it does not replace that form.",
+              q: "How is Bendo priced?",
+              a: "Share your building and unit counts, the modules you need and any migration requirements. Our team can use those details to prepare a quote.",
             },
             {
-              q: "Can I renew or go month-to-month?",
-              a: "That depends on the lease and on Québec rules about renewal and rent increases. Your landlord will tell you the options before the end of your lease, and the TAL website explains how each works.",
+              q: "How do we move our portfolio to Bendo?",
+              a: "Start with one property, enter its units and leases, then check the opening balances. You can invite your leasing team and import bank transactions from CSV. Discuss other migration needs with us before rollout.",
             },
             {
-              q: "What is included in the rent?",
-              a: "What your lease says. Heating, electricity and other services are shown on the lease itself.",
-            },
-          ],
-        },
-        {
-          id: "payments",
-          label: "Payments",
-          items: [
-            {
-              q: "Is a security deposit required?",
-              a: "No. In Québec a landlord cannot ask for a security deposit, a pet deposit or a key deposit. The only amount that can be asked in advance is the first month of rent (article 1904 of the Civil Code of Québec). Bendo does not create deposit invoices.",
+              q: "Which systems can we connect?",
+              a: "Bring a list of your accounting, payment and document tools to the demo. We’ll confirm which connections and data flows your setup supports. The integration diagram shows examples.",
             },
             {
-              q: "How do I pay rent each month?",
-              a: "Payment options depend on your landlord. Your tenant space shows what is due, and your landlord records the payments they receive so you get a receipt.",
+              q: "Which property types does Bendo support?",
+              a: "Residential management is the starting point. For other sectors shown above, ask us to confirm support for your lease structures, reporting and operating requirements.",
             },
             {
-              q: "Are there late fees?",
-              a: "No. Late fees and penalty clauses cannot be enforced in Québec, and Bendo does not apply them. If rent is unpaid, the landlord's recourse is through the Tribunal administratif du logement.",
-            },
-          ],
-        },
-        {
-          id: "accounts",
-          label: "Accounts & privacy",
-          items: [
-            {
-              q: "How do I get an account?",
-              a: "Landlords and property managers create an owner account, which an administrator approves. Tenants are invited by their landlord by email and choose their own password.",
+              q: "How does Bendo protect our data?",
+              a: "Permissions govern financial actions and access to audit logs. Users can manage their own privacy settings, and backup downloads require time-limited authorization.",
             },
             {
-              q: "What happens to my personal information?",
-              a: "It is used to run your tenancy: leases, invoices and messages with your landlord. You can ask to see, correct or delete it, and we answer within 30 days. See the Privacy Policy for the details and for who is responsible for privacy.",
+              q: "What is Bendo AI being built to do?",
+              a: "We’re developing tools to extract lease terms, flag unusual expenses and answer questions about property records and operating reports.",
             },
             {
-              q: "Does Bendo hold my rent money?",
-              a: "No. Bendo does not collect or hold rent. Rent goes from the tenant to the landlord, and Bendo only records and tracks it.",
-            },
-          ],
-        },
-        {
-          id: "maintenance",
-          label: "Maintenance",
-          items: [
-            {
-              q: "How are maintenance requests handled?",
-              a: "Submit a request from your tenant space with photos. Your landlord is notified and you can follow the request until it is done.",
+              q: "Will Bendo ESG work alongside our existing software?",
+              a: "That’s the design goal. The module is in development to track energy, water and emissions and connect those records to maintenance projects and operating costs.",
             },
             {
-              q: "Who do I contact in an emergency?",
-              a: "Use the emergency contact your landlord gave you. An urgent situation such as a fire, a flood or a gas smell should go to 911 first.",
+              q: "How would Bendo Flex Rent work?",
+              a: "Under the proposed model, a financing partner would pay the owner on the due date and eligible tenants would repay in installments. Any costs would be disclosed before acceptance. The service is in development and depends on financing arrangements.",
             },
           ],
         },
