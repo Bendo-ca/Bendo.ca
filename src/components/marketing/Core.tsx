@@ -1,17 +1,29 @@
 "use client";
 
 import Image from "next/image";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   Building2,
   ChartNoAxesCombined,
   ChevronRight,
   MessagesSquare,
   Wrench,
+  X,
+  ZoomIn,
 } from "lucide-react";
 
 export function Core({ fr }: { fr: boolean }) {
   const [selected, setSelected] = useState(0);
+  const dialog = useRef<HTMLDialogElement>(null);
+  const [hovering, setHovering] = useState(false);
+  useEffect(() => {
+    if (!hovering) return;
+    const dismiss = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setHovering(false);
+    };
+    window.addEventListener("keydown", dismiss);
+    return () => window.removeEventListener("keydown", dismiss);
+  }, [hovering]);
   const groups = [
     {
       icon: Building2,
@@ -124,7 +136,22 @@ export function Core({ fr }: { fr: boolean }) {
           <figcaption className="mb-6 max-w-md text-xl font-semibold leading-tight tracking-tight text-balance text-white sm:text-2xl">
             {current.caption}
           </figcaption>
-          <div className="relative aspect-[1610/835] overflow-hidden rounded-xl bg-white shadow-[0_16px_40px_#00327455] ring-4 ring-white/20">
+          <button
+            type="button"
+            aria-label={
+              (fr ? "Agrandir : " : "Enlarge preview: ") + current.title
+            }
+            aria-haspopup="dialog"
+            onPointerEnter={(event) => {
+              if (event.pointerType === "mouse") setHovering(true);
+            }}
+            onPointerLeave={() => setHovering(false)}
+            onClick={() => {
+              setHovering(false);
+              dialog.current?.showModal();
+            }}
+            className="relative block aspect-[1610/835] w-full cursor-zoom-in overflow-hidden rounded-xl bg-white shadow-[0_16px_40px_#00327455] ring-4 ring-white/20 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white"
+          >
             {groups.map(({ image, title }, index) => (
               <Image
                 key={image}
@@ -136,9 +163,53 @@ export function Core({ fr }: { fr: boolean }) {
                 className={`object-contain transition-opacity duration-300 motion-reduce:transition-none ${selected === index ? "opacity-100" : "opacity-0"}`}
               />
             ))}
-          </div>
+            <span className="absolute right-2 bottom-2 rounded-full bg-blue-600 p-2 text-white shadow-md">
+              <ZoomIn size={18} aria-hidden />
+            </span>
+          </button>
         </figure>
       </div>
+      {hovering && (
+        <div
+          aria-hidden
+          className="pointer-events-none fixed inset-0 z-[100] grid place-items-center bg-slate-950/60 opacity-100 transition-opacity delay-200 duration-200 starting:opacity-0 motion-reduce:transition-none"
+        >
+          <Image
+            src={`/landing/${current.image}.png`}
+            alt=""
+            width={1610}
+            height={835}
+            unoptimized
+            className="max-h-[85dvh] w-[94vw] max-w-[1610px] rounded-xl object-contain shadow-2xl"
+          />
+        </div>
+      )}
+      <dialog
+        ref={dialog}
+        onClose={() => setHovering(false)}
+        aria-label={current.title}
+        onClick={(event) => {
+          if (event.target === event.currentTarget) dialog.current?.close();
+        }}
+        className="fixed inset-0 m-auto w-[96vw] max-w-[1610px] overflow-visible bg-transparent backdrop:bg-slate-950/70"
+      >
+        <button
+          type="button"
+          aria-label={fr ? "Fermer" : "Close preview"}
+          onClick={() => dialog.current?.close()}
+          className="absolute right-0 bottom-full mb-2 grid size-10 cursor-pointer place-items-center rounded-full bg-white text-slate-900 shadow-lg"
+        >
+          <X aria-hidden size={20} />
+        </button>
+        <Image
+          src={`/landing/${current.image}.png`}
+          alt={current.title}
+          width={1610}
+          height={835}
+          unoptimized
+          className="max-h-[min(85dvh,calc(100dvh-112px))] w-full rounded-xl object-contain shadow-2xl"
+        />
+      </dialog>
     </section>
   );
 }
