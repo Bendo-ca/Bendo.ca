@@ -34,6 +34,7 @@
     "test:billing-algorithms": "tsx --test src/lib/tests/billing-date-algorithms.test.ts",
     "test:domain-algorithms": "tsx --test src/lib/tests/*-algorithms.test.ts",
     "seed:demo": "tsx --conditions=react-server src/scripts/seed-demo-accounts.ts",
+    "test-account:create": "tsx --conditions=react-server src/scripts/create-test-account.ts",
     "seed:demo-data": "tsx --conditions=react-server src/scripts/seed-demo-data.ts",
     "seed:financial-demo": "tsx --conditions=react-server src/scripts/seed-financial-demo.ts"
   },

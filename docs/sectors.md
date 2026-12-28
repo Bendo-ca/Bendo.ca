@@ -177,5 +177,7 @@ Tout ce qui est listé ci-dessous est couvert par `scripts/e2e-sectors.mjs` (par
 
 ## 9. Tests
 
+- **Compte de test à l'abonnement maximal** (installation locale seulement) : `docker compose --env-file .env.production run --rm migrate npm run test-account:create`. L'outil (`src/scripts/create-test-account.ts`) demande un courriel et un mot de passe (tapé sans affichage, jamais enregistré ni affiché), crée un propriétaire actif et l'organisation « Entreprise de test » (plan Entreprise, les 8 secteurs ouverts, lui-même administrateur de l'organisation). Il refuse de s'exécuter si l'adresse de l'application n'est pas `localhost` (aucune option de contournement), si le courriel existe déjà ou sans terminal interactif. Si la création échoue en cours de route, rien n'est laissé à moitié créé.
+
 - Unitaires : `npm run test:domain-algorithms` (plans, accès, calculs communs et par secteur, tableau de bord, adhésions).
 - Parcours : `node scripts/e2e-sectors.mjs` (comptes, plans, isolation entre organisations, rôles, portée par immeuble, scénarios de chaque secteur, consolidation, écran des abonnements, limites de plan, carte résidentielle). `scripts/e2e-journey.mjs` vérifie aussi que la carte résidentielle d'un propriétaire concorde avec son tableau de bord et ne montre rien d'un tiers.
