@@ -18,6 +18,11 @@ seul serveur (Docker Compose). Les fichiers utilisés :
 - Un serveur **Ubuntu 24.04** avec au moins **4 Go de mémoire** (8 Go est plus confortable ; sous 6 Go le
   script ajoute 2 Go d'espace d'échange, car la compilation de l'app est gourmande). Les images utilisées
   existent aussi pour les processeurs ARM, mais cette combinaison n'a pas été essayée.
+- Pour un essai sur un ordinateur avec **Docker Desktop** (Windows ou Mac) : la compilation de l'image peut
+  utiliser jusqu'à environ 4 Go de mémoire. Dans Docker Desktop, *Settings > Resources*, laisser au moins
+  **6 Go** à Docker (sous Windows avec WSL 2 : `memory=6GB` dans `%UserProfile%\.wslconfig`, puis `wsl --shutdown`).
+  Un message `JavaScript heap out of memory` ou un code de sortie `137` pendant la compilation signale un
+  manque de mémoire.
 - Une **adresse** qui pointe vers ce serveur (ligne `A` dans la zone DNS du domaine). Prendre un
   sous-domaine (`test.exemple.ca`) évite de toucher au site existant du domaine principal.
 - Un **courriel** qui reçoit les avis de Let's Encrypt.

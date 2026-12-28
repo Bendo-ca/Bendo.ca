@@ -15,7 +15,10 @@ ARG NEXT_PUBLIC_APP_URL=http://localhost:3000
 ARG NEXT_PUBLIC_APP_BUILD_ID=docker
 ENV NEXT_PUBLIC_APP_URL=$NEXT_PUBLIC_APP_URL NEXT_PUBLIC_APP_BUILD_ID=$NEXT_PUBLIC_APP_BUILD_ID
 # Valeurs factices : la compilation importe le code serveur mais n'ouvre aucune connexion.
-RUN MONGODB_URI=mongodb://build.invalid:27017/build \
+# NODE_OPTIONS : Node plafonne sinon sa mémoire à environ 2 Go sur une machine de 8 Go, ce que la
+# compilation (vérification des types comprise) atteint désormais ; la limite ne vaut que pour cette étape.
+RUN NODE_OPTIONS=--max-old-space-size=4096 \
+    MONGODB_URI=mongodb://build.invalid:27017/build \
     BETTER_AUTH_SECRET=build-only-placeholder-build-only-placeholder \
     BETTER_AUTH_URL=$NEXT_PUBLIC_APP_URL \
     npm run build
