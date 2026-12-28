@@ -45,14 +45,13 @@ export const POST = withAccessAndDB({})(async (user: AuthenticatedAccessUser, re
     const sectors = uniqueSectors(body.sectors);
     if (name.length < 2 || name.length > 160) return createErrorResponse("Organization name must be between 2 and 160 characters", 400);
     if (!/^[A-Z]{2}$/.test(countryCode) || !/^[A-Z]{3}$/.test(baseCurrency) || sectors.length === 0) return createErrorResponse("Provide a country, currency, and at least one valid property sector", 400);
+    if (sectors.some((sector) => sector !== "residential")) return createErrorResponse("Only residential workspaces are currently available", 400);
 
     const modules = defaultModules(sectors);
     const organization = await Organization.create({ name, countryCode, baseCurrency, enabledSectors: sectors, enabledModules: modules });
     try {
-      await Promise.all([
-        OrganizationMember.create({ organizationId: organization._id, userId: user.id, role: user.role, allowedSectors: sectors }),
-        ModuleEntitlement.insertMany(modules.map((moduleId) => ({ organizationId: organization._id, moduleId, source: "manual", enabled: true }))),
-      ]);
+      await OrganizationMember.create({ organizationId: organization._id, userId: user.id, role: user.role, allowedSectors: sectors });
+      await ModuleEntitlement.insertMany(modules.map((moduleId) => ({ organizationId: organization._id, moduleId, source: "manual", enabled: true })));
     } catch (error) {
       // No legacy record is touched: compensate only the organization being created.
       await Promise.allSettled([

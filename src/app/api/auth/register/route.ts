@@ -27,6 +27,7 @@ import {
 } from "@/lib/auth-credentials";
 import { getAuthUserByEmail, upsertAuthUser } from "@/lib/auth-sql";
 import { LEGAL_TEXT_VERSION } from "@/lib/legal/quebec-policy";
+import { marketplaceEnabled } from "@/lib/marketplace/policy";
 
 const parseOptionalDate = (value: unknown): Date | null | undefined => {
   if (value === undefined || value === null || value === "") return undefined;
@@ -62,6 +63,11 @@ const handleRegister = withDatabase(async (request: NextRequest) => {
     const role = requestedRole === UserRole.MANAGER
       ? UserRole.MANAGER
       : UserRole.TENANT;
+
+    // Tenant accounts use the existing property-specific invitation workflow.
+    if (role === UserRole.TENANT && !marketplaceEnabled()) {
+      return createErrorResponse("Public tenant registration is no longer available", 410);
+    }
 
     if (!firstName || !lastName || !email || !password) {
       return createErrorResponse("Missing required fields", 400);

@@ -9,6 +9,7 @@
   "dashboard.actions.refresh": "Actualiser",
   "dashboard.actions.retry": "Réessayer",
   "dashboard.actions.addProperty": "Ajouter un bien",
+  "dashboard.actions.organizationSetup": "Configurer l’organisation",
   "dashboard.actions.createLease": "Créer un bail",
   "dashboard.actions.reports": "Rapports",
 

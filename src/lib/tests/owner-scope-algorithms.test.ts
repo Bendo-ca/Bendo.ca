@@ -27,6 +27,13 @@ const subject = (ownerScope?: OwnerScope | null) => ({
   ownerScope,
 });
 
+test("owners can reach only the explicitly authorized workspace endpoint", () => {
+  assert.equal(isPathAllowedForOwner("/api/workspace", "GET"), true);
+  assert.equal(isPathAllowedForOwner("/api/workspace", "POST"), true);
+  assert.equal(isPathAllowedForOwner("/api/workspace", "DELETE"), false);
+  assert.equal(isPathAllowedForOwner("/api/workspace/private", "GET"), false);
+});
+
 test("only the manager system role is treated as an owner", () => {
   assert.equal(isOwnerScoped({ systemRole: UserRole.MANAGER, isAdmin: false }), true);
   assert.equal(isOwnerScoped({ systemRole: UserRole.ADMIN, isAdmin: true }), false);
