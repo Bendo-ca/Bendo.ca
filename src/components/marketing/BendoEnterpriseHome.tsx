@@ -28,36 +28,36 @@ export default function BendoEnterpriseHome({
   const sectors = [
     {
       title: fr ? "Résidentiel" : "Residential",
-      image: "/landing/listing-1.jpg",
+      image: "/landing/sectors/residential.webp",
       available: true,
     },
     {
       title: fr ? "Commercial" : "Commercial",
-      image: "/landing/toronto-skyline.jpg",
+      image: "/landing/sectors/commercial.webp",
     },
     {
       title: fr ? "Résidences pour aînés" : "Senior Living",
-      image: "/landing/community-courtyard.png",
+      image: "/landing/sectors/senior-living.webp",
     },
     {
       title: fr ? "Logement étudiant" : "Student Housing",
-      image: "/landing/listing-2.jpg",
+      image: "/landing/sectors/student-housing.webp",
     },
     {
       title: fr ? "Copropriétés" : "Condominiums",
-      image: "/landing/vancouver-downtown-skyline.jpg",
+      image: "/landing/sectors/condominiums.webp",
     },
     {
       title: fr ? "Industriel" : "Industrial",
-      image: "/landing/investors-office-growth.png",
+      image: "/landing/sectors/industrial.webp",
     },
     {
       title: fr ? "Entreposage libre-service" : "Self-Storage",
-      image: "/landing/listing-3.jpg",
+      image: "/landing/sectors/self-storage.webp",
     },
     {
       title: fr ? "Hôtellerie" : "Hospitality",
-      image: "/landing/hero-landscape.png",
+      image: "/landing/sectors/hospitality.webp",
     },
   ];
   return (

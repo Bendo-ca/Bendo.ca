@@ -27,8 +27,6 @@ const ACTIVE_HREF: Record<string, string> = {
 // Les libellés viennent du catalogue (src/locales/*/public.json) ; seuls les chemins sont ici.
 const footerCompany = (t: ServerTranslate) => [
   { label: t("public.footer.link.about"), href: "/about" },
-  { label: t("public.footer.link.aiData"), href: "/ai-data" },
-  { label: t("public.footer.link.esg"), href: "/esg-impact" },
   { label: t("public.footer.link.careers"), href: "/careers" },
   { label: t("public.footer.link.investors"), href: "/investors" },
   { label: t("public.footer.link.contact"), href: "/contact" },
@@ -36,11 +34,6 @@ const footerCompany = (t: ServerTranslate) => [
 
 const footerResources = (t: ServerTranslate) => [
   { label: t("public.footer.link.helpCentre"), href: "/help-center" },
-  { label: t("public.footer.link.insights"), href: "/insights" },
-  { label: t("public.footer.link.marketReports"), href: "/rental-market-reports" },
-  { label: t("public.footer.link.landlordGuides"), href: "/landlord-guides" },
-  { label: t("public.footer.link.tenantGuides"), href: "/tenant-guides" },
-  { label: t("public.footer.link.status"), href: "/system-status" },
 ];
 
 const footerLegalTrust = (t: ServerTranslate) => [
@@ -50,7 +43,6 @@ const footerLegalTrust = (t: ServerTranslate) => [
   { label: t("public.footer.link.cookies"), href: "/cookie-policy" },
   { label: t("public.footer.link.security"), href: "/security-trust-centre" },
   { label: t("public.footer.link.accessibility"), href: "/accessibility" },
-  { label: t("public.footer.link.tal"), href: "/quebec-tal-legal-information" },
 ];
 
 export function Logo({

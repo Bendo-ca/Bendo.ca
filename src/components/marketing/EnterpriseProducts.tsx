@@ -1,27 +1,6 @@
-import Image from "next/image";
-import Link from "next/link";
-import {
-  Building2,
-  ChartColumn,
-  ClipboardCheck,
-  CreditCard,
-  FileText,
-  FolderOpen,
-  Handshake,
-  Landmark,
-  MessagesSquare,
-  Plug,
-  Workflow,
-  Wrench,
-  Leaf,
-  Droplets,
-  Zap,
-  ChartPie,
-  Factory,
-  Hotel,
-  House,
-  Store,
-} from "lucide-react";
+import { Factory, Hotel, House, Store } from "lucide-react";
+export { ESG } from "./ESG";
+export { Core } from "./Core";
 
 const heading =
   "mt-3 text-balance text-4xl font-semibold leading-[1.08] tracking-tight sm:text-5xl";
@@ -42,94 +21,6 @@ export function Industries({ fr }: Props) {
         </span>
       ))}
     </div>
-  );
-}
-
-export function Core({ fr }: Props) {
-  const icons = [
-    Building2,
-    Landmark,
-    CreditCard,
-    FileText,
-    Wrench,
-    ChartColumn,
-    Workflow,
-    MessagesSquare,
-    FolderOpen,
-    ClipboardCheck,
-    Handshake,
-    Plug,
-  ];
-  const modules = fr
-    ? [
-        "Gestion du portefeuille",
-        "Comptabilité",
-        "Paiements",
-        "Gestion des baux",
-        "Entretien",
-        "Analyses",
-        "Automatisation",
-        "Communication",
-        "Gestion documentaire",
-        "Inspections",
-        "Fournisseurs",
-        "Intégrations",
-      ]
-    : [
-        "Portfolio management",
-        "Accounting",
-        "Payments",
-        "Lease management",
-        "Maintenance",
-        "Analytics",
-        "Automation",
-        "Communication",
-        "Document management",
-        "Inspections",
-        "Vendor management",
-        "Integrations",
-      ];
-  return (
-    <section id="features" className={shell}>
-      <p className="text-sm font-semibold text-blue-700">Bendo Core</p>
-      <h2 className={heading}>
-        {fr
-          ? "Tout pour gérer votre portefeuille."
-          : "Everything you need to manage your portfolio."}
-      </h2>
-      <p className="mt-4 text-lg text-slate-600">
-        {fr
-          ? "Une plateforme qui relie vos opérations immobilières."
-          : "One connected platform for real estate operations."}
-      </p>
-      <ul className="mt-10 grid grid-cols-2 gap-x-6 sm:grid-cols-3 lg:grid-cols-4">
-        {icons.map((Icon, i) => (
-          <li
-            key={modules[i]}
-            className="flex flex-col gap-3 border-t border-slate-200 py-5 text-sm font-semibold sm:flex-row sm:items-center"
-          >
-            <Icon
-              aria-hidden
-              className="shrink-0 text-blue-600"
-              size={21}
-              strokeWidth={1.7}
-            />
-            {modules[i]}
-          </li>
-        ))}
-      </ul>
-      <p className="mt-4 text-sm text-slate-600">
-        {fr
-          ? "Confirmez avec notre équipe les modules, les automatisations et les intégrations disponibles pour votre portefeuille."
-          : "Ask our team which modules, automations and integrations are available for your portfolio."}
-      </p>
-      <Link
-        href="#portfolio"
-        className="mt-6 inline-flex rounded-full bg-blue-600 px-6 py-3 text-sm font-semibold text-white hover:bg-blue-700"
-      >
-        {fr ? "Explorer la plateforme" : "Explore the platform"} →
-      </Link>
-    </section>
   );
 }
 
@@ -264,81 +155,6 @@ export function Portfolio({ fr }: Props) {
           </div>
           <div className="h-7" />
         </figure>
-      </div>
-    </section>
-  );
-}
-
-export function ESG({ fr }: Props) {
-  return (
-    <section
-      id="esg"
-      className={shell + " grid items-center gap-10 lg:grid-cols-2 lg:gap-20"}
-    >
-      <div className="relative aspect-[5/4] overflow-hidden rounded-[28px] bg-slate-100">
-        <Image
-          src="/landing/vancouver-skyline.jpg"
-          alt=""
-          fill
-          sizes="(min-width:1024px) 520px, 100vw"
-          className="object-cover"
-        />
-        <div className="absolute inset-x-4 bottom-4 rounded-2xl bg-white/95 p-4 shadow-lg sm:inset-x-7 sm:bottom-7 sm:p-6">
-          <p className="text-xs font-semibold text-slate-600">
-            {fr
-              ? "Exemple · Consommation électrique"
-              : "Example · Electricity use"}
-          </p>
-          <div className="mt-3 flex items-end justify-between gap-4">
-            <span className="text-xl font-semibold sm:text-2xl">{fr ? "8 420" : "8,420"} kWh</span>
-            <div aria-hidden className="flex h-12 flex-1 items-end gap-1">
-              {[90, 78, 86, 76, 63, 68, 52, 48, 58, 46, 40, 32].map((v, i) => (
-                <span
-                  key={i}
-                  className="flex-1 rounded-t-sm bg-green-600"
-                  style={{ height: v + "%" }}
-                />
-              ))}
-            </div>
-          </div>
-        </div>
-      </div>
-      <div>
-        <p className="text-sm font-semibold text-green-700">
-          Bendo ESG · {fr ? "En développement" : "In development"}
-        </p>
-        <h2 className={heading}>
-          {fr
-            ? "Bâtir un secteur immobilier plus durable."
-            : "Building a more sustainable real estate industry."}
-        </h2>
-        <p className="mt-5 leading-7 text-slate-600">
-          {fr
-            ? "Bendo ESG vise à relier les factures aux données des immeubles pour repérer le gaspillage, maîtriser les coûts et suivre les effets des travaux."
-            : "Bendo ESG is designed to connect utility bills with building records so operators can spot waste, control expenses and measure the impact of improvements."}
-        </p>
-        <ul className="mt-7 grid gap-4 text-sm font-semibold sm:grid-cols-2">
-          {[Zap, Leaf, Droplets, ChartPie].map((Icon, i) => (
-            <li key={i} className="flex items-center gap-2">
-              <Icon size={19} className="shrink-0 text-green-700" aria-hidden />
-              {
-                (fr
-                  ? [
-                      "Gestion de l’énergie",
-                      "Bilan carbone",
-                      "Économie d’eau",
-                      "Rapports de durabilité",
-                    ]
-                  : [
-                      "Energy management",
-                      "Carbon intelligence",
-                      "Water conservation",
-                      "Sustainability reporting",
-                    ])[i]
-              }
-            </li>
-          ))}
-        </ul>
       </div>
     </section>
   );
