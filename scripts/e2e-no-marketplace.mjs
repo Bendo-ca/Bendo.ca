@@ -122,11 +122,11 @@ async function main() {
     !/href="\/properties/.test(home.text) && !/Browse rentals/.test(home.text) && !/Parcourir les logements/.test(home.text), home);
   // La langue par défaut est le français (Charte de la langue française) ; l'anglais s'obtient avec le cookie du sélecteur.
   check("la page d'accueil est en français par défaut", /<html lang="fr"/.test(home.text)
-    && /Une gestion locative qui va à votre rythme/.test(home.text) && !/Property management that moves at your speed/.test(home.text), home);
+    && /Une plateforme\. Tous vos immeubles\./.test(home.text) && !/One platform\. Every property\./.test(home.text), home);
   const homeEn = await anonymous("GET", "/", undefined, { Cookie: "bendo-lang=en" });
   check("la page d'accueil passe en anglais avec le sélecteur de langue",
-    /<html lang="en"/.test(homeEn.text) && /Property management that moves at your speed/.test(homeEn.text)
-      && !/Une gestion locative qui va à votre rythme/.test(homeEn.text), homeEn);
+    /<html lang="en"/.test(homeEn.text) && /One platform\. Every property\./.test(homeEn.text)
+      && !/Une plateforme\. Tous vos immeubles\./.test(homeEn.text), homeEn);
   check("le sélecteur FR | EN est présent sur la page d'accueil", /aria-pressed/.test(home.text) && /lang="en"/.test(home.text), home);
   const signup = await anonymous("GET", "/auth/signup");
   check("l'inscription ne propose que le compte propriétaire",
