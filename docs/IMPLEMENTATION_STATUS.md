@@ -40,6 +40,14 @@
 - Add agent-specific sidebar navigation and complete role-safe dashboard metrics.
 - Add focused authorization tests, including suspension, cross-property isolation, restricted-document access, and final approval controls.
 
+## Business sectors (multi-sector engine)
+
+- Seven sectors run on a shared engine under `src/lib/sectors`: commercial, condominiums, self-storage, industrial, student housing, senior living (administrative only) and hospitality (experimental). Residential keeps its original screens and routes.
+- Every `/api/sectors` request checks membership, sector, subscription, entitlement, role and property scope on the server. Data is filtered by organization and sector on every query.
+- Screens: `/dashboard/sectors` (overview, workspace creation, add a sector, consolidated totals on the Enterprise plan) and `/dashboard/sectors/[sector]` (tabs, tools, team).
+- Plans are set manually by the platform administrator; billing is not connected.
+- Details, assumptions and limits: `docs/sectors.md`. Coverage test: `scripts/e2e-sectors.mjs` (run in CI after the owner journey).
+
 ## Verification performed
 
 - Public `/rental-intelligence` route returns 404 after the feature moved into the dashboard.

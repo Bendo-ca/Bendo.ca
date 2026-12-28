@@ -6,6 +6,8 @@ export interface IOrganizationMember extends mongoose.Document {
   userId: string;
   role: string;
   allowedSectors: PropertySector[];
+  /** Vide = tous les immeubles de l'organisation ; sinon seulement ceux-ci. */
+  assignedPropertyIds: string[];
   isActive: boolean;
   createdAt: Date;
   updatedAt: Date;
@@ -18,6 +20,7 @@ const OrganizationMemberSchema = new Schema<IOrganizationMember>(
     userId: { type: String, required: true, trim: true, index: true },
     role: { type: String, required: true, trim: true, maxlength: 100 },
     allowedSectors: { type: [String], enum: PROPERTY_SECTORS, default: [] },
+    assignedPropertyIds: { type: [String], default: [] },
     isActive: { type: Boolean, default: true, index: true },
   },
   { collection: "organization_members", timestamps: true },

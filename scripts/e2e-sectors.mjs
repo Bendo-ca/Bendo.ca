@@ -1,0 +1,462 @@
+/**
+ * Vérifie les 7 secteurs d'affaires (commercial, copropriété, entreposage, industriel, résidences étudiantes,
+ * résidences pour aînés, hôtellerie) contre un serveur qui tourne : création de l'espace de travail selon
+ * l'abonnement, étanchéité entre organisations, règles de chaque secteur et calculs.
+ *
+ * À lancer APRÈS scripts/e2e-journey.mjs : il réutilise le compte administrateur écrit dans JOURNEY_STATE_FILE.
+ *
+ *   JOURNEY_STATE_FILE=/tmp/journey-state.json BASE_URL=http://localhost:3002 node scripts/e2e-sectors.mjs
+ *
+ * Ne jamais le pointer vers une vraie installation : il crée des comptes, des organisations et des données.
+ */
+import { existsSync, readFileSync } from "node:fs";
+
+const BASE = process.env.BASE_URL || "http://localhost:3002";
+const STATE_FILE = process.env.JOURNEY_STATE_FILE;
+if (!STATE_FILE || !existsSync(STATE_FILE)) throw new Error("JOURNEY_STATE_FILE (écrit par e2e-journey.mjs) est requis");
+const state = JSON.parse(readFileSync(STATE_FILE, "utf8"));
+
+let passes = 0;
+let failures = 0;
+
+function client(extraHeaders = {}) {
+  const jar = new Map();
+  return async function call(method, path, body, headers = {}) {
+    const response = await fetch(BASE + path, {
+      method,
+      redirect: "manual",
+      signal: AbortSignal.timeout(60_000),
+      headers: {
+        Origin: BASE,
+        ...(body ? { "Content-Type": "application/json" } : {}),
+        ...(jar.size ? { Cookie: [...jar].map(([k, v]) => `${k}=${v}`).join("; ") } : {}),
+        ...extraHeaders,
+        ...headers,
+      },
+      body: body ? JSON.stringify(body) : undefined,
+    });
+    for (const cookie of response.headers.getSetCookie()) {
+      const [pair] = cookie.split(";");
+      const index = pair.indexOf("=");
+      jar.set(pair.slice(0, index), pair.slice(index + 1));
+    }
+    const text = await response.text();
+    let json = null;
+    try {
+      json = JSON.parse(text);
+    } catch {}
+    return { status: response.status, json, data: json?.data ?? json, text, error: json?.error, message: json?.message, pagination: json?.pagination };
+  };
+}
+
+function check(label, condition, response) {
+  if (condition) {
+    passes++;
+    console.log(`  ok    ${label}`);
+    return true;
+  }
+  failures++;
+  const detail = response
+    ? ` -> ${response.status} ${response.error || ""} ${response.message || response.text?.slice(0, 260)}`
+    : "";
+  console.log(`  FAIL  ${label}${detail}`);
+  return false;
+}
+const ok = (label, response) => check(label, response.status >= 200 && response.status < 300, response);
+const status = (label, response, expected, code) =>
+  check(`${label} (${expected}${code ? ` ${code}` : ""})`, response.status === expected && (!code || response.error === code), response);
+const idOf = (value) => value?.id || value?._id;
+const day = (offset) => new Date(Date.now() + offset * 86_400_000).toISOString().slice(0, 10);
+const ymOf = (offset = 0) => day(offset).slice(0, 7);
+
+let nextAddress = 150;
+async function signIn(email) {
+  const session = client({ "X-Forwarded-For": `203.0.113.${nextAddress++}` });
+  const response = await session("POST", "/api/auth/sign-in/email", { email, password: state.password });
+  return { session, response };
+}
+
+const run = Date.now().toString(36);
+const sum = (items, key) => items.reduce((total, item) => total + (item[key] ?? 0), 0);
+
+async function main() {
+  console.log("0. Comptes de test");
+  const { session: admin, response: adminIn } = await signIn(state.adminEmail);
+  ok("l'administrateur se connecte", adminIn);
+  const ownerAEmail = `secteurs-a-${run}@journey.example`;
+  const ownerBEmail = `secteurs-b-${run}@journey.example`;
+  const strangerEmail = `secteurs-c-${run}@journey.example`;
+  for (const [email, name] of [[ownerAEmail, "Alice"], [ownerBEmail, "Boris"], [strangerEmail, "Carl"]]) {
+    ok(`création du compte ${name}`, await admin("POST", "/api/users", { firstName: name, lastName: "Secteurs", email, password: state.password, role: "manager" }));
+  }
+  const { session: A, response: aIn } = await signIn(ownerAEmail);
+  const { session: B, response: bIn } = await signIn(ownerBEmail);
+  const { session: C, response: cIn } = await signIn(strangerEmail);
+  ok("Alice se connecte", aIn);
+  ok("Boris se connecte", bIn);
+  ok("Carl se connecte", cIn);
+
+  console.log("1. Création de l'espace de travail et abonnement");
+  const anonymous = client({ "X-Forwarded-For": "203.0.113.140" });
+  status("sans session, les secteurs sont fermés", await anonymous("GET", "/api/sectors/commercial/dashboard"), 401);
+  status("sans espace de travail : refusé", await C("GET", "/api/sectors/commercial/dashboard"), 403, "not_member");
+  status("deux secteurs dépassent l'abonnement de base",
+    await A("POST", "/api/workspace", { action: "create", name: `Groupe A ${run}`, sectors: ["commercial", "condominiums"] }), 403, "sector_not_in_plan");
+  status("un propriétaire ne peut pas choisir son abonnement",
+    await A("POST", "/api/workspace", { action: "create", name: `Groupe A ${run}`, sectors: ["commercial"], plan: "enterprise" }), 403);
+  const createdA = await A("POST", "/api/workspace", { action: "create", name: `Groupe A ${run}`, sectors: ["commercial"] });
+  ok("Alice crée son espace commercial", createdA);
+  const orgA = createdA.data?.organizationId;
+  ok("Boris crée son espace commercial", await B("POST", "/api/workspace", { action: "create", name: `Groupe B ${run}`, sectors: ["commercial"] }));
+
+  status("un secteur non ouvert est refusé", await A("GET", "/api/sectors/industrial/dashboard"), 403, "not_member");
+  status("le résidentiel n'est pas ouvert chez Alice", await A("GET", "/api/sectors/residential/dashboard"), 403, "not_member");
+  status("un secteur inconnu n'existe pas", await A("GET", "/api/sectors/jardin/dashboard"), 404);
+  status("ajouter un secteur dépasse l'abonnement de base", await A("POST", "/api/workspace", { action: "add-sector", organizationId: orgA, sector: "condominiums" }), 403, "sector_not_in_plan");
+  status("seul un administrateur Bendo change l'abonnement", await A("POST", "/api/workspace", { action: "set-plan", organizationId: orgA, plan: "professional" }), 403);
+  ok("l'administrateur passe l'organisation d'Alice à Professionnel", await admin("POST", "/api/workspace", { action: "set-plan", organizationId: orgA, plan: "professional" }));
+  status("Boris ne peut pas ajouter un secteur chez Alice", await B("POST", "/api/workspace", { action: "add-sector", organizationId: orgA, sector: "condominiums" }), 403);
+  const SECTORS = ["condominiums", "self_storage", "industrial", "student_housing", "senior_living", "hospitality"];
+  for (const sector of SECTORS) ok(`Alice ouvre le secteur ${sector}`, await A("POST", "/api/workspace", { action: "add-sector", organizationId: orgA, sector }));
+  status("un secteur déjà ouvert ne se rouvre pas", await A("POST", "/api/workspace", { action: "add-sector", organizationId: orgA, sector: "industrial" }), 409);
+  const workspaces = await A("GET", "/api/workspace");
+  check("la liste des espaces contient les 7 secteurs d'Alice", (workspaces.data?.workspaces ?? []).filter((w) => w.organizationId === orgA).length === 7, workspaces);
+  status("l'administrateur Bendo n'est pas membre de l'organisation d'Alice", await admin("GET", "/api/sectors/commercial/dashboard"), 403, "not_member");
+
+  console.log("2. Commercial");
+  const C0 = "/api/sectors/commercial";
+  status("un immeuble sans nom est refusé", await A("POST", `${C0}/properties`, { attributes: {} }), 400, "validation_failed");
+  const comProp = await A("POST", `${C0}/properties`, { name: "Tour Dorchester", address: undefined, city: "Montréal", attributes: { rentableAreaSqft: 10000 } });
+  ok("création d'un immeuble", comProp);
+  const comPropId = idOf(comProp.data);
+  status("un attribut inconnu est ignoré, pas enregistré", await A("PUT", `${C0}/properties/${comPropId}`, { attributes: { fantome: "x" } }), 200);
+  const comPropView = await A("GET", `${C0}/properties/${comPropId}`);
+  check("l'attribut inconnu n'a pas été conservé, la superficie l'est", comPropView.data?.attributes?.fantome === undefined && comPropView.data?.attributes?.rentableAreaSqft === 10000 && comPropView.data?.address?.city === "Montréal", comPropView);
+  ok("une année de construction est ajoutée", await A("PUT", `${C0}/properties/${comPropId}`, { attributes: { yearBuilt: 1990 } }));
+  const cleared = await A("PUT", `${C0}/properties/${comPropId}`, { attributes: { yearBuilt: null } });
+  check("un champ vidé est retiré, les autres sont conservés", cleared.status === 200 && cleared.data?.attributes?.yearBuilt === undefined && cleared.data?.attributes?.rentableAreaSqft === 10000, cleared);
+  const comSpace1 = await A("POST", `${C0}/spaces`, { propertyId: comPropId, code: "101", spaceType: "office", areaSqft: 2000, listRateCents: 500000 });
+  ok("création du local 101", comSpace1);
+  status("un code de local en double est refusé", await A("POST", `${C0}/spaces`, { propertyId: comPropId, code: "101", spaceType: "office" }), 409, "duplicate_code");
+  status("un type de local inconnu est refusé", await A("POST", `${C0}/spaces`, { propertyId: comPropId, code: "102", spaceType: "chateau" }), 400, "validation_failed");
+  status("un immeuble qui n'existe pas est refusé", await A("POST", `${C0}/spaces`, { propertyId: "000000000000000000000000", code: "103", spaceType: "office" }), 404);
+  const comSpace1Id = idOf(comSpace1.data);
+  ok("création du local 102", await A("POST", `${C0}/spaces`, { propertyId: comPropId, code: "102", spaceType: "retail", areaSqft: 1000 }));
+  const tenant = await A("POST", `${C0}/parties`, { kind: "tenant", name: "Acme inc.", email: "acme@example.com", attributes: { businessNumber: "123456789" } });
+  ok("création d'un locataire commercial", tenant);
+  status("un courriel invalide est refusé", await A("POST", `${C0}/parties`, { kind: "tenant", name: "Mauvais", email: "pas-un-courriel" }), 400);
+  const leaseBody = { spaceId: comSpace1Id, partyId: idOf(tenant.data), agreementType: "lease", status: "active", startDate: day(-60), endDate: day(700), rateCents: 400000,
+    terms: { leaseType: "net", escalationPercent: 3, escalationStartDate: day(-60), camMonthlyCents: 50000, camCapCents: 700000 } };
+  status("un bail commercial sans date de fin est refusé", await A("POST", `${C0}/agreements`, { ...leaseBody, endDate: undefined }), 400, "validation_failed");
+  status("une fin avant le début est refusée", await A("POST", `${C0}/agreements`, { ...leaseBody, endDate: day(-90) }), 400, "validation_failed");
+  const lease = await A("POST", `${C0}/agreements`, leaseBody);
+  ok("création du bail commercial", lease);
+  const leaseId = idOf(lease.data);
+  status("un second bail sur le même local est refusé", await A("POST", `${C0}/agreements`, { ...leaseBody, partyId: undefined, partyName: "Autre" }), 409, "space_conflict");
+  const space1 = await A("GET", `${C0}/spaces/${comSpace1Id}`);
+  check("le local devient « occupé »", space1.data?.status === "occupied", space1);
+  const monthRun = await A("POST", `${C0}/actions/generate-monthly-charges`, { month: ymOf() });
+  ok("génération des loyers du mois", monthRun);
+  check("deux frais créés (loyer + charges communes)", monthRun.data?.created === 2, monthRun);
+  const monthAgain = await A("POST", `${C0}/actions/generate-monthly-charges`, { month: ymOf() });
+  check("relancer ne crée aucun doublon", monthAgain.data?.created === 0 && monthAgain.data?.skipped === 2, monthAgain);
+  status("un mois invalide est refusé", await A("POST", `${C0}/actions/generate-monthly-charges`, { month: "2026-13" }), 400);
+  const comCharges = await A("GET", `${C0}/charges?agreementId=${leaseId}`);
+  const camCharge = (comCharges.data ?? []).find((charge) => charge.kind === "cam");
+  const rentCharge = (comCharges.data ?? []).find((charge) => charge.kind === "base_rent");
+  check("charges communes = 500 $, loyer entre 4 000 $ et 4 120 $", camCharge?.amountCents === 50000 && rentCharge?.amountCents >= 400000 && rentCharge?.amountCents <= 412000, comCharges);
+  const partial = await A("PUT", `${C0}/charges/${idOf(camCharge)}`, { paidCents: 20000 });
+  check("un paiement partiel laisse le frais « en attente »", partial.status === 200 && partial.data?.status === "pending" && partial.data?.paidCents === 20000, partial);
+  const overpaid = await A("PUT", `${C0}/charges/${idOf(camCharge)}`, { paidCents: 90000 });
+  check("un paiement qui dépasse le montant solde le frais sans le dépasser", overpaid.status === 200 && overpaid.data?.status === "paid" && overpaid.data?.paidCents === 50000, overpaid);
+  status("un frais payé ne s'annule pas sans remboursement", await A("DELETE", `${C0}/charges/${idOf(camCharge)}`), 409, "refund_required");
+  status("un frais négatif ordinaire est refusé", await A("POST", `${C0}/charges`, { kind: "base_rent", description: "x", amountCents: -100, dueDate: day(0), agreementId: leaseId }), 400);
+  const expenseRecord = await A("POST", `${C0}/records`, { kind: "operating_expense", title: "Déneigement", status: "posted", propertyId: comPropId, data: { category: "Déneigement", amountCents: 1200000, expenseDate: `${new Date().getUTCFullYear()}-01-15`, recoverable: true } });
+  ok("dépense récupérable inscrite", expenseRecord);
+  status("une dépense sans montant est refusée", await A("POST", `${C0}/records`, { kind: "operating_expense", title: "Vide", propertyId: comPropId, data: { category: "x" } }), 400);
+  status("un type d'enregistrement inconnu est refusé", await A("POST", `${C0}/records`, { kind: "licorne", title: "x", data: {} }), 400);
+  const cam = await A("POST", `${C0}/actions/cam-reconciliation`, { year: new Date().getUTCFullYear() });
+  ok("rapprochement des charges communes", cam);
+  const camProperty = (cam.data?.properties ?? []).find((property) => property.propertyId === comPropId);
+  check("dépenses récupérables = 12 000 $ et une ligne par locataire", camProperty?.recoverableExpensesCents === 1200000 && camProperty?.rows?.length === 1 && camProperty.rows[0].tenant === "Acme inc.", cam);
+  const valuation = await A("POST", `${C0}/actions/valuation`, { capRatePercent: 6 });
+  check("évaluation par capitalisation directe", valuation.status === 200 && typeof valuation.data?.noiCents === "number" && valuation.data?.assumptions?.capRatePercent === 6, valuation);
+  const comDash = await A("GET", `${C0}/dashboard`);
+  check("tableau de bord : un local occupé sur deux", comDash.status === 200 && comDash.data?.occupancy?.occupiedSpaces === 1 && comDash.data?.occupancy?.availableSpaces === 2 && comDash.data?.kpis?.length >= 6, comDash);
+  const comList = await A("GET", `${C0}/spaces?limit=1`);
+  check("pagination : 1 par page, 2 locaux, 2 pages", comList.data?.length === 1 && comList.pagination?.total === 2 && comList.pagination?.totalPages === 2, comList);
+  status("un bail ne se supprime pas", await A("DELETE", `${C0}/agreements/${leaseId}`), 405);
+  status("un local occupé ne se supprime pas", await A("DELETE", `${C0}/spaces/${comSpace1Id}`), 409, "space_in_use");
+  const ended = await A("PUT", `${C0}/agreements/${leaseId}`, { status: "ended" });
+  check("fin du bail : le local redevient vacant", ended.status === 200 && (await A("GET", `${C0}/spaces/${comSpace1Id}`)).data?.status === "vacant", ended);
+  status("un bail terminé ne se modifie plus", await A("PUT", `${C0}/agreements/${leaseId}`, { rateCents: 1 }), 409, "agreement_closed");
+
+  console.log("3. Étanchéité entre organisations (Boris n'a accès à aucune donnée d'Alice)");
+  const bList = await B("GET", `${C0}/properties`);
+  check("la liste de Boris est vide", bList.status === 200 && bList.data?.length === 0, bList);
+  status("Boris ne lit pas l'immeuble d'Alice", await B("GET", `${C0}/properties/${comPropId}`), 404);
+  status("Boris ne modifie pas l'immeuble d'Alice", await B("PUT", `${C0}/properties/${comPropId}`, { name: "Piraté" }), 404);
+  status("Boris ne crée pas de local dans l'immeuble d'Alice", await B("POST", `${C0}/spaces`, { propertyId: comPropId, code: "X", spaceType: "office" }), 404);
+  status("Boris ne facture pas le bail d'Alice", await B("POST", `${C0}/charges`, { kind: "base_rent", description: "x", amountCents: 100, dueDate: day(0), agreementId: leaseId }), 404);
+  status("Boris ne supprime pas le local d'Alice", await B("DELETE", `${C0}/spaces/${comSpace1Id}`), 404);
+  status("Boris ne rattache pas un enregistrement à l'immeuble d'Alice", await B("POST", `${C0}/records`, { kind: "work_order", title: "x", propertyId: comPropId, data: {} }), 404);
+  status("Boris ne crée pas de bail sur le local d'Alice", await B("POST", `${C0}/agreements`, { spaceId: comSpace1Id, partyName: "Intrus", agreementType: "lease", status: "active", startDate: day(0), endDate: day(300), rateCents: 100, terms: { leaseType: "net" } }), 404);
+  const bDash = await B("GET", `${C0}/dashboard`);
+  check("le tableau de bord de Boris est vide", bDash.status === 200 && bDash.data?.occupancy?.availableSpaces === 0 && bDash.data?.counts?.properties === 0, bDash);
+  status("Boris n'a pas le secteur copropriété", await B("GET", "/api/sectors/condominiums/properties"), 403, "not_member");
+  status("un identifiant mal formé n'existe pas", await A("GET", `${C0}/properties/pas-un-id`), 404);
+  status("un type d'entité inconnu n'existe pas", await A("GET", `${C0}/chevaux`), 404);
+
+  console.log("4. Copropriété");
+  const K = "/api/sectors/condominiums";
+  const condoProp = idOf((await A("POST", `${K}/properties`, { name: "Les Jardins du Parc" })).data);
+  check("immeuble de copropriété créé", Boolean(condoProp));
+  status("une unité sans quote-part est refusée", await A("POST", `${K}/spaces`, { propertyId: condoProp, code: "U0", spaceType: "residential_unit" }), 400, "validation_failed");
+  const units = [];
+  for (const [code, share] of [["U1", 40], ["U2", 35], ["U3", 25]]) {
+    const unit = await A("POST", `${K}/spaces`, { propertyId: condoProp, code, spaceType: "residential_unit", attributes: { ownershipSharePercent: share } });
+    ok(`unité ${code} (${share} %)`, unit);
+    units.push(idOf(unit.data));
+  }
+  for (let index = 0; index < 3; index += 1) {
+    const owner = await A("POST", `${K}/parties`, { kind: "co_owner", name: `Copropriétaire ${index + 1}` });
+    ok(`copropriétaire ${index + 1}`, await A("POST", `${K}/agreements`, { spaceId: units[index], partyId: idOf(owner.data), agreementType: "ownership", status: "active", startDate: day(-400) }));
+  }
+  const year = new Date().getUTCFullYear();
+  const month = new Date().getUTCMonth() + 1;
+  ok("budget d'exploitation approuvé (12 000 $)", await A("POST", `${K}/records`, { kind: "budget_line", title: "Budget entretien", status: "approved", propertyId: condoProp, data: { year, category: "Entretien", lineType: "expense", amountCents: 1200000 } }));
+  ok("contribution au fonds de prévoyance approuvée (2 400 $)", await A("POST", `${K}/records`, { kind: "budget_line", title: "Fonds de prévoyance", status: "approved", propertyId: condoProp, data: { year, category: "Fonds", lineType: "reserve", amountCents: 240000 } }));
+  const fees = await A("POST", `${K}/actions/allocate-fees`, { year, month, propertyId: condoProp });
+  ok("répartition des frais du mois", fees);
+  check("3 frais créés pour 1 200 $ au total", fees.data?.created === 3 && fees.data?.totalCents === 120000 && fees.data?.unitsWithoutOwner === 0, fees);
+  const feeList = await A("GET", `${K}/charges?kind=condo_fee`);
+  check("chaque unité paie selon sa quote-part : 300 $ / 420 $ / 480 $", (feeList.data ?? []).map((c) => c.amountCents).sort((a, b) => a - b).join() === "30000,42000,48000", feeList);
+  const feesAgain = await A("POST", `${K}/actions/allocate-fees`, { year, month, propertyId: condoProp });
+  check("relancer la répartition ne crée aucun doublon", feesAgain.data?.created === 0, feesAgain);
+  const special = await A("POST", `${K}/actions/special-assessment`, { propertyId: condoProp, totalCents: 1000000, dueDate: day(30), description: "Toiture" });
+  check("cotisation spéciale de 10 000 $ répartie sans écart", special.status === 200 && special.data?.created === 3 && special.data?.totalCents === 1000000, special);
+  const assessments = await A("GET", `${K}/charges?kind=special_assessment`);
+  check("les trois parts totalisent exactement 10 000 $", sum(assessments.data ?? [], "amountCents") === 1000000, assessments);
+  const badUnit = await A("POST", `${K}/spaces`, { propertyId: condoProp, code: "U4", spaceType: "residential_unit", attributes: { ownershipSharePercent: 5 } });
+  status("quotes-parts à 105 % : la cotisation est bloquée", await A("POST", `${K}/actions/special-assessment`, { propertyId: condoProp, totalCents: 1000, dueDate: day(10), description: "Autre" }), 409, "shares_not_100");
+  ok("on retire l'unité en trop", await A("DELETE", `${K}/spaces/${idOf(badUnit.data)}`));
+  const motion = await A("POST", `${K}/records`, { kind: "motion", title: "Réfection de la toiture", status: "open", propertyId: condoProp, data: { text: "Approuver la réfection", quorumPercent: 50, requiredPercent: 50 } });
+  ok("résolution soumise au vote", motion);
+  const motionId = idOf(motion.data);
+  ok("vote de l'unité U1 (40 %) pour", await A("POST", `${K}/records`, { kind: "ballot", title: "Vote U1", spaceId: units[0], data: { motionId, choice: "for" } }));
+  ok("vote de l'unité U2 (35 %) contre", await A("POST", `${K}/records`, { kind: "ballot", title: "Vote U2", spaceId: units[1], data: { motionId, choice: "against" } }));
+  status("une unité ne vote qu'une fois", await A("POST", `${K}/records`, { kind: "ballot", title: "Vote U1 bis", spaceId: units[0], data: { motionId, choice: "against" } }), 409, "already_voted");
+  const tally = await A("POST", `${K}/actions/tally-votes`, { motionId, close: true });
+  ok("dépouillement du vote", tally);
+  check("participation 75 %, quorum atteint, résolution adoptée", tally.data?.quorumMet === true && tally.data?.representedPct === 75 && tally.data?.result === "carried" && tally.data?.closed === true, tally);
+  status("le vote est fermé après le dépouillement", await A("POST", `${K}/records`, { kind: "ballot", title: "Vote U3", spaceId: units[2], data: { motionId, choice: "for" } }), 409, "voting_closed");
+  ok("mouvement au fonds de prévoyance (+5 000 $)", await A("POST", `${K}/records`, { kind: "reserve_transaction", title: "Dépôt initial", status: "posted", propertyId: condoProp, data: { direction: "in", amountCents: 500000, transactionDate: day(-30) } }));
+  ok("composante de l'étude du fonds", await A("POST", `${K}/records`, { kind: "reserve_study_item", title: "Remplacement ascenseur", status: "planned", propertyId: condoProp, data: { year: year + 1, estimatedCostCents: 300000, component: "Ascenseur" } }));
+  const reserve = await A("POST", `${K}/actions/reserve-projection`, { years: 5 });
+  check("projection du fonds de prévoyance sur 5 ans", reserve.status === 200 && reserve.data?.balanceCents === 500000 && reserve.data?.projection?.length === 5, reserve);
+  const condoDash = await A("GET", `${K}/dashboard`);
+  check("tableau de bord de la copropriété", condoDash.status === 200 && condoDash.data?.counts?.spaces === 3, condoDash);
+
+  console.log("5. Entreposage libre-service");
+  const S = "/api/sectors/self_storage";
+  const stoProp = idOf((await A("POST", `${S}/properties`, { name: "Entrepôt Rive-Sud" })).data);
+  const stoSpaces = [];
+  for (const code of ["A1", "A2", "A3"]) stoSpaces.push(idOf((await A("POST", `${S}/spaces`, { propertyId: stoProp, code, spaceType: "small", areaSqft: 25, listRateCents: 10000 })).data));
+  const customer = await A("POST", `${S}/parties`, { kind: "customer", name: "Client Boîte" });
+  const stoLease = await A("POST", `${S}/agreements`, { spaceId: stoSpaces[0], partyId: idOf(customer.data), agreementType: "month_to_month", status: "active", startDate: day(-60), rateCents: 10000, terms: { insurancePremiumCents: 1000 } });
+  ok("location mensuelle sans date de fin", stoLease);
+  const overdueMonth = ymOf(-50);
+  const stoMonth = await A("POST", `${S}/actions/generate-monthly-charges`, { month: overdueMonth });
+  check("loyer + assurance du mois passé facturés", stoMonth.status === 200 && stoMonth.data?.created === 2, stoMonth);
+  const delinquency = await A("POST", `${S}/actions/run-delinquency`, {});
+  ok("traitement des retards", delinquency);
+  check("client en retard de plus de 45 jours : avis de privilège (brouillon) et accès suspendu", delinquency.data?.lien_notice === 1 && delinquency.data?.lateFeesCreated >= 1, delinquency);
+  const suspended = await A("GET", `${S}/agreements/${idOf(stoLease.data)}`);
+  check("l'accès du client est suspendu", suspended.data?.terms?.accessStatus === "suspended", suspended);
+  const lienNotices = await A("GET", `${S}/records?kind=lien_notice`);
+  check("un seul avis de privilège, en brouillon", lienNotices.data?.length === 1 && lienNotices.data[0].status === "draft", lienNotices);
+  const delinquencyAgain = await A("POST", `${S}/actions/run-delinquency`, {});
+  const lienAfter = await A("GET", `${S}/records?kind=lien_notice`);
+  check("relancer ne duplique ni frais de retard ni avis", delinquencyAgain.data?.lateFeesCreated === 0 && lienAfter.data?.length === 1, delinquencyAgain);
+  const pending = await A("GET", `${S}/charges?status=pending&limit=100`);
+  for (const charge of pending.data ?? []) await A("PUT", `${S}/charges/${idOf(charge)}`, { status: "paid" });
+  const restored = await A("POST", `${S}/actions/run-delinquency`, {});
+  check("une fois tout payé, l'accès est rétabli", restored.data?.restored === 1 && (await A("GET", `${S}/agreements/${idOf(stoLease.data)}`)).data?.terms?.accessStatus === "active", restored);
+  const pricing = await A("POST", `${S}/actions/suggest-pricing`, {});
+  check("tarification suggérée pour les 2 cases vacantes", pricing.status === 200 && pricing.data?.suggestions?.length === 2 && pricing.data?.applied === 0, pricing);
+  const stoDash = await A("GET", `${S}/dashboard`);
+  check("tableau de bord de l'entreposage", stoDash.status === 200 && stoDash.data?.occupancy?.occupiedSpaces === 1, stoDash);
+
+  console.log("6. Industriel");
+  const I = "/api/sectors/industrial";
+  const indProp = idOf((await A("POST", `${I}/properties`, { name: "Parc Industriel Ouest" })).data);
+  const dock = idOf((await A("POST", `${I}/spaces`, { propertyId: indProp, code: "QUAI-1", spaceType: "dock_door" })).data);
+  const warehouse = idOf((await A("POST", `${I}/spaces`, { propertyId: indProp, code: "ENT-1", spaceType: "warehouse", areaSqft: 20000, listRateCents: 800000 })).data);
+  const indTenant = idOf((await A("POST", `${I}/parties`, { kind: "tenant", name: "Logistik Plus" })).data);
+  ok("bail industriel (triple net)", await A("POST", `${I}/agreements`, { spaceId: warehouse, partyId: indTenant, agreementType: "lease", status: "active", startDate: day(-30), endDate: day(900), rateCents: 800000, terms: { leaseType: "triple_net", camMonthlyCents: 120000 } }));
+  const indMonth = await A("POST", `${I}/actions/generate-monthly-charges`, { month: ymOf() });
+  check("loyer et charges communes facturés", indMonth.status === 200 && indMonth.data?.created === 2, indMonth);
+  const slot = (start, end) => ({ kind: "dock_booking", title: "Camion", spaceId: dock, data: { startAt: start, endAt: end, carrier: "Transport Nord" } });
+  const bookDay = day(10);
+  ok("réservation du quai de 8 h à 10 h", await A("POST", `${I}/records`, slot(`${bookDay}T08:00`, `${bookDay}T10:00`)));
+  status("un chevauchement de quai est refusé", await A("POST", `${I}/records`, slot(`${bookDay}T09:00`, `${bookDay}T11:00`)), 409, "dock_conflict");
+  ok("une réservation qui commence quand l'autre finit est permise", await A("POST", `${I}/records`, slot(`${bookDay}T10:00`, `${bookDay}T12:00`)));
+  status("une fin avant le début est refusée", await A("POST", `${I}/records`, slot(`${bookDay}T15:00`, `${bookDay}T14:00`)), 400);
+  status("réserver autre chose qu'un quai est refusé", await A("POST", `${I}/records`, { ...slot(`${bookDay}T13:00`, `${bookDay}T14:00`), spaceId: warehouse }), 400);
+  ok("relevé de compteur d'électricité", await A("POST", `${I}/records`, { kind: "utility_reading", title: "Électricité", propertyId: indProp, data: { meter: "electricity", readingDate: day(-5), periodDays: 30, quantity: 12000, costCents: 90000 } }));
+  ok("équipement suivi", await A("POST", `${I}/records`, { kind: "equipment", title: "Pont roulant", propertyId: indProp, data: { installDate: day(-2000), lifespanYears: 20, serviceIntervalDays: 180, lastServiceDate: day(-200) } }));
+  const indDash = await A("GET", `${I}/dashboard`);
+  check("tableau de bord industriel", indDash.status === 200 && indDash.data?.occupancy?.occupiedSpaces === 1, indDash);
+
+  console.log("7. Résidences étudiantes");
+  const U = "/api/sectors/student_housing";
+  const stuProp = idOf((await A("POST", `${U}/properties`, { name: "Résidence Campus" })).data);
+  const double = idOf((await A("POST", `${U}/spaces`, { propertyId: stuProp, code: "D1", spaceType: "double_room", capacity: 2, listRateCents: 80000 })).data);
+  const single = idOf((await A("POST", `${U}/spaces`, { propertyId: stuProp, code: "S1", spaceType: "single_room", capacity: 1, listRateCents: 90000 })).data);
+  const people = [];
+  for (const [name, sleep] of [["Léa", "early"], ["Mia", "early"], ["Noah", "late"], ["Omar", "late"]]) {
+    people.push(idOf((await A("POST", `${U}/parties`, { kind: "student", name, attributes: { sleep, cleanliness: 4, smoking: false, guests: "sometimes", study: "quiet", genderPreference: "any" } })).data));
+  }
+  const base = { spaceId: double, agreementType: "semester_lease", status: "active", startDate: day(-30), endDate: day(120), rateCents: 400000, ratePeriod: "semester", terms: { mealPlanCents: 20000 } };
+  ok("premier lit de la chambre double", await A("POST", `${U}/agreements`, { ...base, partyId: people[0] }));
+  ok("deuxième lit de la chambre double", await A("POST", `${U}/agreements`, { ...base, partyId: people[1] }));
+  status("un troisième lit n'existe pas : la chambre est pleine", await A("POST", `${U}/agreements`, { ...base, partyId: people[2] }), 409, "space_conflict");
+  const stuMonth = await A("POST", `${U}/actions/generate-monthly-charges`, { month: ymOf() });
+  check("loyer (semestre ÷ 4 = 1 000 $) + repas pour 2 étudiants = 4 frais", stuMonth.status === 200 && stuMonth.data?.created === 4, stuMonth);
+  const rentCharges = await A("GET", `${U}/charges?kind=rent`);
+  check("chaque loyer mensuel équivalent est de 1 000 $", rentCharges.data?.length === 2 && rentCharges.data.every((c) => c.amountCents === 100000), rentCharges);
+  const pairs = await A("POST", `${U}/actions/suggest-roommates`, {});
+  check("suggestions de colocataires : 2 duos compatibles", pairs.status === 200 && pairs.data?.pairs?.length === 2, pairs);
+  ok("créneau d'emménagement (capacité 1)", await A("POST", `${U}/records`, { kind: "move_slot", title: "Samedi matin", status: "open", propertyId: stuProp, data: { moveType: "move_in", slotStart: `${day(12)}T09:00`, capacity: 1 } }));
+  ok("bail futur dans la chambre simple", await A("POST", `${U}/agreements`, { ...base, spaceId: single, partyId: people[2], startDate: day(10), endDate: day(200), ratePeriod: "month", rateCents: 90000 }));
+  const slots = await A("POST", `${U}/actions/assign-move-slots`, { moveType: "move_in" });
+  check("un emménagement à venir reçoit le créneau", slots.status === 200 && slots.data?.assignments?.length === 1 && slots.data?.unassigned?.length === 0, slots);
+  const stuDash = await A("GET", `${U}/dashboard`);
+  check("tableau de bord étudiant (taux d'occupation par lit)", stuDash.status === 200 && stuDash.data?.kpis?.some((k) => k.id === "occupancy"), stuDash);
+
+  console.log("8. Résidences pour aînés");
+  const R = "/api/sectors/senior_living";
+  const seniorProp = idOf((await A("POST", `${R}/properties`, { name: "Résidence Les Érables", attributes: { residentsPerStaff: 8 } })).data);
+  const suite = idOf((await A("POST", `${R}/spaces`, { propertyId: seniorProp, code: "201", spaceType: "studio", capacity: 1, listRateCents: 350000 })).data);
+  const resident = idOf((await A("POST", `${R}/parties`, { kind: "resident", name: "Madeleine Tremblay", attributes: { preferredLanguage: "fr" } })).data);
+  ok("contrat d'hébergement sans date de fin", await A("POST", `${R}/agreements`, { spaceId: suite, partyId: resident, agreementType: "accommodation", status: "active", startDate: day(-100), rateCents: 350000, terms: { serviceLevel: "light", servicePackageCents: 50000, mealPlanCents: 30000 } }));
+  const seniorMonth = await A("POST", `${R}/actions/generate-monthly-charges`, { month: ymOf() });
+  check("hébergement, services et repas : 3 frais", seniorMonth.status === 200 && seniorMonth.data?.created === 3 && seniorMonth.data?.totalCents === 430000, seniorMonth);
+  ok("liste d'attente", await A("POST", `${R}/records`, { kind: "waitlist_entry", title: "Roger Gagnon", data: { applicantName: "Roger Gagnon", desiredMoveIn: day(60), preferredType: "studio" } }));
+  ok("rapport d'incident", await A("POST", `${R}/records`, { kind: "incident_report", title: "Chute sans blessure", data: { incidentDate: day(-2), category: "safety", severity: "low" } }));
+  status("un rapport d'incident sans gravité est refusé", await A("POST", `${R}/records`, { kind: "incident_report", title: "x", data: { incidentDate: day(-2), category: "safety" } }), 400);
+  const seniorDash = await A("GET", `${R}/dashboard`);
+  check("tableau de bord des résidences pour aînés", seniorDash.status === 200 && seniorDash.data?.occupancy?.occupiedSpaces === 1, seniorDash);
+
+  console.log("9. Hôtellerie");
+  const H = "/api/sectors/hospitality";
+  const hotel = idOf((await A("POST", `${H}/properties`, { name: "Hôtel du Fleuve", attributes: { accommodationTaxPercent: 3.5, freeCancelHoursBefore: 48, cancellationFeeNights: 1 } })).data);
+  const rooms = [];
+  for (const code of ["101", "102"]) rooms.push(idOf((await A("POST", `${H}/spaces`, { propertyId: hotel, code, spaceType: "standard", listRateCents: 15000, ratePeriod: "night", attributes: { housekeepingStatus: "clean" } })).data));
+  const guest = idOf((await A("POST", `${H}/parties`, { kind: "guest", name: "Jeanne Voyageuse" })).data);
+  const free = await A("POST", `${H}/actions/availability`, { start: day(0), end: day(3) });
+  check("les 2 chambres sont libres", free.status === 200 && free.data?.rooms?.length === 2, free);
+  status("des dates inversées sont refusées", await A("POST", `${H}/actions/availability`, { start: day(3), end: day(0) }), 400);
+  const stay = await A("POST", `${H}/agreements`, { spaceId: rooms[0], partyId: guest, agreementType: "reservation", status: "booked", startDate: day(0), endDate: day(3), rateCents: 15000, ratePeriod: "night", terms: { adults: 2, channel: "direct" } });
+  ok("réservation de 3 nuits", stay);
+  const stayId = idOf(stay.data);
+  const freeAfter = await A("POST", `${H}/actions/availability`, { start: day(0), end: day(3) });
+  check("une seule chambre reste libre", freeAfter.data?.rooms?.length === 1 && freeAfter.data.rooms[0].code === "102", freeAfter);
+  status("la même chambre ne se réserve pas deux fois", await A("POST", `${H}/agreements`, { spaceId: rooms[0], partyName: "Autre", agreementType: "reservation", status: "booked", startDate: day(1), endDate: day(2), rateCents: 15000, ratePeriod: "night" }), 409, "space_conflict");
+  ok("arrivée du client", await A("POST", `${H}/actions/check-in`, { agreementId: stayId }));
+  status("on n'arrive pas deux fois", await A("POST", `${H}/actions/check-in`, { agreementId: stayId }), 409, "not_booked");
+  const audit = await A("POST", `${H}/actions/night-audit`, { date: day(0) });
+  ok("audit de nuit", audit);
+  check("une nuit facturée : chambre 150 $ + taxe d'hébergement 5,25 $", audit.data?.created === 2 && audit.data?.totalCents === 15000 + 525, audit);
+  const auditAgain = await A("POST", `${H}/actions/night-audit`, { date: day(0) });
+  check("relancer l'audit ne refacture rien", auditAgain.data?.created === 0, auditAgain);
+  const adjustment = await A("POST", `${H}/charges`, { kind: "adjustment", description: "Geste commercial", amountCents: -500, dueDate: day(0), agreementId: stayId });
+  check("un ajustement négatif est permis à l'hôtel", adjustment.status === 201 && adjustment.data?.amountCents === -500, adjustment);
+  ok("départ du client", await A("POST", `${H}/actions/check-out`, { agreementId: stayId }));
+  const roomAfter = await A("GET", `${H}/spaces/${rooms[0]}`);
+  check("la chambre est « sale » et libre", roomAfter.data?.attributes?.housekeepingStatus === "dirty" && roomAfter.data?.status === "vacant", roomAfter);
+  const tasks = await A("GET", `${H}/records?kind=housekeeping_task`);
+  check("une tâche de ménage est créée", tasks.data?.length === 1, tasks);
+  const farStay = await A("POST", `${H}/agreements`, { spaceId: rooms[1], partyId: guest, agreementType: "reservation", status: "booked", startDate: day(30), endDate: day(32), rateCents: 15000, ratePeriod: "night" });
+  const cancelFree = await A("POST", `${H}/actions/cancel-stay`, { agreementId: idOf(farStay.data) });
+  check("annulation bien à l'avance : aucun frais", cancelFree.status === 200 && cancelFree.data?.feeCents === 0, cancelFree);
+  const soonStay = await A("POST", `${H}/agreements`, { spaceId: rooms[1], partyId: guest, agreementType: "reservation", status: "booked", startDate: day(1), endDate: day(2), rateCents: 15000, ratePeriod: "night" });
+  const cancelLate = await A("POST", `${H}/actions/cancel-stay`, { agreementId: idOf(soonStay.data) });
+  check("annulation à moins de 48 h : une nuit facturée (150 $)", cancelLate.status === 200 && cancelLate.data?.feeCents === 15000, cancelLate);
+  const hotelDash = await A("GET", `${H}/dashboard`);
+  check("tableau de bord hôtelier (taux d'occupation, prix moyen)", hotelDash.status === 200 && Array.isArray(hotelDash.data?.kpis), hotelDash);
+
+  console.log("9b. Équipe et rôles");
+  const danaEmail = `secteurs-d-${run}@journey.example`;
+  ok("création du compte Dana", await admin("POST", "/api/users", { firstName: "Dana", lastName: "Compta", email: danaEmail, password: state.password, role: "manager" }));
+  const { session: D, response: dIn } = await signIn(danaEmail);
+  ok("Dana se connecte", dIn);
+  status("Dana n'a encore accès à rien", await D("GET", `${C0}/dashboard`), 403, "not_member");
+  status("seul un administrateur de l'organisation invite", await B("POST", "/api/workspace", { action: "add-member", organizationId: orgA, email: danaEmail, role: "accountant" }), 403);
+  status("un courriel sans compte est refusé", await A("POST", "/api/workspace", { action: "add-member", organizationId: orgA, email: "personne@journey.example", role: "viewer" }), 404, "user_not_eligible");
+  status("un rôle inconnu est refusé", await A("POST", "/api/workspace", { action: "add-member", organizationId: orgA, email: danaEmail, role: "dieu" }), 400, "invalid_role");
+  status("on ne change pas sa propre appartenance", await A("POST", "/api/workspace", { action: "add-member", organizationId: orgA, email: ownerAEmail, role: "viewer" }), 400, "cannot_change_own_membership");
+  status("un secteur non ouvert ne peut pas être attribué", await A("POST", "/api/workspace", { action: "add-member", organizationId: orgA, email: danaEmail, role: "viewer", sectors: ["jardin"] }), 400, "invalid_sectors");
+  ok("Alice invite Dana comme comptable", await A("POST", "/api/workspace", { action: "add-member", organizationId: orgA, email: danaEmail, role: "accountant" }));
+  const team = await A("POST", "/api/workspace", { action: "list-members", organizationId: orgA });
+  check("l'équipe contient Alice (administratrice) et Dana (comptable)", team.data?.members?.length === 2 && team.data.members.some((m) => m.email === danaEmail && m.role === "accountant"), team);
+  status("le comptable lit le tableau de bord", await D("GET", `${C0}/dashboard`), 200);
+  status("le comptable lit les baux", await D("GET", `${C0}/agreements`), 200);
+  status("le comptable ne crée pas d'immeuble", await D("POST", `${C0}/properties`, { name: "Interdit" }), 403, "role_forbidden");
+  status("le comptable ne crée pas de bail", await D("POST", `${C0}/agreements`, { spaceId: comSpace1Id, partyName: "x", agreementType: "lease", startDate: day(0), endDate: day(10), terms: { leaseType: "net" } }), 403, "role_forbidden");
+  status("le comptable ne crée pas de bon de travail", await D("POST", `${C0}/records`, { kind: "work_order", title: "Réparer", data: {} }), 403, "role_forbidden");
+  ok("le comptable inscrit une dépense", await D("POST", `${C0}/records`, { kind: "operating_expense", title: "Assurance", status: "posted", propertyId: comPropId, data: { category: "Assurance", amountCents: 50000, expenseDate: day(-3) } }));
+  ok("le comptable crée un frais", await D("POST", `${C0}/charges`, { kind: "other", description: "Frais de dossier", amountCents: 7500, dueDate: day(5) }));
+  ok("le comptable génère les frais du mois", await D("POST", `${C0}/actions/generate-monthly-charges`, { month: ymOf() }));
+  status("le comptable ne dépouille pas un vote", await D("POST", `${K}/actions/tally-votes`, { motionId }), 403, "role_forbidden");
+  ok("Alice limite Dana au secteur commercial", await A("POST", "/api/workspace", { action: "add-member", organizationId: orgA, email: danaEmail, role: "accountant", sectors: ["commercial"] }));
+  status("Dana n'a pas le secteur industriel : il ne lui est pas attribué", await D("GET", `${I}/dashboard`), 403, "sector_not_allowed");
+  const second = await A("POST", `${C0}/properties`, { name: "Immeuble réservé" });
+  ok("un second immeuble commercial", second);
+  ok("Dana est limitée au premier immeuble", await A("POST", "/api/workspace", { action: "add-member", organizationId: orgA, email: danaEmail, role: "accountant", sectors: ["commercial"], assignedPropertyIds: [comPropId] }));
+  const scoped = await D("GET", `${C0}/properties`);
+  check("Dana ne voit que l'immeuble qui lui est assigné", scoped.status === 200 && scoped.data?.length === 1 && idOf(scoped.data[0]) === comPropId, scoped);
+  status("Dana ne lit pas l'autre immeuble", await D("GET", `${C0}/properties/${idOf(second.data)}`), 404);
+  const otherId = idOf(second.data);
+  const scopedDash = await D("GET", `${C0}/dashboard?propertyId=${otherId}`);
+  check("Dana ne contourne pas sa portée avec ?propertyId= sur le tableau de bord", scopedDash.status === 200 && scopedDash.data?.counts?.properties === 0 && scopedDash.data?.counts?.spaces === 0, scopedDash);
+  const ownDash = await D("GET", `${C0}/dashboard?propertyId=${comPropId}`);
+  check("Dana voit son propre immeuble sur le tableau de bord", ownDash.status === 200 && ownDash.data?.counts?.properties === 1, ownDash);
+  const scopedCam = await D("POST", `${C0}/actions/cam-reconciliation`, { year: new Date().getUTCFullYear(), propertyId: otherId });
+  check("Dana ne lance pas un rapprochement sur un immeuble hors portée", scopedCam.status === 200 && (scopedCam.data?.properties ?? []).length === 0, scopedCam);
+  const scopedSpaces = await D("GET", `${C0}/spaces`);
+  check("Dana ne voit que les locaux de son immeuble", scopedSpaces.status === 200 && scopedSpaces.data?.every((space) => space.propertyId === comPropId), scopedSpaces);
+  status("un immeuble qui n'existe pas ne peut pas être assigné", await A("POST", "/api/workspace", { action: "add-member", organizationId: orgA, email: danaEmail, role: "accountant", assignedPropertyIds: ["000000000000000000000000"] }), 400, "invalid_properties");
+  const aliceId = (team.data?.members ?? []).find((m) => m.email === ownerAEmail)?.userId;
+  status("on ne retire pas soi-même", await A("POST", "/api/workspace", { action: "remove-member", organizationId: orgA, userId: aliceId }), 409, "self");
+  const danaId = (team.data?.members ?? []).find((m) => m.email === danaEmail)?.userId;
+  ok("Alice retire Dana", await A("POST", "/api/workspace", { action: "remove-member", organizationId: orgA, userId: danaId }));
+  status("Dana n'a plus accès", await D("GET", `${C0}/dashboard`), 403, "member_inactive");
+
+  console.log("10. Vue d'ensemble et abonnements");
+  const overview = await A("GET", "/api/sectors/overview");
+  ok("vue d'ensemble d'Alice", overview);
+  const own = (overview.data?.sectors ?? []).filter((entry) => entry.organizationId === orgA);
+  check("les 7 secteurs d'Alice sont résumés", own.length === 7 && own.every((entry) => entry.counts), overview);
+  check("sans consolidation (abonnement Professionnel), pas de total tous secteurs", (overview.data?.consolidated ?? []).length === 0, overview);
+  ok("l'administrateur passe Alice à Entreprise", await admin("POST", "/api/workspace", { action: "set-plan", organizationId: orgA, plan: "enterprise" }));
+  const overviewEnterprise = await A("GET", "/api/sectors/overview");
+  const total = (overviewEnterprise.data?.consolidated ?? [])[0];
+  check("Entreprise : un total tous secteurs", Boolean(total) && total.sectors.length === 7 && total.totalSpaces >= 15 && total.currency === "CAD", overviewEnterprise);
+  const bOverview = await B("GET", "/api/sectors/overview");
+  check("la vue de Boris ne contient rien d'Alice", (bOverview.data?.sectors ?? []).every((entry) => entry.organizationId !== orgA) && (bOverview.data?.consolidated ?? []).length === 0, bOverview);
+  ok("retour à l'abonnement de base", await admin("POST", "/api/workspace", { action: "set-plan", organizationId: orgA, plan: "essential", extraSectorSlots: 0 }));
+  status("abonnement de base : le premier secteur reste ouvert", await A("GET", `${C0}/dashboard`), 200);
+  status("abonnement de base : les autres secteurs se ferment à la requête", await A("GET", `${K}/dashboard`), 403, "sector_not_in_plan");
+  ok("une place de secteur supplémentaire est achetée", await admin("POST", "/api/workspace", { action: "set-plan", organizationId: orgA, plan: "essential", extraSectorSlots: 1 }));
+  status("une place de plus : le deuxième secteur s'ouvre", await A("GET", `${K}/dashboard`), 200);
+  status("mais pas le troisième", await A("GET", `${S}/dashboard`), 403, "sector_not_in_plan");
+
+  console.log(`\n${passes} réussies, ${failures} échecs`);
+  process.exitCode = failures ? 1 : 0;
+}
+
+main().catch((error) => {
+  console.error(error);
+  process.exitCode = 1;
+});

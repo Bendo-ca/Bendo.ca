@@ -1,0 +1,51 @@
+import type { SectorProfile } from "../types";
+import { COMMON_CHARGE_KINDS, DOCUMENT, INSPECTION, OPERATING_EXPENSE, WORK_ORDER, f, o, sel, st } from "./helpers";
+
+/** Volet administratif seulement : aucun dossier clinique ni gestion de médicaments (cadre distinct à concevoir). */
+export const seniorLivingProfile: SectorProfile = {
+  sector: "senior_living",
+  name: { fr: "Résidences pour aînés", en: "Senior living" },
+  tagline: { fr: "Admissions, chambres, services et familles (volet administratif)", en: "Admissions, rooms, services and families (administrative scope)" },
+  terms: {
+    property: { fr: "Résidence", en: "Residence" },
+    properties: { fr: "Résidences", en: "Residences" },
+    space: { fr: "Chambre ou suite", en: "Room or suite" },
+    spaces: { fr: "Chambres et suites", en: "Rooms and suites" },
+    party: { fr: "Résident ou contact", en: "Resident or contact" },
+    parties: { fr: "Résidents et proches", en: "Residents and family" },
+    agreement: { fr: "Entente d'hébergement", en: "Accommodation agreement" },
+    agreements: { fr: "Ententes d'hébergement", en: "Accommodation agreements" },
+  },
+  capacityIsBeds: true,
+  ratePeriods: ["month"],
+  defaultRatePeriod: "month",
+  agreementRequiresEnd: false,
+  propertyFields: [f("residentsPerStaff", "number", "Résidents par employé (ratio visé)", "Residents per staff member (target ratio)", { min: 1, max: 200 }), f("licenceReference", "text", "Référence de permis ou d'attestation", "Licence or certification reference", { maxLength: 120 })],
+  spaceTypes: [o("studio", "Studio", "Studio"), o("one_bedroom", "1 chambre", "One bedroom"), o("two_bedroom", "2 chambres", "Two bedroom"), o("shared_room", "Chambre partagée", "Shared room"), o("assisted_suite", "Suite avec services", "Assisted suite")],
+  spaceFields: [f("accessible", "boolean", "Accessible", "Accessible"), f("floor", "text", "Étage", "Floor", { maxLength: 20 })],
+  partyKinds: [o("resident", "Résident", "Resident"), o("family_contact", "Proche", "Family contact"), o("emergency_contact", "Contact d'urgence", "Emergency contact"), o("representative", "Représentant autorisé", "Authorized representative")],
+  partyFields: [f("preferredLanguage", "text", "Langue préférée", "Preferred language", { maxLength: 40 }), f("accessibilityNeeds", "text", "Besoins d'accessibilité", "Accessibility needs", { maxLength: 300 }), f("relationship", "text", "Lien avec le résident", "Relationship to resident", { maxLength: 80 }), f("receivesUpdates", "boolean", "Reçoit les nouvelles", "Receives updates")],
+  agreementTypes: [o("accommodation", "Hébergement", "Accommodation")],
+  agreementStatuses: [st("pending", "Admission prévue", "Admission pending"), st("active", "Active", "Active", { occupying: true }), st("ended", "Départ", "Departed", { terminal: true }), st("cancelled", "Annulée", "Cancelled", { terminal: true })],
+  agreementFields: [
+    sel("serviceLevel", "Niveau de services", "Service level", [o("independent", "Autonome", "Independent"), o("light", "Services légers", "Light services"), o("extended", "Services étendus", "Extended services")]),
+    f("servicePackageCents", "money", "Forfait de services mensuel ($)", "Monthly service package ($)"),
+    f("mealPlanCents", "money", "Forfait repas mensuel ($)", "Monthly meal plan ($)"),
+    f("depositCents", "money", "Dépôt ($)", "Deposit ($)"),
+  ],
+  chargeKinds: [o("accommodation", "Hébergement", "Accommodation"), o("service_package", "Forfait de services", "Service package"), o("meal_plan", "Repas", "Meals"), o("transport", "Transport", "Transportation"), o("extra_service", "Service additionnel", "Additional service"), ...COMMON_CHARGE_KINDS],
+  records: [
+    { kind: "waitlist_entry", label: { fr: "Liste d'attente", en: "Waiting list" }, area: "occupancy", fields: [f("applicantName", "text", "Nom", "Name", { required: true, maxLength: 120 }), f("desiredMoveIn", "date", "Arrivée souhaitée", "Desired move-in"), sel("preferredType", "Type préféré", "Preferred type", [o("studio", "Studio", "Studio"), o("one_bedroom", "1 chambre", "One bedroom"), o("two_bedroom", "2 chambres", "Two bedroom"), o("shared_room", "Chambre partagée", "Shared room")]), f("contact", "text", "Contact", "Contact", { maxLength: 200 })], statuses: [o("waiting", "En attente", "Waiting"), o("offered", "Place offerte", "Offered"), o("admitted", "Admis", "Admitted"), o("declined", "Refusé", "Declined")], dateField: "desiredMoveIn" },
+    { kind: "incident_report", label: { fr: "Rapport d'incident", en: "Incident report" }, fields: [f("incidentDate", "date", "Date", "Date", { required: true }), sel("category", "Catégorie", "Category", [o("safety", "Sécurité", "Safety"), o("property", "Biens", "Property"), o("conduct", "Conduite", "Conduct"), o("other", "Autre", "Other")], { required: true }), sel("severity", "Gravité", "Severity", [o("low", "Faible", "Low"), o("medium", "Moyenne", "Medium"), o("high", "Élevée", "High")], { required: true }), f("followUp", "longtext", "Suivi", "Follow-up")], statuses: [o("open", "Ouvert", "Open"), o("reviewed", "Révisé", "Reviewed"), o("closed", "Fermé", "Closed")], dateField: "incidentDate" },
+    { kind: "activity", label: { fr: "Activité", en: "Activity" }, fields: [f("startsAt", "datetime", "Début", "Starts", { required: true }), f("location", "text", "Lieu", "Location", { maxLength: 120 }), f("capacity", "number", "Places", "Capacity", { min: 1, max: 1000 })], statuses: [o("scheduled", "Planifiée", "Scheduled"), o("held", "Tenue", "Held"), o("cancelled", "Annulée", "Cancelled")], dateField: "startsAt" },
+    { kind: "transport_trip", label: { fr: "Transport", en: "Transportation trip" }, fields: [f("tripDate", "datetime", "Départ", "Departure", { required: true }), f("destination", "text", "Destination", "Destination", { required: true, maxLength: 160 }), f("riders", "number", "Passagers", "Riders", { min: 0, max: 100 })], statuses: [o("scheduled", "Planifié", "Scheduled"), o("completed", "Effectué", "Completed"), o("cancelled", "Annulé", "Cancelled")], dateField: "tripDate" },
+    { kind: "housekeeping_task", label: { fr: "Entretien ménager", en: "Housekeeping task" }, fields: [f("scheduledFor", "date", "Date prévue", "Scheduled for", { required: true }), sel("frequency", "Fréquence", "Frequency", [o("once", "Une fois", "Once"), o("weekly", "Hebdomadaire", "Weekly"), o("biweekly", "Aux deux semaines", "Every two weeks")])], statuses: [o("todo", "À faire", "To do"), o("done", "Fait", "Done")], dateField: "scheduledFor" },
+    { kind: "equipment_service", label: { fr: "Entretien d'équipement", en: "Equipment service" }, fields: [f("equipment", "text", "Équipement", "Equipment", { required: true, maxLength: 120 }), f("lastServiceDate", "date", "Dernier entretien", "Last service"), f("intervalDays", "number", "Intervalle (jours)", "Interval (days)", { min: 1, max: 3650 })], statuses: [o("ok", "À jour", "Up to date"), o("due", "À faire", "Due")], dateField: "lastServiceDate" },
+    { kind: "staff_shift", label: { fr: "Quart de travail", en: "Staff shift" }, fields: [f("staffName", "text", "Employé", "Staff member", { required: true, maxLength: 120 }), f("role", "text", "Fonction", "Role", { maxLength: 80 }), f("shiftDate", "date", "Date", "Date", { required: true }), f("hours", "number", "Heures", "Hours", { required: true, min: 0, max: 24 })], statuses: [o("scheduled", "Planifié", "Scheduled"), o("worked", "Effectué", "Worked"), o("cancelled", "Annulé", "Cancelled")], dateField: "shiftDate" },
+    OPERATING_EXPENSE,
+    WORK_ORDER,
+    INSPECTION,
+    DOCUMENT,
+  ],
+  actions: [{ id: "generate-monthly-charges", label: { fr: "Générer les frais du mois", en: "Generate monthly charges" }, description: { fr: "Hébergement, forfait de services et repas de chaque résident actif.", en: "Accommodation, service package and meals for each active resident." } }],
+};

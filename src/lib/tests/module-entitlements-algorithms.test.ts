@@ -24,9 +24,13 @@ test("module access fails closed when any organization, country, or user gate fa
 });
 
 test("experimental sector modules require explicit experimental access", () => {
+  // L'hôtellerie reste étiquetée « expérimentale » : elle ne s'ouvre qu'avec un accès expérimental explicite.
+  const hospitality = { ...base, moduleId: "hospitality_operations" as const, sector: "hospitality" as const, organizationEnabledSectors: ["hospitality"] as const, organizationEnabledModules: ["hospitality_operations"] as const };
+  assert.equal(canAccessModule(hospitality), false);
+  assert.equal(canAccessModule({ ...hospitality, experimentalAccess: true }), true);
+  // Un secteur réalisé et testé n'a plus besoin de cet accès.
   const commercial = { ...base, moduleId: "commercial_leasing" as const, sector: "commercial" as const, organizationEnabledSectors: ["commercial"] as const, organizationEnabledModules: ["commercial_leasing"] as const };
-  assert.equal(canAccessModule(commercial), false);
-  assert.equal(canAccessModule({ ...commercial, experimentalAccess: true }), true);
+  assert.equal(canAccessModule(commercial), true);
 });
 
 test("a module cannot be used under an unrelated sector", () => {

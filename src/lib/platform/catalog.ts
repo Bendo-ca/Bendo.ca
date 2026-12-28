@@ -46,12 +46,12 @@ const CORE_SECTORS = PROPERTY_SECTORS;
 export const MODULE_CATALOG: readonly ModuleDefinition[] = [
   ...(["portfolio_management", "space_management", "occupancy", "financial_management", "payments", "documents", "maintenance", "inspections", "communications", "reporting"] as const).map((id) => ({ id, sectors: CORE_SECTORS, availability: "available" as const })),
   { id: "residential_operations", sectors: ["residential"], availability: "available" },
-  { id: "commercial_leasing", sectors: ["commercial"], availability: "experimental" },
-  { id: "student_housing_operations", sectors: ["student_housing"], availability: "experimental" },
-  { id: "senior_living_operations", sectors: ["senior_living"], availability: "experimental" },
-  { id: "condominium_operations", sectors: ["condominiums"], availability: "experimental" },
-  { id: "industrial_operations", sectors: ["industrial"], availability: "experimental" },
-  { id: "self_storage_operations", sectors: ["self_storage"], availability: "experimental" },
+  { id: "commercial_leasing", sectors: ["commercial"], availability: "available" },
+  { id: "student_housing_operations", sectors: ["student_housing"], availability: "available" },
+  { id: "senior_living_operations", sectors: ["senior_living"], availability: "available" },
+  { id: "condominium_operations", sectors: ["condominiums"], availability: "available" },
+  { id: "industrial_operations", sectors: ["industrial"], availability: "available" },
+  { id: "self_storage_operations", sectors: ["self_storage"], availability: "available" },
   { id: "hospitality_operations", sectors: ["hospitality"], availability: "experimental" },
 ];
 

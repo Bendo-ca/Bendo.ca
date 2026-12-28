@@ -122,6 +122,12 @@ const navigationSections: NavSection[] = [
         icon: Globe,
         roles: [UserRole.ADMIN, UserRole.MANAGER, UserRole.TENANT],
       },
+      {
+        title: "nav.sectors",
+        href: "/dashboard/sectors",
+        icon: PanelsTopLeft,
+        roles: [UserRole.ADMIN, UserRole.MANAGER],
+      },
     ],
   },
   {

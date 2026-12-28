@@ -1,0 +1,53 @@
+import type { SectorProfile } from "../types";
+import { COMMON_CHARGE_KINDS, INSPECTION, LEASE_STATUSES, OPERATING_EXPENSE, WORK_ORDER, f, o, sel } from "./helpers";
+
+export const selfStorageProfile: SectorProfile = {
+  sector: "self_storage",
+  name: { fr: "Entreposage libre-service", en: "Self-storage" },
+  tagline: { fr: "Cases, tarification dynamique et gestion des retards", en: "Units, dynamic pricing and delinquency management" },
+  terms: {
+    property: { fr: "Site", en: "Facility" },
+    properties: { fr: "Sites", en: "Facilities" },
+    space: { fr: "Case", en: "Unit" },
+    spaces: { fr: "Cases", en: "Units" },
+    party: { fr: "Client", en: "Customer" },
+    parties: { fr: "Clients", en: "Customers" },
+    agreement: { fr: "Location", en: "Rental" },
+    agreements: { fr: "Locations", en: "Rentals" },
+  },
+  capacityIsBeds: false,
+  ratePeriods: ["month"],
+  defaultRatePeriod: "month",
+  agreementRequiresEnd: false,
+  propertyFields: [f("totalAreaSqft", "number", "Superficie totale (pi²)", "Total area (sq ft)", { min: 0 }), f("gateSystem", "text", "Système d'accès", "Access system", { maxLength: 120 })],
+  spaceTypes: [o("locker", "Casier", "Locker"), o("small", "Petite", "Small"), o("medium", "Moyenne", "Medium"), o("large", "Grande", "Large"), o("xlarge", "Très grande", "Extra large"), o("parking", "Stationnement", "Parking"), o("outdoor", "Extérieure", "Outdoor")],
+  spaceFields: [f("climateControlled", "boolean", "Climatisée", "Climate controlled"), sel("doorType", "Porte", "Door", [o("roll_up", "Rideau", "Roll-up"), o("swing", "Battante", "Swing")]), f("floor", "text", "Étage ou allée", "Floor or aisle", { maxLength: 40 })],
+  partyKinds: [o("customer", "Client", "Customer")],
+  partyFields: [f("driverLicenceChecked", "boolean", "Identité vérifiée", "ID verified"), f("alternateContact", "text", "Contact alternatif", "Alternate contact", { maxLength: 200 })],
+  agreementTypes: [o("month_to_month", "Mensuelle sans terme", "Month-to-month")],
+  agreementStatuses: LEASE_STATUSES,
+  agreementFields: [
+    f("autopay", "boolean", "Paiement automatique", "Automatic payment"),
+    f("insuranceCoverageCents", "money", "Couverture d'assurance ($)", "Insurance coverage ($)"),
+    f("insurancePremiumCents", "money", "Prime d'assurance mensuelle ($)", "Monthly insurance premium ($)"),
+    sel("accessStatus", "Accès au site", "Site access", [o("active", "Actif", "Active"), o("suspended", "Suspendu", "Suspended")]),
+    f("discountPercent", "percent", "Rabais (%)", "Discount (%)", { max: 100 }),
+  ],
+  chargeKinds: [o("rent", "Loyer", "Rent"), o("insurance", "Assurance", "Insurance"), o("merchandise", "Marchandises", "Merchandise"), o("admin_fee", "Frais d'administration", "Administration fee"), ...COMMON_CHARGE_KINDS],
+  records: [
+    { kind: "reservation", label: { fr: "Réservation", en: "Reservation" }, area: "occupancy", fields: [f("holdUntil", "date", "Retenue jusqu'au", "Held until", { required: true }), f("customerName", "text", "Client", "Customer", { required: true, maxLength: 120 }), f("customerEmail", "email", "Courriel", "Email")], statuses: [o("held", "Retenue", "Held"), o("converted", "Convertie en location", "Converted"), o("expired", "Expirée", "Expired"), o("cancelled", "Annulée", "Cancelled")], dateField: "holdUntil" },
+    { kind: "promotion", label: { fr: "Promotion", en: "Promotion" }, area: "finance", fields: [f("percentOff", "percent", "Rabais (%)", "Discount (%)", { required: true, max: 100 }), f("validUntil", "date", "Valide jusqu'au", "Valid until"), f("months", "number", "Nombre de mois", "Months", { min: 1, max: 24 })], statuses: [o("active", "Active", "Active"), o("ended", "Terminée", "Ended")], dateField: "validUntil" },
+    { kind: "merchandise_sale", label: { fr: "Vente de marchandises", en: "Merchandise sale" }, area: "finance", fields: [f("item", "text", "Article", "Item", { required: true, maxLength: 120 }), f("amountCents", "money", "Montant ($)", "Amount ($)", { required: true }), f("saleDate", "date", "Date", "Date", { required: true })], statuses: [o("sold", "Vendu", "Sold"), o("refunded", "Remboursé", "Refunded")], dateField: "saleDate" },
+    { kind: "unit_transfer", label: { fr: "Changement de case", en: "Unit transfer" }, area: "occupancy", fields: [f("toUnitCode", "text", "Nouvelle case", "New unit", { required: true, maxLength: 40 }), f("transferDate", "date", "Date", "Date", { required: true })], statuses: [o("planned", "Planifié", "Planned"), o("done", "Fait", "Done")], dateField: "transferDate" },
+    { kind: "lien_notice", label: { fr: "Avis de privilège (brouillon à faire valider)", en: "Lien notice (draft for review)" }, area: "finance", fields: [f("noticeDate", "date", "Date", "Date", { required: true }), f("balanceCents", "money", "Solde dû ($)", "Balance due ($)"), f("notes", "longtext", "Notes", "Notes")], statuses: [o("draft", "Brouillon", "Draft"), o("approved", "Approuvé", "Approved"), o("sent", "Envoyé", "Sent"), o("resolved", "Réglé", "Resolved")], dateField: "noticeDate" },
+    { kind: "marketing_spend", label: { fr: "Dépense de marketing", en: "Marketing spend" }, area: "finance", fields: [f("month", "date", "Mois (1er jour)", "Month (first day)", { required: true }), f("amountCents", "money", "Montant ($)", "Amount ($)", { required: true }), f("newCustomers", "number", "Nouveaux clients obtenus", "New customers won", { min: 0 })], statuses: [o("posted", "Inscrite", "Posted")], dateField: "month", titleFields: ["month"] },
+    OPERATING_EXPENSE,
+    WORK_ORDER,
+    INSPECTION,
+  ],
+  actions: [
+    { id: "generate-monthly-charges", label: { fr: "Générer les loyers du mois", en: "Generate monthly rent" }, description: { fr: "Loyer (rabais compris) et prime d'assurance de chaque location active.", en: "Rent (discount applied) and insurance premium for each active rental." } },
+    { id: "suggest-pricing", label: { fr: "Tarifs suggérés", en: "Suggested rates" }, description: { fr: "Propose un tarif par catégorie selon l'occupation ; ne modifie jamais un client en place.", en: "Suggests a rate per size category from occupancy; never changes an existing customer." } },
+    { id: "run-delinquency", label: { fr: "Traiter les retards", en: "Process delinquencies" }, description: { fr: "Frais de retard, suspension d'accès et brouillon d'avis de privilège selon les jours de retard.", en: "Late fee, access suspension and lien-notice draft based on days late." } },
+  ],
+};

@@ -205,6 +205,9 @@ const OWNER_ALLOWED: OwnerAllowRule[] = [
   // The workspace handler verifies organization membership for every selection.
   { prefix: "/api/workspace", exact: true, methods: ["GET", "POST"] },
   { prefix: "/api/onboarding", exact: true, methods: ["GET", "POST"] },
+  // Les routes des secteurs vérifient elles-mêmes l'appartenance à l'organisation, le secteur, l'abonnement et le rôle
+  // (voir lib/platform/sector-access-server.ts) ; leurs données n'ont aucun lien avec les propriétés historiques.
+  { prefix: "/api/sectors" },
   { prefix: "/api/settings/profile" },
   { prefix: "/api/settings/display" },
   { prefix: "/api/settings/notifications" },
@@ -416,6 +419,10 @@ export async function guardOwnerRequest(
   if (!user.ownerScope) return null;
   const pathname = request.nextUrl.pathname;
   const method = request.method.toUpperCase();
+
+  // Les données des secteurs sont isolées par organisation et non par propriété historique : les identifiants
+  // (propertyId, tenantId, leaseId…) y désignent des enregistrements de ce module, pas des propriétés héritées.
+  if (pathname === "/api/sectors" || pathname.startsWith("/api/sectors/")) return null;
 
   // 2. by-id guard
   const segments = pathname.split("/").filter(Boolean); // ["api", entity, id?, ...]

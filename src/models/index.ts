@@ -100,3 +100,11 @@ export {
 } from "./QuebecFinancialProfile";
 export { default as ModelAssistantUsage } from "./ModelAssistantUsage";
 export { default as ModelAssistantTrainingTurn } from "./ModelAssistantTrainingTurn";
+
+// Sector engine (organization-scoped, additive)
+export { default as SectorProperty } from "./SectorProperty";
+export { default as SectorSpace } from "./SectorSpace";
+export { default as SectorParty } from "./SectorParty";
+export { default as SectorAgreement } from "./SectorAgreement";
+export { default as SectorCharge } from "./SectorCharge";
+export { default as SectorRecord } from "./SectorRecord";

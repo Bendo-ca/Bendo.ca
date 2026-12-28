@@ -1,0 +1,51 @@
+import mongoose, { Model, Schema } from "mongoose";
+import { PROPERTY_SECTORS, type PropertySector } from "@/lib/platform/catalog";
+
+/** Montant à recevoir : loyer, frais communs, nuitée, taxe… `reference` rend la génération répétable sans doublon. */
+export interface ISectorCharge extends mongoose.Document {
+  organizationId: mongoose.Types.ObjectId;
+  sector: PropertySector;
+  propertyId?: mongoose.Types.ObjectId;
+  spaceId?: mongoose.Types.ObjectId;
+  agreementId?: mongoose.Types.ObjectId;
+  partyId?: mongoose.Types.ObjectId;
+  kind: string;
+  description: string;
+  amountCents: number;
+  paidCents: number;
+  dueDate: Date;
+  status: "pending" | "paid" | "void";
+  paidAt?: Date;
+  reference?: string;
+  createdBy: string;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+const SectorChargeSchema = new Schema<ISectorCharge>(
+  {
+    organizationId: { type: Schema.Types.ObjectId, ref: "Organization", required: true },
+    sector: { type: String, enum: PROPERTY_SECTORS, required: true },
+    propertyId: { type: Schema.Types.ObjectId, ref: "SectorProperty" },
+    spaceId: { type: Schema.Types.ObjectId, ref: "SectorSpace" },
+    agreementId: { type: Schema.Types.ObjectId, ref: "SectorAgreement" },
+    partyId: { type: Schema.Types.ObjectId, ref: "SectorParty" },
+    kind: { type: String, required: true, trim: true, maxlength: 60 },
+    description: { type: String, required: true, trim: true, maxlength: 300 },
+    // Entier signé : les ajustements et remboursements sont négatifs.
+    amountCents: { type: Number, required: true },
+    paidCents: { type: Number, default: 0 },
+    dueDate: { type: Date, required: true },
+    status: { type: String, enum: ["pending", "paid", "void"], default: "pending" },
+    paidAt: { type: Date },
+    reference: { type: String, trim: true, maxlength: 120 },
+    createdBy: { type: String, required: true },
+  },
+  { collection: "sector_charges", timestamps: true },
+);
+
+SectorChargeSchema.index({ organizationId: 1, sector: 1, status: 1, dueDate: 1 });
+SectorChargeSchema.index({ organizationId: 1, agreementId: 1 });
+SectorChargeSchema.index({ organizationId: 1, reference: 1 }, { unique: true, partialFilterExpression: { reference: { $type: "string" } } });
+
+export default (mongoose.models.SectorCharge as Model<ISectorCharge>) || mongoose.model<ISectorCharge>("SectorCharge", SectorChargeSchema);

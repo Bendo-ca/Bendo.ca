@@ -109,6 +109,9 @@ jobs:
           MARKETPLACE_ENABLED=false BETTER_AUTH_URL=http://localhost:3002 APP_URL=http://localhost:3002 npx next start -p 3002 > nomarket-server.log 2>&1 &
           for i in $(seq 1 60); do curl -sf http://localhost:3002/api/health > /dev/null && break; sleep 2; done
           BASE_URL=http://localhost:3002 MAIL_SINK_FILE=/tmp/mails.jsonl JOURNEY_STATE_FILE=/tmp/journey-state.json node scripts/e2e-no-marketplace.mjs
+          # Secteurs d'affaires (commercial, copropriété, entreposage, industriel, étudiant, aînés, hôtellerie) :
+          # abonnements, rôles, portée par immeuble, isolation entre organisations et calculs. Même base et même serveur.
+          BASE_URL=http://localhost:3002 JOURNEY_STATE_FILE=/tmp/journey-state.json node scripts/e2e-sectors.mjs
       - name: Journal du serveur
         if: failure()
         run: |
