@@ -105,17 +105,18 @@ async function main() {
   ok("administrator signs in", adminLogin);
   ok("administrator has a profile", await admin("GET", "/api/user/profile"));
 
+  // Sans la vitrine publique (réglage par défaut), un locataire ne s'inscrit pas lui-même : son
+  // propriétaire l'invite. Le parcours complet avec vitrine allumée est dans scripts/e2e-journey.mjs.
   const applicant = client();
-  ok(
-    "public tenant registration (.quebec address)",
-    await applicant("POST", "/api/auth/register", {
-      firstName: "Jo", lastName: "Candidat", email: "jo@e2e.quebec", password,
-      confirmPassword: password, role: "tenant", phone: "+15142345678",
-      dateOfBirth: "1990-05-10", terms: true, acceptTerms: true,
-    }),
-  );
-  check("applicant cannot sign in before approval",
-    (await signIn("jo@e2e.quebec")).response.status === 403);
+  const publicRegistration = await applicant("POST", "/api/auth/register", {
+    firstName: "Jo", lastName: "Candidat", email: "jo@e2e.quebec", password,
+    confirmPassword: password, role: "tenant", phone: "+15142345678",
+    dateOfBirth: "1990-05-10", terms: true, acceptTerms: true,
+  });
+  check("public tenant registration is closed without the marketplace (410)",
+    publicRegistration.status === 410, publicRegistration);
+  check("no account was created for the refused registration",
+    (await signIn("jo@e2e.quebec")).response.status >= 400);
 
   console.log("Property, tenant and lease");
   const propertyResponse = await admin("POST", "/api/properties", {
@@ -232,11 +233,12 @@ async function main() {
       firstName: "Vi", lastName: "Siteur", email: "visiteur@e2e.info",
       message: "Bonjour, ceci est un essai du formulaire de contact.",
     }));
-  ok("invite a leasing agent",
-    await admin("POST", "/api/leasing/team/invitations", {
-      email: "agent@e2e.example", intendedRole: "leasing_agent",
-      assignments: [{ propertyId, capabilities: [] }],
-    }));
+  const agentInvitation = await admin("POST", "/api/leasing/team/invitations", {
+    email: "agent@e2e.example", intendedRole: "leasing_agent",
+    assignments: [{ propertyId, capabilities: [] }],
+  });
+  check("leasing-agent invitations are closed without the marketplace (410)",
+    agentInvitation.status === 410, agentInvitation);
 
   console.log("Account lifecycle");
   const newPassword = `${password}-2`;
