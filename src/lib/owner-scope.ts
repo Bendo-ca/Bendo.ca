@@ -208,6 +208,8 @@ const OWNER_ALLOWED: OwnerAllowRule[] = [
   // Les routes des secteurs vérifient elles-mêmes l'appartenance à l'organisation, le secteur, l'abonnement et le rôle
   // (voir lib/platform/sector-access-server.ts) ; leurs données n'ont aucun lien avec les propriétés historiques.
   { prefix: "/api/sectors" },
+  // Portefeuille unifié (lecture seule) : le chargeur applique lui-même le filtre de propriétaire et l'accès aux secteurs.
+  { prefix: "/api/portfolio", methods: ["GET", "HEAD"] },
   { prefix: "/api/settings/profile" },
   { prefix: "/api/settings/display" },
   { prefix: "/api/settings/notifications" },

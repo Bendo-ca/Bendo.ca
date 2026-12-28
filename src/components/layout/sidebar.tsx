@@ -58,6 +58,7 @@ import {
   PanelsTopLeft,
   SlidersHorizontal,
   BriefcaseBusiness,
+  Layers,
 } from "lucide-react";
 import { UserRole } from "@/types";
 import { useTheme } from "next-themes";
@@ -127,6 +128,40 @@ const navigationSections: NavSection[] = [
         href: "/dashboard/sectors",
         icon: PanelsTopLeft,
         roles: [UserRole.ADMIN, UserRole.MANAGER],
+      },
+      // Vue unifiée : le résidentiel d'origine et tous les secteurs ensemble, avec les mots de chaque secteur.
+      {
+        title: "nav.portfolio",
+        href: "/dashboard/portfolio/properties",
+        icon: Layers,
+        roles: [UserRole.ADMIN, UserRole.MANAGER],
+        matchHrefs: ["/dashboard/portfolio"],
+        children: [
+          {
+            title: "nav.portfolio.properties",
+            href: "/dashboard/portfolio/properties",
+            icon: Building2,
+            roles: [UserRole.ADMIN, UserRole.MANAGER],
+          },
+          {
+            title: "nav.portfolio.occupants",
+            href: "/dashboard/portfolio/occupants",
+            icon: Users,
+            roles: [UserRole.ADMIN, UserRole.MANAGER],
+          },
+          {
+            title: "nav.portfolio.agreements",
+            href: "/dashboard/portfolio/agreements",
+            icon: FileText,
+            roles: [UserRole.ADMIN, UserRole.MANAGER],
+          },
+          {
+            title: "nav.portfolio.charges",
+            href: "/dashboard/portfolio/charges",
+            icon: Wallet,
+            roles: [UserRole.ADMIN, UserRole.MANAGER],
+          },
+        ],
       },
     ],
   },

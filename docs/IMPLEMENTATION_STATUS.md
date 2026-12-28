@@ -47,6 +47,7 @@
 - Screens: `/dashboard/properties/new` (single "Add a property" entry: pick one of the 8 types; residential goes to the original form, other types open or create the sector workspace within the plan), `/dashboard/sectors` (one card per sector including the original residential, consolidated totals on the Enterprise plan), `/dashboard/sectors/[sector]` (tabs, tools, team) and `/dashboard/admin/organizations` (plan and sector slots, platform administrator only).
 - Original residential keeps its own tables and screens; its types now include Quebec forms (duplex, triplex, plex, studio, room) and no longer offer commercial types for new properties.
 - Plans are set manually by the platform administrator (admin screen or `set-plan`); billing is not connected.
+- Unified portfolio (step 1 of merging residential into the engine, branch `feature/portefeuille-unifie`): read-only pages `/dashboard/portfolio/{properties,occupants,agreements,charges}` and `GET /api/portfolio/[view]` list the original residential and every sector the person can access in one common shape, each row with its sector's vocabulary. Access is enforced on the server (owner scope for residential; membership, plan, module and role per sector). The original residential screens and data are unchanged. Plan for the remaining steps: `docs/portfolio.md`.
 - Details, assumptions and limits: `docs/sectors.md`. Coverage test: `scripts/e2e-sectors.mjs` (run in CI after the owner journey).
 
 ## Verification performed

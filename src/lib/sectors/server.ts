@@ -65,7 +65,7 @@ function scopeIds(ctx: SectorContext) {
 }
 
 /** Filtre de base d'une entité : toujours l'organisation et le secteur, plus les immeubles assignés s'il y en a. */
-function baseFilter(ctx: SectorContext, entity: Entity): Doc {
+export function baseFilter(ctx: SectorContext, entity: Entity): Doc {
   const filter = orgFilter(ctx);
   if (!ctx.propertyScope) return filter;
   if (entity === "properties") return { ...filter, _id: { $in: scopeIds(ctx) } };

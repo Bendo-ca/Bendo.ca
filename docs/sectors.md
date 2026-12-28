@@ -168,6 +168,7 @@ Tout ce qui est listé ci-dessous est couvert par `scripts/e2e-sectors.mjs` (par
 ## 8. Limites connues
 
 - Pas d'intégrations externes (PMS, canaux de réservation, contrôle d'accès, paiements réels). Le paiement reste simulé.
+- Les pages « Tous mes secteurs » (`/dashboard/portfolio/*`, voir `docs/portfolio.md`) réunissent en lecture le résidentiel d'origine et les secteurs ; elles ne remplacent pas encore les écrans d'origine.
 - Les écrans résidentiels d'origine ne passent pas par ce moteur : ils gardent leurs propres tables, leurs types de propriété et leur tableau de bord. Les cartes les réunissent à l'affichage ; les données ne sont pas fusionnées.
 - Le tableau de bord d'origine utilise l'opérateur d'agrégation `$cond`, que la base de test locale (FerretDB) ne supporte pas ; l'affichage du bandeau a été vérifié avec une réponse simulée localement, et la CI (vrai MongoDB) exécute la vraie requête.
 - Les fonctions d'IA ne sont pas démarrées.

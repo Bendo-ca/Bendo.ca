@@ -510,6 +510,68 @@ async function main() {
   const carlOverview = await C("GET", "/api/sectors/overview");
   check("Carl ne voit que sa carte industrielle", (carlOverview.data?.sectors ?? []).length === 1 && carlOverview.data.sectors[0].sector === "industrial" && carlOverview.data.residential === null, carlOverview);
 
+  console.log("12. Portefeuille unifié : propriétés, occupants, ententes et finances de tous les secteurs");
+  status("sans session, le portefeuille est fermé", await anonymous("GET", "/api/portfolio/properties"), 401);
+  status("une vue inconnue donne 404", await A("GET", "/api/portfolio/tenants"), 404, "unknown_view");
+  status("le portefeuille est en lecture seule", await A("POST", "/api/portfolio/properties", { name: "x" }), 405);
+
+  const portfolioAlice = await A("GET", "/api/portfolio/properties?limit=200");
+  ok("Alice lit son portefeuille de propriétés", portfolioAlice);
+  const aliceItems = portfolioAlice.data?.items ?? [];
+  check("toutes les lignes d'Alice viennent de son organisation et du moteur des secteurs",
+    aliceItems.length > 0 && aliceItems.every((row) => row.source === "sector" && row.organizationId === orgA && typeof row.key === "string" && typeof row.href === "string"), portfolioAlice);
+  check("le portefeuille d'Alice contient la Tour Dorchester du secteur commercial", aliceItems.some((row) => row.name === "Tour Dorchester" && row.sector === "commercial"), portfolioAlice);
+  const aliceSectors = [...new Set(aliceItems.map((row) => row.sector))];
+  check("l'abonnement limite le portefeuille : deux secteurs seulement, les autres sont signalés refusés (pas montrés)",
+    aliceSectors.length <= 2 && (portfolioAlice.data?.denied ?? []).length === 5 && portfolioAlice.data.denied.every((entry) => entry.reason === "sector_not_in_plan" && !aliceSectors.includes(entry.sector)), portfolioAlice);
+  const aliceCommercial = await A("GET", "/api/portfolio/properties?sector=commercial&status=active&limit=200");
+  const commercialNative = await A("GET", `${C0}/properties?limit=200`);
+  check("le portefeuille d'un secteur concorde avec l'écran du secteur", aliceCommercial.status === 200 && aliceCommercial.data?.total === commercialNative.pagination?.total && aliceCommercial.data.items.every((row) => row.sector === "commercial"), aliceCommercial);
+  check("les pastilles comptent tous les secteurs même quand un secteur est choisi", (aliceCommercial.data?.bySector ?? []).length === aliceSectors.length, aliceCommercial);
+  const searchedPortfolio = await A("GET", "/api/portfolio/properties?q=dorchester");
+  check("la recherche trouve la propriété sans tenir compte de la casse", searchedPortfolio.status === 200 && searchedPortfolio.data.total >= 1 && searchedPortfolio.data.items.every((row) => /dorchester/i.test(`${row.name} ${row.address}`)), searchedPortfolio);
+  const paged = await A("GET", "/api/portfolio/properties?limit=1&offset=0");
+  check("la pagination respecte la limite et annonce le total", paged.status === 200 && paged.data.items.length === 1 && paged.data.total === aliceItems.length && paged.pagination?.limit === 1, paged);
+  const hostile = await A("GET", `/api/portfolio/properties?q=${encodeURIComponent("(.*[")}&limit=abc&offset=-3&sector=__proto__`);
+  check("des paramètres hostiles ne cassent rien", hostile.status === 200 && hostile.data.total === 0, hostile);
+
+  const portfolioBoris = await B("GET", "/api/portfolio/properties?limit=200");
+  const borisOrg = borisWorkspace.data?.organizations?.[0]?.organizationId;
+  check("Boris ne voit rien d'Alice (ni propriété, ni organisation)",
+    portfolioBoris.status === 200 && (portfolioBoris.data?.items ?? []).every((row) => row.organizationId === borisOrg && row.name !== "Tour Dorchester"), portfolioBoris);
+  const portfolioCarl = await C("GET", "/api/portfolio/properties");
+  check("Carl, qui n'a ajouté aucune propriété, a un portefeuille vide mais valide", portfolioCarl.status === 200 && portfolioCarl.data?.total === 0 && (portfolioCarl.data?.denied ?? []).length === 0, portfolioCarl);
+
+  for (const view of ["occupants", "agreements", "charges"]) {
+    const response = await A("GET", `/api/portfolio/${view}?limit=200`);
+    check(`Alice lit la vue « ${view} » : seulement son organisation, avec des étiquettes bilingues`,
+      response.status === 200 && (response.data?.items ?? []).every((row) => row.organizationId === orgA && row.source === "sector"), response);
+    const other = await B("GET", `/api/portfolio/${view}?limit=200`);
+    check(`Boris ne voit aucune ligne « ${view} » d'Alice`, other.status === 200 && (other.data?.items ?? []).every((row) => row.organizationId !== orgA), other);
+  }
+  const occupants = await A("GET", "/api/portfolio/occupants?limit=200");
+  check("chaque occupant a un rôle dans les deux langues et un statut normalisé",
+    (occupants.data?.items ?? []).length > 0 && occupants.data.items.every((row) => row.role?.fr && row.role?.en && ["active", "former"].includes(row.status)), occupants);
+  const commercialOccupants = await A("GET", "/api/portfolio/occupants?sector=commercial&status=active&limit=200");
+  const nativeParties = await A("GET", `${C0}/parties?limit=200`);
+  check("les occupants d'un secteur concordent avec l'écran du secteur", commercialOccupants.status === 200 && commercialOccupants.data.total === nativeParties.pagination?.total, commercialOccupants);
+  const agreementsView = await A("GET", "/api/portfolio/agreements?limit=200");
+  check("chaque entente a son type, son tarif en cents entiers et un statut normalisé",
+    (agreementsView.data?.items ?? []).length > 0 && agreementsView.data.items.every((row) => row.type?.fr && Number.isInteger(row.rateCents) && ["active", "pending", "ended"].includes(row.status)), agreementsView);
+  const chargesView = await A("GET", "/api/portfolio/charges?limit=200");
+  check("chaque frais a des montants entiers et un statut normalisé, les en-retard d'abord",
+    (chargesView.data?.items ?? []).every((row) => Number.isInteger(row.amountCents) && Number.isInteger(row.paidCents) && ["open", "overdue", "paid", "void"].includes(row.status)), chargesView);
+  const rank = { overdue: 0, open: 1, paid: 2, void: 3 };
+  const chargeItems = chargesView.data?.items ?? [];
+  check("l'ordre des frais respecte la priorité (en retard, à payer, payé, annulé)", chargeItems.every((row, index) => index === 0 || rank[chargeItems[index - 1].status] <= rank[row.status]), chargesView);
+
+  const adminResidential = await admin("GET", "/api/portfolio/properties?sector=residential&limit=200");
+  ok("l'administrateur lit le résidentiel d'origine par le portefeuille", adminResidential);
+  check("le nombre de propriétés résidentielles concorde avec la carte du tableau de bord",
+    adminResidential.data?.items?.every((row) => row.source === "residential" && row.sector === "residential" && row.href.startsWith("/dashboard/properties/")) && adminResidential.data?.total === adminOverview.data?.residential?.properties, adminResidential);
+  const aliceResidential = await A("GET", "/api/portfolio/properties?sector=residential");
+  check("Alice, sans propriété résidentielle, ne reçoit aucune ligne du résidentiel d'origine", aliceResidential.status === 200 && aliceResidential.data.total === 0, aliceResidential);
+
   console.log(`\n${passes} réussies, ${failures} échecs`);
   process.exitCode = failures ? 1 : 0;
 }
