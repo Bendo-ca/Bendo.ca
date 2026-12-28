@@ -595,6 +595,14 @@ const navigationSections: NavSection[] = [
             requiredPermissions: ["audit_logs", "data_export"],
           },
           {
+            // Plan and sector slots of each organization (billing is simulated, so a Bendo administrator sets them).
+            title: "nav.admin.organizations",
+            href: "/dashboard/admin/organizations",
+            icon: CreditCard,
+            roles: [UserRole.ADMIN],
+            requiredPermissions: ["user_management"],
+          },
+          {
             title: "nav.admin.users",
             href: "/dashboard/admin/users",
             icon: Users,

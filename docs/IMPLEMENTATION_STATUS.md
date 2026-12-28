@@ -44,8 +44,9 @@
 
 - Seven sectors run on a shared engine under `src/lib/sectors`: commercial, condominiums, self-storage, industrial, student housing, senior living (administrative only) and hospitality (experimental). Residential keeps its original screens and routes.
 - Every `/api/sectors` request checks membership, sector, subscription, entitlement, role and property scope on the server. Data is filtered by organization and sector on every query.
-- Screens: `/dashboard/sectors` (overview, workspace creation, add a sector, consolidated totals on the Enterprise plan) and `/dashboard/sectors/[sector]` (tabs, tools, team).
-- Plans are set manually by the platform administrator; billing is not connected.
+- Screens: `/dashboard/properties/new` (single "Add a property" entry: pick one of the 8 types; residential goes to the original form, other types open or create the sector workspace within the plan), `/dashboard/sectors` (one card per sector including the original residential, consolidated totals on the Enterprise plan), `/dashboard/sectors/[sector]` (tabs, tools, team) and `/dashboard/admin/organizations` (plan and sector slots, platform administrator only).
+- Original residential keeps its own tables and screens; its types now include Quebec forms (duplex, triplex, plex, studio, room) and no longer offer commercial types for new properties.
+- Plans are set manually by the platform administrator (admin screen or `set-plan`); billing is not connected.
 - Details, assumptions and limits: `docs/sectors.md`. Coverage test: `scripts/e2e-sectors.mjs` (run in CI after the owner journey).
 
 ## Verification performed

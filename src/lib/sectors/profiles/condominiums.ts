@@ -3,7 +3,7 @@ import { CAPEX_PROJECT, COMMON_CHARGE_KINDS, DOCUMENT, INSPECTION, OPERATING_EXP
 
 export const condominiumsProfile: SectorProfile = {
   sector: "condominiums",
-  name: { fr: "Copropriété", en: "Condominiums" },
+  name: { fr: "Copropriétés", en: "Condominiums" },
   tagline: { fr: "Syndicats de copropriétaires, frais communs et assemblées", en: "Condominium corporations, common fees and meetings" },
   terms: {
     property: { fr: "Immeuble", en: "Building" },

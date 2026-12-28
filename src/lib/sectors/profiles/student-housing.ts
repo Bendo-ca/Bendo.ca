@@ -3,7 +3,7 @@ import { COMMON_CHARGE_KINDS, DOCUMENT, INSPECTION, LEASE_STATUSES, OPERATING_EX
 
 export const studentHousingProfile: SectorProfile = {
   sector: "student_housing",
-  name: { fr: "Résidences étudiantes", en: "Student housing" },
+  name: { fr: "Logement étudiant", en: "Student housing" },
   tagline: { fr: "Baux par lit, semestres, cautions et colocataires", en: "Bed-level leases, semesters, guarantors and roommates" },
   terms: {
     property: { fr: "Résidence", en: "Residence" },

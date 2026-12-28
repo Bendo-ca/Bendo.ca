@@ -94,6 +94,7 @@
   "nav.admin": "Administration",
   "nav.admin.aiTraining": "Entraînement IA",
   "nav.admin.audit": "Journaux d'audit",
+  "nav.admin.organizations": "Abonnements des organisations",
   "nav.admin.oversight": "Surveillance",
   "nav.admin.overview": "Vue d'ensemble",
   "nav.admin.users": "Tous les utilisateurs",

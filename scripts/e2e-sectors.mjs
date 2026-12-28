@@ -452,6 +452,64 @@ async function main() {
   status("une place de plus : le deuxième secteur s'ouvre", await A("GET", `${K}/dashboard`), 200);
   status("mais pas le troisième", await A("GET", `${S}/dashboard`), 403, "sector_not_in_plan");
 
+  console.log("11. Parcours « Ajouter une propriété », écran des abonnements et cartes");
+  const aliceWorkspace = await A("GET", "/api/workspace");
+  const aliceOrg = (aliceWorkspace.data?.organizations ?? []).find((entry) => entry.organizationId === orgA);
+  check("Alice voit son organisation avec son rôle, son plan et sa limite de secteurs",
+    Boolean(aliceOrg) && aliceOrg.role === "org_admin" && aliceOrg.plan === "essential" && aliceOrg.sectorLimit === 2 && aliceOrg.enabledSectors.length === 7 && aliceOrg.memberSectors.length === 7, aliceWorkspace);
+  const borisWorkspace = await B("GET", "/api/workspace");
+  check("Boris voit seulement la sienne, limitée à un secteur",
+    (borisWorkspace.data?.organizations ?? []).length === 1 && borisWorkspace.data.organizations[0].organizationId !== orgA && borisWorkspace.data.organizations[0].sectorLimit === 1, borisWorkspace);
+  const carlWorkspace = await C("GET", "/api/workspace");
+  check("Carl n'a encore aucune organisation", (carlWorkspace.data?.organizations ?? []).length === 0, carlWorkspace);
+
+  status("sans session, l'écran des abonnements est fermé", await anonymous("GET", "/api/admin/organizations"), 401);
+  status("un propriétaire ne liste pas les organisations", await A("GET", "/api/admin/organizations"), 403);
+  status("un propriétaire ne change pas un abonnement par l'écran d'administration", await A("PATCH", `/api/admin/organizations/${orgA}`, { plan: "enterprise" }), 403);
+  const orgList = await admin("GET", "/api/admin/organizations");
+  ok("l'administrateur liste les organisations", orgList);
+  const listedA = (orgList.data ?? []).find((entry) => entry.organizationId === orgA);
+  check("l'organisation d'Alice montre plan, places en plus, secteurs ouverts et utilisables",
+    Boolean(listedA) && listedA.plan === "essential" && listedA.extraSectorSlots === 1 && listedA.sectorLimit === 2 && listedA.enabledSectors.length === 7 && listedA.usableSectors.length === 2 && listedA.memberCount >= 1, orgList);
+  const searched = await admin("GET", `/api/admin/organizations?search=${encodeURIComponent(`Groupe A ${run}`)}`);
+  check("la recherche par nom ne retourne que cette organisation", (searched.data ?? []).length === 1 && searched.data[0].organizationId === orgA, searched);
+  const hostileSearch = await admin("GET", `/api/admin/organizations?search=${encodeURIComponent("(.*[")}`);
+  check("une recherche avec des caractères spéciaux ne casse rien", hostileSearch.status === 200 && Array.isArray(hostileSearch.data), hostileSearch);
+
+  status("un plan inconnu est refusé", await admin("PATCH", `/api/admin/organizations/${orgA}`, { plan: "gratuit" }), 400);
+  status("trop de places en plus sont refusées", await admin("PATCH", `/api/admin/organizations/${orgA}`, { plan: "essential", extraSectorSlots: 9 }), 400);
+  status("des places en plus décimales sont refusées", await admin("PATCH", `/api/admin/organizations/${orgA}`, { plan: "essential", extraSectorSlots: 1.5 }), 400);
+  status("un identifiant invalide est refusé", await admin("PATCH", "/api/admin/organizations/pas-un-id", { plan: "essential" }), 400);
+  status("une organisation inconnue donne 404", await admin("PATCH", `/api/admin/organizations/${"0".repeat(24)}`, { plan: "essential" }), 404);
+  const upgraded = await admin("PATCH", `/api/admin/organizations/${orgA}`, { plan: "professional" });
+  check("Professionnel : tous les secteurs ouverts d'Alice deviennent utilisables", upgraded.status === 200 && upgraded.data?.plan === "professional" && upgraded.data?.usableSectors?.length === 7 && upgraded.data?.sectorLimit === 8, upgraded);
+  status("après la hausse, un secteur au-delà de la limite de base fonctionne", await A("GET", `${S}/dashboard`), 200);
+  const downgraded = await admin("PATCH", `/api/admin/organizations/${orgA}`, { plan: "essential", extraSectorSlots: 0 });
+  check("retour à Essentiel : un seul secteur reste utilisable, rien n'est supprimé", downgraded.status === 200 && downgraded.data?.usableSectors?.length === 1 && downgraded.data?.enabledSectors?.length === 7, downgraded);
+  status("après la baisse, le secteur excédentaire se ferme à la requête", await A("GET", `${S}/dashboard`), 403, "sector_not_in_plan");
+  const kept = await A("GET", `${C0}/properties/${comPropId}`);
+  check("les données du secteur restent intactes après la baisse", kept.status === 200 && kept.data?.name === "Tour Dorchester", kept);
+  ok("une place en plus est rachetée", await admin("PATCH", `/api/admin/organizations/${orgA}`, { plan: "essential", extraSectorSlots: 1 }));
+
+  const carlCreated = await C("POST", "/api/workspace", { action: "create", name: `Groupe C ${run}`, sectors: ["industrial"] });
+  ok("Carl, sans organisation, ouvre le secteur industriel (création de son espace)", carlCreated);
+  const carlAfter = await C("GET", "/api/workspace");
+  const carlOrg = (carlAfter.data?.organizations ?? [])[0];
+  check("Carl est administrateur de sa nouvelle organisation, limitée à un secteur",
+    Boolean(carlOrg) && carlOrg.role === "org_admin" && carlOrg.sectorLimit === 1 && carlOrg.enabledSectors.join() === "industrial" && carlOrg.memberSectors.join() === "industrial", carlAfter);
+  status("Carl ne peut pas ouvrir un second secteur sans place", await C("POST", "/api/workspace", { action: "add-sector", organizationId: carlOrg?.organizationId, sector: "self_storage" }), 403, "sector_not_in_plan");
+  status("le secteur de Carl s'ouvre directement", await C("GET", "/api/sectors/industrial/dashboard"), 200);
+
+  const adminOverview = await admin("GET", "/api/sectors/overview");
+  const residentialAdmin = adminOverview.data?.residential;
+  check("l'administrateur a toujours la carte du résidentiel d'origine, avec des nombres",
+    Boolean(residentialAdmin) && ["properties", "units", "occupiedUnits", "occupancyPct", "inPlaceMonthlyCents", "openReceivablesCents", "overdueReceivablesCents"].every((key) => Number.isFinite(residentialAdmin[key])), adminOverview);
+  const aliceOverview = await A("GET", "/api/sectors/overview");
+  check("Alice, sans propriété résidentielle ni espace résidentiel, n'a pas de carte résidentielle", aliceOverview.data?.residential === null, aliceOverview);
+  check("aucune entrée « résidentiel d'origine » ne se mêle aux secteurs", (aliceOverview.data?.sectors ?? []).every((entry) => entry.sector !== "residential" && entry.legacy === undefined), aliceOverview);
+  const carlOverview = await C("GET", "/api/sectors/overview");
+  check("Carl ne voit que sa carte industrielle", (carlOverview.data?.sectors ?? []).length === 1 && carlOverview.data.sectors[0].sector === "industrial" && carlOverview.data.residential === null, carlOverview);
+
   console.log(`\n${passes} réussies, ${failures} échecs`);
   process.exitCode = failures ? 1 : 0;
 }

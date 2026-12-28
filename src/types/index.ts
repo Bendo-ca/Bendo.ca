@@ -212,6 +212,14 @@ export enum PropertyType {
   HOUSE = "house",
   CONDO = "condo",
   TOWNHOUSE = "townhouse",
+  DUPLEX = "duplex",
+  TRIPLEX = "triplex",
+  PLEX = "plex",
+  MULTI_UNIT = "multi_unit",
+  STUDIO = "studio",
+  ROOM = "room",
+  // Anciens types, conservés pour les propriétés déjà enregistrées. Ils ne sont plus
+  // proposés à la création : le commercial se gère dans le secteur « Commercial ».
   COMMERCIAL = "commercial",
   OFFICE = "office",
   RETAIL = "retail",

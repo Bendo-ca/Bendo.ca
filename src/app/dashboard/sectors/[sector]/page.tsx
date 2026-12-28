@@ -37,6 +37,17 @@ export default function SectorPage() {
   const [refs, setRefs] = useState<Refs>({ properties: [], spaces: [], parties: [], agreements: [] });
   const [tab, setTab] = useState<TabId>("overview");
   const [kindId, setKindId] = useState<string | null>(null);
+  // Arrivée depuis « Ajouter une propriété » : ?tab=properties&new=1 ouvre l'onglet et son formulaire d'ajout.
+  const [openCreate, setOpenCreate] = useState(false);
+
+  useEffect(() => {
+    const query = new URLSearchParams(window.location.search);
+    const wanted = query.get("tab");
+    if (wanted && TABS.some((entry) => entry.id === wanted)) setTab(wanted as TabId);
+    if (query.get("new") === "1") setOpenCreate(true);
+    // L'adresse redevient propre : un rechargement de la page ne rouvre pas le formulaire.
+    if (query.has("tab") || query.has("new")) window.history.replaceState(null, "", window.location.pathname);
+  }, []);
 
   const reload = useCallback(async () => {
     if (!profile || !isPropertySector(sector)) return;
@@ -94,7 +105,10 @@ export default function SectorPage() {
           <button
             key={entry.id}
             type="button"
-            onClick={() => setTab(entry.id)}
+            onClick={() => {
+              setOpenCreate(false);
+              setTab(entry.id);
+            }}
             aria-current={active?.id === entry.id ? "page" : undefined}
             className={`px-3 py-2 text-sm font-medium ${active?.id === entry.id ? "border-b-2 border-blue-600 text-blue-700 dark:text-blue-300" : "text-muted-foreground hover:text-foreground"}`}
           >
@@ -104,7 +118,7 @@ export default function SectorPage() {
       </nav>
       {active?.id === "overview" ? <SectorOverview dashboard={dashboard} lang={lang} /> : null}
       {active && ["properties", "spaces", "parties", "agreements", "charges"].includes(active.id) ? (
-        <EntityManager key={active.id} sector={sector as never} profile={profile} entity={active.id as EntityName} refs={refs} lang={lang} canWrite={roleAllows(role, active.area, "write")} onChanged={() => void reload()} />
+        <EntityManager key={active.id} sector={sector as never} profile={profile} entity={active.id as EntityName} refs={refs} lang={lang} canWrite={roleAllows(role, active.area, "write")} onChanged={() => void reload()} openCreateOnMount={openCreate && active.id === "properties"} />
       ) : null}
       {active?.id === "records" && kind ? (
         <div className="space-y-3">

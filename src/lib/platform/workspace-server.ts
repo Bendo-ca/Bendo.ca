@@ -4,6 +4,8 @@ import mongoose from "mongoose";
 import { cookies } from "next/headers";
 import OrganizationMember from "@/models/OrganizationMember";
 import { PROPERTY_SECTORS, type PropertySector } from "./catalog";
+import { normalizeOrgRole, type OrgRole } from "./access";
+import { isPlanTier, maxSectorsFor, DEFAULT_PLAN, type PlanTier } from "./plans";
 import { parseWorkspaceSelection, serializeWorkspaceSelection } from "./workspace-selection";
 
 export const ACTIVE_WORKSPACE_COOKIE = "bendo-active-workspace";
@@ -29,6 +31,47 @@ export async function listWorkspacesForUser(userId: string): Promise<Workspace[]
     return (organization.enabledSectors ?? [])
       .filter((sector): sector is PropertySector => (PROPERTY_SECTORS as readonly string[]).includes(sector) && membership.allowedSectors.includes(sector))
       .map((sector) => ({ organizationId: String(organization._id), organizationName: organization.name!, sector }));
+  });
+}
+
+export type OrganizationSummary = {
+  organizationId: string;
+  name: string;
+  role: OrgRole;
+  plan: PlanTier;
+  /** Secteurs ouverts pour l'organisation. */
+  enabledSectors: PropertySector[];
+  /** Parmi ceux-ci, ceux que cette personne a le droit d'ouvrir. */
+  memberSectors: PropertySector[];
+  /** Nombre de secteurs que l'abonnement permet d'exploiter (places achetées comprises). */
+  sectorLimit: number;
+};
+
+/** Organisations dont la personne est membre actif, avec son rôle et ce que l'abonnement permet. */
+export async function listOrganizationsForUser(userId: string): Promise<OrganizationSummary[]> {
+  const memberships = await OrganizationMember.find({ userId, isActive: true })
+    .populate({ path: "organizationId", match: { status: "active" }, select: "name enabledSectors plan extraSectorSlots" })
+    .lean();
+  return memberships.flatMap((membership) => {
+    const organization = membership.organizationId as unknown as {
+      _id?: mongoose.Types.ObjectId;
+      name?: string;
+      enabledSectors?: PropertySector[];
+      plan?: string;
+      extraSectorSlots?: number;
+    } | null;
+    if (!organization?._id || !organization.name) return [];
+    const plan = isPlanTier(organization.plan) ? organization.plan : DEFAULT_PLAN;
+    const enabledSectors = (organization.enabledSectors ?? []).filter((sector): sector is PropertySector => (PROPERTY_SECTORS as readonly string[]).includes(sector));
+    return [{
+      organizationId: String(organization._id),
+      name: organization.name,
+      role: normalizeOrgRole(membership.role),
+      plan,
+      enabledSectors,
+      memberSectors: enabledSectors.filter((sector) => membership.allowedSectors.includes(sector)),
+      sectorLimit: maxSectorsFor(plan, organization.extraSectorSlots ?? 0),
+    }];
   });
 }
 

@@ -7,6 +7,7 @@ import {
   enabledTypeValues,
   formatVocabularyLabel,
   isEnabledType,
+  RETIRED_PROPERTY_TYPES,
   resolvePropertyConfiguration,
   resolveTypeLabel,
   slugifyVocabularyValue,
@@ -165,4 +166,31 @@ test("isEnabledType normalizes case and resolveTypeLabel never leaks raw keys", 
     resolveTypeLabel(options, "old_castle", translate, "properties.type."),
     "Old Castle"
   );
+});
+
+test("les types résidentiels québécois sont proposés par défaut et les anciens types commerciaux ne le sont plus", () => {
+  const offered = enabledTypeValues(resolvePropertyConfiguration(undefined).propertyTypes);
+  for (const value of ["apartment", "house", "condo", "townhouse", "duplex", "triplex", "plex", "multi_unit", "studio", "room"]) {
+    assert.ok(offered.includes(value), `${value} doit être proposé`);
+  }
+  for (const value of RETIRED_PROPERTY_TYPES) assert.ok(!offered.includes(value), `${value} ne doit plus être proposé`);
+  assert.deepEqual([...RETIRED_PROPERTY_TYPES].sort(), ["commercial", "office", "retail"]);
+});
+
+test("une ancienne configuration enregistrée qui offrait les types commerciaux ne les offre plus, mais garde les types personnalisés", () => {
+  const config = resolvePropertyConfiguration({
+    propertyTypes: [
+      { value: "apartment", label: "Apartment", enabled: true },
+      { value: "commercial", label: "Commercial", enabled: true },
+      { value: "office", label: "Office", enabled: true },
+      { value: "retail", label: "Retail", enabled: true },
+      { value: "warehouse", label: "Warehouse", enabled: true },
+    ],
+  });
+  const offered = enabledTypeValues(config.propertyTypes);
+  assert.ok(!offered.includes("commercial") && !offered.includes("office") && !offered.includes("retail"));
+  assert.ok(offered.includes("warehouse") && offered.includes("duplex") && offered.includes("room"));
+  // La propriété déjà enregistrée garde son type : seul un changement vers un type retiré est refusé.
+  assert.equal(isEnabledType(config.propertyTypes, "commercial"), false);
+  assert.equal(config.propertyTypes.find((t) => t.value === "commercial")?.builtIn, false);
 });

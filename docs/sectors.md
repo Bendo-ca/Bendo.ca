@@ -10,14 +10,39 @@ Bendo est une seule plateforme. Une **organisation** peut ouvrir un ou plusieurs
 | --- | --- | --- | --- |
 | Résidentiel | `residential` | Disponible (écrans et API d'origine, inchangés) | Écrans d'origine |
 | Commercial | `commercial` | Disponible | `/dashboard/sectors/commercial` |
-| Copropriété | `condominiums` | Disponible | `/dashboard/sectors/condominiums` |
+| Copropriétés | `condominiums` | Disponible | `/dashboard/sectors/condominiums` |
 | Entreposage libre-service | `self_storage` | Disponible | `/dashboard/sectors/self_storage` |
 | Industriel | `industrial` | Disponible | `/dashboard/sectors/industrial` |
-| Résidences étudiantes | `student_housing` | Disponible | `/dashboard/sectors/student_housing` |
+| Logement étudiant | `student_housing` | Disponible | `/dashboard/sectors/student_housing` |
 | Résidences pour aînés | `senior_living` | Disponible (volet administratif seulement) | `/dashboard/sectors/senior_living` |
 | Hôtellerie | `hospitality` | **Expérimental** (accès explicite requis) | `/dashboard/sectors/hospitality` |
 
-Le résidentiel d'origine n'a pas été migré : il n'a pas de profil dans le moteur, et ses routes de tableau de bord renvoient 403 `not_member` ou 404. La page `/dashboard/sectors` montre tous les espaces de travail de l'utilisateur, y compris le résidentiel, qui s'ouvre sur les écrans d'origine.
+Le résidentiel d'origine n'a pas été migré : il n'a pas de profil dans le moteur, et ses routes de tableau de bord renvoient 403 `not_member` ou 404. Il ne compte pas dans les places de secteur de l'abonnement. Ses propriétés appartiennent à un propriétaire (`ownerId`/`managerId`), pas à une organisation.
+
+### Un seul point d'entrée : « Ajouter une propriété »
+
+Tous les boutons « Ajouter une propriété » mènent à `/dashboard/properties/new`, qui demande d'abord le **type** (les 8 types du site public) :
+
+| Choix | Ce qui se passe | Décidé par |
+| --- | --- | --- |
+| Résidentiel | Formulaire d'origine (`/dashboard/properties/new/residential`), sans organisation | `src/lib/platform/property-entry.ts` |
+| Autre type déjà ouvert (et dans l'abonnement) | Ouvre le secteur sur l'onglet des immeubles avec le formulaire d'ajout ouvert | idem |
+| Autre type, aucune organisation | Demande le nom de l'organisation, la crée avec ce secteur (plan Essential), puis comme ci-dessus | idem + `POST /api/workspace` `create` |
+| Autre type, organisation avec de la place | Confirmation (« cela utilise une place de secteur »), puis `add-sector` | idem + `add-sector` |
+| Autre type, plus de place | Message clair : demander à un administrateur Bendo une place ou le plan Professional | idem |
+| Autre type, simple membre | Message : seul un administrateur de l'organisation ouvre un secteur | idem |
+
+L'écran n'est qu'une aide : le serveur revérifie chaque action (rôle `org_admin` pour `add-sector`, limite de l'abonnement, secteur déjà ouvert). `GET /api/workspace` renvoie en plus `organizations` (nom, rôle, plan, secteurs ouverts, secteurs permis à la personne, limite de secteurs).
+
+### Tableau de bord d'accueil
+
+`/dashboard/sectors` montre **une carte par secteur** : le résidentiel d'origine (logements occupés, occupation, loyers en place, en retard, alertes) et chaque secteur d'affaires ouvert. Le tableau de bord d'origine (`/dashboard`) affiche, au-dessus de son contenu, un bandeau « Vos autres secteurs » seulement si la personne a au moins un secteur d'affaires.
+
+La carte résidentielle (`residential` dans `GET /api/sectors/overview`) suit la règle d'isolation de l'ancien tableau de bord : l'administrateur voit tout ; un propriétaire voit les propriétés dont il est propriétaire ou gestionnaire ; sinon la carte est `null`. Les mêmes règles de comptage que l'ancien tableau de bord sont utilisées (logement occupé = statut « occupied »), les montants sont convertis en cents. Au-delà de 5 000 propriétés ou 20 000 factures ouvertes, le résumé est marqué `truncated`.
+
+### Types de propriété résidentielle d'origine
+
+La liste offerte à l'ajout est : appartement, maison, condo, maison de ville, duplex, triplex, quadruplex et plus, immeuble à logements, studio/loft, chambre (réglable dans Paramètres > Propriétés). Les anciens types « commercial », « bureau » et « local commercial » ne sont plus offerts pour de nouvelles propriétés (le commercial passe par le secteur du même nom) ; les propriétés existantes qui les portent restent valides et modifiables.
 
 ## 2. Accès effectif (toujours vérifié côté serveur)
 
@@ -52,7 +77,7 @@ Les propriétaires (rôle système `manager`) restent limités par la liste blan
 
 ## 3. Abonnements
 
-Définis dans `src/lib/platform/plans.ts`. La facturation n'est pas branchée : le plan est un champ de l'organisation que seul l'administrateur de la plateforme change (`set-plan`).
+Définis dans `src/lib/platform/plans.ts`. La facturation n'est pas branchée : le plan est un champ de l'organisation que seul l'administrateur de la plateforme change, soit par l'écran **Administration > Abonnements des organisations** (`/dashboard/admin/organizations`, API `GET /api/admin/organizations` et `PATCH /api/admin/organizations/{id}`), soit par l'action `set-plan`. Les deux partagent la même validation (`src/lib/platform/plan-admin.ts`) ; un changement par l'écran est inscrit au journal d'audit. L'écran montre, par organisation, les secteurs ouverts, ceux que le plan rend utilisables et ceux qu'il ferme après une rétrogradation (rien n'est supprimé).
 
 | | Essential | Professional | Enterprise |
 | --- | --- | --- | --- |
@@ -90,7 +115,8 @@ Toutes les routes sont sous `/api/sectors` et exigent une session.
 | `GET/PUT/PATCH/DELETE /api/sectors/{secteur}/{entité}/{id}` | Lecture, modification, retrait. Les immeubles et occupants s'archivent, les frais s'annulent, les ententes ne se suppriment pas (405), un local utilisé ne se supprime pas (409 `space_in_use`). |
 | `GET /api/sectors/{secteur}/dashboard` | Indicateurs, occupation, créances, alertes. |
 | `POST /api/sectors/{secteur}/actions/{action}` | Outils de calcul (section 6). |
-| `GET /api/sectors/overview` | Résumés de tous les secteurs de l'utilisateur (+ consolidation Enterprise). |
+| `GET /api/sectors/overview` | `{ residential, sectors, consolidated }` : carte du résidentiel d'origine, résumé de chaque secteur de l'utilisateur, consolidation Enterprise. |
+| `GET /api/admin/organizations`, `PATCH /api/admin/organizations/{id}` | Abonnements (administrateur de la plateforme seulement : 403 sinon). |
 | `POST /api/workspace` | `create`, `select`, `add-sector`, `set-plan` (admin plateforme), `list-members`, `add-member`, `remove-member`. |
 
 Codes d'erreur stables (champ `error`) : `not_member`, `member_inactive`, `sector_not_allowed`, `sector_not_in_plan`, `role_forbidden`, `space_conflict`, `agreement_closed`, `refund_required`, `dock_conflict`, `already_voted`, `voting_closed`, `invalid_properties`, `user_not_eligible`, `already_enabled`, `self`, `last_admin`.
@@ -142,7 +168,8 @@ Tout ce qui est listé ci-dessous est couvert par `scripts/e2e-sectors.mjs` (par
 ## 8. Limites connues
 
 - Pas d'intégrations externes (PMS, canaux de réservation, contrôle d'accès, paiements réels). Le paiement reste simulé.
-- Les écrans résidentiels d'origine ne passent pas par ce moteur.
+- Les écrans résidentiels d'origine ne passent pas par ce moteur : ils gardent leurs propres tables, leurs types de propriété et leur tableau de bord. Les cartes les réunissent à l'affichage ; les données ne sont pas fusionnées.
+- Le tableau de bord d'origine utilise l'opérateur d'agrégation `$cond`, que la base de test locale (FerretDB) ne supporte pas ; l'affichage du bandeau a été vérifié avec une réponse simulée localement, et la CI (vrai MongoDB) exécute la vraie requête.
 - Les fonctions d'IA ne sont pas démarrées.
 - L'avis juridique sur les pages légales, les baux et les calculs réglementés reste à obtenir.
 - Plus de 150 outils sont décrits dans le document d'architecture reçu ; ce sont les flux principaux et les calculs listés ci-dessus qui sont livrés et testés, non l'ensemble.
@@ -151,4 +178,4 @@ Tout ce qui est listé ci-dessous est couvert par `scripts/e2e-sectors.mjs` (par
 ## 9. Tests
 
 - Unitaires : `npm run test:domain-algorithms` (plans, accès, calculs communs et par secteur, tableau de bord, adhésions).
-- Parcours : `node scripts/e2e-sectors.mjs` (comptes, plans, isolation entre organisations, rôles, portée par immeuble, scénarios de chaque secteur, consolidation).
+- Parcours : `node scripts/e2e-sectors.mjs` (comptes, plans, isolation entre organisations, rôles, portée par immeuble, scénarios de chaque secteur, consolidation, écran des abonnements, limites de plan, carte résidentielle). `scripts/e2e-journey.mjs` vérifie aussi que la carte résidentielle d'un propriétaire concorde avec son tableau de bord et ne montre rien d'un tiers.

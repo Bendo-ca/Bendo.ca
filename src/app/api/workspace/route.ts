@@ -5,13 +5,14 @@ import OrganizationMember from "@/models/OrganizationMember";
 import ModuleEntitlement from "@/models/ModuleEntitlement";
 import mongoose from "mongoose";
 import { isPropertySector, type PropertySector } from "@/lib/platform/catalog";
-import { isPlanTier, PLAN_TIERS, type PlanTier } from "@/lib/platform/plans";
+import { isPlanTier, type PlanTier } from "@/lib/platform/plans";
+import { parsePlanUpdate } from "@/lib/platform/plan-admin";
 import { checkSectorsToAdd, entitlementsForSectors } from "@/lib/platform/workspace-plan";
 import { normalizeOrgRole } from "@/lib/platform/access";
 import { canRemoveMember, parseMemberInput } from "@/lib/platform/members";
 import { getAuthUserByEmail, getAuthUserById } from "@/lib/auth-sql";
 import SectorProperty from "@/models/SectorProperty";
-import { getActiveWorkspace, listWorkspacesForUser, selectWorkspace } from "@/lib/platform/workspace-server";
+import { getActiveWorkspace, listOrganizationsForUser, listWorkspacesForUser, selectWorkspace } from "@/lib/platform/workspace-server";
 
 export const dynamic = "force-dynamic";
 
@@ -22,8 +23,8 @@ function uniqueSectors(value: unknown): PropertySector[] {
 const PLAN_MESSAGE = "Your subscription does not include this many sectors. Ask a Bendo administrator to change the plan.";
 
 export const GET = withAccessAndDB({})(async (user: AuthenticatedAccessUser) => {
-  const [workspaces, activeWorkspace] = await Promise.all([listWorkspacesForUser(user.id), getActiveWorkspace(user.id)]);
-  return createSuccessResponse({ workspaces, activeWorkspace, setupRequired: workspaces.length === 0 });
+  const [workspaces, activeWorkspace, organizations] = await Promise.all([listWorkspacesForUser(user.id), getActiveWorkspace(user.id), listOrganizationsForUser(user.id)]);
+  return createSuccessResponse({ workspaces, activeWorkspace, organizations, setupRequired: workspaces.length === 0 });
 });
 
 export const POST = withAccessAndDB({})(async (user: AuthenticatedAccessUser, request: NextRequest) => {
@@ -142,11 +143,11 @@ export const POST = withAccessAndDB({})(async (user: AuthenticatedAccessUser, re
   if (body.action === "set-plan") {
     // Facturation simulée : seul un administrateur Bendo change l'abonnement d'une organisation.
     if (!user.isAdmin) return createErrorResponse("Only a Bendo administrator can change a plan", 403);
-    if (typeof body.organizationId !== "string" || !/^[a-f\d]{24}$/i.test(body.organizationId) || !isPlanTier(body.plan)) return createErrorResponse(`Provide an organization and a plan (${PLAN_TIERS.join(", ")})`, 400);
-    const extra = body.extraSectorSlots === undefined ? undefined : body.extraSectorSlots;
-    if (extra !== undefined && (typeof extra !== "number" || !Number.isInteger(extra) || extra < 0 || extra > 7)) return createErrorResponse("extraSectorSlots must be between 0 and 7", 400);
-    const result = await Organization.updateOne({ _id: body.organizationId }, { $set: { plan: body.plan, ...(extra !== undefined ? { extraSectorSlots: extra } : {}) } });
-    return result.matchedCount === 0 ? createErrorResponse("Organization not found", 404) : createSuccessResponse({ organizationId: body.organizationId, plan: body.plan, extraSectorSlots: extra });
+    const parsed = parsePlanUpdate(body.organizationId, body.plan, body.extraSectorSlots);
+    if (!parsed.ok) return createErrorResponse(parsed.message, 400);
+    const { organizationId, plan, extraSectorSlots } = parsed.value;
+    const result = await Organization.updateOne({ _id: organizationId }, { $set: { plan, ...(extraSectorSlots !== undefined ? { extraSectorSlots } : {}) } });
+    return result.matchedCount === 0 ? createErrorResponse("Organization not found", 404) : createSuccessResponse({ organizationId, plan, extraSectorSlots });
   }
 
   return createErrorResponse("Unsupported workspace action", 400);

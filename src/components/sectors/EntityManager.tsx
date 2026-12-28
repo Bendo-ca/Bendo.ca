@@ -82,18 +82,21 @@ type Props = {
   lang: Lang;
   canWrite: boolean;
   onChanged: () => void;
+  /** Ouvre le formulaire d'ajout dès l'affichage. */
+  openCreateOnMount?: boolean;
 };
 
 const PAGE_SIZE = 20;
 
-export function EntityManager({ sector, profile, entity, kind, refs, lang, canWrite, onChanged }: Props) {
+export function EntityManager({ sector, profile, entity, kind, refs, lang, canWrite, onChanged, openCreateOnMount = false }: Props) {
   const [rows, setRows] = useState<Row[]>([]);
   const [pagination, setPagination] = useState<Pagination | null>(null);
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState("");
   const [loading, setLoading] = useState(true);
   const [message, setMessage] = useState<string | null>(null);
-  const [editing, setEditing] = useState<Row | "new" | null>(null);
+  // Ouvre directement le formulaire d'ajout (arrivée depuis « Ajouter une propriété »), seulement si la personne peut écrire.
+  const [editing, setEditing] = useState<Row | "new" | null>(openCreateOnMount && canWrite ? "new" : null);
 
   const base = `/api/sectors/${sector}/${entity}`;
   const load = useCallback(async () => {

@@ -70,7 +70,8 @@ export const MAX_TYPE_LABEL_LENGTH = 50;
 export const MAX_CUSTOM_TYPES = 50;
 export const MAX_AMENITIES = 100;
 
-// Mirrors the PropertyType enum — the source set for built-in property types.
+// Residential types offered by default. Commercial, industrial, senior, student, condominium,
+// storage and hospitality properties live in the "Business sectors" workspaces, not here.
 export const BUILT_IN_PROPERTY_TYPES: ReadonlyArray<{
   value: string;
   label: string;
@@ -79,10 +80,21 @@ export const BUILT_IN_PROPERTY_TYPES: ReadonlyArray<{
   { value: "house", label: "House" },
   { value: "condo", label: "Condo" },
   { value: "townhouse", label: "Townhouse" },
-  { value: "commercial", label: "Commercial" },
-  { value: "office", label: "Office" },
-  { value: "retail", label: "Retail" },
+  { value: "duplex", label: "Duplex" },
+  { value: "triplex", label: "Triplex" },
+  { value: "plex", label: "Quadruplex or more" },
+  { value: "multi_unit", label: "Apartment building" },
+  { value: "studio", label: "Studio / loft" },
+  { value: "room", label: "Room" },
 ];
+
+// Former built-in types. Existing properties keep them, but they are never offered for new
+// properties: they gave no commercial features and the real ones are in the Commercial sector.
+export const RETIRED_PROPERTY_TYPES: ReadonlySet<string> = new Set([
+  "commercial",
+  "office",
+  "retail",
+]);
 
 // Mirrors the historical embedded-unit type union.
 export const BUILT_IN_UNIT_TYPES: ReadonlyArray<{
@@ -159,9 +171,10 @@ function clampNumber(
   return Math.min(Math.max(value, min), max);
 }
 
-function sanitizeTypeList(
+export function sanitizeTypeList(
   raw: unknown,
-  builtIns: ReadonlyArray<{ value: string; label: string }>
+  builtIns: ReadonlyArray<{ value: string; label: string }>,
+  retired: ReadonlySet<string> = new Set()
 ): ConfigurableTypeOption[] {
   const builtInByValue = new Map(builtIns.map((item) => [item.value, item]));
   const seen = new Set<string>();
@@ -186,7 +199,8 @@ function sanitizeTypeList(
         // Never trust the stored flag — membership in the built-in set is
         // what makes a type undeletable.
         builtIn,
-        enabled: (entry as any).enabled !== false,
+        // A retired type is never offered again, whatever an older saved configuration says.
+        enabled: !retired.has(value) && (entry as any).enabled !== false,
       });
     }
   }
@@ -250,7 +264,8 @@ export function resolvePropertyConfiguration(
 
   const propertyTypes = sanitizeTypeList(
     source.propertyTypes,
-    BUILT_IN_PROPERTY_TYPES
+    BUILT_IN_PROPERTY_TYPES,
+    RETIRED_PROPERTY_TYPES
   );
   const unitTypes = sanitizeTypeList(source.unitTypes, BUILT_IN_UNIT_TYPES);
 

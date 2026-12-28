@@ -21,6 +21,7 @@ import {
   AnalyticsCardGrid,
 } from "@/components/analytics/AnalyticsCard";
 import { DashboardSkeleton } from "@/components/ui/skeleton-layouts";
+import { SectorStrip } from "@/components/sectors/SectorStrip";
 import { ResponsiveLayout } from "@/components/layout/responsive-layout";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import {
@@ -620,6 +621,8 @@ export default function DashboardPage() {
           </Button>
         </div>
       </div>
+
+      <SectorStrip />
 
       {error && (
         <Alert variant="destructive">

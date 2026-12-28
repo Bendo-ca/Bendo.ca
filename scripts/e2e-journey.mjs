@@ -455,6 +455,31 @@ async function main() {
   const otherBoard = await other("GET", "/api/dashboard/overview");
   check("son tableau de bord ne compte aucune propriété ni locataire",
     otherBoard.data?.overview?.totalProperties === 0 && otherBoard.data?.overview?.totalTenants === 0, otherBoard);
+  // Carte résidentielle de la vue des secteurs : mêmes règles d'étanchéité que le tableau de bord d'origine.
+  const otherSectors = await other("GET", "/api/sectors/overview");
+  check("la vue des secteurs d'un propriétaire sans propriété ne contient rien d'un tiers",
+    otherSectors.status === 200 && otherSectors.data?.residential === null && (otherSectors.data?.sectors ?? []).length === 0 && !(otherSectors.text || "").includes(propertyName), otherSectors);
+  const ownerSectors = await owner("GET", "/api/sectors/overview");
+  const card = ownerSectors.data?.residential;
+  // Recomptage à partir de la liste de ses propres propriétés (déjà filtrée par propriétaire) : mêmes règles que l'ancien tableau de bord.
+  const ownList = await owner("GET", "/api/properties?limit=100");
+  const own = Array.isArray(ownList.data) ? ownList.data : [];
+  const ownUnits = own.reduce((total, p) => total + (p.isMultiUnit ? (p.units?.length || p.totalUnits || 1) : 1), 0);
+  const ownOccupied = own.flatMap((p) => p.units ?? []).filter((unit) => unit.status === "occupied");
+  const ownRentCents = ownOccupied.reduce((total, unit) => total + Math.round((unit.rentAmount || 0) * 100), 0);
+  check("la carte résidentielle du propriétaire reprend exactement ses propres propriétés, logements, occupation et loyers",
+    Boolean(card) && own.length >= 1 && card.properties === own.length && card.units === ownUnits && card.occupiedUnits === ownOccupied.length && card.inPlaceMonthlyCents === ownRentCents,
+    ownerSectors);
+  // Concordance avec l'ancien tableau de bord quand la base sait l'agréger (la base de test locale FerretDB ne gère pas $cond).
+  const ownerBoard = await owner("GET", "/api/dashboard/overview");
+  if (ownerBoard.status === 200) {
+    check("la carte résidentielle concorde avec le tableau de bord d'origine",
+      card.properties === ownerBoard.data?.overview?.totalProperties && card.units === ownerBoard.data?.overview?.totalUnits && card.occupiedUnits === ownerBoard.data?.overview?.occupiedUnits, ownerSectors);
+  } else {
+    note("tableau de bord d'origine non agrégeable sur cette base de test : concordance vérifiée seulement par recomptage");
+  }
+  const adminSectors = await admin("GET", "/api/sectors/overview");
+  check("l'administrateur voit au moins autant que ce propriétaire", Boolean(adminSectors.data?.residential) && adminSectors.data.residential.properties >= (card?.properties ?? 0), adminSectors);
 
   // Accès direct par identifiant : refusé, jamais un contenu.
   for (const [label, path] of [

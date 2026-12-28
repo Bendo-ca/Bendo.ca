@@ -94,6 +94,7 @@
   "nav.admin": "Admin",
   "nav.admin.aiTraining": "AI Training",
   "nav.admin.audit": "Audit Logs",
+  "nav.admin.organizations": "Organization plans",
   "nav.admin.oversight": "Oversight",
   "nav.admin.overview": "Overview",
   "nav.admin.users": "All Users",

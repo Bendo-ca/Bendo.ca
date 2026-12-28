@@ -5,6 +5,7 @@ import { listWorkspacesForUser } from "@/lib/platform/workspace-server";
 import { loadDashboardInput } from "@/lib/sectors/actions";
 import { computeDashboard } from "@/lib/sectors/dashboard";
 import { getSectorProfile } from "@/lib/sectors/profiles";
+import { loadResidentialSummary } from "@/lib/sectors/residential-server";
 
 export const dynamic = "force-dynamic";
 
@@ -16,10 +17,12 @@ export const dynamic = "force-dynamic";
 export const GET = withAccessAndDB({})(async (user: AuthenticatedAccessUser) => {
   const workspaces = await listWorkspacesForUser(user.id);
   const sectors = [];
+  // Le résidentiel d'origine n'a pas de profil dans le moteur : sa carte vient de ses propres données (voir plus bas).
+  let hasResidentialWorkspace = false;
   for (const workspace of workspaces) {
     const profile = getSectorProfile(workspace.sector);
     if (!profile) {
-      sectors.push({ sector: workspace.sector, organizationId: workspace.organizationId, organizationName: workspace.organizationName, legacy: true, href: "/dashboard" });
+      if (workspace.sector === "residential") hasResidentialWorkspace = true;
       continue;
     }
     const access = await resolveSectorAccess(user, workspace.sector, "reporting", "read");
@@ -64,5 +67,13 @@ export const GET = withAccessAndDB({})(async (user: AuthenticatedAccessUser) => 
       currency: "CAD",
     });
   }
-  return createSuccessResponse({ sectors, consolidated });
+
+  // Carte du résidentiel d'origine : réservée aux propriétaires et à l'administrateur, et seulement si elle a un sens
+  // (l'administrateur la voit toujours ; un propriétaire la voit s'il a des propriétés ou un espace résidentiel).
+  let residential = null;
+  if (user.isAdmin || user.isManager) {
+    const summary = await loadResidentialSummary(user, new Date());
+    if (user.isAdmin || hasResidentialWorkspace || summary.properties > 0) residential = summary;
+  }
+  return createSuccessResponse({ residential, sectors, consolidated });
 });
