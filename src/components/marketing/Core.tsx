@@ -1,4 +1,5 @@
 "use client";
+import type { SectionCopy } from "@/lib/public-site/home-sections";
 
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
@@ -12,7 +13,7 @@ import {
   ZoomIn,
 } from "lucide-react";
 
-export function Core({ fr }: { fr: boolean }) {
+export function Core({ fr, copy }: { fr: boolean; copy: SectionCopy["core"] }) {
   const [selected, setSelected] = useState(0);
   const dialog = useRef<HTMLDialogElement>(null);
   const [hovering, setHovering] = useState(false);
@@ -27,47 +28,31 @@ export function Core({ fr }: { fr: boolean }) {
   const groups = [
     {
       icon: Building2,
-      title: fr ? "Gestion du portefeuille" : "Portfolio management",
-      modules: fr
-        ? "Immeubles, baux et documents"
-        : "Properties, leases and documents",
-      image: "properties",
-      caption: fr
-        ? "Consultez les disponibilités de chaque immeuble."
-        : "See which properties have units available.",
+      title: copy.portfolioTitle,
+      modules: copy.portfolioModules,
+      image: copy.propertiesImage,
+      caption: copy.portfolioCaption,
     },
     {
       icon: ChartNoAxesCombined,
-      title: fr ? "Finances" : "Financial management",
-      modules: fr
-        ? "Comptabilité, paiements et analyses"
-        : "Accounting, payments and analytics",
-      image: "financial-performance",
-      caption: fr
-        ? "Comparez les revenus et les charges du portefeuille."
-        : "Compare income and expenses across your portfolio.",
+      title: copy.financeTitle,
+      modules: copy.financeModules,
+      image: copy.financialPerformanceImage,
+      caption: copy.financeCaption,
     },
     {
       icon: Wrench,
-      title: fr ? "Opérations" : "Property operations",
-      modules: fr
-        ? "Entretien, inspections et fournisseurs"
-        : "Maintenance, inspections and vendors",
-      image: "maintenance-requests",
-      caption: fr
-        ? "Suivez les demandes d’entretien jusqu’à leur résolution."
-        : "Track maintenance requests from intake to resolution.",
+      title: copy.operationsTitle,
+      modules: copy.operationsModules,
+      image: copy.maintenanceRequestsImage,
+      caption: copy.operationsCaption,
     },
     {
       icon: MessagesSquare,
-      title: fr ? "Collaboration" : "Team collaboration",
-      modules: fr
-        ? "Communication, automatisation et intégrations"
-        : "Communication, automation and integrations",
-      image: "live-chats",
-      caption: fr
-        ? "Retrouvez les échanges avec vos locataires."
-        : "Keep tenant conversations in one place.",
+      title: copy.teamTitle,
+      modules: copy.teamModules,
+      image: copy.liveChatsImage,
+      caption: copy.teamCaption,
     },
   ];
   const current = groups[selected];
@@ -84,15 +69,9 @@ export function Core({ fr }: { fr: boolean }) {
           id="core-title"
           className="mt-3 text-4xl font-semibold leading-[1.08] tracking-tight text-balance sm:text-5xl"
         >
-          {fr
-            ? "Tout pour gérer votre portefeuille."
-            : "Everything you need to manage your portfolio."}
+          {copy.heading}
         </h2>
-        <p className="mt-5 text-lg text-slate-600">
-          {fr
-            ? "Une plateforme qui relie vos opérations immobilières."
-            : "One connected platform for real estate operations."}
-        </p>
+        <p className="mt-5 text-lg text-slate-600">{copy.description}</p>
       </div>
       <div className="mt-10 grid items-center gap-6 lg:mt-14 lg:grid-cols-[2fr_3fr] lg:gap-12">
         <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-1">
@@ -155,7 +134,7 @@ export function Core({ fr }: { fr: boolean }) {
             {groups.map(({ image, title }, index) => (
               <Image
                 key={image}
-                src={`/landing/${image}.png`}
+                src={image}
                 alt={fr ? "Aperçu · " + title : title + " preview"}
                 aria-hidden={index !== selected}
                 fill
@@ -175,7 +154,7 @@ export function Core({ fr }: { fr: boolean }) {
           className="pointer-events-none fixed inset-0 z-[100] grid place-items-center bg-slate-950/60 opacity-100 transition-opacity delay-200 duration-200 starting:opacity-0 motion-reduce:transition-none"
         >
           <Image
-            src={`/landing/${current.image}.png`}
+            src={current.image}
             alt=""
             width={1610}
             height={835}
@@ -202,7 +181,7 @@ export function Core({ fr }: { fr: boolean }) {
           <X aria-hidden size={20} />
         </button>
         <Image
-          src={`/landing/${current.image}.png`}
+          src={current.image}
           alt={current.title}
           width={1610}
           height={835}

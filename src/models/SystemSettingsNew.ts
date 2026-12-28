@@ -375,6 +375,7 @@ export interface ISystemSettingsNew extends Document {
       socialLinks?: PublicSiteStoredSocialLink[];
     };
     home?: {
+      sections?: import("@/lib/public-site/home-sections").HomeSections;
       seo?: PublicSiteStoredSeo;
       hero?: {
         title?: string;
@@ -875,6 +876,7 @@ const systemSettingsNewSchema = new Schema<
         socialLinks: { type: [publicSiteSocialLinkSchema], default: undefined },
       },
       home: {
+        sections: { type: Schema.Types.Mixed, default: undefined },
         seo: { type: publicSiteSeoSchema, default: undefined },
         hero: {
           title: publicSiteText(),

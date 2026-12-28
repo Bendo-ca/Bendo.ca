@@ -1,26 +1,27 @@
 "use client";
+import type { SectionCopy } from "@/lib/public-site/home-sections";
 
 import Image from "next/image";
 import { useState } from "react";
 import { ChartPie, Droplets, Leaf, Zap } from "lucide-react";
 
-export function ESG({ fr }: { fr: boolean }) {
+export function ESG({ fr, copy }: { fr: boolean; copy: SectionCopy["esg"] }) {
   const [selected, setSelected] = useState(0);
   const metrics = [
     {
-      label: fr ? "Énergie" : "Energy",
+      label: copy.energy,
       unit: "kWh",
-      values: [10800, 10150, 10400, 9300, 8950, 8420],
+      values: copy.energySeries.split(",").map(Number),
     },
     {
-      label: fr ? "Eau" : "Water",
+      label: copy.water,
       unit: "m³",
-      values: [390, 416, 375, 363, 352, 371],
+      values: copy.waterSeries.split(",").map(Number),
     },
     {
-      label: fr ? "Carbone" : "Carbon",
+      label: copy.carbon,
       unit: "kg CO₂e",
-      values: [1480, 1330, 1180, 1230, 1100, 935],
+      values: copy.carbonSeries.split(",").map(Number),
     },
   ];
   const months = fr
@@ -32,10 +33,10 @@ export function ESG({ fr }: { fr: boolean }) {
   const change = (values[latest] - values[latest - 1]) / values[latest - 1];
   const format = (v: number) => v.toLocaleString(locale) + " " + unit;
   const features = [
-    [Zap, fr ? "Gestion de l’énergie" : "Energy management"],
-    [Leaf, fr ? "Bilan carbone" : "Carbon intelligence"],
-    [Droplets, fr ? "Économie d’eau" : "Water conservation"],
-    [ChartPie, fr ? "Rapports de durabilité" : "Sustainability reporting"],
+    [Zap, copy.energyFeature],
+    [Leaf, copy.carbonFeature],
+    [Droplets, copy.waterFeature],
+    [ChartPie, copy.reportingFeature],
   ] as const;
   return (
     <section
@@ -54,24 +55,10 @@ export function ESG({ fr }: { fr: boolean }) {
           id="esg-heading"
           className="mt-5 text-4xl font-semibold leading-[1.08] tracking-tight text-balance sm:text-5xl"
         >
-          {fr ? (
-            <>
-              Bâtir un secteur immobilier{" "}
-              <span className="text-green-600">plus durable.</span>
-            </>
-          ) : (
-            <>
-              Building a more{" "}
-              <span className="text-green-600">sustainable</span> real estate
-              industry.
-            </>
-          )}
+          {copy.heading}{" "}
+          <span className="text-green-600">{copy.highlight}</span> {copy.ending}
         </h2>
-        <p className="mt-5 leading-7 text-slate-600">
-          {fr
-            ? "Bendo ESG vise à relier les factures aux données des immeubles pour repérer le gaspillage, maîtriser les coûts et mesurer les effets des travaux."
-            : "Bendo ESG is designed to connect utility bills with building records so operators can spot waste, control expenses and measure the impact of improvements."}
-        </p>
+        <p className="mt-5 leading-7 text-slate-600">{copy.description}</p>
         <ul className="mt-7 grid gap-4 text-sm font-semibold sm:grid-cols-2">
           {features.map(([Icon, label]) => (
             <li key={label} className="flex items-center gap-3">
@@ -86,7 +73,7 @@ export function ESG({ fr }: { fr: boolean }) {
       <figure className="relative isolate overflow-hidden rounded-[28px] bg-[#008452] p-4 pt-36 sm:p-8 sm:pt-48 lg:col-start-1 lg:row-start-1">
         <div className="absolute inset-x-0 top-0 -z-10 h-2/3">
           <Image
-            src="/landing/vancouver-skyline.jpg"
+            src={copy.buildingImage}
             alt=""
             fill
             sizes="(min-width:1024px) 550px, 100vw"
@@ -96,9 +83,7 @@ export function ESG({ fr }: { fr: boolean }) {
         </div>
         <div className="rounded-2xl bg-white p-4 shadow-[0_16px_40px_#003c302b] sm:p-6">
           <p className="mb-4 text-sm font-semibold text-slate-700">
-            {fr
-              ? "Exemple de suivi d’un immeuble"
-              : "Sample building performance"}
+            {copy.example}
           </p>
           <div
             role="group"

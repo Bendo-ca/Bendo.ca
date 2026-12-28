@@ -78,8 +78,7 @@ const FR_OVERRIDES: DeepPartial<PublicSiteConfig> = {
     links: [
       { label: "Types de propriétés", href: "/#how-it-works" },
       { label: "Fonctionnalités", href: "/#features" },
-      { label: "Tarifs", href: "/contact" },
-      { label: "Équipes", href: "/#stakeholders" },
+      { label: "Tarifs", href: "/#pricing" },
       { label: "Intégrations", href: "/#integrations" },
     ],
     signInLabel: "Connexion",
@@ -186,7 +185,7 @@ const FR_OVERRIDES: DeepPartial<PublicSiteConfig> = {
           items: [
             {
               q: "Comment obtenir un tarif pour mon portefeuille ?",
-              a: "Indiquez le nombre d’immeubles et de logements, les modules souhaités et vos besoins de migration. L’équipe pourra alors préparer une proposition.",
+              a: "Le tarif proposé comprend un abonnement mensuel et des frais pour chaque unité supplémentaire. Utilisez le calculateur pour obtenir une estimation. Contactez-nous pour un portefeuille sur mesure, une migration ou des services complémentaires.",
             },
             {
               q: "Comment se déroule la mise en place ?",

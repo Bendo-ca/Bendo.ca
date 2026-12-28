@@ -58,6 +58,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { DEFAULT_PUBLIC_SITE_CONFIG } from "./defaults";
+import { resolveSections, type HomeSections } from "./home-sections";
 import { DEFAULT_PUBLIC_SITE_CONFIG_FR } from "./defaults.fr";
 import { LEGAL_PAGES_EN } from "./defaults.en-legal";
 import type { AppLanguage } from "@/lib/i18n/config";
@@ -270,6 +271,7 @@ export interface PublicSiteConfig {
   };
 
   home: {
+    sections: HomeSections;
     seo: SeoContent;
     hero: {
       title: string;
@@ -730,6 +732,7 @@ export function resolvePublicSiteConfig(
     },
 
     home: {
+      sections: resolveSections(homeSrc.sections),
       seo: resolveSeo(homeSrc.seo, defaults.home.seo),
       hero: {
         title: text(heroSrc.title, defaults.home.hero.title),

@@ -4,6 +4,7 @@
  */
 
 import { z } from "zod";
+import { resolveSections } from "./public-site/home-sections";
 import { isTenantDocumentLink } from "@/lib/tenant-document-links";
 import {
   PropertyType,
@@ -2176,6 +2177,9 @@ export const publicSiteConfigSchema = z
       .partial(),
     home: z
       .object({
+        sections: z.unknown().superRefine((value,ctx)=>{
+          resolveSections(value,field=>ctx.addIssue({code:"custom", message:"Invalid homepage field: "+field, path:field.split(".")}));
+        }).optional(),
         seo: publicSiteSeoSchema,
         hero: z
           .object({

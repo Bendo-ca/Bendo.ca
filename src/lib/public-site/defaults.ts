@@ -20,6 +20,7 @@
  */
 
 import type { PublicSiteConfig } from "./content";
+import { defaultSections } from "./home-defaults";
 
 export const DEFAULT_PUBLIC_SITE_CONFIG: PublicSiteConfig = {
   // Shipping the marketing site on is what "nothing stored behaves like
@@ -48,8 +49,7 @@ export const DEFAULT_PUBLIC_SITE_CONFIG: PublicSiteConfig = {
     links: [
       { label: "Property types", href: "/#how-it-works" },
       { label: "Features", href: "/#features" },
-      { label: "Pricing", href: "/contact" },
-      { label: "Teams", href: "/#stakeholders" },
+      { label: "Pricing", href: "/#pricing" },
       { label: "Integrations", href: "/#integrations" },
     ],
     signInLabel: "Log in",
@@ -78,6 +78,7 @@ export const DEFAULT_PUBLIC_SITE_CONFIG: PublicSiteConfig = {
   },
 
   home: {
+    sections: defaultSections,
     seo: {
       title: "Enterprise real estate management software",
       description: "Intelligent real estate management software unifying operations, financial management, artificial intelligence and environmental performance.",
@@ -168,7 +169,7 @@ export const DEFAULT_PUBLIC_SITE_CONFIG: PublicSiteConfig = {
           items: [
             {
               q: "How is Bendo priced?",
-              a: "Share your building and unit counts, the modules you need and any migration requirements. Our team can use those details to prepare a quote.",
+              a: "The proposed monthly price combines a membership fee and a charge for each unit above your allowance. Use the pricing calculator for an estimate. Contact us for custom portfolios, migration and optional services.",
             },
             {
               q: "How do we move our portfolio to Bendo?",

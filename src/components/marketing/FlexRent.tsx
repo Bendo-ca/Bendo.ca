@@ -1,11 +1,18 @@
 "use client";
+import type { SectionCopy } from "@/lib/public-site/home-sections";
 
 import { useState } from "react";
 import { CalendarDays, House, Wallet, SlidersHorizontal } from "lucide-react";
 
-export function FlexRent({ fr }: { fr: boolean }) {
+export function FlexRent({
+  fr,
+  copy,
+}: {
+  fr: boolean;
+  copy: SectionCopy["flexRent"];
+}) {
   const [weekly, setWeekly] = useState(true);
-  const [rent, setRent] = useState(1600);
+  const [rent, setRent] = useState(Number(copy.defaultRent));
   const dates = weekly ? [1, 8, 15, 22] : [1, 15];
   const currency = new Intl.NumberFormat(fr ? "fr-CA" : "en-CA", {
     style: "currency",
@@ -14,22 +21,9 @@ export function FlexRent({ fr }: { fr: boolean }) {
   });
   const amount = currency.format(rent / dates.length);
   const features = [
-    [
-      CalendarDays,
-      fr
-        ? "Versements chaque semaine ou aux deux semaines"
-        : "Weekly or biweekly payments",
-    ],
-    [
-      House,
-      fr
-        ? "Loyer intégral au propriétaire à l’échéance"
-        : "Full rent to the owner on the due date",
-    ],
-    [
-      Wallet,
-      fr ? "Suivi des versements et du solde" : "Payment and balance tracking",
-    ],
+    [CalendarDays, copy.schedule],
+    [House, copy.owner],
+    [Wallet, copy.tracking],
   ] as const;
 
   return (
@@ -49,15 +43,11 @@ export function FlexRent({ fr }: { fr: boolean }) {
           id="flex-heading"
           className="mt-5 text-4xl font-semibold leading-[1.08] tracking-tight sm:text-5xl"
         >
-          {fr ? "Votre loyer." : "Your rent."}
-          <span className="block text-blue-600">
-            {fr ? "À votre rythme." : "Your schedule."}
-          </span>
+          {copy.heading}
+          <span className="block text-blue-600">{copy.highlight}</span>
         </h2>
         <p className="mt-5 max-w-lg leading-7 text-slate-600">
-          {fr
-            ? "Les locataires admissibles pourraient fractionner leur loyer selon leurs jours de paie. Un partenaire financier verserait le loyer au propriétaire à la date prévue au bail."
-            : "Eligible tenants could split rent to match their paydays. A financing partner would pay the property owner on the date set by the lease."}
+          {copy.description}
         </p>
         <ul className="mt-7 space-y-4">
           {features.map(([Icon, label]) => (
@@ -80,14 +70,14 @@ export function FlexRent({ fr }: { fr: boolean }) {
         />
         <h3 className="mb-5 flex items-center gap-3 px-1 pt-2 text-xl font-semibold tracking-tight text-white sm:pt-0 sm:text-2xl">
           <SlidersHorizontal size={21} aria-hidden className="shrink-0" />
-          {fr ? "Simulez vos versements" : "Try a payment schedule"}
+          {copy.calculatorTitle}
         </h3>
         <div className="rounded-2xl bg-white p-4 shadow-[0_16px_40px_#00327433] sm:p-7">
           <label
             htmlFor="flex-amount"
             className="flex flex-wrap items-center justify-between gap-2 text-sm font-medium text-slate-600"
           >
-            {fr ? "Loyer mensuel" : "Monthly rent"}
+            {copy.rentLabel}
             <strong className="text-2xl font-semibold tracking-tight text-slate-950 tabular-nums sm:text-3xl">
               {currency.format(rent)}
             </strong>
@@ -116,13 +106,7 @@ export function FlexRent({ fr }: { fr: boolean }) {
                 onClick={() => setWeekly(w)}
                 className="min-h-11 cursor-pointer rounded-lg px-1 py-2 text-xs font-semibold text-slate-600 transition-colors hover:text-blue-700 focus-visible:outline-blue-700 aria-pressed:bg-white aria-pressed:text-blue-700 aria-pressed:shadow-sm sm:text-sm"
               >
-                {w
-                  ? fr
-                    ? "Chaque semaine"
-                    : "Weekly"
-                  : fr
-                    ? "Aux deux semaines"
-                    : "Biweekly"}
+                {w ? copy.weekly : copy.biweekly}
               </button>
             ))}
           </div>
@@ -154,9 +138,7 @@ export function FlexRent({ fr }: { fr: boolean }) {
             </ol>
           </div>
           <p className="mt-6 border-t border-slate-100 pt-4 text-xs leading-5 text-slate-600">
-            {fr
-              ? "Exemple en dollars canadiens. Sous réserve d’admissibilité et d’une entente de financement. Les frais éventuels sont exclus et seraient communiqués avant acceptation."
-              : "Illustrative plan in CAD, subject to eligibility and financing arrangements. Any applicable costs are excluded and would be disclosed before acceptance."}
+            {copy.disclosure}
           </p>
         </div>
       </div>

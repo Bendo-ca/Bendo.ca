@@ -1,3 +1,4 @@
+import type { SectionCopy } from "@/lib/public-site/home-sections";
 import { Factory, Hotel, House, Store } from "lucide-react";
 export { ESG } from "./ESG";
 export { Core } from "./Core";
@@ -7,16 +8,19 @@ const heading =
 const shell = "mx-auto max-w-[1160px] px-6 py-16 sm:py-20";
 type Props = { fr: boolean };
 
-export function Industries({ fr }: Props) {
+export function Industries({ copy }: { copy: SectionCopy["industries"] }) {
   return (
     <div className="mx-auto flex max-w-[1160px] flex-wrap justify-center gap-x-10 gap-y-5 border-b border-slate-100 px-6 py-9 text-slate-600 lg:justify-between">
       {[House, Store, Factory, Hotel].map((Icon, i) => (
         <span key={i} className="flex items-center gap-2 text-sm font-semibold">
           <Icon aria-hidden size={21} strokeWidth={1.6} />
           {
-            (fr
-              ? ["Habitation", "Commerce et bureaux", "Industrie", "Hôtellerie"]
-              : ["Housing", "Retail & offices", "Industrial", "Hospitality"])[i]
+            [
+              copy.industries1,
+              copy.industries2,
+              copy.industries3,
+              copy.industries4,
+            ][i]
           }
         </span>
       ))}
@@ -24,12 +28,17 @@ export function Industries({ fr }: Props) {
   );
 }
 
-export function Portfolio({ fr }: Props) {
+export function Portfolio({
+  fr,
+  copy,
+}: Props & { copy: SectionCopy["portfolio"] }) {
   const months = fr
     ? ["Janv.", "Févr.", "Mars", "Avr.", "Mai", "Juin"]
     : ["Jan", "Feb", "Mar", "Apr", "May", "Jun"];
-  const revenue = [89000, 96000, 98000, 105000, 108050, 115000];
-  const expenses = [27000, 31000, 28400, 35000, 32000, 29000];
+  const revenue = copy.revenueSeries.split(",").map(Number);
+  const expenses = copy.expensesSeries.split(",").map(Number);
+  const chartMax =
+    Math.max(1, Math.ceil(Math.max(...revenue, ...expenses) / 30000)) * 30000;
   const sum = (values: number[]) => values.reduce((a, b) => a + b, 0);
   const money = (value: number) =>
     value.toLocaleString(fr ? "fr-CA" : "en-CA", {
@@ -37,7 +46,7 @@ export function Portfolio({ fr }: Props) {
       currency: "CAD",
       maximumFractionDigits: 0,
     });
-  const labels = fr ? ["Revenus", "Dépenses"] : ["Revenue", "Expenses"];
+  const labels = [copy.legend1, copy.legend2];
   return (
     <section id="portfolio" className="bg-[#f3f7fd]">
       <div
@@ -47,29 +56,15 @@ export function Portfolio({ fr }: Props) {
         }
       >
         <div>
-          <p className="text-sm font-semibold text-blue-700">
-            {fr ? "Performance du portefeuille" : "Portfolio performance"}
-          </p>
-          <h2 className={heading}>
-            {fr
-              ? "Vos données immobilières au service de vos finances."
-              : "Turn property data into financial intelligence."}
-          </h2>
+          <p className="text-sm font-semibold text-blue-700">{copy.eyebrow}</p>
+          <h2 className={heading}>{copy.heading}</h2>
           <ul className="mt-7 space-y-3 text-slate-700">
-            {(fr
-              ? [
-                  "Prévisions de trésorerie",
-                  "Analyse du registre des loyers",
-                  "Évaluation par actualisation des flux de trésorerie",
-                  "Planification des dépenses en capital",
-                ]
-              : [
-                  "Cash flow forecasting",
-                  "Rent roll analytics",
-                  "Discounted cash flow (DCF) and valuation",
-                  "Capital expenditure planning",
-                ]
-            ).map((item) => (
+            {[
+              copy.features1,
+              copy.features2,
+              copy.features3,
+              copy.features4,
+            ].map((item) => (
               <li className="flex items-center gap-3" key={item}>
                 <span className="size-2 shrink-0 rounded-full bg-blue-600" />
                 {item}
@@ -79,18 +74,18 @@ export function Portfolio({ fr }: Props) {
         </div>
         <figure className="min-w-0 rounded-2xl bg-white p-4 shadow-[0_16px_48px_#254e9012] sm:p-7">
           <figcaption className="text-sm font-semibold">
-            {fr
-              ? "Portefeuille fictif · Janvier à juin · CAD"
-              : "Illustrative portfolio · January–June · CAD"}
+            {copy.example}
           </figcaption>
           <dl className="my-6 flex flex-wrap justify-between gap-4">
             {[
+              [copy.income, money(sum(revenue) - sum(expenses))],
               [
-                fr ? "Revenu net d’exploitation" : "Net operating income",
-                money(sum(revenue) - sum(expenses)),
+                copy.occupancy,
+                Number(copy.occupancyPercent).toLocaleString(
+                  fr ? "fr-CA" : "en-CA",
+                ) + "%",
               ],
-              [fr ? "Occupation" : "Occupancy rate", fr ? "96,8 %" : "96.8%"],
-              [fr ? "Charges" : "Operating expenses", money(sum(expenses))],
+              [copy.expenses, money(sum(expenses))],
             ].map(([name, value]) => (
               <div key={name}>
                 <dt className="text-xs text-slate-500">{name}</dt>
@@ -111,14 +106,14 @@ export function Portfolio({ fr }: Props) {
             </span>
           </div>
           <div className="relative ml-10 h-44">
-            {[0, 40, 80, 120].map((n) => (
+            {[0, 1, 2, 3].map((n) => (
               <div
                 key={n}
                 className="absolute w-full border-t border-slate-100"
-                style={{ bottom: (n / 120) * 100 + "%" }}
+                style={{ bottom: (n / 3) * 100 + "%" }}
               >
                 <span className="absolute right-full -translate-y-1/2 pr-2 text-[10px] text-slate-500">
-                  {n}k
+                  {(n * chartMax) / 3000}k
                 </span>
               </div>
             ))}
@@ -136,7 +131,7 @@ export function Portfolio({ fr }: Props) {
                         "w-1/4 max-w-5 rounded-t-sm " +
                         (j ? "bg-emerald-500" : "bg-blue-600")
                       }
-                      style={{ height: (v / 120000) * 100 + "%" }}
+                      style={{ height: (v / chartMax) * 100 + "%" }}
                     >
                       <span className="sr-only">
                         {month} {labels[j]} {money(v)}
