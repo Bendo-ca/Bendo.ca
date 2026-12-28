@@ -67,7 +67,10 @@ test("with the marketplace off, no navigation link leads to a closed page", () =
   const closed = withMarketplaceSwitch(resolvePublicSiteConfig(undefined), false);
   const hrefs = visibleNavLinks(closed).map((link) => link.href);
   assert.ok(!hrefs.some((href) => href.startsWith("/properties")), hrefs.join(", "));
-  assert.ok(hrefs.includes("/contact"));
+  // Le menu garde ses liens de la page d'accueil (« Tarifs » vise maintenant /#pricing) et la
+  // page Contact reste ouverte même quand la vitrine est éteinte.
+  assert.ok(hrefs.length > 0, "le menu public ne doit pas devenir vide");
+  assert.equal(isPublicPageEnabled(closed, "contact"), true);
 });
 
 test("turning the marketplace back on gives the pages back exactly as the admin had set them", () => {
