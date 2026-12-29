@@ -1,5 +1,5 @@
 import type { SectorProfile } from "../types";
-import { COMMON_CHARGE_KINDS, DOCUMENT, INSPECTION, LEASE_STATUSES, OPERATING_EXPENSE, WORK_ORDER, f, o, sel } from "./helpers";
+import { COMMON_CHARGE_KINDS, DOCUMENT, INSPECTION, LEASE_STATUSES, OPERATING_EXPENSE, WORK_ORDER, f, o, sel, INVITE_PARTY_ACTION } from "./helpers";
 
 export const studentHousingProfile: SectorProfile = {
   sector: "student_housing",
@@ -57,7 +57,7 @@ export const studentHousingProfile: SectorProfile = {
     INSPECTION,
     DOCUMENT,
   ],
-  actions: [
+  actions: [INVITE_PARTY_ACTION, 
     { id: "generate-monthly-charges", label: { fr: "Générer les loyers du mois", en: "Generate monthly rent" }, description: { fr: "Loyer (semestre ramené au mois) et forfait repas de chaque bail actif.", en: "Rent (semester converted to monthly) and meal plan for each active lease." } },
     { id: "suggest-roommates", label: { fr: "Suggérer des colocataires", en: "Suggest roommates" }, description: { fr: "Jumelage selon le sommeil, l'ordre, les invités et l'étude ; tabagisme et préférence de genre éliminatoires.", en: "Pairs by sleep, tidiness, guests and study style; smoking and gender preference are hard filters." } },
     { id: "assign-move-slots", label: { fr: "Répartir les créneaux", en: "Assign move slots" }, description: { fr: "Place les étudiants dans les créneaux ouverts sans dépasser leur capacité.", en: "Places students into open slots without exceeding capacity." } },

@@ -72,7 +72,7 @@ const PARAMS: Record<string, Param[]> = {
 };
 
 // Les actions « une réservation à la fois » sont des boutons dans la liste des ententes.
-const ROW_ACTIONS = new Set(["check-in", "check-out", "cancel-stay"]);
+const ROW_ACTIONS = new Set(["check-in", "check-out", "cancel-stay", "invite-party"]);
 
 const control = "flex h-10 w-full rounded-md border border-gray-300 bg-white px-3 text-sm dark:border-gray-700 dark:bg-gray-800";
 

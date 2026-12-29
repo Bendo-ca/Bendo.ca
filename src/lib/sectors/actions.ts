@@ -21,6 +21,7 @@ import { accommodationTaxCents, availableRooms, cancellationFeeCents, nightsToPo
 import { computeDashboard, type DashboardInput } from "./dashboard";
 import { getSectorProfile, occupyingStatusIds } from "./profiles";
 import { liteAgreement, oid, syncSpaceStatus } from "./server";
+import { invitePartyAction } from "./invite-party";
 import type { SectorProfile } from "./types";
 import { parseDateOnly, parseDateTime, toDateOnly } from "./validation";
 
@@ -578,13 +579,13 @@ const cancelStay: ActionDef = {
 // ---------------------------------------------------------------------------------------------
 
 export const SECTOR_ACTIONS: Record<string, Record<string, ActionDef>> = {
-  commercial: { "generate-monthly-charges": generateMonthlyCharges, "cam-reconciliation": camReport, valuation },
-  condominiums: { "allocate-fees": allocateFees, "special-assessment": specialAssessment, "reserve-projection": reserveProjectionAction, "tally-votes": tallyVotes },
-  self_storage: { "generate-monthly-charges": generateMonthlyCharges, "suggest-pricing": suggestPricing, "run-delinquency": runDelinquency },
-  industrial: { "generate-monthly-charges": generateMonthlyCharges },
-  student_housing: { "generate-monthly-charges": generateMonthlyCharges, "suggest-roommates": suggestRoommates, "assign-move-slots": assignSlots },
-  senior_living: { "generate-monthly-charges": generateMonthlyCharges },
-  residential: { "generate-monthly-charges": generateMonthlyCharges },
+  commercial: { "generate-monthly-charges": generateMonthlyCharges, "cam-reconciliation": camReport, valuation, "invite-party": invitePartyAction },
+  condominiums: { "allocate-fees": allocateFees, "special-assessment": specialAssessment, "reserve-projection": reserveProjectionAction, "tally-votes": tallyVotes, "invite-party": invitePartyAction },
+  self_storage: { "generate-monthly-charges": generateMonthlyCharges, "suggest-pricing": suggestPricing, "run-delinquency": runDelinquency, "invite-party": invitePartyAction },
+  industrial: { "generate-monthly-charges": generateMonthlyCharges, "invite-party": invitePartyAction },
+  student_housing: { "generate-monthly-charges": generateMonthlyCharges, "suggest-roommates": suggestRoommates, "assign-move-slots": assignSlots, "invite-party": invitePartyAction },
+  senior_living: { "generate-monthly-charges": generateMonthlyCharges, "invite-party": invitePartyAction },
+  residential: { "generate-monthly-charges": generateMonthlyCharges, "invite-party": invitePartyAction },
   hospitality: { availability, "check-in": checkIn, "check-out": checkOut, "night-audit": nightAudit, "cancel-stay": cancelStay },
 };
 

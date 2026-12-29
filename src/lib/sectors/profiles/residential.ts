@@ -1,5 +1,5 @@
 import type { SectorProfile } from "../types";
-import { DOCUMENT, INSPECTION, OPERATING_EXPENSE, WORK_ORDER, f, o, sel, st } from "./helpers";
+import { DOCUMENT, INSPECTION, OPERATING_EXPENSE, WORK_ORDER, f, o, sel, st, INVITE_PARTY_ACTION } from "./helpers";
 
 /**
  * Profil « Résidentiel » du moteur des secteurs (logements locatifs au Québec).
@@ -100,7 +100,7 @@ export const residentialProfile: SectorProfile = {
     o("other", "Autre", "Other"),
   ],
   records: [OPERATING_EXPENSE, WORK_ORDER, INSPECTION, DOCUMENT],
-  actions: [
+  actions: [INVITE_PARTY_ACTION, 
     {
       id: "generate-monthly-charges",
       label: { fr: "Générer les loyers du mois", en: "Generate monthly rent" },

@@ -7,9 +7,15 @@ export interface IInvitationToken extends Document {
   token: string;
   type:
     | "tenant_invitation"
+    | "party_link"
     | "password_reset"
     | "email_change"
     | "email_verification";
+  /**
+   * Fiche d'occupant d'un secteur à rattacher au compte qui acceptera l'invitation (nouveau compte, ou compte existant
+   * pour « party_link »). Posée seulement par le serveur, après vérification des droits de la personne qui invite.
+   */
+  sectorParty?: { organizationId: mongoose.Types.ObjectId; partyId: mongoose.Types.ObjectId; sector: string };
   userId?: mongoose.Types.ObjectId;
   newEmail?: string; // For email change requests (the address being verified)
   tenantData?: {
@@ -77,6 +83,7 @@ const InvitationTokenSchema = new Schema<
       required: [true, "Token type is required"],
       enum: [
         "tenant_invitation",
+        "party_link",
         "password_reset",
         "email_change",
         "email_verification",
@@ -104,6 +111,11 @@ const InvitationTokenSchema = new Schema<
         EMAIL_PATTERN,
         "Please enter a valid email address",
       ],
+    },
+    sectorParty: {
+      organizationId: { type: Schema.Types.ObjectId },
+      partyId: { type: Schema.Types.ObjectId },
+      sector: { type: String, trim: true, maxlength: 40 },
     },
     tenantData: {
       firstName: {

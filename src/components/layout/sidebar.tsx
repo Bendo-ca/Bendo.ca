@@ -129,6 +129,13 @@ const navigationSections: NavSection[] = [
         icon: PanelsTopLeft,
         roles: [UserRole.ADMIN, UserRole.MANAGER],
       },
+      // Espace de l'occupant pour les secteurs du moteur (résidence, chambre, local, case…) : ententes et frais, paiement simulé.
+      {
+        title: "nav.portal",
+        href: "/dashboard/portal",
+        icon: Building2,
+        roles: [UserRole.TENANT],
+      },
       // Vue unifiée : le résidentiel d'origine et tous les secteurs ensemble, avec les mots de chaque secteur.
       {
         title: "nav.portfolio",

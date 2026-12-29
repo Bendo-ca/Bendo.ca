@@ -95,6 +95,7 @@ export function EntityManager({ sector, profile, entity, kind, refs, lang, canWr
   const [search, setSearch] = useState("");
   const [loading, setLoading] = useState(true);
   const [message, setMessage] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
   // Ouvre directement le formulaire d'ajout (arrivée depuis « Ajouter une propriété »), seulement si la personne peut écrire.
   const [editing, setEditing] = useState<Row | "new" | null>(openCreateOnMount && canWrite ? "new" : null);
 
@@ -126,11 +127,29 @@ export function EntityManager({ sector, profile, entity, kind, refs, lang, canWr
   };
 
   const run = async (result: ApiResult) => {
+    setNotice(null);
     if (!result.ok) {
       setMessage(errorText(result, lang));
       return;
     }
+    setMessage(null);
     refresh();
+  };
+
+  // « Inviter au portail » : l'occupant reçoit un courriel ; on dit lequel (nouveau compte ou rattachement d'un compte existant).
+  const invite = async (row: Row) => {
+    setNotice(null);
+    const result = await sectorApi("POST", `/api/sectors/${sector}/actions/invite-party`, { partyId: row.id });
+    if (!result.ok) {
+      setMessage(errorText(result, lang));
+      return;
+    }
+    setMessage(null);
+    const data = (result.data ?? {}) as { mode?: string; emailSent?: boolean };
+    const fr = data.mode === "link_request" ? "Cette personne a déjà un compte : un courriel lui demande de le relier à son espace." : "Un courriel d'invitation lui a été envoyé pour créer son accès.";
+    const en = data.mode === "link_request" ? "This person already has an account: an email asks them to link it to their space." : "An invitation email was sent so they can create their access.";
+    const failed = data.emailSent === false ? (lang === "fr" ? " Le courriel n'a pas pu partir : vous pouvez renvoyer l'invitation." : " The email could not be sent: you can send the invitation again.") : "";
+    setNotice((lang === "fr" ? fr : en) + failed);
   };
 
   const names = useMemo(() => {
@@ -168,6 +187,7 @@ export function EntityManager({ sector, profile, entity, kind, refs, lang, canWr
         {writable ? <Button onClick={() => setEditing("new")}>{t(UI.add, lang)}</Button> : <span className="text-sm text-muted-foreground">{t(UI.readOnly, lang)}</span>}
       </div>
       {message ? <p role="alert" className="rounded-md bg-red-50 p-3 text-sm text-red-700 dark:bg-red-950 dark:text-red-200">{message}</p> : null}
+      {notice ? <p role="status" className="rounded-md bg-emerald-50 p-3 text-sm text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200">{notice}</p> : null}
       <div className="overflow-x-auto rounded-lg border">
         <table className="w-full text-sm">
           <thead className="bg-muted/50 text-left">
@@ -193,6 +213,13 @@ export function EntityManager({ sector, profile, entity, kind, refs, lang, canWr
                     {writable ? (
                       <div className="flex justify-end gap-1">
                         {entity === "agreements" ? <StayButtons row={row} base={sector} actions={hospitalityActions} lang={lang} onDone={run} /> : null}
+                        {entity === "parties" && hospitalityActions.has("invite-party") && row.status !== "archived" ? (
+                          row.userId ? (
+                            <span className="self-center px-1 text-xs text-emerald-700 dark:text-emerald-300">{lang === "fr" ? "Accès au portail ✓" : "Portal access ✓"}</span>
+                          ) : row.email ? (
+                            <Button size="sm" variant="outline" onClick={() => void invite(row)}>{lang === "fr" ? "Inviter au portail" : "Invite to portal"}</Button>
+                          ) : null
+                        ) : null}
                         {entity === "charges" && row.status === "pending" ? (
                           <Button size="sm" variant="outline" onClick={() => void sectorApi("PUT", `${base}/${row.id}`, { status: "paid" }).then(run)}>{t(UI.markPaid, lang)}</Button>
                         ) : null}

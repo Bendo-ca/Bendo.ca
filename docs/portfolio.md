@@ -143,7 +143,50 @@ Après une copie, l'organisation du propriétaire existe déjà (avec le secteur
 - Les paiements, dépôts de garantie, documents, photos et pièces jointes ne sont pas copiés ici : ils relèvent des étapes 4 à 6. Un frais copié reste donc payable seulement par les écrans d'origine.
 - Les statuts « payé » des frais copiés viennent de la facture d'origine ; la date de paiement vient de `lastPaymentDate`. Les paiements partiels sont copiés comme montant payé.
 
-## 4. Plan des étapes suivantes (étapes 4 à 7 proposées, non commencées)
+## 3 ter. Étape 4 : le portail de l'occupant sur le moteur (sur la branche)
+
+**But.** Un occupant d'un secteur du moteur (résident, étudiant, locataire commercial, client d'un casier…) a son propre accès : il voit ses ententes et ses frais sous les mots de son secteur, et peut les payer **en simulation**. Un seul compte peut être relié à plusieurs fiches (autre secteur, autre entreprise).
+
+### Comment un occupant obtient son accès
+
+1. Le propriétaire ouvre la liste des occupants d'un secteur et clique **« Inviter au portail »** (action `invite-party`, droit d'écriture sur l'occupation, offerte dans tous les secteurs sauf l'hôtellerie, où le client n'est que de passage). La fiche doit avoir un courriel valide.
+2. Deux cas, décidés par le serveur selon le courriel :
+   - **Aucun compte** : l'occupant reçoit l'invitation habituelle (choix du mot de passe, valable 7 jours). Son compte est créé comme compte de locataire et la fiche lui est rattachée dans la même opération.
+   - **Compte existant** (compte de locataire actif) : il reçoit un courriel avec un lien de rattachement (`/dashboard/portal?link=…`, valable 7 jours, à usage unique). Il l'accepte une fois connecté ; le lien ne fonctionne que pour le compte qui porte ce courriel.
+3. Refusés : fiche sans courriel (`email_required`), fiche archivée, fiche déjà rattachée (`already_linked`), courriel d'un compte du personnel (propriétaire, gestionnaire, administrateur : `email_belongs_to_staff`), compte désactivé.
+
+### Ce que voit l'occupant (`GET /api/tenant/portal`, page « Mes espaces »)
+
+- Uniquement les ententes et les frais des fiches rattachées à **son** compte (l'identifiant vient de la session, jamais de la requête), dans toutes ses entreprises et tous ses secteurs.
+- Aucun champ interne : pas de notes, d'attributs, de créateur, de courriel d'autres personnes, ni de lien vers les écrans du propriétaire.
+- Total à payer, dont la part en retard ; en retard d'abord, puis à venir, puis payés.
+
+### Paiement simulé (`POST /api/tenant/portal/charges/[id]/pay`)
+
+- **Aucun argent réel.** Refusé avec `503 payments_unavailable` tant que les paiements simulés ne sont pas activés (`PAYMENT_PROVIDER=simulated`) : aucun fournisseur réel n'est branché.
+- Le solde complet est payé d'un coup (pas de paiement partiel). La mise à jour est conditionnelle sur un seul document : sur MongoDB (CI, production) elle est atomique, donc deux requêtes simultanées ne paient qu'une fois (l'autre reçoit `409`). Sur la base de substitution locale (FerretDB) cette unicité n'est pas garantie : plusieurs réponses `200` peuvent se produire, mais le montant payé reste le même (jamais doublé) ; le parcours de la CI exige l'unicité stricte (`E2E_ATOMIC_DB=1`). **Avant tout vrai fournisseur de paiement**, il faudra une clé d'idempotence côté fournisseur : l'atomicité d'un seul document ne suffira pas pour de l'argent réel.
+- Le frais est marqué payé, avec `paymentProvider: "simulated"`, un reçu `sim_…` et l'identifiant du compte payeur ; le propriétaire le voit payé dans ses écrans.
+- Refusés : frais d'un autre occupant ou d'une autre entreprise (`404`, sans révéler qu'il existe), frais annulé, déjà payé, montant nul.
+
+### Fiches copiées du résidentiel d'origine : jamais payées deux fois
+
+Les fiches issues de l'outil de copie (`legacyRef`, références `legacy:`) **ne paraissent pas** au portail et ne s'y paient pas (`409 paid_in_original_screens`) : tant que les écrans d'origine existent, ils restent l'endroit où ces loyers se paient. Le basculement des paiements viendra avec le retrait des anciens écrans (étape 7), après accord explicite.
+
+### Fichiers
+
+`src/lib/portal/model.ts` (règles pures et testées), `src/lib/portal/server.ts` (lecture, paiement, rattachement), `src/lib/sectors/invite-party.ts` (action), `src/app/api/tenant/portal/**` (3 routes), `src/app/dashboard/portal/page.tsx` (page), `src/lib/invitation-utils.ts` et `src/app/api/auth/setup-password/route.ts` (jeton de rattachement), `src/lib/email-service.ts` (courriel de rattachement, textes fr/en).
+
+### Limites connues de l'étape 4
+
+- Paiement **simulé seulement**, solde complet, sans fournisseur réel, sans reçu imprimable.
+- Le propriétaire n'est pas notifié d'un paiement du portail et aucune entrée du journal d'audit n'est écrite pour l'instant.
+- Le courriel de la fiche doit correspondre à celui du compte ; changer de courriel demande une nouvelle invitation.
+- L'hôtellerie n'a pas de portail (clients de passage).
+- La réponse à « Inviter au portail » indique au propriétaire si le courriel a déjà un compte d'occupant (rattachement) ou non (nouvelle invitation), et refuse un courriel de compte du personnel : c'est un compromis assumé, l'action exige un droit d'écriture sur l'occupation et le courriel est déjà celui de son propre occupant. À reconsidérer avant toute ouverture publique.
+- Les frais copiés du résidentiel d'origine se paient dans les écrans d'origine (voir ci-dessus).
+- Entretien, documents et messages de l'occupant arrivent à l'étape 5.
+
+## 4. Plan des étapes suivantes (étapes 5 à 7 proposées, non commencées)
 
 Principes : une branche, des étapes que l'on peut fusionner une à une, `master` ne casse jamais, les 400+ tests et le parcours complet restent verts à chaque étape.
 
@@ -151,18 +194,19 @@ Principes : une branche, des étapes que l'on peut fusionner une à une, `master
 | --- | --- | --- |
 | 2 | **Faite sur la branche** : profil « résidentiel », interrupteur éteint, résidentiel hors limite de plan, organisation automatique (voir section 3) | Aucune donnée existante touchée |
 | 3 | **Faite sur la branche** : outil de copie des propriétés, logements, locataires, baux et factures d'origine vers le moteur, essai à blanc d'abord (voir section 3 bis) | Copie, jamais suppression |
-| 4 | Factures, paiements et paiement simulé du locataire sur le moteur ; portail locataire | Copie |
+| 4 | **Faite sur la branche** : portail de l'occupant (ententes, frais, paiement simulé), invitation et rattachement de comptes (voir section 3 ter) | Aucune donnée existante modifiée |
 | 5 | Entretien, inspections, documents, calendrier, messages rattachés aux espaces du moteur | Copie |
 | 6 | Candidatures et site public (vitrine éteinte par défaut), finances, comptabilité, rapports | Copie |
 | 7 | Retrait des anciens écrans et des anciennes routes, une fois le remplaçant testé | Suppression seulement après accord explicite |
 
 Règles pour toute étape qui touche aux données : sauvegarde testée avant, essai à blanc avec rapport, accord explicite de la personne responsable, jamais de suppression dans la même étape que la copie, retour arrière documenté.
 
-Décisions déjà prises : le résidentiel ne consomme pas de place de secteur ; les locataires gardent leur compte ; chaque propriétaire reçoit une organisation automatique (rôle d'administrateur d'organisation). Reste à décider pour l'étape 4 : comment un compte locataire se rattache à une fiche « occupant » (lien par courriel, validation du propriétaire), et quand la création des nouvelles propriétés bascule vers le moteur.
+Décisions déjà prises : le résidentiel ne consomme pas de place de secteur ; les locataires gardent leur compte ; chaque propriétaire reçoit une organisation automatique (rôle d'administrateur d'organisation). Rattachement d'un compte à une fiche d'occupant (étape 4) : invitation par courriel du propriétaire, le courriel doit correspondre. Reste à décider : quand la création des nouvelles propriétés bascule vers le moteur (étape 7).
 
 ## 5. Tests
 
 - Unitaires : `portfolio-algorithms.test.ts` (adaptateurs, statuts, cents, recherche, tri, pagination, paramètres hostiles).
 - Étape 2, unitaires : `residential-engine-algorithms.test.ts` (interrupteur, profil, organisation automatique), `plans-algorithms.test.ts` (résidentiel hors limite), `sector-access-algorithms.test.ts`, `workspace-plan-algorithms.test.ts`, `plan-admin-algorithms.test.ts`.
 - Étape 2, parcours complets : `scripts/e2e-residential-engine.mjs` (serveur avec l'interrupteur **allumé**, troisième serveur de la CI : organisation automatique sans doublon même en requêtes simultanées, propriétaire existant, ni administrateur ni locataire, résidentiel hors limite de plan, parcours complet du moteur, étanchéité, portefeuille) et `scripts/e2e-sectors.mjs` section 13 (interrupteur **éteint** : rien ne change).
+- Étape 4, unitaires : `portal-algorithms.test.ts` (fiches copiées reconnues, solde, frais payables, totaux, tri, aucun champ interne, action « Inviter au portail » cohérente avec les profils). Parcours complet : `scripts/e2e-portal.mjs` (serveur interrupteur allumé, après l'étape copie : invitation, création de compte, rattachement d'un compte existant, jeton d'un autre compte refusé, étanchéité, paiement simulé unique même en simultané, fiches copiées ni visibles ni payables).
 - Parcours complets : `scripts/e2e-sectors.mjs` section 12 (isolation entre organisations, limites d'abonnement, concordance avec les écrans des secteurs, résidentiel de l'administrateur) et `scripts/e2e-journey.mjs` (isolation entre propriétaires, locataire sans accès, bail et facture visibles).

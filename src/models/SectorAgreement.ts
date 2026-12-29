@@ -51,6 +51,7 @@ const SectorAgreementSchema = new Schema<ISectorAgreement>(
 
 SectorAgreementSchema.index({ organizationId: 1, sector: 1, status: 1, startDate: 1 });
 SectorAgreementSchema.index({ organizationId: 1, spaceId: 1, startDate: 1 });
+SectorAgreementSchema.index({ partyId: 1, status: 1 });
 SectorAgreementSchema.index({ organizationId: 1, legacyRef: 1 }, { unique: true, partialFilterExpression: { legacyRef: { $type: "string" } } });
 
 export default (mongoose.models.SectorAgreement as Model<ISectorAgreement>) || mongoose.model<ISectorAgreement>("SectorAgreement", SectorAgreementSchema);

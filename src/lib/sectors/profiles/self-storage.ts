@@ -1,5 +1,5 @@
 import type { SectorProfile } from "../types";
-import { COMMON_CHARGE_KINDS, INSPECTION, LEASE_STATUSES, OPERATING_EXPENSE, WORK_ORDER, f, o, sel } from "./helpers";
+import { COMMON_CHARGE_KINDS, INSPECTION, LEASE_STATUSES, OPERATING_EXPENSE, WORK_ORDER, f, o, sel, INVITE_PARTY_ACTION } from "./helpers";
 
 export const selfStorageProfile: SectorProfile = {
   sector: "self_storage",
@@ -45,7 +45,7 @@ export const selfStorageProfile: SectorProfile = {
     WORK_ORDER,
     INSPECTION,
   ],
-  actions: [
+  actions: [INVITE_PARTY_ACTION, 
     { id: "generate-monthly-charges", label: { fr: "Générer les loyers du mois", en: "Generate monthly rent" }, description: { fr: "Loyer (rabais compris) et prime d'assurance de chaque location active.", en: "Rent (discount applied) and insurance premium for each active rental." } },
     { id: "suggest-pricing", label: { fr: "Tarifs suggérés", en: "Suggested rates" }, description: { fr: "Propose un tarif par catégorie selon l'occupation ; ne modifie jamais un client en place.", en: "Suggests a rate per size category from occupancy; never changes an existing customer." } },
     { id: "run-delinquency", label: { fr: "Traiter les retards", en: "Process delinquencies" }, description: { fr: "Frais de retard, suspension d'accès et brouillon d'avis de privilège selon les jours de retard.", en: "Late fee, access suspension and lien-notice draft based on days late." } },

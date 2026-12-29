@@ -91,3 +91,16 @@ export const CAPEX_PROJECT: RecordKindDef = {
 };
 
 export const COMMON_CHARGE_KINDS: readonly OptionDef[] = [o("late_fee", "Frais de retard", "Late fee"), o("other", "Autre", "Other")];
+
+/**
+ * Action commune à tous les secteurs sauf l'hôtellerie : donner à un occupant un accès à son espace (portail).
+ * C'est un bouton de la liste des occupants (voir ROW_ACTIONS du panneau d'actions), pas un outil du panneau.
+ */
+export const INVITE_PARTY_ACTION = {
+  id: "invite-party",
+  label: { fr: "Inviter au portail", en: "Invite to the portal" },
+  description: {
+    fr: "Envoie à l'occupant un courriel pour qu'il crée son accès (ou relie son compte existant) et voie son entente et ses frais.",
+    en: "Emails the occupant so they can create their access (or link their existing account) and see their agreement and charges.",
+  },
+} as const;

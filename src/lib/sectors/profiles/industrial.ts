@@ -1,5 +1,5 @@
 import type { SectorProfile } from "../types";
-import { CAPEX_PROJECT, COMMON_CHARGE_KINDS, DOCUMENT, INSPECTION, LEASE_STATUSES, OPERATING_EXPENSE, WORK_ORDER, f, o, sel } from "./helpers";
+import { CAPEX_PROJECT, COMMON_CHARGE_KINDS, DOCUMENT, INSPECTION, LEASE_STATUSES, OPERATING_EXPENSE, WORK_ORDER, f, o, sel, INVITE_PARTY_ACTION } from "./helpers";
 
 export const industrialProfile: SectorProfile = {
   sector: "industrial",
@@ -43,5 +43,5 @@ export const industrialProfile: SectorProfile = {
     { ...INSPECTION, label: { fr: "Inspection de sécurité ou de machinerie", en: "Safety or machinery inspection" } },
     DOCUMENT,
   ],
-  actions: [{ id: "generate-monthly-charges", label: { fr: "Générer les loyers du mois", en: "Generate monthly rent" }, description: { fr: "Loyer indexé et acompte de charges de chaque bail actif.", en: "Escalated rent and expense recovery for each active lease." } }],
+  actions: [INVITE_PARTY_ACTION, { id: "generate-monthly-charges", label: { fr: "Générer les loyers du mois", en: "Generate monthly rent" }, description: { fr: "Loyer indexé et acompte de charges de chaque bail actif.", en: "Escalated rent and expense recovery for each active lease." } }],
 };

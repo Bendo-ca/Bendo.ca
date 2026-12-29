@@ -132,6 +132,9 @@ jobs:
           PHASE=off BASE_URL=http://localhost:3002 node scripts/e2e-copy-residential.mjs
           npm run residential:copy -- --apply --backup-done --report=/tmp/copy-again.json
           PHASE=again BASE_URL=http://localhost:3003 node scripts/e2e-copy-residential.mjs
+          # Portail de l'occupant (étape 4) : invitation par courriel, création et rattachement de comptes, isolation entre
+          # occupants et entreprises, paiement simulé (une seule fois, même en simultané), fiches copiées non payables ici.
+          E2E_ATOMIC_DB=1 COPY_STATE_FILE=/tmp/copy-state.json BASE_URL=http://localhost:3003 node scripts/e2e-portal.mjs
       - name: Journal du serveur
         if: failure()
         run: |

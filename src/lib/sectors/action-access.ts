@@ -6,6 +6,7 @@ import type { AccessArea } from "@/lib/platform/access";
  */
 export const ACTION_ACCESS: Record<string, { area: AccessArea; level: "read" | "write" }> = {
   "generate-monthly-charges": { area: "finance", level: "write" },
+  "invite-party": { area: "occupancy", level: "write" },
   "cam-reconciliation": { area: "finance", level: "read" },
   valuation: { area: "reporting", level: "read" },
   "allocate-fees": { area: "finance", level: "write" },

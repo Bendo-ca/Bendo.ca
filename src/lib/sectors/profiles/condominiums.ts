@@ -1,5 +1,5 @@
 import type { SectorProfile } from "../types";
-import { CAPEX_PROJECT, COMMON_CHARGE_KINDS, DOCUMENT, INSPECTION, OPERATING_EXPENSE, WORK_ORDER, f, o, sel, st } from "./helpers";
+import { CAPEX_PROJECT, COMMON_CHARGE_KINDS, DOCUMENT, INSPECTION, OPERATING_EXPENSE, WORK_ORDER, f, o, sel, st, INVITE_PARTY_ACTION } from "./helpers";
 
 export const condominiumsProfile: SectorProfile = {
   sector: "condominiums",
@@ -96,7 +96,7 @@ export const condominiumsProfile: SectorProfile = {
     INSPECTION,
     DOCUMENT,
   ],
-  actions: [
+  actions: [INVITE_PARTY_ACTION, 
     { id: "allocate-fees", label: { fr: "Générer les frais mensuels", en: "Generate monthly fees" }, description: { fr: "Répartit le budget approuvé selon les quotes-parts et crée un frais par fraction.", en: "Splits the approved budget by ownership share and creates one fee per unit." } },
     { id: "special-assessment", label: { fr: "Cotisation spéciale", en: "Special assessment" }, description: { fr: "Répartit un montant exceptionnel selon les quotes-parts.", en: "Splits a one-off amount by ownership share." } },
     { id: "reserve-projection", label: { fr: "Projection du fonds de prévoyance", en: "Reserve fund projection" }, description: { fr: "Solde prévu année par année et cotisation annuelle minimale.", en: "Year-by-year balance and minimum annual contribution." } },
