@@ -186,6 +186,18 @@ const navigationSections: NavSection[] = [
             icon: FileText,
             roles: [UserRole.ADMIN, UserRole.MANAGER],
           },
+          {
+            title: "nav.portfolio.applications",
+            href: "/dashboard/portfolio/applications",
+            icon: UserPlus,
+            roles: [UserRole.ADMIN, UserRole.MANAGER],
+          },
+          {
+            title: "nav.portfolio.reports",
+            href: "/dashboard/portfolio/reports",
+            icon: PieChart,
+            roles: [UserRole.ADMIN, UserRole.MANAGER],
+          },
         ],
       },
     ],

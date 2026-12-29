@@ -8,7 +8,7 @@ import { resolveSectorAccess, type SectorContext } from "@/lib/platform/sector-a
 import { listWorkspacesForUser } from "@/lib/platform/workspace-server";
 import { getSectorProfile } from "@/lib/sectors/profiles";
 import { baseFilter } from "@/lib/sectors/server";
-import { Document, Inspection, Invoice, Lease, MaintenanceRequest, Property, User } from "@/models";
+import { Application, Document, Inspection, Invoice, Lease, MaintenanceRequest, Property, User } from "@/models";
 import SectorAgreement from "@/models/SectorAgreement";
 import SectorCharge from "@/models/SectorCharge";
 import SectorParty from "@/models/SectorParty";
@@ -16,7 +16,9 @@ import SectorProperty from "@/models/SectorProperty";
 import SectorRecord from "@/models/SectorRecord";
 import SectorSpace from "@/models/SectorSpace";
 import {
+  isWorkView,
   residentialAgreement,
+  residentialApplication,
   residentialCharge,
   residentialDocument,
   residentialInspection,
@@ -29,7 +31,7 @@ import {
   sectorOccupants,
   sectorProperty,
   sectorWorkRow,
-  WORK_VIEW_RECORD_KIND,
+  WORK_VIEW_RECORD_KINDS,
   type PortfolioRowByView,
   type PortfolioView,
   type ResidentialLookups,
@@ -49,6 +51,7 @@ const VIEW_AREA: Record<PortfolioView, AccessArea> = {
   maintenance: "operations",
   inspections: "operations",
   documents: "operations",
+  applications: "occupancy",
 };
 
 export type PortfolioLoad<V extends PortfolioView> = {
@@ -120,6 +123,20 @@ async function loadResidential<V extends PortfolioView>(user: Viewer, view: V, n
     return { rows: found.map((doc) => adapt(doc, lookups)) as unknown as Rows, truncated: found.length >= CAP };
   }
 
+  if (view === "applications") {
+    // Un brouillon n'est pas une candidature reçue. Seuls les champs d'un résumé sont lus (voir residentialApplication).
+    const applications = asDocs(
+      await Application.find({ deletedAt: null, status: { $ne: "draft" }, ...ownProperty })
+        .select("propertyId unitId status source createdAt personalInfo.firstName personalInfo.lastName")
+        .sort({ createdAt: -1 })
+        .limit(CAP)
+        .lean(),
+    );
+    if (applications.length === 0) return empty;
+    const lookups = await residentialLookups(applications);
+    return { rows: applications.map((doc) => residentialApplication(doc, lookups)) as unknown as Rows, truncated: applications.length >= CAP };
+  }
+
   if (view === "documents") {
     // Un propriétaire ne voit que les documents de ses propriétés ou des baux de ses propriétés ; l'administrateur voit tout.
     let scope: Doc = {};
@@ -182,11 +199,11 @@ async function loadSector<V extends PortfolioView>(ctx: SectorContext, view: V, 
 
   const readsAssets = roleAllows(ctx.role, "assets", "read");
   const readsOccupancy = roleAllows(ctx.role, "occupancy", "read");
-  const isWorkView = view === "maintenance" || view === "inspections" || view === "documents";
+  const workView = isWorkView(view);
   const need = {
-    properties: view === "properties" || view === "agreements" || view === "charges" || view === "occupants" || isWorkView,
-    spaces: view === "properties" || view === "agreements" || view === "occupants" || isWorkView,
-    parties: view === "occupants" || view === "agreements" || view === "charges" || isWorkView,
+    properties: view === "properties" || view === "agreements" || view === "charges" || view === "occupants" || workView,
+    spaces: view === "properties" || view === "agreements" || view === "occupants" || workView,
+    parties: view === "occupants" || view === "agreements" || view === "charges" || workView,
     agreements: view === "properties" || view === "occupants" || view === "agreements",
   };
 
@@ -225,12 +242,16 @@ async function loadSector<V extends PortfolioView>(ctx: SectorContext, view: V, 
       return { rows: agreementDocs.map((agreement) => sectorAgreement(agreement, lookups, now)) as unknown as Rows, truncated };
     case "maintenance":
     case "inspections":
-    case "documents": {
-      const kind = WORK_VIEW_RECORD_KIND[view as "maintenance" | "inspections" | "documents"];
-      const definition = profile.records.find((candidate) => candidate.kind === kind);
+    case "documents":
+    case "applications": {
       // Chaque genre d'enregistrement a sa propre zone d'accès (par défaut l'exploitation) : même règle que l'onglet du secteur.
-      if (!definition || !roleAllows(ctx.role, definition.area ?? "operations", "read")) return { rows: [] as Rows, truncated };
-      const records = asDocs(await SectorRecord.find({ ...baseFilter(ctx, "records"), kind }).sort({ sortDate: -1, createdAt: -1 }).limit(CAP).lean());
+      const kinds = WORK_VIEW_RECORD_KINDS[view as "maintenance" | "inspections" | "documents" | "applications"]
+        .filter((kind) => {
+          const definition = profile.records.find((candidate) => candidate.kind === kind);
+          return definition && roleAllows(ctx.role, definition.area ?? "operations", "read");
+        });
+      if (kinds.length === 0) return { rows: [] as Rows, truncated };
+      const records = asDocs(await SectorRecord.find({ ...baseFilter(ctx, "records"), kind: { $in: kinds } }).sort({ sortDate: -1, createdAt: -1 }).limit(CAP).lean());
       const rows = records.map((record) => sectorWorkRow(record, lookups)).filter((row): row is NonNullable<typeof row> => row !== null);
       return { rows: rows as unknown as Rows, truncated: truncated || records.length >= CAP };
     }

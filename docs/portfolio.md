@@ -233,7 +233,60 @@ Le rapport de l'outil compte : états inconnus (traités comme « ouverts »), �
 - Modifier une fiche copiée (par ex. fermer un bon de travail) ne modifie pas l'original, et inversement : après la copie, la copie fait foi dans le portefeuille.
 - De l'entretien d'origine, ne sont pas repris : la personne assignée, l'historique des états, les notes internes et les images. L'estimation sert seulement quand il n'y a pas de coût réel.
 
-## 4. Plan des étapes suivantes (étapes 6 et 7 proposées, non commencées)
+## 3 quinquies. Étape 6 : candidatures et rapports financiers de tous les secteurs (sur la branche)
+
+Deux nouveautés dans « Tous mes secteurs » (menu : Candidatures, Rapports), en lecture seule, avec le même cloisonnement que les autres vues. **Rien n'est copié ni supprimé à cette étape.**
+
+### Candidatures (`/dashboard/portfolio/applications`, API `/api/portfolio/applications`)
+
+Une vue commune de ce qu'on appelle, selon l'activité : candidature (résidentiel d'origine), demande d'admission (résidences étudiantes), liste d'attente (résidences pour aînés), demande de réservation (hôtellerie). États simplifiés : **à décider** (soumise, en examen, en attente, offerte, nouvelle), **acceptée** (approuvée, admise, convertie), **refusée ou retirée**. L'état d'origine reste affiché dessous ; le genre de demande du secteur aussi.
+
+- **Résumé seulement.** Pour une candidature d'origine, le serveur ne lit que le nom, l'immeuble, le logement, la date et l'état : jamais le courriel, le téléphone, la date de naissance, le NAS, le revenu, l'employeur, les références ni les documents du candidat (`.select()` explicite ; les tests vérifient que rien de tout cela n'apparaît dans la vue). Le dossier complet reste dans l'écran des candidatures d'origine.
+- **Un brouillon n'est pas une candidature reçue** : il n'apparaît pas.
+- **Jamais copiée dans le moteur.** Le profil résidentiel du moteur n'a pas de genre « candidature » et ces dossiers contiennent des données sensibles chiffrées : l'outil de copie les laisse où elles sont. La ligne d'origine reste donc visible, une seule fois, avant comme après la copie.
+- Le propriétaire ne voit que les candidatures de ses propriétés ; un enregistrement du moteur n'est visible que si le rôle lit la zone « occupation » (même règle que l'onglet du secteur).
+
+### Rapports financiers (`/dashboard/portfolio/reports`, API `/api/portfolio/reports?period=month|quarter|year|last12`, export `&format=csv&lang=fr|en`)
+
+Une ligne par secteur et une ligne de total, sur la période choisie (mois, trimestre, année en cours ou 12 derniers mois ; le jour courant se lit à Montréal, pas en UTC). Montants en cents, en dollars canadiens.
+
+| Colonne | Définition |
+| --- | --- |
+| Facturé | Frais dont l'échéance tombe dans la période, hors frais annulés |
+| Encaissé | La part déjà payée de ces mêmes frais (ce n'est **pas** une date de paiement : le portefeuille ne la garde pas) |
+| À recevoir | Facturé − encaissé, pour les frais ouverts ou en retard |
+| En retard | La part à recevoir dont l'échéance est passée |
+| Dépenses | Dépenses d'exploitation « inscrites » du moteur, datées dans la période (les annulées ne comptent pas) |
+| Encaissé − dépenses | Seulement quand les dépenses sont connues |
+| Occupation | Espaces occupés sur espaces des immeubles gérés (archivés exclus), **à la date du jour** |
+
+Règles qui évitent les fausses réponses :
+
+- **« — » veut dire « non connu ici », jamais zéro.** Les dépenses du résidentiel d'origine restent dans la Comptabilité d'origine : tant qu'un secteur résidentiel a encore des lignes d'origine, ses dépenses s'affichent « — », et le total « Encaissé − dépenses » aussi. Un secteur du moteur qui n'offre pas le suivi des dépenses est aussi « — ». Un secteur qui le suit sans aucune dépense affiche 0 $.
+- Les frais et immeubles viennent des mêmes chargeurs que les listes (`loadPortfolio`) : même isolation par propriétaire, organisation, abonnement et rôle, et une fiche copiée remplace son original (jamais comptée deux fois).
+- **Zone « rapports » du rôle** : en plus des finances, un secteur du moteur n'entre dans le rapport que si le rôle de la personne lit la zone `reporting` (un simple lecteur voit les listes mais pas les rapports ; le secteur est alors signalé « non inclus »).
+- Une liste très longue (plus de 2 000 frais ou immeubles par source, ou 5 000 dépenses) est signalée par un avertissement, jamais tronquée en silence.
+- L'export CSV s'ouvre dans Excel (BOM UTF-8, séparateur « ; », virgule décimale). Une cellule de texte ne peut jamais commencer par `=`, `+`, `-` ni `@` (protection contre les formules).
+- **Outil de suivi, pas un état financier** : ni déclaration de revenus, ni taxes (TPS/TVQ), ni amortissement, ni conformité comptable. Aucune affirmation fiscale ou légale n'est faite.
+
+### Ce que l'étape 6 ne fait PAS (et pourquoi)
+
+- **La Comptabilité d'origine n'est pas déplacée** : revenus, dépenses, hypothèques, budgets, projets d'immobilisation, évaluation, connexions bancaires, boîte à outils québécoise. Ce sont des fonctions résidentielles très larges ; elles continuent de fonctionner telles quelles et n'ont pas d'équivalent dans le moteur (écart connu, à trancher avec la personne responsable avant toute reprise).
+- **Le site public (vitrine) n'est pas étendu** aux secteurs du moteur et reste éteint par défaut (`NEXT_PUBLIC_MARKETPLACE_ENABLED`). Les candidatures de la vitrine d'origine restent dans leur écran.
+- Les paiements réels ne sont pas branchés (paiement simulé seulement, voir l'étape 4).
+- Pas de rapport par immeuble ni par mois dans le tableau (le CSV est par secteur) ; pas de comparaison d'une année à l'autre.
+
+### Fichiers
+
+`src/lib/portfolio/reports.ts` (calculs purs et testés, export CSV), `src/lib/portfolio/reports-server.ts` (chargement et cloisonnement), `src/app/api/portfolio/reports/route.ts`, `src/components/portfolio/PortfolioReport.tsx` et `src/app/dashboard/portfolio/reports/page.tsx` (page), `src/lib/portfolio/model.ts` (vue « candidatures » : adaptateurs d'origine et du moteur), `src/lib/portfolio/server.ts` (chargement), `src/components/portfolio/PortfolioList.tsx` (colonnes).
+
+### Limites connues de l'étape 6
+
+- Une candidature d'origine n'est pas un occupant : on ne peut pas encore la convertir en entente depuis le portefeuille (on passe par l'écran des candidatures d'origine).
+- Les candidatures d'origine ne sont lues qu'en résumé ; leur statut « vérification en cours » est regroupé avec « à décider ».
+- L'« encaissé » dépend de l'échéance des frais, pas de la date du paiement : un loyer d'octobre payé en novembre compte en octobre.
+
+## 4. Plan des étapes suivantes (étape 7 proposée, non commencée)
 
 Principes : une branche, des étapes que l'on peut fusionner une à une, `master` ne casse jamais, les 400+ tests et le parcours complet restent verts à chaque étape.
 
@@ -243,7 +296,7 @@ Principes : une branche, des étapes que l'on peut fusionner une à une, `master
 | 3 | **Faite sur la branche** : outil de copie des propriétés, logements, locataires, baux et factures d'origine vers le moteur, essai à blanc d'abord (voir section 3 bis) | Copie, jamais suppression |
 | 4 | **Faite sur la branche** : portail de l'occupant (ententes, frais, paiement simulé), invitation et rattachement de comptes (voir section 3 ter) | Aucune donnée existante modifiée |
 | 5 | **Faite sur la branche** : vues Entretien, Inspections et Documents, copie des fiches (sans fichiers, photos ni signatures) ; calendrier et messages inchangés (voir section 3 quater) | Copie, jamais suppression |
-| 6 | Candidatures et site public (vitrine éteinte par défaut), finances, comptabilité, rapports | Copie |
+| 6 | **Faite sur la branche** : vues Candidatures (résumé seulement, jamais copiées) et Rapports financiers multi-secteurs (CSV compris) ; la Comptabilité d'origine et le site public ne sont pas déplacés (écart documenté, voir section 3 quinquies) | Aucune donnée copiée ni modifiée |
 | 7 | Retrait des anciens écrans et des anciennes routes, une fois le remplaçant testé | Suppression seulement après accord explicite |
 
 Règles pour toute étape qui touche aux données : sauvegarde testée avant, essai à blanc avec rapport, accord explicite de la personne responsable, jamais de suppression dans la même étape que la copie, retour arrière documenté.
@@ -257,4 +310,5 @@ Décisions déjà prises : le résidentiel ne consomme pas de place de secteur ;
 - Étape 2, parcours complets : `scripts/e2e-residential-engine.mjs` (serveur avec l'interrupteur **allumé**, troisième serveur de la CI : organisation automatique sans doublon même en requêtes simultanées, propriétaire existant, ni administrateur ni locataire, résidentiel hors limite de plan, parcours complet du moteur, étanchéité, portefeuille) et `scripts/e2e-sectors.mjs` section 13 (interrupteur **éteint** : rien ne change).
 - Étape 4, unitaires : `portal-algorithms.test.ts` (fiches copiées reconnues, solde, frais payables, totaux, tri, aucun champ interne, action « Inviter au portail » cohérente avec les profils). Parcours complet : `scripts/e2e-portal.mjs` (serveur interrupteur allumé, après l'étape copie : invitation, création de compte, rattachement d'un compte existant, jeton d'un autre compte refusé, étanchéité, paiement simulé unique même en simultané, fiches copiées ni visibles ni payables).
 - Étape 5, unitaires : `work-records-algorithms.test.ts` (adaptateurs d'entretien, d'inspections et de documents, enregistrements du moteur, recherche et tri, copie : liens, états, priorités, coût en cents, rien de sensible, avertissements, relance sans doublon, données conformes au profil). Parcours complet : `scripts/e2e-copy-residential.mjs` (demandes, inspections et document d'origine créés avant la copie ; fidélité des vues après ; aucune ligne en double ; inspection annulée visible d'origine ; cloisonnement entre propriétaires ; champ `legacyRef` forgé ignoré). Contrôle visuel : `ui_work.py` (trois pages, filtres, recherche, anglais).
+- Étape 6, unitaires : `reports-algorithms.test.ts` (périodes, fuseau de Montréal, facturé/encaissé/à recevoir/retard, dépenses connues ou « — », occupation, export CSV et formules, candidatures d'origine sans donnée sensible, candidatures du moteur, tri et recherche). Parcours complets : `scripts/e2e-sectors.mjs` section 12b (rapport comparé aux frais de l'écran du secteur, dépenses inscrites/annulées/anciennes, CSV, cloisonnement entre propriétaires, comptable vs lecteur, liste d'attente) et `scripts/e2e-copy-residential.mjs` (candidature d'origine sensible : une seule ligne, résumé seulement, jamais copiée). Contrôle visuel : `ui_work.py` (candidatures, rapports, anglais).
 - Parcours complets : `scripts/e2e-sectors.mjs` section 12 (isolation entre organisations, limites d'abonnement, concordance avec les écrans des secteurs, résidentiel de l'administrateur) et `scripts/e2e-journey.mjs` (isolation entre propriétaires, locataire sans accès, bail et facture visibles).

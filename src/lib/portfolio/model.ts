@@ -13,7 +13,7 @@ import { residentialProfile } from "@/lib/sectors/profiles/residential";
 import { monthlyEquivalentCents } from "@/lib/sectors/calc/common";
 import type { Label, OptionDef, RatePeriod, SectorProfile } from "@/lib/sectors/types";
 
-export const PORTFOLIO_VIEWS = ["properties", "occupants", "agreements", "charges", "maintenance", "inspections", "documents"] as const;
+export const PORTFOLIO_VIEWS = ["properties", "occupants", "agreements", "charges", "maintenance", "inspections", "documents", "applications"] as const;
 export type PortfolioView = (typeof PORTFOLIO_VIEWS)[number];
 
 export function isPortfolioView(value: unknown): value is PortfolioView {
@@ -89,7 +89,7 @@ export type PortfolioCharge = Base & {
  * simplifié (à suivre, terminé, clos) et le détail de l'état d'origine. Le détail reste fidèle à la source (soumise,
  * assignée, à corriger, signé…), l'état simplifié sert aux filtres communs.
  */
-export type PortfolioWorkKind = "maintenance" | "inspection" | "document";
+export type PortfolioWorkKind = "maintenance" | "inspection" | "document" | "application";
 export type PortfolioWork = Base & {
   workKind: PortfolioWorkKind;
   title: string;
@@ -112,19 +112,32 @@ export type PortfolioRowByView = {
   maintenance: PortfolioWork;
   inspections: PortfolioWork;
   documents: PortfolioWork;
+  applications: PortfolioWork;
 };
 
+export type PortfolioWorkView = "maintenance" | "inspections" | "documents" | "applications";
+export const PORTFOLIO_WORK_VIEWS: readonly PortfolioWorkView[] = ["maintenance", "inspections", "documents", "applications"];
+export function isWorkView(view: PortfolioView): view is PortfolioWorkView {
+  return (PORTFOLIO_WORK_VIEWS as readonly string[]).includes(view);
+}
+
 /** Vue qui montre chaque genre d'enregistrement, et inversement. */
-export const WORK_VIEW_KIND: Record<"maintenance" | "inspections" | "documents", PortfolioWorkKind> = {
+export const WORK_VIEW_KIND: Record<PortfolioWorkView, PortfolioWorkKind> = {
   maintenance: "maintenance",
   inspections: "inspection",
   documents: "document",
+  applications: "application",
 };
-/** Genre d'enregistrement du moteur qui correspond à chaque vue. */
-export const WORK_VIEW_RECORD_KIND: Record<"maintenance" | "inspections" | "documents", string> = {
-  maintenance: "work_order",
-  inspections: "inspection",
-  documents: "document",
+/**
+ * Genres d'enregistrement du moteur qui correspondent à chaque vue. Les « candidatures » sont, selon le secteur, une
+ * demande d'admission (résidences étudiantes), une liste d'attente (résidences pour aînés) ou une demande de réservation
+ * (hôtellerie) : un secteur n'en offre en général qu'un seul.
+ */
+export const WORK_VIEW_RECORD_KINDS: Record<PortfolioWorkView, readonly string[]> = {
+  maintenance: ["work_order"],
+  inspections: ["inspection"],
+  documents: ["document"],
+  applications: ["application", "waitlist_entry", "inquiry"],
 };
 
 // ---------------------------------------------------------------------------------------------
@@ -545,6 +558,51 @@ export function residentialDocument(document: Doc, lookups: ResidentialLookups):
   };
 }
 
+const APPLICATION_STATUS: Record<string, { status: PortfolioWork["status"]; label: Label }> = {
+  submitted: { status: "open", label: { fr: "Soumise", en: "Submitted" } },
+  under_review: { status: "open", label: { fr: "En examen", en: "Under review" } },
+  screening_in_progress: { status: "open", label: { fr: "Vérification en cours", en: "Screening in progress" } },
+  approved: { status: "done", label: { fr: "Approuvée", en: "Approved" } },
+  rejected: { status: "closed", label: { fr: "Refusée", en: "Rejected" } },
+  withdrawn: { status: "closed", label: { fr: "Retirée", en: "Withdrawn" } },
+};
+
+const APPLICATION_SOURCE: Record<string, Label> = {
+  public_checkout: { fr: "Vitrine publique", en: "Public listing" },
+  dashboard: { fr: "Tableau de bord", en: "Dashboard" },
+};
+
+/**
+ * Candidature d'origine. Seuls le nom, l'immeuble, le logement, la date et l'état sont lus : jamais le courriel, le
+ * téléphone, la date de naissance, le revenu, les références ni les documents du candidat. Un brouillon n'est pas une
+ * candidature reçue : le serveur ne le charge pas.
+ */
+export function residentialApplication(application: Doc, lookups: ResidentialLookups): PortfolioWork {
+  const applicationId = id(application._id);
+  const property = lookups.properties.get(id(application.propertyId));
+  const info = (application.personalInfo ?? {}) as Doc;
+  const name = [str(info.firstName), str(info.lastName)].filter(Boolean).join(" ");
+  const known = APPLICATION_STATUS[str(application.status)];
+  return {
+    ...RESIDENTIAL_BASE,
+    legacyRef: null,
+    key: `residential:application:${applicationId}`,
+    id: applicationId,
+    href: `/dashboard/applications`,
+    workKind: "application",
+    title: name || "—",
+    category: APPLICATION_SOURCE[str(application.source)] ?? null,
+    propertyName: str(property?.name) || null,
+    spaceLabel: application.unitId ? unitLabel(property, application.unitId) : null,
+    partyName: null,
+    date: iso(application.createdAt),
+    priority: null,
+    costCents: null,
+    status: known?.status ?? "open",
+    statusDetail: known?.label ?? (str(application.status) ? humanize(str(application.status)) : null),
+  };
+}
+
 // ---------------------------------------------------------------------------------------------
 // Secteurs du moteur (montants déjà en cents)
 
@@ -674,13 +732,23 @@ export function sectorCharge(charge: Doc, lookups: SectorLookups, now: Date): Po
 }
 
 /** Enregistrements du moteur qui alimentent les vues d'entretien, d'inspections et de documents. */
-const WORK_RECORD_KINDS: Record<string, PortfolioWorkKind> = { work_order: "maintenance", inspection: "inspection", document: "document" };
+const WORK_RECORD_KINDS: Record<string, PortfolioWorkKind> = {
+  work_order: "maintenance",
+  inspection: "inspection",
+  document: "document",
+  application: "application",
+  waitlist_entry: "application",
+  inquiry: "application",
+};
 
 /** État simplifié de chaque état du moteur ; un état inconnu reste « à suivre » (rien ne disparaît). */
 const WORK_STATUS_GROUP: Record<string, Record<string, PortfolioWork["status"]>> = {
   work_order: { open: "open", in_progress: "open", done: "done", cancelled: "closed" },
   inspection: { scheduled: "open", needs_action: "open", failed: "open", passed: "done" },
   document: { valid: "open", expired: "closed", archived: "closed" },
+  application: { submitted: "open", waitlisted: "open", accepted: "done", rejected: "closed", withdrawn: "closed" },
+  waitlist_entry: { waiting: "open", offered: "open", admitted: "done", declined: "closed" },
+  inquiry: { new: "open", converted: "done", lost: "closed" },
 };
 
 export function isWorkRecordKind(kind: string): boolean {
@@ -703,7 +771,8 @@ export function sectorWorkRow(record: Doc, lookups: SectorLookups): PortfolioWor
     ...sectorBase(lookups, recordId, "records", record.legacyRef),
     workKind: WORK_RECORD_KINDS[kind],
     title: str(record.title) || "—",
-    category: documentType ? plain(documentType) : null,
+    // Document : son type ; candidature : le genre de demande du secteur (demande d'admission, liste d'attente, réservation).
+    category: documentType ? plain(documentType) : WORK_RECORD_KINDS[kind] === "application" ? definition.label : null,
     propertyName: str(lookups.properties.get(id(record.propertyId))?.name) || null,
     spaceLabel: str(lookups.spaces.get(id(record.spaceId))?.code) || null,
     partyName: str(lookups.parties.get(id(record.partyId))?.name) || null,
@@ -734,6 +803,7 @@ const SEARCH_FIELDS: Record<PortfolioView, readonly string[]> = {
   maintenance: ["title", "propertyName", "spaceLabel", "partyName", "organizationName"],
   inspections: ["title", "propertyName", "spaceLabel", "partyName", "organizationName"],
   documents: ["title", "propertyName", "spaceLabel", "partyName", "organizationName"],
+  applications: ["title", "propertyName", "spaceLabel", "organizationName"],
 };
 
 function normalizeText(value: string): string {
@@ -758,6 +828,12 @@ function compare<V extends PortfolioView>(view: V, a: PortfolioRowByView[V], b: 
       const left = a as PortfolioCharge;
       const right = b as PortfolioCharge;
       return (STATUS_RANK[left.status] ?? 9) - (STATUS_RANK[right.status] ?? 9) || (left.dueDate ?? "9999").localeCompare(right.dueDate ?? "9999") || text(left.title, right.title);
+    }
+    case "applications": {
+      // À décider d'abord, puis la plus récente en premier (sans date en dernier).
+      const left = a as PortfolioWork;
+      const right = b as PortfolioWork;
+      return (STATUS_RANK[left.status] ?? 9) - (STATUS_RANK[right.status] ?? 9) || (right.date ?? "").localeCompare(left.date ?? "") || text(left.title, right.title);
     }
     case "maintenance":
     case "inspections":

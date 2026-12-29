@@ -242,6 +242,17 @@ async function prepare() {
   const upload = await gaetan("POST", `/api/leases/${leaseId}/documents/upload`, form);
   ok("Gaëtan dépose un document sur le bail", upload);
 
+  // Étape 6 : une candidature d'origine avec des données sensibles. Elle n'est jamais copiée ; la vue n'en montre qu'un résumé.
+  const application = await gaetan("POST", "/api/applications", {
+    propertyId, unitId: unitIds[1], applicantId: tenantId, status: "submitted",
+    applicationFee: { amount: 0, status: "waived" },
+    personalInfo: { firstName: "Candice", lastName: `Postulant${run}`, email: `candice-secret-${run}@journey.example`, phone: "514-555-0177", dateOfBirth: "1991-04-05", ssn: "123-45-6789" },
+    employmentInfo: { employer: "Employeur secret", income: 987654 },
+    emergencyContacts: [], previousAddresses: [], documents: [],
+  });
+  ok("Gaëtan enregistre une candidature (données sensibles comprises)", application);
+  const applicationId = idOf(application.data?.application ?? application.data);
+
   const before = {
     properties: (await portfolio(gaetan, "properties")).items,
     agreements: (await portfolio(gaetan, "agreements")).items,
@@ -261,7 +272,7 @@ async function prepare() {
 
   writeFileSync(COPY_STATE, JSON.stringify({
     run, gaetan: people.gaetan.email, helene: people.helene.email, gName, hName, propertyId, hPropertyId, unitIds, tenantEmail, tenantId, leaseId, invoiceIds,
-    chargeCount: before.charges.length, snapshots, maintenanceIds, inspectionIds, cancelledInspectionId,
+    chargeCount: before.charges.length, snapshots, maintenanceIds, inspectionIds, cancelledInspectionId, applicationId,
   }));
 }
 
@@ -353,6 +364,14 @@ async function applied() {
   const documents = await portfolio(gaetan, "documents");
   check("le document du bail est copié, sans doublon d'origine", documents.items.length >= 1 && documents.items.every((row) => row.source === "sector"), documents.response);
   check("aucun lien de fichier ni signature ne figure dans les vues copiées", !/signature|203\.0\.113\.7|private\.example|https?:\/\//i.test(JSON.stringify([maintenance.items, inspections.items, documents.items])), { status: 0, text: "fuite possible dans les vues" });
+  // Étape 6 : la candidature n'est pas copiée (données sensibles) ; elle reste visible d'origine, une seule fois, en résumé.
+  const applications = await portfolio(gaetan, "applications");
+  const myApplications = applications.items.filter((row) => row.title === `Candice Postulant${s.run}`);
+  check("la candidature d'origine reste visible, une seule fois, comme ligne d'origine", myApplications.length === 1 && myApplications[0].source === "residential" && myApplications[0].status === "open", applications.response);
+  // (L'API des candidatures déposées depuis le tableau de bord ne garde pas le logement : seul l'immeuble est vérifié.)
+  check("… avec l'immeuble demandé", myApplications[0]?.propertyName === s.gName, { status: 0, text: JSON.stringify({ propertyName: myApplications[0]?.propertyName, attendu: s.gName }) });
+  check("… sans courriel, téléphone, naissance, NAS, revenu ni employeur", !/candice-secret|514-555-0177|1991|123-45-6789|987654|Employeur secret|ssn|income|email|phone/i.test(JSON.stringify(applications.items)), { status: 0, text: "fuite possible dans la vue" });
+  check("Hélène ne voit pas la candidature de Gaëtan", !JSON.stringify((await portfolio(helene, "applications")).items).includes(`Postulant${s.run}`));
   const hMaintenance = await portfolio(helene, "maintenance");
   check("Hélène ne voit aucune demande d'entretien de Gaëtan", !JSON.stringify(hMaintenance.items).includes(`Fuite ${s.run}`) && !JSON.stringify((await portfolio(helene, "documents")).items).includes(`bail-copie`) && !JSON.stringify((await portfolio(helene, "inspections")).items).includes(s.gName), hMaintenance.response);
   const forgedRecord = await gaetan("POST", "/api/sectors/residential/records", { kind: "work_order", title: "Bon forgé", status: "open", data: {}, legacyRef: "MaintenanceRequest:forged" });
@@ -408,6 +427,7 @@ async function off() {
     const same = sameList((await portfolio(gaetan, view)).items.map(signatures[view]).sort(), s.snapshots.gaetan[view]);
     check(`interrupteur éteint : « ${view} » est exactement comme avant la copie`, same);
   }
+  check("interrupteur éteint : la candidature d'origine est visible, une seule fois", (await portfolio(gaetan, "applications")).items.filter((row) => row.title === `Candice Postulant${s.run}`).length === 1);
   const engine = await gaetan("GET", "/api/sectors/residential/properties");
   check("interrupteur éteint : le moteur résidentiel reste fermé", engine.status === 404 || engine.status === 403 || engine.status === 400, engine);
 }
@@ -422,6 +442,7 @@ async function again() {
   check("après une 2e copie : toujours 1 locataire", (await portfolio(gaetan, "occupants")).items.filter((row) => row.email === s.tenantEmail).length === 1);
   const requests = (await portfolio(gaetan, "maintenance")).items.filter((row) => [`Fuite ${s.run}`, `Peinture ${s.run}`].includes(row.title));
   check("après une 2e copie : toujours une seule ligne par demande d'entretien", requests.length === 2);
+  check("après une 2e copie : toujours une seule candidature d'origine", (await portfolio(gaetan, "applications")).items.filter((row) => row.title === `Candice Postulant${s.run}`).length === 1);
   if (existsSync("/tmp/copy-again.json")) {
     const report = JSON.parse(readFileSync("/tmp/copy-again.json", "utf8"));
     const created = Object.values(report.counts).reduce((total, entry) => total + entry.toCreate, 0);

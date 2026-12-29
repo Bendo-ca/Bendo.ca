@@ -56,6 +56,7 @@ const VIEW_STATUS_LABEL: Partial<Record<PortfolioView, Record<string, Label>>> =
   maintenance: { open: L("À suivre", "To follow up"), done: L("Terminé", "Done"), closed: L("Annulé", "Cancelled") },
   inspections: { open: L("À faire ou à corriger", "To do or to fix"), done: L("Terminée", "Completed"), closed: L("Annulée", "Cancelled") },
   documents: { open: L("En vigueur", "In force"), done: L("Signé", "Signed"), closed: L("Expiré ou archivé", "Expired or archived") },
+  applications: { open: L("À décider", "To decide"), done: L("Acceptée", "Accepted"), closed: L("Refusée ou retirée", "Declined or withdrawn") },
 };
 
 function statusLabel(view: PortfolioView, id: string): Label {
@@ -133,6 +134,15 @@ const VIEWS: Record<PortfolioView, ViewConfig> = {
     empty: L("Aucun document pour l'instant.", "No documents yet."),
     statuses: ["open", "done", "closed"],
   },
+  applications: {
+    title: L("Candidatures", "Applications"),
+    subtitle: L(
+      "Candidatures, demandes d'admission, listes d'attente et demandes de réservation de tous vos secteurs. Seul un résumé est montré : les dossiers des candidats restent dans leur écran.",
+      "Applications, admission requests, waiting lists and booking inquiries from all your sectors. Only a summary is shown: applicants' files stay in their own screen.",
+    ),
+    empty: L("Aucune candidature pour l'instant.", "No applications yet."),
+    statuses: ["open", "done", "closed"],
+  },
 };
 
 type Page = {
@@ -149,7 +159,7 @@ function StatusPill({ view, status, detail, lang }: { view: PortfolioView; statu
   const label = pick(statusLabel(view, status), lang);
   // L'état d'origine (« Assignée », « À corriger »…) s'affiche sous l'état simplifié quand il apporte quelque chose.
   const more = detail ? pick(detail, lang) : null;
-  const stacked = view === "maintenance" || view === "inspections" || view === "documents";
+  const stacked = view === "maintenance" || view === "inspections" || view === "documents" || view === "applications";
   if (!stacked) {
     return (
       <span title={more ?? undefined} className={`inline-block whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium ${TONE[known.tone]}`}>
@@ -241,6 +251,7 @@ const COLUMNS: { [V in PortfolioView]: Array<{ header: Label; cell: (row: Portfo
   maintenance: workColumns("maintenance"),
   inspections: workColumns("inspections"),
   documents: workColumns("documents"),
+  applications: workColumns("applications"),
 };
 
 const PRIORITY: Record<NonNullable<PortfolioWork["priority"]>, { label: Label; tone: Tone }> = {
@@ -250,14 +261,15 @@ const PRIORITY: Record<NonNullable<PortfolioWork["priority"]>, { label: Label; t
   urgent: { label: L("Urgente", "Urgent"), tone: "bad" },
 };
 
-function workColumns<V extends "maintenance" | "inspections" | "documents">(view: V): Array<{ header: Label; cell: (row: PortfolioWork, lang: Lang) => ReactNode; className?: string }> {
+function workColumns<V extends "maintenance" | "inspections" | "documents" | "applications">(view: V): Array<{ header: Label; cell: (row: PortfolioWork, lang: Lang) => ReactNode; className?: string }> {
   const columns: Array<{ header: Label; cell: (row: PortfolioWork, lang: Lang) => ReactNode; className?: string }> = [
-    { header: L("Description", "Description"), cell: (row, lang) => <Stack main={row.title} sub={row.category ? pick(row.category, lang) : null} /> },
+    { header: view === "applications" ? L("Candidat", "Applicant") : L("Description", "Description"), cell: (row, lang) => <Stack main={row.title} sub={row.category ? pick(row.category, lang) : null} /> },
     { header: L("Secteur", "Sector"), cell: (row, lang) => <SectorBadge sector={row.sector} lang={lang} /> },
     { header: L("Immeuble et espace", "Building and space"), cell: (row) => dash(row.propertyName ? `${row.propertyName}${row.spaceLabel ? ` — ${row.spaceLabel}` : ""}` : "") },
-    { header: L("Occupant", "Occupant"), cell: (row) => dash(row.partyName) },
-    { header: view === "documents" ? L("Expiration", "Expires") : L("Date", "Date"), cell: (row, lang) => dash(shortDate(row.date, lang)) },
   ];
+  // Un candidat n'est pas encore un occupant : pas de colonne « Occupant » pour les candidatures.
+  if (view !== "applications") columns.push({ header: L("Occupant", "Occupant"), cell: (row) => dash(row.partyName) });
+  columns.push({ header: view === "documents" ? L("Expiration", "Expires") : view === "applications" ? L("Reçue le", "Received") : L("Date", "Date"), cell: (row, lang) => dash(shortDate(row.date, lang)) });
   if (view === "maintenance") {
     columns.push({
       header: L("Priorité et coût", "Priority and cost"),
