@@ -74,7 +74,22 @@ export function planAllows(plan: unknown, feature: PlanFeature, minimum: Exclude
 }
 
 /**
- * Nombre de secteurs qu'une organisation peut exploiter.
+ * Secteurs inclus d'office : ils ne prennent aucune place dans l'abonnement.
+ * Le résidentiel est le point de départ de chaque propriétaire ; les autres secteurs s'y ajoutent.
+ */
+export const INCLUDED_SECTORS: readonly PropertySector[] = ["residential"];
+
+export function isIncludedSector(sector: PropertySector): boolean {
+  return INCLUDED_SECTORS.includes(sector);
+}
+
+/** Les secteurs qui comptent dans la limite de l'abonnement (tous sauf ceux inclus d'office). */
+export function countedSectors(enabled: readonly PropertySector[]): PropertySector[] {
+  return enabled.filter((sector) => !isIncludedSector(sector));
+}
+
+/**
+ * Nombre de secteurs (hors résidentiel, inclus d'office) qu'une organisation peut exploiter.
  * Essentiel : un secteur, plus les secteurs supplémentaires achetés (« configurable »).
  * Professionnel et Entreprise : tous les secteurs.
  */
@@ -93,11 +108,13 @@ export function canAddSector(
   sector: PropertySector,
 ): boolean {
   if (enabled.includes(sector)) return true;
-  return enabled.length + 1 <= maxSectorsFor(plan, extraSectorSlots);
+  if (isIncludedSector(sector)) return true;
+  return countedSectors(enabled).length + 1 <= maxSectorsFor(plan, extraSectorSlots);
 }
 
 /**
- * Un secteur est utilisable seulement s'il fait partie des N premiers secteurs activés, N étant la limite du plan.
+ * Un secteur est utilisable seulement s'il fait partie des N premiers secteurs activés, N étant la limite du plan
+ * (le résidentiel, inclus d'office, ne compte pas et reste toujours utilisable une fois ouvert).
  * Après une rétrogradation, les secteurs au-delà de la limite se ferment sans rien supprimer.
  */
 export function sectorWithinPlan(
@@ -106,6 +123,8 @@ export function sectorWithinPlan(
   enabled: readonly PropertySector[],
   sector: PropertySector,
 ): boolean {
-  const index = enabled.indexOf(sector);
+  if (!enabled.includes(sector)) return false;
+  if (isIncludedSector(sector)) return isPlanTier(plan);
+  const index = countedSectors(enabled).indexOf(sector);
   return index >= 0 && index < maxSectorsFor(plan, extraSectorSlots);
 }

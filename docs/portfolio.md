@@ -1,6 +1,6 @@
 # Portefeuille unifié et plan de fusion du résidentiel
 
-Ce document décrit l'**étape 1** de la fusion du résidentiel d'origine dans le moteur des secteurs, et le plan des étapes suivantes. Il explique ce qui est construit, comment l'accès est protégé, et ce qui reste à faire. Ce qui est dit « prévu » est un plan, pas une fonction livrée.
+Ce document décrit les **étapes 1 et 2** de la fusion du résidentiel d'origine dans le moteur des secteurs, et le plan des étapes suivantes. Il explique ce qui est construit, comment l'accès est protégé, et ce qui reste à faire. Ce qui est dit « prévu » est un plan, pas une fonction livrée.
 
 ## 1. Pourquoi
 
@@ -59,13 +59,39 @@ Les montants du résidentiel (dollars) sont convertis en cents entiers à l'arri
 
 Si une personne appartient à deux organisations qui ont le même secteur, seul l'espace de travail actif est montré (même comportement que la vue d'ensemble des secteurs).
 
-## 3. Plan des étapes suivantes (proposé, non commencé)
+## 3. Étape 2 : fondations du moteur résidentiel (sur la branche, interrupteur éteint par défaut)
+
+Décisions prises par la personne responsable du produit : (1) le résidentiel **ne compte pas** dans la limite de secteurs de l'abonnement ; (2) les locataires **gardent leur compte de connexion** ; (3) chaque propriétaire reçoit **automatiquement une organisation** (le « dossier entreprise » qui regroupe toutes ses propriétés, ses membres, son abonnement et ses secteurs).
+
+Ce qui est construit, **sans rien changer tant que l'interrupteur est éteint** :
+
+| Élément | Où | Détail |
+| --- | --- | --- |
+| Interrupteur `RESIDENTIAL_ENGINE_ENABLED` | `src/lib/platform/residential-engine.ts` | Éteint par défaut. Lu à chaque requête, côté serveur seulement (même principe que `MARKETPLACE_ENABLED`). Éteint : aucun espace « Résidentiel », aucune organisation automatique, les routes du moteur répondent comme avant. |
+| Profil « Résidentiel » | `src/lib/sectors/profiles/residential.ts` | Vocabulaire (propriété, logement, locataire, bail), types de logements québécois (studio, 1 ½ à 6 ½ et plus, chambre, maison), statuts de bail avec **les mêmes identifiants que le résidentiel d'origine** (copie sans traduction), types de frais, action « Générer les loyers du mois » (un loyer par bail actif, au prorata). |
+| Résidentiel hors limite de plan | `src/lib/platform/plans.ts` | `countedSectors`, `isIncludedSector` : seuls les autres secteurs prennent une place. Abonnement de base : résidentiel + 1 secteur ; chaque place achetée en ajoute un. Après une rétrogradation, le résidentiel reste ouvert. Les écrans qui affichaient « N sur M secteurs » comptent maintenant sans le résidentiel. |
+| Organisation automatique | `owner-organization.ts` (décisions pures, testées) et `owner-organization-server.ts` | Pour un propriétaire actif (jamais l'administrateur Bendo ni un locataire) : s'il administre déjà une organisation, le résidentiel s'y **ajoute** ; sinon une organisation « Portefeuille de <nom> » est créée (abonnement de base). L'identifiant est calculé à partir du compte : deux requêtes simultanées donnent **la même** organisation, jamais deux. Déclenchée à l'ouverture de l'espace de travail et à l'ouverture directe du résidentiel. Elle n'ajoute que : aucune donnée existante n'est modifiée ni supprimée. |
+| Espace par défaut | `workspace-server.ts` | Le résidentiel passe après les autres espaces : il ne devient jamais l'espace choisi par défaut d'un propriétaire qui a aussi un autre secteur. |
+| Vue d'ensemble | `api/sectors/overview` | Une seule carte résidentielle (celle des écrans d'origine) reste montrée, même interrupteur allumé, tant que les données ne sont pas copiées. |
+
+### Ce qui n'a PAS été fait, et pourquoi
+
+- **La création d'une propriété résidentielle passe toujours par le formulaire d'origine.** Le plan de départ disait « la création passe par le moteur » ; ce n'est pas fait à l'étape 2. Tant que les baux, factures, paiements, portail locataire et demandes existent seulement dans les modèles d'origine, une propriété créée dans le moteur n'y serait pas visible : le locataire ne verrait ni son bail ni sa facture. Le basculement de la création se fera à l'étape 3 ou 4, après la copie.
+- **Aucune donnée n'est copiée ni migrée.** Une propriété créée dans le moteur (interrupteur allumé, pour essai) n'a pas de lien avec les propriétés d'origine : si les deux existaient, le portefeuille les afficherait séparément. Le rattachement (champ d'identifiant d'origine) et le dédoublonnage se feront avec la copie (étape 3).
+- **Frais et règles encadrés par la loi** (dépôt, frais de retard, frais de demande, augmentation de loyer) : volontairement absents du profil. Le code d'origine les interdit déjà quand `NEXT_PUBLIC_LEGAL_JURISDICTION=quebec` (valeur par défaut) ; cette règle n'a pas été revérifiée ici. Leur offre dans le moteur demande une **révision juridique** avant d'être ajoutée.
+- **Locataires** : aucun compte n'est touché. Le rattachement d'un compte à une fiche « occupant » du moteur se fera avec la copie.
+
+### Comment l'essayer
+
+Sur un serveur de test seulement : mettre `RESIDENTIAL_ENGINE_ENABLED=true` dans le fichier d'environnement, relancer l'application, ouvrir le tableau de bord (l'organisation du propriétaire est créée), puis aller à `/dashboard/sectors/residential`. Pour revenir à l'état d'origine : remettre `false` et relancer. Les organisations déjà créées restent en base, inactives (aucun écran ni aucune route ne les utilise tant que l'interrupteur est éteint).
+
+## 4. Plan des étapes suivantes (étapes 3 à 7 proposées, non commencées)
 
 Principes : une branche, des étapes que l'on peut fusionner une à une, `master` ne casse jamais, les 400+ tests et le parcours complet restent verts à chaque étape.
 
 | Étape | Contenu | Données touchées |
 | --- | --- | --- |
-| 2 | Profil « résidentiel » dans le moteur (vocabulaire, types québécois, statuts de baux, frais) ; la création et la modification d'une propriété résidentielle passent par le moteur | Aucune migration : le moteur sait lire et écrire |
+| 2 | **Faite sur la branche** : profil « résidentiel », interrupteur éteint, résidentiel hors limite de plan, organisation automatique (voir section 3) | Aucune donnée existante touchée |
 | 3 | Script de copie des propriétés, logements, locataires et baux d'origine vers le moteur : **essai à blanc** (rapport sans écrire), puis copie réelle | Copie, jamais suppression |
 | 4 | Factures, paiements et paiement simulé du locataire sur le moteur ; portail locataire | Copie |
 | 5 | Entretien, inspections, documents, calendrier, messages rattachés aux espaces du moteur | Copie |
@@ -74,9 +100,11 @@ Principes : une branche, des étapes que l'on peut fusionner une à une, `master
 
 Règles pour toute étape qui touche aux données : sauvegarde testée avant, essai à blanc avec rapport, accord explicite de la personne responsable, jamais de suppression dans la même étape que la copie, retour arrière documenté.
 
-Décisions à prendre avant l'étape 2 (à confirmer, non tranchées ici) : le résidentiel consommera-t-il une place de secteur de l'abonnement ? Comment les locataires qui ont un compte se rattachent-ils à une fiche « occupant » ? Quel est le rôle d'organisation d'un propriétaire existant sans organisation ?
+Décisions déjà prises : le résidentiel ne consomme pas de place de secteur ; les locataires gardent leur compte ; chaque propriétaire reçoit une organisation automatique (rôle d'administrateur d'organisation). Reste à décider pour l'étape 3 : comment un compte locataire se rattache à une fiche « occupant » (lien par courriel, validation du propriétaire), et quand la création des nouvelles propriétés bascule vers le moteur.
 
-## 4. Tests
+## 5. Tests
 
 - Unitaires : `portfolio-algorithms.test.ts` (adaptateurs, statuts, cents, recherche, tri, pagination, paramètres hostiles).
+- Étape 2, unitaires : `residential-engine-algorithms.test.ts` (interrupteur, profil, organisation automatique), `plans-algorithms.test.ts` (résidentiel hors limite), `sector-access-algorithms.test.ts`, `workspace-plan-algorithms.test.ts`, `plan-admin-algorithms.test.ts`.
+- Étape 2, parcours complets : `scripts/e2e-residential-engine.mjs` (serveur avec l'interrupteur **allumé**, troisième serveur de la CI : organisation automatique sans doublon même en requêtes simultanées, propriétaire existant, ni administrateur ni locataire, résidentiel hors limite de plan, parcours complet du moteur, étanchéité, portefeuille) et `scripts/e2e-sectors.mjs` section 13 (interrupteur **éteint** : rien ne change).
 - Parcours complets : `scripts/e2e-sectors.mjs` section 12 (isolation entre organisations, limites d'abonnement, concordance avec les écrans des secteurs, résidentiel de l'administrateur) et `scripts/e2e-journey.mjs` (isolation entre propriétaires, locataire sans accès, bail et facture visibles).

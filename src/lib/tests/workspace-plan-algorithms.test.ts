@@ -26,8 +26,11 @@ test("chaque secteur ouvert reçoit son module, et l'hôtellerie reste étiquet�
 test("l'abonnement de base n'ouvre qu'un secteur, plus les places achetées", () => {
   assert.deepEqual(checkSectorsToAdd("essential", [], ["commercial"]), { ok: true });
   assert.deepEqual(checkSectorsToAdd("essential", [], ["commercial", "industrial"]), { ok: false, reason: "sector_not_in_plan" });
-  assert.deepEqual(checkSectorsToAdd("essential", ["residential"], ["commercial"]), { ok: false, reason: "sector_not_in_plan" });
-  assert.deepEqual(checkSectorsToAdd("essential", ["residential"], ["commercial"], 1), { ok: true });
+  // Le résidentiel est inclus d'office : il ne prend pas la place du secteur de base.
+  assert.deepEqual(checkSectorsToAdd("essential", ["residential"], ["commercial"]), { ok: true });
+  assert.deepEqual(checkSectorsToAdd("essential", ["residential", "commercial"], ["industrial"]), { ok: false, reason: "sector_not_in_plan" });
+  assert.deepEqual(checkSectorsToAdd("essential", ["residential", "commercial"], ["industrial"], 1), { ok: true });
+  assert.deepEqual(checkSectorsToAdd("essential", [], ["residential", "commercial"]), { ok: true });
   assert.deepEqual(checkSectorsToAdd("professional", ["residential"], ["commercial", "industrial", "self_storage"]), { ok: true });
 });
 

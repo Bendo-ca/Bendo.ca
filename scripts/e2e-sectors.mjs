@@ -572,6 +572,22 @@ async function main() {
   const aliceResidential = await A("GET", "/api/portfolio/properties?sector=residential");
   check("Alice, sans propriété résidentielle, ne reçoit aucune ligne du résidentiel d'origine", aliceResidential.status === 200 && aliceResidential.data.total === 0, aliceResidential);
 
+  console.log("13. Moteur résidentiel éteint (par défaut) : rien ne change");
+  const aliceWorkspaceOff = await A("GET", "/api/workspace");
+  check("Alice n'a reçu aucune organisation automatique et son résidentiel n'est pas ouvert",
+    aliceWorkspaceOff.status === 200 && (aliceWorkspaceOff.data?.organizations ?? []).length === 1
+      && aliceWorkspaceOff.data.organizations.every((organization) => !organization.enabledSectors.includes("residential") && !organization.name.startsWith("Portefeuille de")), aliceWorkspaceOff);
+  const newcomerEmail = `secteurs-nouveau-${run}@journey.example`;
+  ok("création d'un propriétaire sans organisation", await admin("POST", "/api/users", { firstName: "Nina", lastName: "Secteurs", email: newcomerEmail, password: state.password, role: "manager" }));
+  const { session: D0, response: d0In } = await signIn(newcomerEmail);
+  ok("il se connecte", d0In);
+  const newcomer = await D0("GET", "/api/workspace");
+  check("aucune organisation n'est créée pour lui : l'installation reste à faire", newcomer.status === 200 && (newcomer.data?.organizations ?? []).length === 0 && newcomer.data?.setupRequired === true, newcomer);
+  status("le moteur résidentiel répond comme avant : écrans d'origine", await D0("GET", "/api/sectors/residential/properties"), 404, "sector_uses_original_screens");
+  status("et l'ouverture directe du résidentiel ne crée toujours rien", await D0("GET", "/api/sectors/residential/dashboard"), 403, "not_member");
+  const stillNone = await D0("GET", "/api/workspace");
+  check("après ces visites, toujours aucune organisation", (stillNone.data?.organizations ?? []).length === 0, stillNone);
+
   console.log(`\n${passes} réussies, ${failures} échecs`);
   process.exitCode = failures ? 1 : 0;
 }

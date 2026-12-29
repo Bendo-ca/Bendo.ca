@@ -73,6 +73,10 @@ $payment_line
 # Pour la rallumer, mettre true puis relancer l'app SANS la reconstruire (docs/marketplace.md).
 MARKETPLACE_ENABLED=false
 
+# Moteur « Résidentiel » (fusion du résidentiel d'origine dans le moteur des secteurs) : en construction,
+# ÉTEINT par défaut. À n'allumer que sur un serveur de test (docs/portfolio.md).
+RESIDENTIAL_ENGINE_ENABLED=false
+
 # Courriels : remplir avec les informations SMTP du service choisi
 # (ex. Brevo : smtp-relay.brevo.com, port 587). Tant que c'est vide, aucun courriel ne part.
 ENABLE_EMAIL_NOTIFICATIONS=true

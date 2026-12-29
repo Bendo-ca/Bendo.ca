@@ -13,6 +13,7 @@ import { canRemoveMember, parseMemberInput } from "@/lib/platform/members";
 import { getAuthUserByEmail, getAuthUserById } from "@/lib/auth-sql";
 import SectorProperty from "@/models/SectorProperty";
 import { getActiveWorkspace, listOrganizationsForUser, listWorkspacesForUser, selectWorkspace } from "@/lib/platform/workspace-server";
+import { ensureOwnerOrganizationQuietly } from "@/lib/platform/owner-organization-server";
 
 export const dynamic = "force-dynamic";
 
@@ -23,6 +24,8 @@ function uniqueSectors(value: unknown): PropertySector[] {
 const PLAN_MESSAGE = "Your subscription does not include this many sectors. Ask a Bendo administrator to change the plan.";
 
 export const GET = withAccessAndDB({})(async (user: AuthenticatedAccessUser) => {
+  // Un propriétaire reçoit son organisation (et le résidentiel inclus d'office) à sa première visite ; inactif tant que le moteur résidentiel est éteint.
+  await ensureOwnerOrganizationQuietly(user);
   const [workspaces, activeWorkspace, organizations] = await Promise.all([listWorkspacesForUser(user.id), getActiveWorkspace(user.id), listOrganizationsForUser(user.id)]);
   return createSuccessResponse({ workspaces, activeWorkspace, organizations, setupRequired: workspaces.length === 0 });
 });

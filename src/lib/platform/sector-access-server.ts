@@ -18,6 +18,7 @@ import {
 } from "./access";
 import { activeEntitlementFor, type EntitlementRecord } from "./entitlements";
 import { isPlanTier, type PlanTier } from "./plans";
+import { ensureOwnerOrganizationQuietly } from "./owner-organization-server";
 import { ACTIVE_WORKSPACE_COOKIE } from "./workspace-server";
 import { parseWorkspaceSelection } from "./workspace-selection";
 
@@ -62,6 +63,8 @@ export async function resolveSectorAccess(
   area: AccessArea,
   level: "read" | "write",
 ): Promise<{ ok: true; context: SectorContext } | { ok: false; reason: AccessDenialReason }> {
+  // Le résidentiel est inclus d'office : un propriétaire qui l'ouvre directement a déjà son organisation (inactif si le moteur est éteint).
+  if (sector === "residential") await ensureOwnerOrganizationQuietly(user);
   const memberships = await OrganizationMember.find({ userId: user.id }).lean();
   const organizations = memberships.length
     ? await Organization.find({ _id: { $in: memberships.map((membership) => membership.organizationId) } }).lean()

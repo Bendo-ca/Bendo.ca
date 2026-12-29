@@ -112,6 +112,11 @@ jobs:
           # Secteurs d'affaires (commercial, copropriété, entreposage, industriel, étudiant, aînés, hôtellerie) :
           # abonnements, rôles, portée par immeuble, isolation entre organisations et calculs. Même base et même serveur.
           BASE_URL=http://localhost:3002 JOURNEY_STATE_FILE=/tmp/journey-state.json node scripts/e2e-sectors.mjs
+          # Moteur « Résidentiel » allumé (RESIDENTIAL_ENGINE_ENABLED) : organisation automatique des propriétaires,
+          # résidentiel inclus d'office dans l'abonnement et parcours complet du moteur. Même base, troisième serveur.
+          RESIDENTIAL_ENGINE_ENABLED=true BETTER_AUTH_URL=http://localhost:3003 APP_URL=http://localhost:3003 npx next start -p 3003 > engine-server.log 2>&1 &
+          for i in $(seq 1 60); do curl -sf http://localhost:3003/api/health > /dev/null && break; sleep 2; done
+          BASE_URL=http://localhost:3003 JOURNEY_STATE_FILE=/tmp/journey-state.json node scripts/e2e-residential-engine.mjs
       - name: Journal du serveur
         if: failure()
         run: |
@@ -120,6 +125,8 @@ jobs:
           tail -200 journey-server.log || true
           echo "--- vitrine éteinte ---"
           tail -200 nomarket-server.log || true
+          echo "--- moteur résidentiel allumé ---"
+          tail -200 engine-server.log || true
 
   deploiement:
     name: Déploiement (scripts, fichiers de serveur, sauvegardes)
@@ -138,6 +145,8 @@ jobs:
           ! grep -q '^PAYMENT_PROVIDER=' .env.production
           # La vitrine publique est éteinte par défaut, et la ligne est là pour être changée.
           grep -q '^MARKETPLACE_ENABLED=false$' .env.production
+          # Le moteur « Résidentiel » est éteint par défaut sur un serveur neuf.
+          grep -q '^RESIDENTIAL_ENGINE_ENABLED=false$' .env.production
           rm .env.production
           ./deploy/make-env.sh test.exemple.ca ci@exemple.ca --paiements-simules
           grep -q '^PAYMENT_PROVIDER=simulated$' .env.production

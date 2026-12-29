@@ -132,6 +132,9 @@ function chargeLines(sector: PropertySector, agreement: Doc, month: Date) {
     case "student_housing":
       lines.push({ kind: "rent", amountCents: prorate(base) }, { kind: "meal_plan", amountCents: prorate(num(terms.mealPlanCents)) });
       break;
+    case "residential":
+      lines.push({ kind: "rent", amountCents: prorate(base) });
+      break;
     case "senior_living":
       lines.push({ kind: "accommodation", amountCents: prorate(base) }, { kind: "service_package", amountCents: prorate(num(terms.servicePackageCents)) }, { kind: "meal_plan", amountCents: prorate(num(terms.mealPlanCents)) });
       break;
@@ -581,6 +584,7 @@ export const SECTOR_ACTIONS: Record<string, Record<string, ActionDef>> = {
   industrial: { "generate-monthly-charges": generateMonthlyCharges },
   student_housing: { "generate-monthly-charges": generateMonthlyCharges, "suggest-roommates": suggestRoommates, "assign-move-slots": assignSlots },
   senior_living: { "generate-monthly-charges": generateMonthlyCharges },
+  residential: { "generate-monthly-charges": generateMonthlyCharges },
   hospitality: { availability, "check-in": checkIn, "check-out": checkOut, "night-audit": nightAudit, "cancel-stay": cancelStay },
 };
 

@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { PROPERTY_SECTORS, type PropertySector } from "@/lib/platform/catalog";
-import { PLAN_TIERS, type PlanTier } from "@/lib/platform/plans";
+import { PLAN_TIERS, countedSectors, type PlanTier } from "@/lib/platform/plans";
 import { SECTOR_NAMES } from "@/lib/sectors/profiles";
 import { pick } from "@/lib/sectors/types";
 import { UI, errorText, sectorApi, t, useLang } from "@/components/sectors/sector-ui";
@@ -110,7 +110,7 @@ export default function AdminOrganizationsPage() {
                     <td className="p-3 font-medium">{row.name}{row.status !== "active" ? <span className="ml-2 text-xs text-amber-700">({row.status})</span> : null}</td>
                     <td className="p-3">{row.memberCount}</td>
                     <td className="p-3">
-                      <p>{row.enabledSectors.length} / {row.sectorLimit}</p>
+                      <p>{countedSectors(row.enabledSectors).length} / {row.sectorLimit}</p>
                       <p className="text-xs text-muted-foreground">{row.usableSectors.map(sectorName).join(", ") || "—"}</p>
                       {locked.length > 0 ? <p className="text-xs text-amber-700">{lang === "fr" ? "Fermés par le plan : " : "Closed by the plan: "}{locked.map(sectorName).join(", ")}</p> : null}
                     </td>

@@ -10,6 +10,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { PROPERTY_SECTORS, type PropertySector } from "@/lib/platform/catalog";
+import { countedSectors } from "@/lib/platform/plans";
 import { decidePropertyEntry, type EntryDecision } from "@/lib/platform/property-entry";
 import type { OrganizationSummary } from "@/lib/platform/workspace-server";
 import { SECTOR_NAMES, getSectorProfile } from "@/lib/sectors/profiles";
@@ -183,8 +184,8 @@ export default function NewPropertyTypePage() {
           ) : null}
           <p className="text-sm text-muted-foreground">
             {lang === "fr"
-              ? `Cela utilise une place de secteur de l'abonnement de « ${target?.name ?? ""} » (${target?.enabledSectors.length ?? 0} sur ${target?.sectorLimit ?? 0} utilisées). Vos autres secteurs et votre résidentiel d'origine ne changent pas.`
-              : `This uses one sector slot of the plan of "${target?.name ?? ""}" (${target?.enabledSectors.length ?? 0} of ${target?.sectorLimit ?? 0} used). Your other sectors and your original residential screens do not change.`}
+              ? `Cela utilise une place de secteur de l'abonnement de « ${target?.name ?? ""} » (${countedSectors(target?.enabledSectors ?? []).length} sur ${target?.sectorLimit ?? 0} utilisées). Vos autres secteurs et votre résidentiel d'origine ne changent pas.`
+              : `This uses one sector slot of the plan of "${target?.name ?? ""}" (${countedSectors(target?.enabledSectors ?? []).length} of ${target?.sectorLimit ?? 0} used). Your other sectors and your original residential screens do not change.`}
           </p>
           <div className="flex flex-wrap gap-2">
             <Button disabled={busy} onClick={() => void addSector()}>{lang === "fr" ? "Ouvrir le secteur et continuer" : "Open the sector and continue"}</Button>

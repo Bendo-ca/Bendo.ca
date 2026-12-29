@@ -9,6 +9,7 @@
  */
 import type { PropertySector } from "@/lib/platform/catalog";
 import { getSectorProfile } from "@/lib/sectors/profiles";
+import { residentialProfile } from "@/lib/sectors/profiles/residential";
 import { monthlyEquivalentCents } from "@/lib/sectors/calc/common";
 import type { Label, OptionDef, RatePeriod, SectorProfile } from "@/lib/sectors/types";
 
@@ -88,17 +89,8 @@ export type PortfolioRowByView = {
 // ---------------------------------------------------------------------------------------------
 // Vocabulaire
 
-/** Le résidentiel d'origine n'a pas de profil dans le moteur : son vocabulaire est écrit ici. */
-export const RESIDENTIAL_TERMS: SectorProfile["terms"] = {
-  property: { fr: "Propriété", en: "Property" },
-  properties: { fr: "Propriétés", en: "Properties" },
-  space: { fr: "Logement", en: "Unit" },
-  spaces: { fr: "Logements", en: "Units" },
-  party: { fr: "Locataire", en: "Tenant" },
-  parties: { fr: "Locataires", en: "Tenants" },
-  agreement: { fr: "Bail", en: "Lease" },
-  agreements: { fr: "Baux", en: "Leases" },
-};
+/** Vocabulaire du résidentiel d'origine : le même que celui du profil « Résidentiel » du moteur, éteint ou non. */
+export const RESIDENTIAL_TERMS: SectorProfile["terms"] = residentialProfile.terms;
 
 export function termsFor(sector: string): SectorProfile["terms"] {
   return getSectorProfile(sector)?.terms ?? RESIDENTIAL_TERMS;

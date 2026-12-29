@@ -16,10 +16,11 @@ test("identifiant, plan et places invalides sont refusés", () => {
 });
 
 test("l'écran montre les secteurs utilisables et ceux fermés par le plan après une rétrogradation", () => {
-  const view = describeOrganizationPlan({ _id: ID, name: "Marie", plan: "essential", extraSectorSlots: 1, enabledSectors: ["commercial", "industrial", "residential"] });
+  const view = describeOrganizationPlan({ _id: ID, name: "Marie", plan: "essential", extraSectorSlots: 1, enabledSectors: ["commercial", "industrial", "self_storage", "residential"] });
   assert.equal(view.sectorLimit, 2);
-  assert.deepEqual(view.usableSectors, ["commercial", "industrial"]);
-  assert.equal(view.enabledSectors.length, 3);
+  // Le résidentiel est inclus d'office : il reste utilisable et ne prend pas la place d'un autre secteur.
+  assert.deepEqual(view.usableSectors, ["commercial", "industrial", "residential"]);
+  assert.equal(view.enabledSectors.length, 4);
   const pro = describeOrganizationPlan({ _id: ID, name: "Marie", plan: "professional", enabledSectors: ["commercial", "industrial", "residential"] });
   assert.equal(pro.sectorLimit, 8);
   assert.equal(pro.usableSectors.length, 3);

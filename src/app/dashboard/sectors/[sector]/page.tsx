@@ -11,6 +11,7 @@ import { UI, errorText, sectorApi, t, useLang, type Row } from "@/components/sec
 import { isPropertySector } from "@/lib/platform/catalog";
 import { roleAllows, type AccessArea, type OrgRole } from "@/lib/platform/access";
 import { getSectorProfile } from "@/lib/sectors/profiles";
+import { residentialProfile } from "@/lib/sectors/profiles/residential";
 import { pick, type Label } from "@/lib/sectors/types";
 
 type TabId = "overview" | EntityName | "tools" | "team";
@@ -30,7 +31,8 @@ export default function SectorPage() {
   const params = useParams<{ sector: string }>();
   const sector = params.sector;
   const lang = useLang();
-  const profile = isPropertySector(sector) ? getSectorProfile(sector) : undefined;
+  // Le navigateur ne connaît pas l'interrupteur du résidentiel (lu côté serveur) : le serveur refuse l'accès s'il est éteint.
+  const profile = isPropertySector(sector) ? getSectorProfile(sector) ?? (sector === "residential" ? residentialProfile : undefined) : undefined;
 
   const [dashboard, setDashboard] = useState<Row | null>(null);
   const [error, setError] = useState<string | null>(null);

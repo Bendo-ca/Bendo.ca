@@ -5,7 +5,7 @@ import { cookies } from "next/headers";
 import OrganizationMember from "@/models/OrganizationMember";
 import { PROPERTY_SECTORS, type PropertySector } from "./catalog";
 import { normalizeOrgRole, type OrgRole } from "./access";
-import { isPlanTier, maxSectorsFor, DEFAULT_PLAN, type PlanTier } from "./plans";
+import { isIncludedSector, isPlanTier, maxSectorsFor, DEFAULT_PLAN, type PlanTier } from "./plans";
 import { parseWorkspaceSelection, serializeWorkspaceSelection } from "./workspace-selection";
 
 export const ACTIVE_WORKSPACE_COOKIE = "bendo-active-workspace";
@@ -21,7 +21,7 @@ export async function listWorkspacesForUser(userId: string): Promise<Workspace[]
     .populate({ path: "organizationId", match: { status: "active" }, select: "name enabledSectors" })
     .lean();
 
-  return memberships.flatMap((membership) => {
+  const workspaces = memberships.flatMap((membership) => {
     const organization = membership.organizationId as unknown as {
       _id?: mongoose.Types.ObjectId;
       name?: string;
@@ -32,6 +32,8 @@ export async function listWorkspacesForUser(userId: string): Promise<Workspace[]
       .filter((sector): sector is PropertySector => (PROPERTY_SECTORS as readonly string[]).includes(sector) && membership.allowedSectors.includes(sector))
       .map((sector) => ({ organizationId: String(organization._id), organizationName: organization.name!, sector }));
   });
+  // Le résidentiel, inclus d'office, passe après les autres secteurs : il ne devient jamais l'espace choisi par défaut.
+  return workspaces.sort((a, b) => Number(isIncludedSector(a.sector)) - Number(isIncludedSector(b.sector)));
 }
 
 export type OrganizationSummary = {
