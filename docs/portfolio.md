@@ -140,7 +140,7 @@ Après une copie, l'organisation du propriétaire existe déjà (avec le secteur
 ### Limites connues de l'étape 3
 
 - Les propriétés, baux et factures **créés après** la copie dans les écrans d'origine ne sont copiés qu'à la prochaine exécution de l'outil (qui peut être relancé à tout moment). La création n'est pas encore basculée vers le moteur (étape 7).
-- Les paiements, dépôts de garantie, documents, photos et pièces jointes ne sont pas copiés ici : ils relèvent des étapes 4 à 6. Un frais copié reste donc payable seulement par les écrans d'origine.
+- Les paiements, dépôts de garantie, photos et pièces jointes ne sont pas copiés ici ; l'entretien, les inspections et les fiches de documents le sont à l'étape 5 (section 3 quater), les fichiers jamais. Un frais copié reste donc payable seulement par les écrans d'origine.
 - Les statuts « payé » des frais copiés viennent de la facture d'origine ; la date de paiement vient de `lastPaymentDate`. Les paiements partiels sont copiés comme montant payé.
 
 ## 3 ter. Étape 4 : le portail de l'occupant sur le moteur (sur la branche)
@@ -184,9 +184,56 @@ Les fiches issues de l'outil de copie (`legacyRef`, références `legacy:`) **ne
 - L'hôtellerie n'a pas de portail (clients de passage).
 - La réponse à « Inviter au portail » indique au propriétaire si le courriel a déjà un compte d'occupant (rattachement) ou non (nouvelle invitation), et refuse un courriel de compte du personnel : c'est un compromis assumé, l'action exige un droit d'écriture sur l'occupation et le courriel est déjà celui de son propre occupant. À reconsidérer avant toute ouverture publique.
 - Les frais copiés du résidentiel d'origine se paient dans les écrans d'origine (voir ci-dessus).
-- Entretien, documents et messages de l'occupant arrivent à l'étape 5.
+- Entretien, documents et messages de l'occupant restent dans leurs écrans actuels (l'étape 5 couvre le côté gestionnaire : voir section 3 quater).
 
-## 4. Plan des étapes suivantes (étapes 5 à 7 proposées, non commencées)
+## 3 quater. Étape 5 : entretien, inspections et documents (sur la branche)
+
+Trois nouvelles vues dans « Tous mes secteurs » (menu : Entretien, Inspections, Documents ; pages `/dashboard/portfolio/maintenance`, `/inspections`, `/documents` ; API `/api/portfolio/<vue>`), construites comme les quatre premières : une ligne commune pour les écrans d'origine et pour les enregistrements du moteur, recherche sans accents, filtres par secteur et par état, tri « ce qui reste à suivre d'abord », cloisonnement par propriétaire côté serveur.
+
+### Ce que chaque vue réunit
+
+| Vue | Écrans d'origine | Moteur (enregistrements) |
+| --- | --- | --- |
+| Entretien | Demandes d'entretien (statuts, priorités, coût réel sinon estimé) | « Bon de travail » (`work_order`) de tout secteur qui l'offre |
+| Inspections | Inspections (emménagement, déménagement, routine, entretien) | « Inspection » (`inspection`) |
+| Documents | Documents rattachés à une propriété, un bail ou un locataire | « Document » (`document`) |
+
+États simplifiés pour tous : **à suivre** (ouvert, en cours, à corriger, en vigueur), **terminé** (fait, réussi, signé), **clos** (annulé, expiré, archivé). L'état d'origine reste affiché en détail (« Assignée », « À corriger », « Signé »…). Une inspection terminée dont un élément demande de l'attention reste « à suivre ». Un propriétaire ne voit que les documents de ses propriétés et de ses baux ; un enregistrement du moteur n'est visible que si le rôle de la personne lit la zone « opérations » et si le secteur offre ce genre d'enregistrement.
+
+### Copie vers le moteur (même outil : `npm run residential:copy`)
+
+L'outil copie maintenant aussi, pour chaque propriétaire, ses demandes d'entretien, inspections et documents **en tant qu'enregistrements** du moteur résidentiel, reliés à l'immeuble, au logement, à l'occupant et à l'entente déjà copiés. Mêmes règles qu'avant : essai à blanc par défaut, sauvegarde exigée, sans doublon (référence d'origine `legacyRef` : `MaintenanceRequest:<id>`, `Inspection:<id>`, `Document:<id>`, avec contrainte d'unicité partielle par organisation), rien n'est supprimé ni modifié côté origine.
+
+| D'origine | Enregistrement du moteur |
+| --- | --- |
+| Demande d'entretien | Bon de travail : description, priorité (basse/moyenne → basse/normale, haute → haute, urgence → urgente), échéance = date prévue, coût en cents (réel, sinon estimé) ; état : soumise/assignée → ouvert, en cours, terminée → fait, annulée → annulé |
+| Inspection | Inspection : date (réalisée, sinon prévue), notes ; état : planifiée/en cours → planifiée, terminée → réussie, **terminée avec un élément à corriger ou en mauvais état → à corriger** |
+| Document | Document : type, date d'expiration, référence ; état : expiré, archivé, sinon en vigueur |
+
+### Ce qui n'est PAS copié (volontairement)
+
+- **Aucun fichier, photo, signature, adresse IP ni numéro de téléphone.** Les fichiers des documents et les photos des demandes restent dans les écrans d'origine ; l'enregistrement copié l'indique (`fileInOriginalScreens`). Pour une inspection, seuls le nombre de photos, le nombre d'éléments, celui des éléments à corriger et le fait qu'il y a eu signature sont gardés (pas les images ni les signatures).
+- **Une inspection annulée n'est pas copiée** : le moteur n'a pas d'état « annulée » pour les inspections. Elle reste visible, une seule fois, comme ligne d'origine.
+- Un document sans propriété, sans bail ou sans propriétaire connu est signalé et non copié ; une demande ou une inspection dont la propriété est introuvable aussi.
+- Le calendrier et les messages ne sont **pas** à migrer : ce sont des fonctions de la plateforme rattachées à la personne (pas au secteur résidentiel), qui fonctionnent déjà pour tous les secteurs.
+
+### Approximations signalées (jamais cachées)
+
+Le rapport de l'outil compte : états inconnus (traités comme « ouverts »), états de document approximés (« signé » et « brouillon » deviennent « en vigueur » ; le détail d'origine reste dans les données copiées), photos et fichiers non copiés, inspections annulées non copiées, éléments orphelins. Aucun nom ni courriel ne figure dans le rapport.
+
+### Fichiers
+
+`src/lib/portfolio/model.ts` (adaptateurs et `sectorWorkRow`, purs et testés), `src/lib/portfolio/server.ts` (chargement par vue), `src/components/portfolio/PortfolioList.tsx` (colonnes), `src/lib/portfolio/copy-model.ts` / `copy-server.ts` (planification et écriture), `src/models/SectorRecord.ts` (`legacyRef` + index partiel unique), `src/components/layout/sidebar.tsx` (menu), `src/scripts/copy-residential-to-engine.ts` (textes de rapport).
+
+### Limites connues de l'étape 5
+
+- Un document n'est qu'une **fiche** dans le moteur : on ne le télécharge toujours que depuis l'écran d'origine du bail. Rattacher des fichiers au moteur n'est pas fait (stockage, confidentialité et droits à définir avant).
+- Le locataire crée et suit encore ses demandes d'entretien dans les écrans d'origine ; le portail de l'étape 4 n'affiche que ses ententes et ses frais.
+- Les demandes, inspections et documents créés dans les écrans d'origine **après** la copie n'apparaissent dans le moteur qu'à la prochaine exécution de l'outil (en attendant, ils restent visibles comme lignes d'origine).
+- Modifier une fiche copiée (par ex. fermer un bon de travail) ne modifie pas l'original, et inversement : après la copie, la copie fait foi dans le portefeuille.
+- De l'entretien d'origine, ne sont pas repris : la personne assignée, l'historique des états, les notes internes et les images. L'estimation sert seulement quand il n'y a pas de coût réel.
+
+## 4. Plan des étapes suivantes (étapes 6 et 7 proposées, non commencées)
 
 Principes : une branche, des étapes que l'on peut fusionner une à une, `master` ne casse jamais, les 400+ tests et le parcours complet restent verts à chaque étape.
 
@@ -195,7 +242,7 @@ Principes : une branche, des étapes que l'on peut fusionner une à une, `master
 | 2 | **Faite sur la branche** : profil « résidentiel », interrupteur éteint, résidentiel hors limite de plan, organisation automatique (voir section 3) | Aucune donnée existante touchée |
 | 3 | **Faite sur la branche** : outil de copie des propriétés, logements, locataires, baux et factures d'origine vers le moteur, essai à blanc d'abord (voir section 3 bis) | Copie, jamais suppression |
 | 4 | **Faite sur la branche** : portail de l'occupant (ententes, frais, paiement simulé), invitation et rattachement de comptes (voir section 3 ter) | Aucune donnée existante modifiée |
-| 5 | Entretien, inspections, documents, calendrier, messages rattachés aux espaces du moteur | Copie |
+| 5 | **Faite sur la branche** : vues Entretien, Inspections et Documents, copie des fiches (sans fichiers, photos ni signatures) ; calendrier et messages inchangés (voir section 3 quater) | Copie, jamais suppression |
 | 6 | Candidatures et site public (vitrine éteinte par défaut), finances, comptabilité, rapports | Copie |
 | 7 | Retrait des anciens écrans et des anciennes routes, une fois le remplaçant testé | Suppression seulement après accord explicite |
 
@@ -209,4 +256,5 @@ Décisions déjà prises : le résidentiel ne consomme pas de place de secteur ;
 - Étape 2, unitaires : `residential-engine-algorithms.test.ts` (interrupteur, profil, organisation automatique), `plans-algorithms.test.ts` (résidentiel hors limite), `sector-access-algorithms.test.ts`, `workspace-plan-algorithms.test.ts`, `plan-admin-algorithms.test.ts`.
 - Étape 2, parcours complets : `scripts/e2e-residential-engine.mjs` (serveur avec l'interrupteur **allumé**, troisième serveur de la CI : organisation automatique sans doublon même en requêtes simultanées, propriétaire existant, ni administrateur ni locataire, résidentiel hors limite de plan, parcours complet du moteur, étanchéité, portefeuille) et `scripts/e2e-sectors.mjs` section 13 (interrupteur **éteint** : rien ne change).
 - Étape 4, unitaires : `portal-algorithms.test.ts` (fiches copiées reconnues, solde, frais payables, totaux, tri, aucun champ interne, action « Inviter au portail » cohérente avec les profils). Parcours complet : `scripts/e2e-portal.mjs` (serveur interrupteur allumé, après l'étape copie : invitation, création de compte, rattachement d'un compte existant, jeton d'un autre compte refusé, étanchéité, paiement simulé unique même en simultané, fiches copiées ni visibles ni payables).
+- Étape 5, unitaires : `work-records-algorithms.test.ts` (adaptateurs d'entretien, d'inspections et de documents, enregistrements du moteur, recherche et tri, copie : liens, états, priorités, coût en cents, rien de sensible, avertissements, relance sans doublon, données conformes au profil). Parcours complet : `scripts/e2e-copy-residential.mjs` (demandes, inspections et document d'origine créés avant la copie ; fidélité des vues après ; aucune ligne en double ; inspection annulée visible d'origine ; cloisonnement entre propriétaires ; champ `legacyRef` forgé ignoré). Contrôle visuel : `ui_work.py` (trois pages, filtres, recherche, anglais).
 - Parcours complets : `scripts/e2e-sectors.mjs` section 12 (isolation entre organisations, limites d'abonnement, concordance avec les écrans des secteurs, résidentiel de l'administrateur) et `scripts/e2e-journey.mjs` (isolation entre propriétaires, locataire sans accès, bail et facture visibles).

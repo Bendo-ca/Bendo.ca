@@ -13,7 +13,7 @@ import { residentialProfile } from "@/lib/sectors/profiles/residential";
 import { monthlyEquivalentCents } from "@/lib/sectors/calc/common";
 import type { Label, OptionDef, RatePeriod, SectorProfile } from "@/lib/sectors/types";
 
-export const PORTFOLIO_VIEWS = ["properties", "occupants", "agreements", "charges"] as const;
+export const PORTFOLIO_VIEWS = ["properties", "occupants", "agreements", "charges", "maintenance", "inspections", "documents"] as const;
 export type PortfolioView = (typeof PORTFOLIO_VIEWS)[number];
 
 export function isPortfolioView(value: unknown): value is PortfolioView {
@@ -84,11 +84,47 @@ export type PortfolioCharge = Base & {
   status: "open" | "overdue" | "paid" | "void";
 };
 
+/**
+ * Entretien, inspections et documents partagent une même forme : un titre, un immeuble et un espace, une date, un état
+ * simplifié (à suivre, terminé, clos) et le détail de l'état d'origine. Le détail reste fidèle à la source (soumise,
+ * assignée, à corriger, signé…), l'état simplifié sert aux filtres communs.
+ */
+export type PortfolioWorkKind = "maintenance" | "inspection" | "document";
+export type PortfolioWork = Base & {
+  workKind: PortfolioWorkKind;
+  title: string;
+  category: Label | null;
+  propertyName: string | null;
+  spaceLabel: string | null;
+  partyName: string | null;
+  date: string | null;
+  priority: "low" | "normal" | "high" | "urgent" | null;
+  costCents: number | null;
+  status: "open" | "done" | "closed";
+  statusDetail: Label | null;
+};
+
 export type PortfolioRowByView = {
   properties: PortfolioProperty;
   occupants: PortfolioOccupant;
   agreements: PortfolioAgreement;
   charges: PortfolioCharge;
+  maintenance: PortfolioWork;
+  inspections: PortfolioWork;
+  documents: PortfolioWork;
+};
+
+/** Vue qui montre chaque genre d'enregistrement, et inversement. */
+export const WORK_VIEW_KIND: Record<"maintenance" | "inspections" | "documents", PortfolioWorkKind> = {
+  maintenance: "maintenance",
+  inspections: "inspection",
+  documents: "document",
+};
+/** Genre d'enregistrement du moteur qui correspond à chaque vue. */
+export const WORK_VIEW_RECORD_KIND: Record<"maintenance" | "inspections" | "documents", string> = {
+  maintenance: "work_order",
+  inspections: "inspection",
+  documents: "document",
 };
 
 // ---------------------------------------------------------------------------------------------
@@ -173,6 +209,9 @@ export const legacyRefs = {
   lease: (value: unknown) => `Lease:${String(value)}`,
   /** Les frais n'ont pas de champ `legacyRef` : leur `reference` (unique par organisation) joue ce rôle. */
   invoice: (value: unknown) => `legacy:Invoice:${String(value)}`,
+  maintenance: (value: unknown) => `MaintenanceRequest:${String(value)}`,
+  inspection: (value: unknown) => `Inspection:${String(value)}`,
+  document: (value: unknown) => `Document:${String(value)}`,
 };
 
 /**
@@ -365,6 +404,148 @@ export function residentialCharge(invoice: Doc, lookups: ResidentialLookups, now
 }
 
 // ---------------------------------------------------------------------------------------------
+// Entretien, inspections et documents du résidentiel d'origine
+
+const MAINTENANCE_STATUS: Record<string, { status: PortfolioWork["status"]; label: Label }> = {
+  submitted: { status: "open", label: { fr: "Soumise", en: "Submitted" } },
+  assigned: { status: "open", label: { fr: "Assignée", en: "Assigned" } },
+  in_progress: { status: "open", label: { fr: "En cours", en: "In progress" } },
+  completed: { status: "done", label: { fr: "Terminée", en: "Completed" } },
+  cancelled: { status: "closed", label: { fr: "Annulée", en: "Cancelled" } },
+};
+
+const MAINTENANCE_CATEGORIES: Record<string, Label> = {
+  Plumbing: { fr: "Plomberie", en: "Plumbing" },
+  Electrical: { fr: "Électricité", en: "Electrical" },
+  HVAC: { fr: "Chauffage et ventilation", en: "Heating and ventilation" },
+  Appliances: { fr: "Électroménagers", en: "Appliances" },
+  Flooring: { fr: "Planchers", en: "Flooring" },
+  Painting: { fr: "Peinture", en: "Painting" },
+  Roofing: { fr: "Toiture", en: "Roofing" },
+  Windows: { fr: "Fenêtres", en: "Windows" },
+  Doors: { fr: "Portes", en: "Doors" },
+  Landscaping: { fr: "Aménagement paysager", en: "Landscaping" },
+  Cleaning: { fr: "Nettoyage", en: "Cleaning" },
+  "Pest Control": { fr: "Extermination", en: "Pest control" },
+  Security: { fr: "Sécurité", en: "Security" },
+  "General Repair": { fr: "Réparations générales", en: "General repair" },
+  Emergency: { fr: "Urgence", en: "Emergency" },
+  Other: { fr: "Autre", en: "Other" },
+};
+
+const MAINTENANCE_PRIORITY: Record<string, NonNullable<PortfolioWork["priority"]>> = { low: "low", medium: "normal", high: "high", emergency: "urgent" };
+
+const INSPECTION_TYPES: Record<string, Label> = {
+  move_in: { fr: "Inspection d'emménagement", en: "Move-in inspection" },
+  move_out: { fr: "Inspection de déménagement", en: "Move-out inspection" },
+  routine: { fr: "Inspection de routine", en: "Routine inspection" },
+  maintenance: { fr: "Inspection d'entretien", en: "Maintenance inspection" },
+};
+
+const DOCUMENT_STATUS: Record<string, { status: PortfolioWork["status"]; label: Label }> = {
+  active: { status: "open", label: { fr: "Actif", en: "Active" } },
+  pending: { status: "open", label: { fr: "En attente", en: "Pending" } },
+  draft: { status: "open", label: { fr: "Brouillon", en: "Draft" } },
+  signed: { status: "done", label: { fr: "Signé", en: "Signed" } },
+  expired: { status: "closed", label: { fr: "Expiré", en: "Expired" } },
+  archived: { status: "closed", label: { fr: "Archivé", en: "Archived" } },
+};
+
+function plain(text: string): Label {
+  return { fr: text, en: text };
+}
+
+export function residentialMaintenance(request: Doc, lookups: ResidentialLookups): PortfolioWork {
+  const requestId = id(request._id);
+  const property = lookups.properties.get(id(request.propertyId));
+  const known = MAINTENANCE_STATUS[str(request.status)];
+  const category = str(request.category);
+  const cost = request.actualCost ?? request.estimatedCost;
+  return {
+    ...RESIDENTIAL_BASE,
+    legacyRef: legacyRefs.maintenance(requestId),
+    key: `residential:maintenance:${requestId}`,
+    id: requestId,
+    href: "/dashboard/maintenance",
+    workKind: "maintenance",
+    title: str(request.title) || "—",
+    category: category ? MAINTENANCE_CATEGORIES[category] ?? plain(category) : null,
+    propertyName: str(property?.name) || null,
+    spaceLabel: request.unitId ? unitLabel(property, request.unitId) : null,
+    partyName: request.tenantId ? tenantDisplayName(lookups.tenants.get(id(request.tenantId))) : null,
+    date: iso(request.scheduledDate) ?? iso(request.createdAt),
+    priority: MAINTENANCE_PRIORITY[str(request.priority)] ?? null,
+    costCents: cost === undefined || cost === null ? null : toCents(cost),
+    status: known?.status ?? "open",
+    statusDetail: known?.label ?? (str(request.status) ? humanize(str(request.status)) : null),
+  };
+}
+
+export function residentialInspection(inspection: Doc, lookups: ResidentialLookups): PortfolioWork {
+  const inspectionId = id(inspection._id);
+  const property = lookups.properties.get(id(inspection.propertyId));
+  const items = Array.isArray(inspection.items) ? (inspection.items as Doc[]) : [];
+  const needsAttention = items.some((item) => item.requiresAttention === true);
+  const state = str(inspection.status);
+  let status: PortfolioWork["status"] = "open";
+  let detail: Label | null = null;
+  if (state === "completed") {
+    status = needsAttention ? "open" : "done";
+    detail = needsAttention ? { fr: "À corriger", en: "Needs action" } : { fr: "Terminée", en: "Completed" };
+  } else if (state === "cancelled") {
+    status = "closed";
+    detail = { fr: "Annulée", en: "Cancelled" };
+  } else if (state === "in_progress") {
+    detail = { fr: "En cours", en: "In progress" };
+  } else {
+    detail = { fr: "Planifiée", en: "Scheduled" };
+  }
+  return {
+    ...RESIDENTIAL_BASE,
+    legacyRef: legacyRefs.inspection(inspectionId),
+    key: `residential:inspection:${inspectionId}`,
+    id: inspectionId,
+    href: "/dashboard/inspections",
+    workKind: "inspection",
+    title: str(property?.name) || "—",
+    category: INSPECTION_TYPES[str(inspection.type)] ?? (str(inspection.type) ? humanize(str(inspection.type)) : null),
+    propertyName: str(property?.name) || null,
+    spaceLabel: null,
+    partyName: inspection.tenantId ? tenantDisplayName(lookups.tenants.get(id(inspection.tenantId))) : null,
+    date: iso(inspection.completedDate) ?? iso(inspection.scheduledDate),
+    priority: null,
+    costCents: null,
+    status,
+    statusDetail: detail,
+  };
+}
+
+export function residentialDocument(document: Doc, lookups: ResidentialLookups): PortfolioWork {
+  const documentId = id(document._id);
+  const property = lookups.properties.get(id(document.propertyId));
+  const known = DOCUMENT_STATUS[str(document.status)];
+  const type = str(document.type) || str(document.category);
+  return {
+    ...RESIDENTIAL_BASE,
+    legacyRef: legacyRefs.document(documentId),
+    key: `residential:document:${documentId}`,
+    id: documentId,
+    href: "/dashboard/leases/documents",
+    workKind: "document",
+    title: str(document.name) || "—",
+    category: type ? humanize(type) : null,
+    propertyName: str(property?.name) || null,
+    spaceLabel: document.unitId ? unitLabel(property, document.unitId) : null,
+    partyName: document.tenantId ? tenantDisplayName(lookups.tenants.get(id(document.tenantId))) : null,
+    date: iso(document.expiresAt),
+    priority: null,
+    costCents: null,
+    status: known?.status ?? "open",
+    statusDetail: known?.label ?? (str(document.status) ? humanize(str(document.status)) : null),
+  };
+}
+
+// ---------------------------------------------------------------------------------------------
 // Secteurs du moteur (montants déjà en cents)
 
 export type SectorLookups = {
@@ -492,6 +673,48 @@ export function sectorCharge(charge: Doc, lookups: SectorLookups, now: Date): Po
   };
 }
 
+/** Enregistrements du moteur qui alimentent les vues d'entretien, d'inspections et de documents. */
+const WORK_RECORD_KINDS: Record<string, PortfolioWorkKind> = { work_order: "maintenance", inspection: "inspection", document: "document" };
+
+/** État simplifié de chaque état du moteur ; un état inconnu reste « à suivre » (rien ne disparaît). */
+const WORK_STATUS_GROUP: Record<string, Record<string, PortfolioWork["status"]>> = {
+  work_order: { open: "open", in_progress: "open", done: "done", cancelled: "closed" },
+  inspection: { scheduled: "open", needs_action: "open", failed: "open", passed: "done" },
+  document: { valid: "open", expired: "closed", archived: "closed" },
+};
+
+export function isWorkRecordKind(kind: string): boolean {
+  return Object.prototype.hasOwnProperty.call(WORK_RECORD_KINDS, kind);
+}
+
+export function sectorWorkRow(record: Doc, lookups: SectorLookups): PortfolioWork | null {
+  const kind = str(record.kind);
+  if (!isWorkRecordKind(kind)) return null;
+  const definition = lookups.profile.records.find((candidate) => candidate.kind === kind);
+  // Un secteur dont le profil n'offre pas ce genre d'enregistrement ne le montre pas (même si une ligne existait).
+  if (!definition) return null;
+  const data = (record.data ?? {}) as Doc;
+  const recordId = id(record._id);
+  const state = str(record.status);
+  const documentType = kind === "document" ? str(data.documentType) : "";
+  const cost = kind === "work_order" && typeof data.costCents === "number" && Number.isFinite(data.costCents) ? Math.round(data.costCents) : null;
+  const priority = str(data.priority);
+  return {
+    ...sectorBase(lookups, recordId, "records", record.legacyRef),
+    workKind: WORK_RECORD_KINDS[kind],
+    title: str(record.title) || "—",
+    category: documentType ? plain(documentType) : null,
+    propertyName: str(lookups.properties.get(id(record.propertyId))?.name) || null,
+    spaceLabel: str(lookups.spaces.get(id(record.spaceId))?.code) || null,
+    partyName: str(lookups.parties.get(id(record.partyId))?.name) || null,
+    date: iso(record.sortDate) ?? iso(data[definition.dateField ?? ""]),
+    priority: kind === "work_order" && (priority === "low" || priority === "normal" || priority === "high" || priority === "urgent") ? priority : null,
+    costCents: cost,
+    status: WORK_STATUS_GROUP[kind]?.[state] ?? "open",
+    statusDetail: state ? labelOf(definition.statuses, state) : null,
+  };
+}
+
 // ---------------------------------------------------------------------------------------------
 // Recherche, filtre, tri, pagination
 
@@ -508,6 +731,9 @@ const SEARCH_FIELDS: Record<PortfolioView, readonly string[]> = {
   occupants: ["name", "email", "phone", "propertyName", "spaceLabel", "organizationName"],
   agreements: ["partyName", "propertyName", "spaceLabel", "organizationName"],
   charges: ["title", "partyName", "propertyName", "organizationName"],
+  maintenance: ["title", "propertyName", "spaceLabel", "partyName", "organizationName"],
+  inspections: ["title", "propertyName", "spaceLabel", "partyName", "organizationName"],
+  documents: ["title", "propertyName", "spaceLabel", "partyName", "organizationName"],
 };
 
 function normalizeText(value: string): string {
@@ -518,7 +744,7 @@ function haystack(view: PortfolioView, row: Record<string, unknown>): string {
   return normalizeText(SEARCH_FIELDS[view].map((field) => (typeof row[field] === "string" ? (row[field] as string) : "")).join(" "));
 }
 
-const STATUS_RANK: Record<string, number> = { overdue: 0, open: 1, active: 0, pending: 1, former: 2, ended: 2, paid: 2, void: 3, archived: 3 };
+const STATUS_RANK: Record<string, number> = { overdue: 0, open: 1, active: 0, pending: 1, former: 2, ended: 2, paid: 2, done: 2, void: 3, archived: 3, closed: 3 };
 
 function compare<V extends PortfolioView>(view: V, a: PortfolioRowByView[V], b: PortfolioRowByView[V]): number {
   const text = (left: string, right: string) => left.localeCompare(right, "fr", { sensitivity: "base" });
@@ -532,6 +758,14 @@ function compare<V extends PortfolioView>(view: V, a: PortfolioRowByView[V], b: 
       const left = a as PortfolioCharge;
       const right = b as PortfolioCharge;
       return (STATUS_RANK[left.status] ?? 9) - (STATUS_RANK[right.status] ?? 9) || (left.dueDate ?? "9999").localeCompare(right.dueDate ?? "9999") || text(left.title, right.title);
+    }
+    case "maintenance":
+    case "inspections":
+    case "documents": {
+      // À suivre d'abord ; maintenance et inspections : le plus proche d'abord ; documents : l'expiration la plus proche d'abord (sans date en dernier).
+      const left = a as PortfolioWork;
+      const right = b as PortfolioWork;
+      return (STATUS_RANK[left.status] ?? 9) - (STATUS_RANK[right.status] ?? 9) || (left.date ?? "9999").localeCompare(right.date ?? "9999") || text(left.title, right.title);
     }
     case "occupants": {
       const left = a as PortfolioOccupant;

@@ -15,6 +15,7 @@ import {
   type PortfolioOccupant,
   type PortfolioProperty,
   type PortfolioRowByView,
+  type PortfolioWork,
   type PortfolioView,
 } from "@/lib/portfolio/model";
 import { SECTOR_NAMES } from "@/lib/sectors/profiles";
@@ -43,12 +44,18 @@ const STATUS: Record<string, { label: Label; tone: Tone }> = {
   overdue: { label: L("En retard", "Overdue"), tone: "bad" },
   paid: { label: L("Payé", "Paid"), tone: "good" },
   void: { label: L("Annulé", "Void"), tone: "muted" },
+  done: { label: L("Terminé", "Done"), tone: "good" },
+  closed: { label: L("Clos", "Closed"), tone: "muted" },
 };
 
 /** Un même statut ne veut pas dire la même chose partout : une propriété attend l'approbation, une entente est à venir. */
 const VIEW_STATUS_LABEL: Partial<Record<PortfolioView, Record<string, Label>>> = {
   properties: { pending: L("En attente d'approbation", "Awaiting approval") },
   agreements: { pending: L("À venir", "Upcoming") },
+  // Même état simplifié, trois sens : « à suivre » pour l'entretien, « à faire ou à corriger » pour une inspection, « en vigueur » pour un document.
+  maintenance: { open: L("À suivre", "To follow up"), done: L("Terminé", "Done"), closed: L("Annulé", "Cancelled") },
+  inspections: { open: L("À faire ou à corriger", "To do or to fix"), done: L("Terminée", "Completed"), closed: L("Annulée", "Cancelled") },
+  documents: { open: L("En vigueur", "In force"), done: L("Signé", "Signed"), closed: L("Expiré ou archivé", "Expired or archived") },
 };
 
 function statusLabel(view: PortfolioView, id: string): Label {
@@ -99,6 +106,33 @@ const VIEWS: Record<PortfolioView, ViewConfig> = {
     empty: L("Aucun frais pour l'instant.", "No charges yet."),
     statuses: ["overdue", "open", "paid", "void"],
   },
+  maintenance: {
+    title: L("Entretien", "Maintenance"),
+    subtitle: L(
+      "Demandes d'entretien et bons de travail de tous vos secteurs. Ce qui reste à suivre passe en premier.",
+      "Maintenance requests and work orders from all your sectors. Items to follow up come first.",
+    ),
+    empty: L("Aucune demande d'entretien pour l'instant.", "No maintenance items yet."),
+    statuses: ["open", "done", "closed"],
+  },
+  inspections: {
+    title: L("Inspections", "Inspections"),
+    subtitle: L(
+      "Inspections d'emménagement, de déménagement et de routine de tous vos secteurs.",
+      "Move-in, move-out and routine inspections from all your sectors.",
+    ),
+    empty: L("Aucune inspection pour l'instant.", "No inspections yet."),
+    statuses: ["open", "done", "closed"],
+  },
+  documents: {
+    title: L("Documents", "Documents"),
+    subtitle: L(
+      "Documents rattachés à vos propriétés, baux et occupants. Les fichiers eux-mêmes restent dans l'écran où ils ont été déposés.",
+      "Documents tied to your properties, agreements and occupants. The files themselves stay in the screen where they were uploaded.",
+    ),
+    empty: L("Aucun document pour l'instant.", "No documents yet."),
+    statuses: ["open", "done", "closed"],
+  },
 };
 
 type Page = {
@@ -112,10 +146,22 @@ type Page = {
 function StatusPill({ view, status, detail, lang }: { view: PortfolioView; status: string; detail?: Label | null; lang: Lang }) {
   const known = STATUS[status];
   if (!known) return <span>{status}</span>;
+  const label = pick(statusLabel(view, status), lang);
+  // L'état d'origine (« Assignée », « À corriger »…) s'affiche sous l'état simplifié quand il apporte quelque chose.
+  const more = detail ? pick(detail, lang) : null;
+  const stacked = view === "maintenance" || view === "inspections" || view === "documents";
+  if (!stacked) {
+    return (
+      <span title={more ?? undefined} className={`inline-block whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium ${TONE[known.tone]}`}>
+        {label}
+      </span>
+    );
+  }
   return (
-    <span title={detail ? pick(detail, lang) : undefined} className={`inline-block whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium ${TONE[known.tone]}`}>
-      {pick(statusLabel(view, status), lang)}
-    </span>
+    <div>
+      <span className={`inline-block whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium ${TONE[known.tone]}`}>{label}</span>
+      {more && more !== label ? <span data-status-detail className="mt-0.5 block whitespace-nowrap text-xs text-muted-foreground">{more}</span> : null}
+    </div>
   );
 }
 
@@ -192,7 +238,35 @@ const COLUMNS: { [V in PortfolioView]: Array<{ header: Label; cell: (row: Portfo
     },
     { header: UI.status, cell: (row: PortfolioCharge, lang) => <StatusPill view="charges" status={row.status} lang={lang} /> },
   ],
+  maintenance: workColumns("maintenance"),
+  inspections: workColumns("inspections"),
+  documents: workColumns("documents"),
 };
+
+const PRIORITY: Record<NonNullable<PortfolioWork["priority"]>, { label: Label; tone: Tone }> = {
+  low: { label: L("Basse", "Low"), tone: "muted" },
+  normal: { label: L("Normale", "Normal"), tone: "muted" },
+  high: { label: L("Haute", "High"), tone: "warn" },
+  urgent: { label: L("Urgente", "Urgent"), tone: "bad" },
+};
+
+function workColumns<V extends "maintenance" | "inspections" | "documents">(view: V): Array<{ header: Label; cell: (row: PortfolioWork, lang: Lang) => ReactNode; className?: string }> {
+  const columns: Array<{ header: Label; cell: (row: PortfolioWork, lang: Lang) => ReactNode; className?: string }> = [
+    { header: L("Description", "Description"), cell: (row, lang) => <Stack main={row.title} sub={row.category ? pick(row.category, lang) : null} /> },
+    { header: L("Secteur", "Sector"), cell: (row, lang) => <SectorBadge sector={row.sector} lang={lang} /> },
+    { header: L("Immeuble et espace", "Building and space"), cell: (row) => dash(row.propertyName ? `${row.propertyName}${row.spaceLabel ? ` — ${row.spaceLabel}` : ""}` : "") },
+    { header: L("Occupant", "Occupant"), cell: (row) => dash(row.partyName) },
+    { header: view === "documents" ? L("Expiration", "Expires") : L("Date", "Date"), cell: (row, lang) => dash(shortDate(row.date, lang)) },
+  ];
+  if (view === "maintenance") {
+    columns.push({
+      header: L("Priorité et coût", "Priority and cost"),
+      cell: (row, lang) => <Stack main={row.priority ? <span className={`inline-block rounded-full px-2 py-0.5 text-xs font-medium ${TONE[PRIORITY[row.priority].tone]}`}>{pick(PRIORITY[row.priority].label, lang)}</span> : "—"} sub={row.costCents !== null ? money(row.costCents, lang) : null} />,
+    });
+  }
+  columns.push({ header: UI.status, cell: (row, lang) => <StatusPill view={view} status={row.status} detail={row.statusDetail} lang={lang} /> });
+  return columns;
+}
 
 export function PortfolioList({ view }: { view: PortfolioView }) {
   const lang = useLang();

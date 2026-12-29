@@ -40,6 +40,15 @@ const WARNING_TEXT: Record<(typeof COPY_WARNING_CODES)[number], string> = {
   charge_kind_unmapped: "facture d'une catégorie sans équivalent : copiée comme « autre »",
   invoice_missing_amount: "facture sans montant : copiée à 0 $",
   invoice_orphan: "facture sans propriété ni bail retrouvables : non copiée",
+  maintenance_orphan: "demande d'entretien dont la propriété est introuvable : non copiée",
+  maintenance_unknown_status: "demande d'entretien à statut inconnu : copiée comme « ouverte »",
+  maintenance_images_not_copied: "demande d'entretien avec photos : copiée sans les photos (elles restent dans les écrans d'origine)",
+  inspection_orphan: "inspection dont la propriété est introuvable : non copiée",
+  inspection_cancelled_not_copied: "inspection annulée : non copiée (le moteur n'a pas d'état « annulée »), reste visible dans les écrans d'origine",
+  inspection_details_not_copied: "inspection copiée en résumé seulement : les éléments, photos et signatures restent dans les écrans d'origine",
+  document_orphan: "document sans propriété ni bail retrouvables : non copié",
+  document_status_approximated: "document « en attente », « brouillon » ou « signé » : copié comme « valide » (l'état d'origine est gardé à part)",
+  document_file_not_copied: "document copié sans son fichier, ses accès ni ses signatures : le fichier reste dans les écrans d'origine",
 };
 
 const ENTITY_TEXT: Record<(typeof COPY_ENTITIES)[number], string> = {
@@ -49,6 +58,7 @@ const ENTITY_TEXT: Record<(typeof COPY_ENTITIES)[number], string> = {
   parties: "locataires",
   agreements: "baux",
   charges: "factures (frais)",
+  records: "entretien, inspections et documents",
 };
 
 function option(name: string): string | undefined {

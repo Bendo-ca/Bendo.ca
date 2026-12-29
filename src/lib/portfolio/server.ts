@@ -1,5 +1,6 @@
 import "server-only";
 
+import mongoose from "mongoose";
 import type { AuthenticatedAccessUser } from "@/lib/api-utils";
 import { ownerPropertyFilter } from "@/lib/owner-scope";
 import { roleAllows, type AccessArea } from "@/lib/platform/access";
@@ -7,15 +8,19 @@ import { resolveSectorAccess, type SectorContext } from "@/lib/platform/sector-a
 import { listWorkspacesForUser } from "@/lib/platform/workspace-server";
 import { getSectorProfile } from "@/lib/sectors/profiles";
 import { baseFilter } from "@/lib/sectors/server";
-import { Invoice, Lease, Property, User } from "@/models";
+import { Document, Inspection, Invoice, Lease, MaintenanceRequest, Property, User } from "@/models";
 import SectorAgreement from "@/models/SectorAgreement";
 import SectorCharge from "@/models/SectorCharge";
 import SectorParty from "@/models/SectorParty";
 import SectorProperty from "@/models/SectorProperty";
+import SectorRecord from "@/models/SectorRecord";
 import SectorSpace from "@/models/SectorSpace";
 import {
   residentialAgreement,
   residentialCharge,
+  residentialDocument,
+  residentialInspection,
+  residentialMaintenance,
   residentialOccupants,
   hideCopiedLegacy,
   residentialProperty,
@@ -23,6 +28,8 @@ import {
   sectorCharge,
   sectorOccupants,
   sectorProperty,
+  sectorWorkRow,
+  WORK_VIEW_RECORD_KIND,
   type PortfolioRowByView,
   type PortfolioView,
   type ResidentialLookups,
@@ -39,6 +46,9 @@ const VIEW_AREA: Record<PortfolioView, AccessArea> = {
   occupants: "occupancy",
   agreements: "occupancy",
   charges: "finance",
+  maintenance: "operations",
+  inspections: "operations",
+  documents: "operations",
 };
 
 export type PortfolioLoad<V extends PortfolioView> = {
@@ -97,6 +107,42 @@ async function loadResidential<V extends PortfolioView>(user: Viewer, view: V, n
     };
   }
 
+  if (view === "maintenance" || view === "inspections") {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const model = (view === "maintenance" ? MaintenanceRequest : Inspection) as unknown as mongoose.Model<any>;
+    const select = view === "maintenance"
+      ? "propertyId unitId tenantId title category priority status scheduledDate createdAt estimatedCost actualCost"
+      : "propertyId tenantId type status scheduledDate completedDate items.requiresAttention";
+    const found = asDocs(await model.find({ deletedAt: null, ...ownProperty }).select(select).sort({ createdAt: -1 }).limit(CAP).lean());
+    if (found.length === 0) return empty;
+    const lookups = await residentialLookups(found);
+    const adapt = view === "maintenance" ? residentialMaintenance : residentialInspection;
+    return { rows: found.map((doc) => adapt(doc, lookups)) as unknown as Rows, truncated: found.length >= CAP };
+  }
+
+  if (view === "documents") {
+    // Un propriétaire ne voit que les documents de ses propriétés ou des baux de ses propriétés ; l'administrateur voit tout.
+    let scope: Doc = {};
+    if (user.ownerScope) {
+      const ownLeases = asDocs(await Lease.find({ deletedAt: null, ...ownProperty }).select("_id").limit(CAP).lean());
+      scope = { $or: [ownProperty, { leaseId: { $in: ownLeases.map((lease) => lease._id) } }] };
+    }
+    const documents = asDocs(
+      await Document.find({ deletedAt: null, ...scope }).select("name type category status expiresAt propertyId leaseId tenantId").sort({ createdAt: -1 }).limit(CAP).lean(),
+    );
+    if (documents.length === 0) return empty;
+    // Un document attaché à un bail (sans immeuble propre) prend l'immeuble et le logement de ce bail.
+    const leaseIds = [...new Set(documents.filter((doc) => !doc.propertyId && doc.leaseId).map((doc) => String(doc.leaseId)))];
+    const leases = leaseIds.length ? asDocs(await Lease.find({ _id: { $in: leaseIds } }).select("propertyId unitId").lean()) : [];
+    const leaseById = new Map(leases.map((lease) => [idOf(lease), lease]));
+    const enriched = documents.map((doc) => {
+      const lease = doc.leaseId ? leaseById.get(String(doc.leaseId)) : undefined;
+      return lease ? { ...doc, propertyId: doc.propertyId ?? lease.propertyId, unitId: lease.unitId } : doc;
+    });
+    const lookups = await residentialLookups(enriched);
+    return { rows: enriched.map((doc) => residentialDocument(doc, lookups)) as unknown as Rows, truncated: documents.length >= CAP };
+  }
+
   // occupants et ententes (baux) partent des baux des propriétés visibles
   const leases = asDocs(
     await Lease.find({ deletedAt: null, ...ownProperty })
@@ -136,10 +182,11 @@ async function loadSector<V extends PortfolioView>(ctx: SectorContext, view: V, 
 
   const readsAssets = roleAllows(ctx.role, "assets", "read");
   const readsOccupancy = roleAllows(ctx.role, "occupancy", "read");
+  const isWorkView = view === "maintenance" || view === "inspections" || view === "documents";
   const need = {
-    properties: view === "properties" || view === "agreements" || view === "charges" || view === "occupants",
-    spaces: view === "properties" || view === "agreements" || view === "occupants",
-    parties: view === "occupants" || view === "agreements" || view === "charges",
+    properties: view === "properties" || view === "agreements" || view === "charges" || view === "occupants" || isWorkView,
+    spaces: view === "properties" || view === "agreements" || view === "occupants" || isWorkView,
+    parties: view === "occupants" || view === "agreements" || view === "charges" || isWorkView,
     agreements: view === "properties" || view === "occupants" || view === "agreements",
   };
 
@@ -176,6 +223,17 @@ async function loadSector<V extends PortfolioView>(ctx: SectorContext, view: V, 
       return { rows: sectorOccupants(partyDocs, agreementDocs, lookups, now) as unknown as Rows, truncated };
     case "agreements":
       return { rows: agreementDocs.map((agreement) => sectorAgreement(agreement, lookups, now)) as unknown as Rows, truncated };
+    case "maintenance":
+    case "inspections":
+    case "documents": {
+      const kind = WORK_VIEW_RECORD_KIND[view as "maintenance" | "inspections" | "documents"];
+      const definition = profile.records.find((candidate) => candidate.kind === kind);
+      // Chaque genre d'enregistrement a sa propre zone d'accès (par défaut l'exploitation) : même règle que l'onglet du secteur.
+      if (!definition || !roleAllows(ctx.role, definition.area ?? "operations", "read")) return { rows: [] as Rows, truncated };
+      const records = asDocs(await SectorRecord.find({ ...baseFilter(ctx, "records"), kind }).sort({ sortDate: -1, createdAt: -1 }).limit(CAP).lean());
+      const rows = records.map((record) => sectorWorkRow(record, lookups)).filter((row): row is NonNullable<typeof row> => row !== null);
+      return { rows: rows as unknown as Rows, truncated: truncated || records.length >= CAP };
+    }
     case "charges": {
       const open = asDocs(await SectorCharge.find({ ...baseFilter(ctx, "charges"), status: "pending" }).sort({ dueDate: 1 }).limit(CAP).lean());
       const settled = asDocs(await SectorCharge.find({ ...baseFilter(ctx, "charges"), status: { $in: ["paid", "void"] } }).sort({ dueDate: -1 }).limit(CAP).lean());

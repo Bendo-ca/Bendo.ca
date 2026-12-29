@@ -5,13 +5,14 @@ import { getAuthUserById } from "@/lib/auth-sql";
 import { eligibleForOwnerOrganization, autoOrganizationIdFor, planOwnerOrganization, type OwnerOrganizationCandidate } from "@/lib/platform/owner-organization";
 import { provisionOwnerOrganization } from "@/lib/platform/owner-organization-server";
 import { normalizeOrgRole } from "@/lib/platform/access";
-import { Invoice, Lease, Property, User } from "@/models";
+import { Document, Inspection, Invoice, Lease, MaintenanceRequest, Property, User } from "@/models";
 import Organization from "@/models/Organization";
 import OrganizationMember from "@/models/OrganizationMember";
 import SectorAgreement from "@/models/SectorAgreement";
 import SectorCharge from "@/models/SectorCharge";
 import SectorParty from "@/models/SectorParty";
 import SectorProperty from "@/models/SectorProperty";
+import SectorRecord from "@/models/SectorRecord";
 import SectorSpace from "@/models/SectorSpace";
 import {
   COPY_SECTOR,
@@ -20,8 +21,11 @@ import {
   planOwnerCopy,
   warn,
   type CopyReport,
+  type LegacyDocument,
+  type LegacyInspection,
   type LegacyInvoice,
   type LegacyLease,
+  type LegacyMaintenance,
   type LegacyProperty,
   type LegacyTenant,
   type OwnerPlan,
@@ -58,7 +62,7 @@ const ownerRefOf = (ownerId: string) => `owner:${ownerId}`;
 async function existingRefs(organizationId: string): Promise<Map<string, string>> {
   const org = oid(organizationId);
   const out = new Map<string, string>();
-  const withLegacy = [SectorProperty, SectorSpace, SectorParty, SectorAgreement] as const;
+  const withLegacy = [SectorProperty, SectorSpace, SectorParty, SectorAgreement, SectorRecord] as const;
   for (const model of withLegacy) {
     const docs = (await (model as unknown as mongoose.Model<Doc>).find({ organizationId: org, legacyRef: { $type: "string" } }).select("_id legacyRef").lean()) as unknown as Doc[];
     for (const doc of docs) out.set(String(doc.legacyRef), String(doc._id));
@@ -93,6 +97,7 @@ async function applyPlan(plan: OwnerPlan) {
   await insertMissing(SectorParty, plan.parties, "legacyRef");
   await insertMissing(SectorAgreement, plan.agreements, "legacyRef");
   await insertMissing(SectorCharge, plan.charges, "reference");
+  await insertMissing(SectorRecord, plan.records, "legacyRef");
 }
 
 /** Organisation actuelle du propriétaire, ou celle qui lui serait créée (essai à blanc : sans rien écrire). */
@@ -119,7 +124,7 @@ export async function copyResidentialToEngine(options: CopyOptions): Promise<Cop
   const errors: CopyResult["errors"] = [];
 
   // Les index d'unicité (une fiche copiée par référence d'origine) doivent exister avant d'écrire : création idempotente.
-  if (options.apply) await Promise.all([SectorProperty, SectorSpace, SectorParty, SectorAgreement, SectorCharge].map((model) => model.createIndexes()));
+  if (options.apply) await Promise.all([SectorProperty, SectorSpace, SectorParty, SectorAgreement, SectorCharge, SectorRecord].map((model) => model.createIndexes()));
 
   const filter: Doc = { deletedAt: null };
   if (options.ownerId) filter.ownerId = oid(options.ownerId);
@@ -158,12 +163,19 @@ export async function copyResidentialToEngine(options: CopyOptions): Promise<Cop
       const propertyIds = ownerProperties.map((property) => property._id);
       const leases = (await Lease.find({ propertyId: { $in: propertyIds }, deletedAt: null }).lean()) as unknown as LegacyLease[];
       const invoices = (await Invoice.find({ propertyId: { $in: propertyIds }, deletedAt: null }).lean()) as unknown as LegacyInvoice[];
+      const leaseIds = leases.map((lease) => lease._id);
+      const maintenance = (await MaintenanceRequest.find({ propertyId: { $in: propertyIds }, deletedAt: null }).lean()) as unknown as LegacyMaintenance[];
+      const inspections = (await Inspection.find({ propertyId: { $in: propertyIds }, deletedAt: null }).lean()) as unknown as LegacyInspection[];
+      // Documents : ceux des propriétés de ce propriétaire ou de ses baux. Seules les données descriptives sont lues (jamais le fichier ni les signatures).
+      const documents = (await Document.find({ deletedAt: null, $or: [{ propertyId: { $in: propertyIds } }, { leaseId: { $in: leaseIds } }] })
+        .select("name type category status expiresAt propertyId leaseId tenantId createdAt")
+        .lean()) as unknown as LegacyDocument[];
       const tenantIds = [...new Set(leases.map((lease) => String(lease.tenantId)))];
       const tenantDocs = tenantIds.length ? ((await User.find({ _id: { $in: tenantIds.map(oid) } }).select("firstName lastName name email phone").lean()) as unknown as LegacyTenant[]) : [];
       const tenants = new Map(tenantDocs.map((tenant) => [String(tenant._id), tenant]));
 
       const existing = willCreate ? new Map<string, string>() : await existingRefs(organizationId);
-      const plan = planOwnerCopy({ organizationId, existing, properties: ownerProperties, leases, tenants, invoices, now }, report);
+      const plan = planOwnerCopy({ organizationId, existing, properties: ownerProperties, leases, tenants, invoices, maintenance, inspections, documents, now }, report);
       countPlan(report, plan);
 
       if (options.apply) {
@@ -171,7 +183,7 @@ export async function copyResidentialToEngine(options: CopyOptions): Promise<Cop
         if (provisioned.organizationId !== organizationId) throw new Error("L'organisation du propriétaire a changé pendant la copie : relancez l'outil.");
         await applyPlan(plan);
       }
-      log(`${ownerRef} : ${plan.properties.length} propriété(s), ${plan.spaces.length} logement(s), ${plan.parties.length} locataire(s), ${plan.agreements.length} bail(s), ${plan.charges.length} frais à ${options.apply ? "copier" : "copier (essai à blanc)"}`);
+      log(`${ownerRef} : ${plan.properties.length} propriété(s), ${plan.spaces.length} logement(s), ${plan.parties.length} locataire(s), ${plan.agreements.length} bail(s), ${plan.charges.length} frais, ${plan.records.length} enregistrement(s) d'entretien/inspection/document à ${options.apply ? "copier" : "copier (essai à blanc)"}`);
     } catch (error) {
       errors.push({ ownerRef, message: error instanceof Error ? error.message : String(error) });
       log(`${ownerRef} : erreur, passage au suivant`);

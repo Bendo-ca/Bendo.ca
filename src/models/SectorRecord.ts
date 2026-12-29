@@ -15,6 +15,8 @@ export interface ISectorRecord extends mongoose.Document {
   data: Record<string, unknown>;
   /** Copie de la date principale (ISO) pour trier et filtrer sans ouvrir `data`. */
   sortDate?: Date;
+  /** Identité de l'enregistrement d'origine quand cette fiche en est la copie (outil de copie du résidentiel). */
+  legacyRef?: string;
   createdBy: string;
   createdAt: Date;
   updatedAt: Date;
@@ -33,11 +35,14 @@ const SectorRecordSchema = new Schema<ISectorRecord>(
     status: { type: String, required: true, trim: true, maxlength: 40 },
     data: { type: Schema.Types.Mixed, default: {} },
     sortDate: { type: Date },
+    legacyRef: { type: String, trim: true, maxlength: 120 },
     createdBy: { type: String, required: true },
   },
   { collection: "sector_records", timestamps: true, minimize: false },
 );
 
 SectorRecordSchema.index({ organizationId: 1, sector: 1, kind: 1, status: 1, sortDate: -1 });
+// Une fiche copiée par enregistrement d'origine, par organisation (les enregistrements créés dans le moteur n'ont pas de référence).
+SectorRecordSchema.index({ organizationId: 1, legacyRef: 1 }, { unique: true, partialFilterExpression: { legacyRef: { $type: "string" } } });
 
 export default (mongoose.models.SectorRecord as Model<ISectorRecord>) || mongoose.model<ISectorRecord>("SectorRecord", SectorRecordSchema);

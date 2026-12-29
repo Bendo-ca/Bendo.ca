@@ -39,10 +39,19 @@ export const COPY_WARNING_CODES = [
   "charge_kind_unmapped",
   "invoice_missing_amount",
   "invoice_orphan",
+  "maintenance_orphan",
+  "maintenance_unknown_status",
+  "maintenance_images_not_copied",
+  "inspection_orphan",
+  "inspection_cancelled_not_copied",
+  "inspection_details_not_copied",
+  "document_orphan",
+  "document_status_approximated",
+  "document_file_not_copied",
 ] as const;
 export type CopyWarningCode = (typeof COPY_WARNING_CODES)[number];
 
-export const COPY_ENTITIES = ["organizations", "properties", "spaces", "parties", "agreements", "charges"] as const;
+export const COPY_ENTITIES = ["organizations", "properties", "spaces", "parties", "agreements", "charges", "records"] as const;
 export type CopyEntity = (typeof COPY_ENTITIES)[number];
 
 export type CopyReport = {
@@ -171,6 +180,10 @@ export type LegacyLease = { _id: unknown; propertyId: unknown; unitId: unknown; 
 export type LegacyTenant = { _id: unknown; firstName?: unknown; lastName?: unknown; name?: unknown; email?: unknown; phone?: unknown };
 export type LegacyInvoice = { _id: unknown; leaseId?: unknown; propertyId?: unknown; unitId?: unknown; tenantId?: unknown; category?: unknown; invoiceNumber?: unknown; issueDate?: unknown; dueDate?: unknown; status?: unknown; totalAmount?: unknown; amountPaid?: unknown; lastPaymentDate?: unknown; notes?: unknown };
 
+export type LegacyMaintenance = { _id: unknown; propertyId: unknown; unitId?: unknown; tenantId?: unknown; title?: unknown; description?: unknown; priority?: unknown; status?: unknown; category?: unknown; scheduledDate?: unknown; completedDate?: unknown; estimatedCost?: unknown; actualCost?: unknown; images?: unknown; createdAt?: unknown };
+export type LegacyInspection = { _id: unknown; propertyId: unknown; tenantId?: unknown; leaseId?: unknown; type?: unknown; status?: unknown; scheduledDate?: unknown; completedDate?: unknown; overallCondition?: unknown; items?: Array<Doc> | null; photos?: unknown; tenantSignature?: unknown; inspectorSignature?: unknown; createdAt?: unknown };
+export type LegacyDocument = { _id: unknown; name?: unknown; type?: unknown; category?: unknown; status?: unknown; expiresAt?: unknown; propertyId?: unknown; leaseId?: unknown; tenantId?: unknown; createdAt?: unknown };
+
 export type OwnerBundle = {
   organizationId: string;
   /** Ensemble des références déjà copiées → identifiant de la fiche du moteur. */
@@ -179,6 +192,10 @@ export type OwnerBundle = {
   leases: LegacyLease[];
   tenants: Map<string, LegacyTenant>;
   invoices: LegacyInvoice[];
+  /** Entretien, inspections et documents (étape 5) : absents des anciens appels, donc facultatifs. */
+  maintenance?: LegacyMaintenance[];
+  inspections?: LegacyInspection[];
+  documents?: LegacyDocument[];
   now: Date;
 };
 
@@ -189,7 +206,8 @@ export type OwnerPlan = {
   parties: PlannedDoc[];
   agreements: PlannedDoc[];
   charges: PlannedDoc[];
-  existing: Record<"properties" | "spaces" | "parties" | "agreements" | "charges", number>;
+  records: PlannedDoc[];
+  existing: Record<"properties" | "spaces" | "parties" | "agreements" | "charges" | "records", number>;
 };
 
 /** Identifiant hexadécimal de 24 caractères : une valeur valide pour un ObjectId, sans dépendre de la base. */
@@ -220,7 +238,7 @@ export function personName(person: LegacyTenant): string {
  * prêts à insérer et alimente le rapport. Ce qui existe déjà (clé dans `existing`) n'est jamais recréé.
  */
 export function planOwnerCopy(bundle: OwnerBundle, report: CopyReport, newId: () => string = newHexId): OwnerPlan {
-  const plan: OwnerPlan = { properties: [], spaces: [], parties: [], agreements: [], charges: [], existing: { properties: 0, spaces: 0, parties: 0, agreements: 0, charges: 0 } };
+  const plan: OwnerPlan = { properties: [], spaces: [], parties: [], agreements: [], charges: [], records: [], existing: { properties: 0, spaces: 0, parties: 0, agreements: 0, charges: 0, records: 0 } };
   const { organizationId, existing, now } = bundle;
   const idFor = (ref: string, bucket: Exclude<keyof OwnerPlan, "existing">): { id: string; isNew: boolean } => {
     const found = existing.get(ref);
@@ -433,7 +451,222 @@ export function planOwnerCopy(bundle: OwnerBundle, report: CopyReport, newId: ()
       reference: iRef,
     });
   }
+
+  planRecords(bundle, report, plan, { idFor, base, propertyIdByLegacy, spaceIdByUnit, partyIdByTenant, agreementIdByLease });
   return plan;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Étape 5 : entretien, inspections et documents → enregistrements du moteur
+//
+// On ne copie que ce qui a un sens dans les enregistrements du moteur : titre, état, dates, liens vers l'immeuble, le
+// logement, le locataire et le bail copiés. Jamais de fichier, de photo, de signature, de téléphone ni d'adresse IP :
+// ces éléments restent dans les écrans d'origine (et le rapport le dit).
+
+export function mapMaintenanceStatus(value: unknown): { status: "open" | "in_progress" | "done" | "cancelled"; unknown: boolean } {
+  switch (value) {
+    case "submitted":
+    case "assigned":
+      return { status: "open", unknown: false };
+    case "in_progress":
+      return { status: "in_progress", unknown: false };
+    case "completed":
+      return { status: "done", unknown: false };
+    case "cancelled":
+      return { status: "cancelled", unknown: false };
+    default:
+      return { status: "open", unknown: true };
+  }
+}
+
+export function mapMaintenancePriority(value: unknown): "low" | "normal" | "high" | "urgent" {
+  switch (value) {
+    case "low":
+      return "low";
+    case "high":
+      return "high";
+    case "emergency":
+      return "urgent";
+    default:
+      return "normal"; // « medium » et toute valeur inconnue
+  }
+}
+
+/** Statut d'une inspection copiée ; null pour une inspection annulée (le moteur n'a pas d'état équivalent : elle reste dans les écrans d'origine). */
+export function mapInspectionStatus(inspection: Pick<LegacyInspection, "status" | "overallCondition" | "items">): "scheduled" | "passed" | "needs_action" | null {
+  if (inspection.status === "cancelled") return null;
+  if (inspection.status !== "completed") return "scheduled";
+  const attention = (inspection.items ?? []).some((item) => item.requiresAttention === true);
+  return attention || inspection.overallCondition === "poor" ? "needs_action" : "passed";
+}
+
+export function mapDocumentStatus(value: unknown): { status: "valid" | "expired" | "archived"; approximated: boolean } {
+  if (value === "expired") return { status: "expired", approximated: false };
+  if (value === "archived") return { status: "archived", approximated: false };
+  return { status: "valid", approximated: value !== "active" };
+}
+
+const INSPECTION_TITLES: Record<string, string> = {
+  move_in: "Inspection d'emménagement",
+  move_out: "Inspection de déménagement",
+  routine: "Inspection de routine",
+  maintenance: "Inspection d'entretien",
+};
+
+const dateOnly = (value: unknown): string | undefined => {
+  const parsed = date(value);
+  return parsed ? parsed.toISOString().slice(0, 10) : undefined;
+};
+
+type RecordContext = {
+  idFor: (ref: string, bucket: Exclude<keyof OwnerPlan, "existing">) => { id: string; isNew: boolean };
+  base: { organizationId: string; sector: typeof COPY_SECTOR; createdBy: string };
+  propertyIdByLegacy: Map<string, string>;
+  spaceIdByUnit: Map<string, string>;
+  partyIdByTenant: Map<string, string>;
+  agreementIdByLease: Map<string, string>;
+};
+
+function planRecords(bundle: OwnerBundle, report: CopyReport, plan: OwnerPlan, context: RecordContext) {
+  const { idFor, base, propertyIdByLegacy, spaceIdByUnit, partyIdByTenant, agreementIdByLease } = context;
+  const leaseById = new Map(bundle.leases.map((lease) => [String(lease._id), lease]));
+
+  for (const request of bundle.maintenance ?? []) {
+    const ref = legacyRefs.maintenance(request._id);
+    const propertyId = propertyIdByLegacy.get(String(request.propertyId));
+    if (!propertyId) {
+      warn(report, "maintenance_orphan", ref);
+      continue;
+    }
+    const status = mapMaintenanceStatus(request.status);
+    if (status.unknown) warn(report, "maintenance_unknown_status", ref);
+    if (Array.isArray(request.images) && request.images.length > 0) warn(report, "maintenance_images_not_copied", ref);
+    const r = idFor(ref, "records");
+    if (!r.isNew) continue;
+    const cost = request.actualCost ?? request.estimatedCost;
+    const due = dateOnly(request.scheduledDate);
+    const spaceId = request.unitId ? spaceIdByUnit.get(`${String(request.propertyId)}:${String(request.unitId)}`) : undefined;
+    const partyId = request.tenantId ? partyIdByTenant.get(String(request.tenantId)) : undefined;
+    plan.records.push({
+      _id: r.id,
+      ...base,
+      kind: "work_order",
+      propertyId,
+      ...(spaceId ? { spaceId } : {}),
+      ...(partyId ? { partyId } : {}),
+      title: text(request.title, 200) ?? "Demande d'entretien",
+      status: status.status,
+      data: {
+        ...(text(request.description, 2000) ? { description: text(request.description, 2000) } : {}),
+        priority: mapMaintenancePriority(request.priority),
+        ...(due ? { dueDate: due } : {}),
+        ...(cost !== undefined && cost !== null ? { costCents: toCents(cost) } : {}),
+        legacy: {
+          category: typeof request.category === "string" ? request.category : null,
+          status: typeof request.status === "string" ? request.status : null,
+          completedDate: dateOnly(request.completedDate) ?? null,
+        },
+      },
+      ...(due ? { sortDate: date(request.scheduledDate) } : date(request.createdAt) ? { sortDate: date(request.createdAt) } : {}),
+      legacyRef: ref,
+    });
+  }
+
+  for (const inspection of bundle.inspections ?? []) {
+    const ref = legacyRefs.inspection(inspection._id);
+    const propertyId = propertyIdByLegacy.get(String(inspection.propertyId));
+    if (!propertyId) {
+      warn(report, "inspection_orphan", ref);
+      continue;
+    }
+    const status = mapInspectionStatus(inspection);
+    if (status === null) {
+      warn(report, "inspection_cancelled_not_copied", ref);
+      continue;
+    }
+    warn(report, "inspection_details_not_copied", ref);
+    const r = idFor(ref, "records");
+    if (!r.isNew) continue;
+    const lease = inspection.leaseId ? leaseById.get(String(inspection.leaseId)) : undefined;
+    const spaceId = lease ? spaceIdByUnit.get(`${String(lease.propertyId)}:${String(lease.unitId)}`) : undefined;
+    const agreementId = inspection.leaseId ? agreementIdByLease.get(String(inspection.leaseId)) : undefined;
+    const partyId = inspection.tenantId ? partyIdByTenant.get(String(inspection.tenantId)) : undefined;
+    const items = inspection.items ?? [];
+    const attention = items.filter((item) => item.requiresAttention === true).length;
+    const when = dateOnly(inspection.completedDate) ?? dateOnly(inspection.scheduledDate) ?? dateOnly(bundle.now) ?? "";
+    const typeTitle = INSPECTION_TITLES[String(inspection.type)] ?? "Inspection";
+    plan.records.push({
+      _id: r.id,
+      ...base,
+      kind: "inspection",
+      propertyId,
+      ...(spaceId ? { spaceId } : {}),
+      ...(agreementId ? { agreementId } : {}),
+      ...(partyId ? { partyId } : {}),
+      title: `${typeTitle} ${when}`.trim().slice(0, 200),
+      status,
+      data: {
+        inspectionDate: when,
+        notes: `${items.length} élément(s) inspecté(s), ${attention} à corriger. Le détail, les photos et les signatures restent dans les écrans d'origine.`,
+        legacy: {
+          type: typeof inspection.type === "string" ? inspection.type : null,
+          status: typeof inspection.status === "string" ? inspection.status : null,
+          overallCondition: typeof inspection.overallCondition === "string" ? inspection.overallCondition : null,
+          items: items.length,
+          itemsNeedingAttention: attention,
+          photos: Array.isArray(inspection.photos) ? inspection.photos.length : 0,
+          signedByTenant: Boolean(inspection.tenantSignature),
+          signedByInspector: Boolean(inspection.inspectorSignature),
+        },
+      },
+      sortDate: date(inspection.completedDate) ?? date(inspection.scheduledDate) ?? bundle.now,
+      legacyRef: ref,
+    });
+  }
+
+  for (const document of bundle.documents ?? []) {
+    const ref = legacyRefs.document(document._id);
+    const lease = document.leaseId ? leaseById.get(String(document.leaseId)) : undefined;
+    const legacyPropertyId = document.propertyId ?? lease?.propertyId;
+    const propertyId = legacyPropertyId ? propertyIdByLegacy.get(String(legacyPropertyId)) : undefined;
+    if (!propertyId) {
+      warn(report, "document_orphan", ref);
+      continue;
+    }
+    const status = mapDocumentStatus(document.status);
+    if (status.approximated) warn(report, "document_status_approximated", `${ref}#${String(document.status)}`);
+    warn(report, "document_file_not_copied", ref);
+    const r = idFor(ref, "records");
+    if (!r.isNew) continue;
+    const spaceId = lease ? spaceIdByUnit.get(`${String(lease.propertyId)}:${String(lease.unitId)}`) : undefined;
+    const agreementId = document.leaseId ? agreementIdByLease.get(String(document.leaseId)) : undefined;
+    const tenantKey = document.tenantId ?? lease?.tenantId;
+    const partyId = tenantKey ? partyIdByTenant.get(String(tenantKey)) : undefined;
+    const expiry = dateOnly(document.expiresAt);
+    plan.records.push({
+      _id: r.id,
+      ...base,
+      kind: "document",
+      propertyId,
+      ...(spaceId ? { spaceId } : {}),
+      ...(agreementId ? { agreementId } : {}),
+      ...(partyId ? { partyId } : {}),
+      title: text(document.name, 200) ?? "Document",
+      status: status.status,
+      data: {
+        ...(text(document.type, 80) ?? text(document.category, 80) ? { documentType: text(document.type, 80) ?? text(document.category, 80) } : {}),
+        ...(expiry ? { expiryDate: expiry } : {}),
+        legacy: {
+          category: typeof document.category === "string" ? document.category : null,
+          status: typeof document.status === "string" ? document.status : null,
+          // Le fichier lui-même (et ses accès, signatures, partages) reste dans les écrans d'origine : aucun lien n'est copié.
+          fileInOriginalScreens: true,
+        },
+      },
+      ...(expiry ? { sortDate: date(document.expiresAt) } : {}),
+      legacyRef: ref,
+    });
+  }
 }
 
 /** Ce que le rapport doit compter une fois le plan d'un propriétaire établi. */
@@ -444,6 +677,7 @@ export function countPlan(report: CopyReport, plan: OwnerPlan) {
     ["parties", plan.parties, "parties"],
     ["agreements", plan.agreements, "agreements"],
     ["charges", plan.charges, "charges"],
+    ["records", plan.records, "records"],
   ];
   for (const [entity, docs, key] of pairs) {
     report.counts[entity].toCreate += docs.length;
