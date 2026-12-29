@@ -111,6 +111,7 @@ async function main() {
   check("une organisation est créée pour Dora, au résidentiel seulement", doraOrgs.length === 1 && doraOrgs[0].enabledSectors.length === 1 && doraOrgs[0].enabledSectors[0] === "residential", first);
   check("elle s'appelle « Portefeuille de Dora … », Dora en est l'administratrice, abonnement de base", doraOrgs[0]?.name === `Portefeuille de Dora ${LAST}` && doraOrgs[0]?.role === "org_admin" && doraOrgs[0]?.plan === "essential" && doraOrgs[0]?.sectorLimit === 1, first);
   check("le résidentiel est son espace actif et l'installation n'est plus à faire", first.data?.activeWorkspace?.sector === "residential" && first.data?.setupRequired === false, first);
+  check("l'écran « Ajouter une propriété » est informé que le moteur est allumé (le résidentiel y ouvre son secteur)", first.data?.residentialEngine === true, first);
   const orgDora = doraOrgs[0]?.organizationId;
   const burst = await Promise.all(Array.from({ length: 6 }, () => dora("GET", "/api/workspace")));
   check("six ouvertures simultanées ne créent aucun doublon", burst.every((reply) => reply.status === 200 && reply.data?.organizations?.length === 1 && reply.data.organizations[0].organizationId === orgDora), burst[0]);

@@ -286,7 +286,51 @@ Règles qui évitent les fausses réponses :
 - Les candidatures d'origine ne sont lues qu'en résumé ; leur statut « vérification en cours » est regroupé avec « à décider ».
 - L'« encaissé » dépend de l'échéance des frais, pas de la date du paiement : un loyer d'octobre payé en novembre compte en octobre.
 
-## 4. Plan des étapes suivantes (étape 7 proposée, non commencée)
+## 3 sexies. Étape 7 : la création d'une propriété résidentielle bascule vers le moteur (sur la branche, derrière l'interrupteur)
+
+L'étape 7 du plan avait deux volets : (a) **faire créer** les nouvelles propriétés résidentielles par le moteur, (b) **retirer** les anciens écrans et routes. Seul le volet (a) est fait ; le volet (b) est volontairement laissé à plus tard (raisons ci-dessous). **Rien n'est supprimé, rien n'est copié.**
+
+### Ce qui change quand `RESIDENTIAL_ENGINE_ENABLED` est allumé
+
+- L'écran « Ajouter une propriété » envoie le choix « Résidentiel » dans le **secteur Résidentiel** de l'organisation de la personne (créée automatiquement, résidentiel inclus d'office, sans place de secteur), au formulaire d'ajout d'une propriété du moteur. Un message l'annonce et un lien « Utiliser l'ancien formulaire résidentiel » reste affiché en tout temps.
+- Si la personne n'a aucune organisation où elle peut ajouter des propriétés (aucune organisation, secteur non ouvert pour elle, rôle en lecture seule ou administrateur sans organisation), on retombe sur l'ancien formulaire : la porte d'entrée ne bloque jamais le résidentiel. Avec plusieurs organisations, l'administrateur passe avant les autres rôles.
+- Les autres secteurs se décident exactement comme avant (`decidePropertyEntry`, cas testés inchangés).
+- L'API `/api/workspace` (lecture) indique `residentialEngine: true|false` ; c'est la seule information que l'écran reçoit, il ne lit pas la variable d'environnement.
+
+### Éteint (par défaut)
+
+Aucun changement : le choix « Résidentiel » ouvre l'ancien formulaire, aucun message n'apparaît, `residentialEngine` vaut `false`.
+
+### Retour arrière
+
+1. Remettre `RESIDENTIAL_ENGINE_ENABLED` à `false` (ou l'enlever) et redémarrer : la création résidentielle revient à l'ancien formulaire.
+2. Les propriétés créées dans le moteur **ne sont pas supprimées** : elles sont seulement invisibles tant que l'interrupteur est éteint (le secteur Résidentiel du moteur n'existe plus pour l'application). Les rallumer les fait réapparaître telles quelles. Les propriétés d'origine n'ont jamais été touchées.
+3. Aucune fonction d'origine n'a été retirée : le retour arrière ne demande aucune migration.
+
+### Pour l'allumer sur un vrai serveur (à faire par la personne responsable, jamais automatiquement)
+
+1. Sauvegarde fraîche et testée (voir `docs/server-deployment.md`) ; `npm run residential:copy` en **essai à blanc** et lecture du rapport (section 3 bis) ; copie réelle seulement avec accord explicite.
+2. Mettre `RESIDENTIAL_ENGINE_ENABLED=true`, redémarrer, vérifier avec un compte propriétaire de test : « Ajouter une propriété » → Résidentiel → secteur du moteur ; portefeuille « Tous mes secteurs » ; portail de l'occupant.
+3. Garder l'ancien formulaire sous la main (lien affiché) tant que les écarts ci-dessous existent.
+
+### Pourquoi les anciens écrans et routes ne sont PAS retirés
+
+- **Des fonctions n'ont pas d'équivalent dans le moteur** : toute la Comptabilité d'origine (dépenses, budgets, hypothèques, évaluation, connexions bancaires, boîte à outils québécoise), le dossier complet des candidatures et leur décision, le site public (vitrine, éteint par défaut), le paiement en ligne d'origine, et les actions d'origine sur les baux, les factures et les paiements (le portefeuille les affiche mais ne les remplace pas toutes). Les retirer ferait disparaître des fonctions utilisées.
+- **Les données d'origine ne sont pas encore copiées sur un vrai serveur** : retirer l'écran qui les montre avant la copie les rendrait inaccessibles.
+- **La copie n'est pas complète par construction** : fichiers, photos et signatures des documents, candidatures et dépenses d'origine restent dans leurs écrans.
+- Le plan exige un accord explicite avant toute suppression. **Le retrait se fera par tranches** (une famille d'écrans à la fois, par exemple la liste des propriétés) une fois que : (1) la copie réelle a été faite et vérifiée, (2) l'écran remplaçant couvre les mêmes actions, (3) la personne responsable a dit oui. Chaque tranche aura son propre test et son propre retour arrière (restaurer le fichier retiré depuis l'historique).
+
+### Fichiers
+
+`src/lib/platform/property-entry.ts` (décision pure : option `residentialEngine`), `src/app/api/workspace/route.ts` (indicateur), `src/app/dashboard/properties/new/page.tsx` (écran), `src/lib/tests/property-entry-algorithms.test.ts` (5 cas ajoutés).
+
+### Limites connues de l'étape 7
+
+- Une propriété créée dans le moteur n'apparaît pas dans les anciens écrans (liste des propriétés d'origine, comptabilité, vitrine) : elle se gère dans le secteur Résidentiel et le portefeuille « Tous mes secteurs ».
+- Le menu d'origine n'est pas masqué quand le moteur est allumé : les deux familles d'écrans coexistent.
+- Les propriétaires qui ont déjà des propriétés d'origine les gardent d'origine tant que la copie réelle n'a pas été faite.
+
+## 4. Plan des étapes
 
 Principes : une branche, des étapes que l'on peut fusionner une à une, `master` ne casse jamais, les 400+ tests et le parcours complet restent verts à chaque étape.
 
@@ -297,7 +341,7 @@ Principes : une branche, des étapes que l'on peut fusionner une à une, `master
 | 4 | **Faite sur la branche** : portail de l'occupant (ententes, frais, paiement simulé), invitation et rattachement de comptes (voir section 3 ter) | Aucune donnée existante modifiée |
 | 5 | **Faite sur la branche** : vues Entretien, Inspections et Documents, copie des fiches (sans fichiers, photos ni signatures) ; calendrier et messages inchangés (voir section 3 quater) | Copie, jamais suppression |
 | 6 | **Faite sur la branche** : vues Candidatures (résumé seulement, jamais copiées) et Rapports financiers multi-secteurs (CSV compris) ; la Comptabilité d'origine et le site public ne sont pas déplacés (écart documenté, voir section 3 quinquies) | Aucune donnée copiée ni modifiée |
-| 7 | Retrait des anciens écrans et des anciennes routes, une fois le remplaçant testé | Suppression seulement après accord explicite |
+| 7 | **Volet « création » fait sur la branche** (derrière l'interrupteur : « Ajouter une propriété » ouvre le secteur Résidentiel du moteur, ancien formulaire toujours offert, voir section 3 sexies). **Volet « retrait » non fait, volontairement** : retirer les anciens écrans et routes, tranche par tranche, une fois la copie réelle vérifiée et le remplaçant complet | Création : aucune donnée touchée. Retrait : suppression seulement après accord explicite |
 
 Règles pour toute étape qui touche aux données : sauvegarde testée avant, essai à blanc avec rapport, accord explicite de la personne responsable, jamais de suppression dans la même étape que la copie, retour arrière documenté.
 
@@ -310,5 +354,5 @@ Décisions déjà prises : le résidentiel ne consomme pas de place de secteur ;
 - Étape 2, parcours complets : `scripts/e2e-residential-engine.mjs` (serveur avec l'interrupteur **allumé**, troisième serveur de la CI : organisation automatique sans doublon même en requêtes simultanées, propriétaire existant, ni administrateur ni locataire, résidentiel hors limite de plan, parcours complet du moteur, étanchéité, portefeuille) et `scripts/e2e-sectors.mjs` section 13 (interrupteur **éteint** : rien ne change).
 - Étape 4, unitaires : `portal-algorithms.test.ts` (fiches copiées reconnues, solde, frais payables, totaux, tri, aucun champ interne, action « Inviter au portail » cohérente avec les profils). Parcours complet : `scripts/e2e-portal.mjs` (serveur interrupteur allumé, après l'étape copie : invitation, création de compte, rattachement d'un compte existant, jeton d'un autre compte refusé, étanchéité, paiement simulé unique même en simultané, fiches copiées ni visibles ni payables).
 - Étape 5, unitaires : `work-records-algorithms.test.ts` (adaptateurs d'entretien, d'inspections et de documents, enregistrements du moteur, recherche et tri, copie : liens, états, priorités, coût en cents, rien de sensible, avertissements, relance sans doublon, données conformes au profil). Parcours complet : `scripts/e2e-copy-residential.mjs` (demandes, inspections et document d'origine créés avant la copie ; fidélité des vues après ; aucune ligne en double ; inspection annulée visible d'origine ; cloisonnement entre propriétaires ; champ `legacyRef` forgé ignoré). Contrôle visuel : `ui_work.py` (trois pages, filtres, recherche, anglais).
-- Étape 6, unitaires : `reports-algorithms.test.ts` (périodes, fuseau de Montréal, facturé/encaissé/à recevoir/retard, dépenses connues ou « — », occupation, export CSV et formules, candidatures d'origine sans donnée sensible, candidatures du moteur, tri et recherche). Parcours complets : `scripts/e2e-sectors.mjs` section 12b (rapport comparé aux frais de l'écran du secteur, dépenses inscrites/annulées/anciennes, CSV, cloisonnement entre propriétaires, comptable vs lecteur, liste d'attente) et `scripts/e2e-copy-residential.mjs` (candidature d'origine sensible : une seule ligne, résumé seulement, jamais copiée). Contrôle visuel : `ui_work.py` (candidatures, rapports, anglais).
+- Étape 7, unitaires : `property-entry-algorithms.test.ts` (interrupteur éteint = comme avant ; allumé = secteur Résidentiel sans place de secteur ; repli sur l'ancien formulaire sans organisation, sans accès ou en lecture seule ; administrateur avant les autres ; autres secteurs inchangés). Parcours complets : `e2e-sectors.mjs` section 13 (indicateur éteint) et `e2e-residential-engine.mjs` (indicateur allumé). Contrôle visuel : `ui_residential.py` (allumé : message, lien d'ancien formulaire, ouverture du secteur, création d'une propriété dans le moteur, rien créé d'origine, ancien formulaire toujours utilisable) et `ui_work.py` section E2 (éteint : ancien formulaire).\n- Étape 6, unitaires : `reports-algorithms.test.ts` (périodes, fuseau de Montréal, facturé/encaissé/à recevoir/retard, dépenses connues ou « — », occupation, export CSV et formules, candidatures d'origine sans donnée sensible, candidatures du moteur, tri et recherche). Parcours complets : `scripts/e2e-sectors.mjs` section 12b (rapport comparé aux frais de l'écran du secteur, dépenses inscrites/annulées/anciennes, CSV, cloisonnement entre propriétaires, comptable vs lecteur, liste d'attente) et `scripts/e2e-copy-residential.mjs` (candidature d'origine sensible : une seule ligne, résumé seulement, jamais copiée). Contrôle visuel : `ui_work.py` (candidatures, rapports, anglais).
 - Parcours complets : `scripts/e2e-sectors.mjs` section 12 (isolation entre organisations, limites d'abonnement, concordance avec les écrans des secteurs, résidentiel de l'administrateur) et `scripts/e2e-journey.mjs` (isolation entre propriétaires, locataire sans accès, bail et facture visibles).

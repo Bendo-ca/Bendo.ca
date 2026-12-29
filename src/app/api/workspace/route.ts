@@ -14,6 +14,7 @@ import { getAuthUserByEmail, getAuthUserById } from "@/lib/auth-sql";
 import SectorProperty from "@/models/SectorProperty";
 import { getActiveWorkspace, listOrganizationsForUser, listWorkspacesForUser, selectWorkspace } from "@/lib/platform/workspace-server";
 import { ensureOwnerOrganizationQuietly } from "@/lib/platform/owner-organization-server";
+import { residentialEngineEnabled } from "@/lib/platform/residential-engine";
 
 export const dynamic = "force-dynamic";
 
@@ -27,7 +28,8 @@ export const GET = withAccessAndDB({})(async (user: AuthenticatedAccessUser) => 
   // Un propriétaire reçoit son organisation (et le résidentiel inclus d'office) à sa première visite ; inactif tant que le moteur résidentiel est éteint.
   await ensureOwnerOrganizationQuietly(user);
   const [workspaces, activeWorkspace, organizations] = await Promise.all([listWorkspacesForUser(user.id), getActiveWorkspace(user.id), listOrganizationsForUser(user.id)]);
-  return createSuccessResponse({ workspaces, activeWorkspace, organizations, setupRequired: workspaces.length === 0 });
+  // `residentialEngine` dit à l'écran « Ajouter une propriété » où envoyer le résidentiel (moteur allumé : son secteur ; éteint : formulaire d'origine).
+  return createSuccessResponse({ workspaces, activeWorkspace, organizations, setupRequired: workspaces.length === 0, residentialEngine: residentialEngineEnabled() });
 });
 
 export const POST = withAccessAndDB({})(async (user: AuthenticatedAccessUser, request: NextRequest) => {

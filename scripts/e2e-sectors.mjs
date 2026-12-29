@@ -672,6 +672,7 @@ async function main() {
   check("Alice n'a reçu aucune organisation automatique et son résidentiel n'est pas ouvert",
     aliceWorkspaceOff.status === 200 && (aliceWorkspaceOff.data?.organizations ?? []).length === 1
       && aliceWorkspaceOff.data.organizations.every((organization) => !organization.enabledSectors.includes("residential") && !organization.name.startsWith("Portefeuille de")), aliceWorkspaceOff);
+  check("l'indicateur « moteur résidentiel » de l'écran Ajouter une propriété est éteint : le résidentiel garde son formulaire d'origine", aliceWorkspaceOff.data?.residentialEngine === false, aliceWorkspaceOff);
   const newcomerEmail = `secteurs-nouveau-${run}@journey.example`;
   ok("création d'un propriétaire sans organisation", await admin("POST", "/api/users", { firstName: "Nina", lastName: "Secteurs", email: newcomerEmail, password: state.password, role: "manager" }));
   const { session: D0, response: d0In } = await signIn(newcomerEmail);
