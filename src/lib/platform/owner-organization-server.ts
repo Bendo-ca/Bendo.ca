@@ -38,7 +38,18 @@ function isDuplicateKey(error: unknown): boolean {
  */
 export async function ensureOwnerOrganization(user: AuthenticatedAccessUser): Promise<OwnerOrganizationResult | null> {
   if (!residentialEngineEnabled() || !eligibleForOwnerOrganization(user)) return null;
+  return provisionOwnerOrganization({ id: user.id, role: user.role, firstName: user.firstName, lastName: user.lastName, email: user.email });
+}
 
+/** Les informations d'une personne qui suffisent à lui préparer son organisation. */
+export type OwnerPerson = { id: string; role: string; firstName?: string | null; lastName?: string | null; email?: string | null };
+
+/**
+ * Cœur de `ensureOwnerOrganization`, sans le contrôle de l'interrupteur : sert aussi à l'outil de copie des données
+ * d'origine, qui doit pouvoir rattacher les propriétés à l'organisation de leur propriétaire. L'appelant décide
+ * si la personne a droit à une organisation (`eligibleForOwnerOrganization`).
+ */
+export async function provisionOwnerOrganization(user: OwnerPerson): Promise<OwnerOrganizationResult> {
   const memberships = await OrganizationMember.find({ userId: user.id, isActive: true }).lean();
   const adminMemberships = memberships.filter((membership) => normalizeOrgRole(membership.role) === "org_admin");
   const organizations = adminMemberships.length

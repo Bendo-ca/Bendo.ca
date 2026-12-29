@@ -117,6 +117,21 @@ jobs:
           RESIDENTIAL_ENGINE_ENABLED=true BETTER_AUTH_URL=http://localhost:3003 APP_URL=http://localhost:3003 npx next start -p 3003 > engine-server.log 2>&1 &
           for i in $(seq 1 60); do curl -sf http://localhost:3003/api/health > /dev/null && break; sleep 2; done
           BASE_URL=http://localhost:3003 JOURNEY_STATE_FILE=/tmp/journey-state.json node scripts/e2e-residential-engine.mjs
+          # Outil de copie du résidentiel d'origine vers le moteur (`npm run residential:copy`) : des propriétaires
+          # avec propriété, logements, locataire, bail et factures sont créés interrupteur éteint ; l'essai à blanc
+          # n'écrit rien ; la vraie copie exige --backup-done ; puis interrupteur allumé : une seule ligne par fiche,
+          # isolation, montants en cents, écrans d'origine intacts ; une 2e copie ne crée rien de plus.
+          export JOURNEY_STATE_FILE=/tmp/journey-state.json MAIL_SINK_FILE=/tmp/mails.jsonl
+          PHASE=prepare BASE_URL=http://localhost:3002 node scripts/e2e-copy-residential.mjs
+          npm run residential:copy -- --report=/tmp/copy-dry.json
+          PHASE=dry BASE_URL=http://localhost:3002 node scripts/e2e-copy-residential.mjs
+          if npm run residential:copy -- --apply; then echo "L'outil doit refuser --apply sans --backup-done"; exit 1; fi
+          PHASE=dry BASE_URL=http://localhost:3002 node scripts/e2e-copy-residential.mjs
+          npm run residential:copy -- --apply --backup-done --report=/tmp/copy-apply.json
+          PHASE=applied BASE_URL=http://localhost:3003 node scripts/e2e-copy-residential.mjs
+          PHASE=off BASE_URL=http://localhost:3002 node scripts/e2e-copy-residential.mjs
+          npm run residential:copy -- --apply --backup-done --report=/tmp/copy-again.json
+          PHASE=again BASE_URL=http://localhost:3003 node scripts/e2e-copy-residential.mjs
       - name: Journal du serveur
         if: failure()
         run: |

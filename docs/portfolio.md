@@ -85,14 +85,72 @@ Ce qui est construit, **sans rien changer tant que l'interrupteur est éteint** 
 
 Sur un serveur de test seulement : mettre `RESIDENTIAL_ENGINE_ENABLED=true` dans le fichier d'environnement, relancer l'application, ouvrir le tableau de bord (l'organisation du propriétaire est créée), puis aller à `/dashboard/sectors/residential`. Pour revenir à l'état d'origine : remettre `false` et relancer. Les organisations déjà créées restent en base, inactives (aucun écran ni aucune route ne les utilise tant que l'interrupteur est éteint).
 
-## 4. Plan des étapes suivantes (étapes 3 à 7 proposées, non commencées)
+## 3 bis. Étape 3 : l'outil de copie du résidentiel d'origine (sur la branche)
+
+Un outil en ligne de commande copie, pour chaque propriétaire, ses propriétés, logements, locataires, baux et factures dans son organisation du moteur. **Il ne supprime ni ne modifie rien dans les données d'origine** : il lit, puis ajoute côté moteur.
+
+```
+npm run residential:copy                              # essai à blanc : n'écrit rien, affiche ce qu'il copierait
+npm run residential:copy -- --apply --backup-done     # vraie copie (exige d'avoir fait une sauvegarde juste avant)
+npm run residential:copy -- --owner=<id du compte>    # un seul propriétaire à la fois
+npm run residential:copy -- --report=rapport.json     # rapport en JSON (identifiants seulement, aucun nom ni courriel)
+```
+
+Avec Docker : `docker compose --env-file .env.production run --rm migrate npm run residential:copy`.
+
+### Règles de sécurité de l'outil
+
+- **Essai à blanc par défaut.** Sans `--apply`, aucune écriture (pas même l'organisation). Avec `--apply` seul, l'outil refuse : il faut aussi `--backup-done`, écrit exprès pour confirmer qu'une sauvegarde vient d'être faite (`deploy/backup.sh`).
+- **Sans doublon, relançable.** Chaque fiche copiée garde la référence de son origine (`legacyRef` : `Property:<id>`, `Property:<id>:unit:<id>`, `User:<id>`, `Lease:<id>` ; pour les factures, `reference` = `legacy:Invoice:<id>`). Une contrainte d'unicité partielle (par organisation) l'impose en base ; relancer ne crée que ce qui manque.
+- **Un propriétaire à la fois.** Une erreur sur l'un est notée dans le rapport et n'empêche pas les autres (code de sortie 2).
+- **Les champs `legacyRef` et `userId` des fiches du moteur ne sont écrits que par l'outil** (et, plus tard, par l'invitation du portail) : l'API ordinaire ne les accepte pas, car les champs sont validés un par un selon le profil du secteur.
+
+### Correspondances
+
+| Données d'origine | Moteur résidentiel |
+| --- | --- |
+| Propriétaire (compte « gestionnaire ») | Organisation « Portefeuille de … » (celle qu'il a déjà s'il en administre une), rôle administrateur |
+| Propriété | Propriété (type d'immeuble, adresse, année ; le type d'origine est gardé dans `attributes.legacyPropertyType`) |
+| Logement (unité) | Espace : type selon les chambres (0 → studio, 1 → 3 ½, 2 → 4 ½, 3 → 5 ½, 4+ → 6 ½ et plus ; chambre → chambre ; maison → maison entière), loyer affiché en cents |
+| Locataire (compte) | Occupant « locataire » (archivé si tous ses baux sont terminés) **avec le lien vers son compte de connexion** (`userId`) : le portail du locataire (étape 4) s'y rattache sans nouveau compte |
+| Bail | Entente « bail », mêmes statuts (« en attente » → « en attente de signature »), loyer en cents par mois, jour de paiement ; les conditions d'origine (frais de retard, services…) sont conservées dans `terms.legacy` |
+| Facture | Frais : catégorie (loyer, stationnement, rangement, services, réparation, ménage, sinon « autre »), montant et montant payé en cents, statut payé / annulé / à recevoir |
+
+Le statut d'un logement se déduit des baux actifs (occupé, réservé, libre) ; « maintenance » et « indisponible » sont repris tels quels.
+
+### Ce que l'outil signale sans le corriger
+
+Le rapport (et le résumé affiché) compte, avec au plus dix identifiants en exemple : propriétaire introuvable, désactivé ou administrateur Bendo (propriétés **non copiées**) ; propriétés de type commercial, bureau ou local (copiées comme résidentielles, à reclasser) ; gestionnaire différent du propriétaire (n'est pas ajouté automatiquement à l'organisation) ; propriété non approuvée pour la vitrine publique (copiée comme active, l'état d'origine est gardé dans `attributes.legacyApprovalStatus` : le moteur n'a pas d'approbation) ; baux sans locataire ou sans logement ; statut de bail inconnu ; deux logements de même numéro ; catégorie de facture sans équivalent ; facture orpheline.
+
+**À faire vérifier par un juriste avant d'allumer l'interrupteur** : les baux avec dépôt de garantie, frais de retard ou dépôt pour animaux sont copiés **fidèlement**, tels quels, et signalés (`deposit_nonzero`, `late_fee_or_pet_deposit_nonzero`). L'outil n'applique ni ne corrige aucune règle légale ; le profil résidentiel du moteur, lui, ne propose ni dépôt ni frais de retard.
+
+### Ce qui change dans le portefeuille
+
+Une fiche copiée **remplace** son original dans « Tous mes secteurs » : une seule ligne, jamais deux (`hideCopiedLegacy`). Un original n'est masqué que si la personne voit aussi sa copie. L'interrupteur éteint, le moteur résidentiel reste fermé et les écrans d'origine montrent tout comme avant.
+
+Après une copie, l'organisation du propriétaire existe déjà (avec le secteur résidentiel) : elle apparaît dans la liste des organisations de l'administrateur Bendo même si l'interrupteur est éteint.
+
+### Ordre de mise en service proposé (à faire par la personne responsable)
+
+1. Sauvegarde (`deploy/backup.sh`) et essai à blanc ; lecture du rapport (surtout les points juridiques).
+2. Copie réelle (`--apply --backup-done`), éventuellement un propriétaire à la fois avec `--owner`.
+3. Allumer `RESIDENTIAL_ENGINE_ENABLED=true` sur un serveur de test d'abord ; vérifier « Tous mes secteurs ».
+4. Retour arrière : remettre l'interrupteur à `false` (les écrans d'origine n'ont jamais cessé de fonctionner). Les fiches copiées peuvent rester ; elles sont invisibles et ne coûtent rien.
+
+### Limites connues de l'étape 3
+
+- Les propriétés, baux et factures **créés après** la copie dans les écrans d'origine ne sont copiés qu'à la prochaine exécution de l'outil (qui peut être relancé à tout moment). La création n'est pas encore basculée vers le moteur (étape 7).
+- Les paiements, dépôts de garantie, documents, photos et pièces jointes ne sont pas copiés ici : ils relèvent des étapes 4 à 6. Un frais copié reste donc payable seulement par les écrans d'origine.
+- Les statuts « payé » des frais copiés viennent de la facture d'origine ; la date de paiement vient de `lastPaymentDate`. Les paiements partiels sont copiés comme montant payé.
+
+## 4. Plan des étapes suivantes (étapes 4 à 7 proposées, non commencées)
 
 Principes : une branche, des étapes que l'on peut fusionner une à une, `master` ne casse jamais, les 400+ tests et le parcours complet restent verts à chaque étape.
 
 | Étape | Contenu | Données touchées |
 | --- | --- | --- |
 | 2 | **Faite sur la branche** : profil « résidentiel », interrupteur éteint, résidentiel hors limite de plan, organisation automatique (voir section 3) | Aucune donnée existante touchée |
-| 3 | Script de copie des propriétés, logements, locataires et baux d'origine vers le moteur : **essai à blanc** (rapport sans écrire), puis copie réelle | Copie, jamais suppression |
+| 3 | **Faite sur la branche** : outil de copie des propriétés, logements, locataires, baux et factures d'origine vers le moteur, essai à blanc d'abord (voir section 3 bis) | Copie, jamais suppression |
 | 4 | Factures, paiements et paiement simulé du locataire sur le moteur ; portail locataire | Copie |
 | 5 | Entretien, inspections, documents, calendrier, messages rattachés aux espaces du moteur | Copie |
 | 6 | Candidatures et site public (vitrine éteinte par défaut), finances, comptabilité, rapports | Copie |
@@ -100,7 +158,7 @@ Principes : une branche, des étapes que l'on peut fusionner une à une, `master
 
 Règles pour toute étape qui touche aux données : sauvegarde testée avant, essai à blanc avec rapport, accord explicite de la personne responsable, jamais de suppression dans la même étape que la copie, retour arrière documenté.
 
-Décisions déjà prises : le résidentiel ne consomme pas de place de secteur ; les locataires gardent leur compte ; chaque propriétaire reçoit une organisation automatique (rôle d'administrateur d'organisation). Reste à décider pour l'étape 3 : comment un compte locataire se rattache à une fiche « occupant » (lien par courriel, validation du propriétaire), et quand la création des nouvelles propriétés bascule vers le moteur.
+Décisions déjà prises : le résidentiel ne consomme pas de place de secteur ; les locataires gardent leur compte ; chaque propriétaire reçoit une organisation automatique (rôle d'administrateur d'organisation). Reste à décider pour l'étape 4 : comment un compte locataire se rattache à une fiche « occupant » (lien par courriel, validation du propriétaire), et quand la création des nouvelles propriétés bascule vers le moteur.
 
 ## 5. Tests
 

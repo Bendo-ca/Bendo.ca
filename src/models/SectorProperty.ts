@@ -11,6 +11,8 @@ export interface ISectorProperty extends mongoose.Document {
   areaSqft?: number;
   attributes: Record<string, unknown>;
   status: "active" | "archived";
+  /** Enregistrement d'origine d'où cette fiche a été copiée (ex. « Property:<id> »). Posé par l'outil de copie, jamais par l'API. */
+  legacyRef?: string;
   createdBy: string;
   createdAt: Date;
   updatedAt: Date;
@@ -32,11 +34,13 @@ const SectorPropertySchema = new Schema<ISectorProperty>(
     areaSqft: { type: Number, min: 0 },
     attributes: { type: Schema.Types.Mixed, default: {} },
     status: { type: String, enum: ["active", "archived"], default: "active" },
+    legacyRef: { type: String, trim: true, maxlength: 120 },
     createdBy: { type: String, required: true },
   },
   { collection: "sector_properties", timestamps: true, minimize: false },
 );
 
 SectorPropertySchema.index({ organizationId: 1, sector: 1, status: 1, name: 1 });
+SectorPropertySchema.index({ organizationId: 1, legacyRef: 1 }, { unique: true, partialFilterExpression: { legacyRef: { $type: "string" } } });
 
 export default (mongoose.models.SectorProperty as Model<ISectorProperty>) || mongoose.model<ISectorProperty>("SectorProperty", SectorPropertySchema);

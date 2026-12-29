@@ -32,6 +32,11 @@ type Base = {
   organizationName?: string;
   /** Écran où la ligne se gère (écran d'origine pour le résidentiel, écran du secteur sinon). */
   href: string;
+  /**
+   * Identité de l'enregistrement d'origine : posée sur la ligne d'origine, et sur la ligne du moteur quand elle en est la copie.
+   * Quand les deux existent, la copie du moteur remplace la ligne d'origine (voir `hideCopiedLegacy`).
+   */
+  legacyRef?: string | null;
 };
 
 export type PortfolioProperty = Base & {
@@ -160,6 +165,26 @@ const id = (value: unknown): string => {
 
 export const toCents = (dollars: unknown): number => Math.round(num(dollars) * 100);
 
+/** Identité des enregistrements d'origine, telle que l'outil de copie la pose sur les fiches du moteur. */
+export const legacyRefs = {
+  property: (value: unknown) => `Property:${String(value)}`,
+  unit: (propertyId: unknown, unitId: unknown) => `Property:${String(propertyId)}:unit:${String(unitId)}`,
+  tenant: (value: unknown) => `User:${String(value)}`,
+  lease: (value: unknown) => `Lease:${String(value)}`,
+  /** Les frais n'ont pas de champ `legacyRef` : leur `reference` (unique par organisation) joue ce rôle. */
+  invoice: (value: unknown) => `legacy:Invoice:${String(value)}`,
+};
+
+/**
+ * Une fois une fiche copiée dans le moteur, la copie remplace l'originale dans le portefeuille : une seule ligne, jamais deux.
+ * Une ligne d'origine ne disparaît que si la personne voit aussi sa copie (sinon elle resterait sans rien).
+ */
+export function hideCopiedLegacy<T extends { source: PortfolioSource; legacyRef?: string | null }>(rows: readonly T[]): T[] {
+  const copied = new Set(rows.filter((row) => row.source === "sector" && row.legacyRef).map((row) => row.legacyRef as string));
+  if (copied.size === 0) return [...rows];
+  return rows.filter((row) => !(row.source === "residential" && row.legacyRef && copied.has(row.legacyRef)));
+}
+
 function iso(value: unknown): string | null {
   if (!value) return null;
   const date = value instanceof Date ? value : new Date(String(value));
@@ -209,6 +234,7 @@ export function residentialProperty(property: Doc): PortfolioProperty {
     ...RESIDENTIAL_BASE,
     key: `residential:${propertyId}`,
     id: propertyId,
+    legacyRef: legacyRefs.property(propertyId),
     name: str(property.name) || "—",
     address: joinAddress([address.street, address.city, address.state]),
     kind: type ? LEGACY_PROPERTY_TYPES[type] ?? humanize(type) : null,
@@ -258,6 +284,7 @@ export function residentialAgreement(lease: Doc, lookups: ResidentialLookups): P
   const status = str(lease.status);
   return {
     ...RESIDENTIAL_BASE,
+    legacyRef: legacyRefs.lease(leaseId),
     key: `residential:${leaseId}`,
     id: leaseId,
     partyName: tenantDisplayName(lookups.tenants.get(id(lease.tenantId))),
@@ -290,6 +317,7 @@ export function residentialOccupants(leases: Doc[], lookups: ResidentialLookups)
     const tenant = lookups.tenants.get(tenantId);
     rows.push({
       ...RESIDENTIAL_BASE,
+      legacyRef: legacyRefs.tenant(tenantId),
       key: `residential:${tenantId}`,
       id: tenantId,
       name: tenantDisplayName(tenant),
@@ -321,6 +349,7 @@ export function residentialCharge(invoice: Doc, lookups: ResidentialLookups, now
   else normalized = dueDate !== null && startOfDayMs(new Date(dueDate)) < startOfDayMs(now) ? "overdue" : "open";
   return {
     ...RESIDENTIAL_BASE,
+    legacyRef: legacyRefs.invoice(invoiceId),
     key: `residential:${invoiceId}`,
     id: invoiceId,
     title: str(invoice.invoiceNumber) || invoiceId,
@@ -348,8 +377,9 @@ export type SectorLookups = {
   parties: Map<string, Doc>;
 };
 
-function sectorBase(lookups: SectorLookups, entityId: string, tab: string): Omit<Base, "key" | "id"> & { key: string; id: string } {
+function sectorBase(lookups: SectorLookups, entityId: string, tab: string, legacyRef?: unknown): Omit<Base, "key" | "id"> & { key: string; id: string } {
   return {
+    legacyRef: typeof legacyRef === "string" && legacyRef ? legacyRef : null,
     key: `${lookups.sector}:${lookups.organizationId}:${entityId}`,
     id: entityId,
     source: "sector",
@@ -373,7 +403,7 @@ export function sectorProperty(property: Doc, spaces: Doc[], agreements: Doc[], 
   const address = (property.address ?? {}) as Doc;
   const occupiedSpaceIds = new Set(inPlace.map((agreement) => id(agreement.spaceId)));
   return {
-    ...sectorBase(lookups, propertyId, "properties"),
+    ...sectorBase(lookups, propertyId, "properties", property.legacyRef),
     name: str(property.name) || "—",
     address: joinAddress([address.street, address.city, address.province]),
     kind: null,
@@ -403,7 +433,7 @@ export function sectorAgreement(agreement: Doc, lookups: SectorLookups, now: Dat
   const space = lookups.spaces.get(id(agreement.spaceId));
   const period = str(agreement.ratePeriod) as RatePeriod;
   return {
-    ...sectorBase(lookups, agreementId, "agreements"),
+    ...sectorBase(lookups, agreementId, "agreements", agreement.legacyRef),
     partyName: str(agreement.partyName) || str(lookups.parties.get(id(agreement.partyId))?.name) || "—",
     propertyName: str(property?.name) || "—",
     spaceLabel: str(space?.code) || "—",
@@ -426,7 +456,7 @@ export function sectorOccupants(parties: Doc[], agreements: Doc[], lookups: Sect
     const property = reference ? lookups.properties.get(id(reference.propertyId)) : undefined;
     const space = reference ? lookups.spaces.get(id(reference.spaceId)) : undefined;
     return {
-      ...sectorBase(lookups, partyId, "parties"),
+      ...sectorBase(lookups, partyId, "parties", party.legacyRef),
       name: str(party.name) || "—",
       email: str(party.email) || null,
       phone: str(party.phone) || null,
@@ -450,7 +480,7 @@ export function sectorCharge(charge: Doc, lookups: SectorLookups, now: Date): Po
   else status = due !== null && startOfDayMs(new Date(due)) < startOfDayMs(now) ? "overdue" : "open";
   const property = lookups.properties.get(id(charge.propertyId));
   return {
-    ...sectorBase(lookups, chargeId, "charges"),
+    ...sectorBase(lookups, chargeId, "charges", charge.reference),
     title: str(charge.description) || str(charge.reference) || chargeId,
     kind: labelOf(lookups.profile.chargeKinds, str(charge.kind)),
     partyName: str(lookups.parties.get(id(charge.partyId))?.name) || null,

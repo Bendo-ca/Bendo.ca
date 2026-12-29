@@ -449,6 +449,10 @@ async function writeCharge(ctx: SectorContext, profile: SectorProfile, body: Doc
     }
   }
   if (ctx.propertyScope && !propertyId) return { ok: false, response: bad({ propertyId: "required" }) };
+  // Le préfixe « legacy: » appartient à l'outil de copie du résidentiel d'origine (il en fait la clé d'une facture copiée).
+  if (typeof checked.value.reference === "string" && checked.value.reference.trim().toLowerCase().startsWith("legacy:")) {
+    return { ok: false, response: bad({ reference: "reserved_prefix" }) };
+  }
   try {
     const created = await SectorCharge.create({
       ...orgFilter(ctx),

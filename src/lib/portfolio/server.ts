@@ -17,6 +17,7 @@ import {
   residentialAgreement,
   residentialCharge,
   residentialOccupants,
+  hideCopiedLegacy,
   residentialProperty,
   sectorAgreement,
   sectorCharge,
@@ -225,5 +226,6 @@ export async function loadPortfolio<V extends PortfolioView>(user: Authenticated
     rows.push(...loaded.rows);
     truncated = truncated || loaded.truncated;
   }
-  return { rows, truncated, denied };
+  // Une fiche déjà copiée dans le moteur n'apparaît qu'une fois : la copie remplace l'originale (`hideCopiedLegacy`).
+  return { rows: hideCopiedLegacy(rows), truncated, denied };
 }
