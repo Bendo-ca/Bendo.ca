@@ -17,7 +17,7 @@ Résultat : une propriété ajoutée dans un secteur n'apparaissait pas dans le 
 
 ## 2. Étape 1 : le portefeuille unifié (livrée sur la branche `feature/portefeuille-unifie`)
 
-Quatre pages en lecture seule, accessibles par le groupe « Tous mes secteurs » du menu de gauche :
+Quatre pages en lecture seule, accessibles par le groupe « Mes propriétés » du menu de gauche :
 
 | Page | Contenu | API |
 | --- | --- | --- |
@@ -126,7 +126,7 @@ Le rapport (et le résumé affiché) compte, avec au plus dix identifiants en ex
 
 ### Ce qui change dans le portefeuille
 
-Une fiche copiée **remplace** son original dans « Tous mes secteurs » : une seule ligne, jamais deux (`hideCopiedLegacy`). Un original n'est masqué que si la personne voit aussi sa copie. L'interrupteur éteint, le moteur résidentiel reste fermé et les écrans d'origine montrent tout comme avant.
+Une fiche copiée **remplace** son original dans « Mes propriétés » : une seule ligne, jamais deux (`hideCopiedLegacy`). Un original n'est masqué que si la personne voit aussi sa copie. L'interrupteur éteint, le moteur résidentiel reste fermé et les écrans d'origine montrent tout comme avant.
 
 Après une copie, l'organisation du propriétaire existe déjà (avec le secteur résidentiel) : elle apparaît dans la liste des organisations de l'administrateur Bendo même si l'interrupteur est éteint.
 
@@ -134,7 +134,7 @@ Après une copie, l'organisation du propriétaire existe déjà (avec le secteur
 
 1. Sauvegarde (`deploy/backup.sh`) et essai à blanc ; lecture du rapport (surtout les points juridiques).
 2. Copie réelle (`--apply --backup-done`), éventuellement un propriétaire à la fois avec `--owner`.
-3. Allumer `RESIDENTIAL_ENGINE_ENABLED=true` sur un serveur de test d'abord ; vérifier « Tous mes secteurs ».
+3. Allumer `RESIDENTIAL_ENGINE_ENABLED=true` sur un serveur de test d'abord ; vérifier « Mes propriétés ».
 4. Retour arrière : remettre l'interrupteur à `false` (les écrans d'origine n'ont jamais cessé de fonctionner). Les fiches copiées peuvent rester ; elles sont invisibles et ne coûtent rien.
 
 ### Limites connues de l'étape 3
@@ -188,7 +188,7 @@ Les fiches issues de l'outil de copie (`legacyRef`, références `legacy:`) **ne
 
 ## 3 quater. Étape 5 : entretien, inspections et documents (sur la branche)
 
-Trois nouvelles vues dans « Tous mes secteurs » (menu : Entretien, Inspections, Documents ; pages `/dashboard/portfolio/maintenance`, `/inspections`, `/documents` ; API `/api/portfolio/<vue>`), construites comme les quatre premières : une ligne commune pour les écrans d'origine et pour les enregistrements du moteur, recherche sans accents, filtres par secteur et par état, tri « ce qui reste à suivre d'abord », cloisonnement par propriétaire côté serveur.
+Trois nouvelles vues dans « Mes propriétés » (menu : Entretien, Inspections, Documents ; pages `/dashboard/portfolio/maintenance`, `/inspections`, `/documents` ; API `/api/portfolio/<vue>`), construites comme les quatre premières : une ligne commune pour les écrans d'origine et pour les enregistrements du moteur, recherche sans accents, filtres par secteur et par état, tri « ce qui reste à suivre d'abord », cloisonnement par propriétaire côté serveur.
 
 ### Ce que chaque vue réunit
 
@@ -235,7 +235,7 @@ Le rapport de l'outil compte : états inconnus (traités comme « ouverts »), �
 
 ## 3 quinquies. Étape 6 : candidatures et rapports financiers de tous les secteurs (sur la branche)
 
-Deux nouveautés dans « Tous mes secteurs » (menu : Candidatures, Rapports), en lecture seule, avec le même cloisonnement que les autres vues. **Rien n'est copié ni supprimé à cette étape.**
+Deux nouveautés dans « Mes propriétés » (menu : Candidatures, Rapports), en lecture seule, avec le même cloisonnement que les autres vues. **Rien n'est copié ni supprimé à cette étape.**
 
 ### Candidatures (`/dashboard/portfolio/applications`, API `/api/portfolio/applications`)
 
@@ -310,7 +310,7 @@ Aucun changement : le choix « Résidentiel » ouvre l'ancien formulaire, aucun 
 ### Pour l'allumer sur un vrai serveur (à faire par la personne responsable, jamais automatiquement)
 
 1. Sauvegarde fraîche et testée (voir `docs/server-deployment.md`) ; `npm run residential:copy` en **essai à blanc** et lecture du rapport (section 3 bis) ; copie réelle seulement avec accord explicite.
-2. Mettre `RESIDENTIAL_ENGINE_ENABLED=true`, redémarrer, vérifier avec un compte propriétaire de test : « Ajouter une propriété » → Résidentiel → secteur du moteur ; portefeuille « Tous mes secteurs » ; portail de l'occupant.
+2. Mettre `RESIDENTIAL_ENGINE_ENABLED=true`, redémarrer, vérifier avec un compte propriétaire de test : « Ajouter une propriété » → Résidentiel → secteur du moteur ; portefeuille « Mes propriétés » ; portail de l'occupant.
 3. Garder l'ancien formulaire sous la main (lien affiché) tant que les écarts ci-dessous existent.
 
 ### Pourquoi les anciens écrans et routes ne sont PAS retirés
@@ -326,8 +326,8 @@ Aucun changement : le choix « Résidentiel » ouvre l'ancien formulaire, aucun 
 
 ### Limites connues de l'étape 7
 
-- Une propriété créée dans le moteur n'apparaît pas dans les anciens écrans (liste des propriétés d'origine, comptabilité, vitrine) : elle se gère dans le secteur Résidentiel et le portefeuille « Tous mes secteurs ».
-- Le menu d'origine n'est pas masqué quand le moteur est allumé : les deux familles d'écrans coexistent.
+- Une propriété créée dans le moteur n'apparaît pas dans les anciens écrans (liste des propriétés d'origine, comptabilité, vitrine) : elle se gère dans le secteur Résidentiel et le portefeuille « Mes propriétés ».
+- Le menu d'origine n'est pas masqué quand le moteur est allumé : les deux familles d'écrans coexistent. Pour éviter la confusion, le groupe unifié s'appelle « Mes propriétés » (entrée principale) et l'ancienne section « Résidentiel » est devenue « Outils résidentiels avancés », **repliée par défaut** : elle s'ouvre d'un clic sur son titre, ou toute seule quand la page affichée est un écran d'origine. Les groupes Finances (comptabilité d'origine) et Communication ne changent pas. Aucun écran n'est retiré.
 - Les propriétaires qui ont déjà des propriétés d'origine les gardent d'origine tant que la copie réelle n'a pas été faite.
 
 ## 4. Plan des étapes

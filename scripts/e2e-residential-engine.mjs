@@ -198,7 +198,7 @@ async function main() {
   const view = await dora("GET", "/api/portfolio/properties?limit=200");
   const rows = view.data?.items ?? [];
   const mine = rows.find((row) => row.id === propertyId);
-  check("la propriété de Dora est dans « Tous mes secteurs », secteur résidentiel, source moteur", Boolean(mine) && mine.sector === "residential" && mine.source === "sector", view);
+  check("la propriété de Dora est dans « Mes propriétés », secteur résidentiel, source moteur", Boolean(mine) && mine.sector === "residential" && mine.source === "sector", view);
   check("le portefeuille d'Éric ne contient pas la propriété de Dora", !JSON.stringify((await eric("GET", "/api/portfolio/properties?limit=200")).data).includes(propertyId));
   const agreements = await dora("GET", "/api/portfolio/agreements?limit=200");
   check("le bail est dans le portefeuille, vocabulaire « Bail »", (agreements.data?.items ?? []).some((row) => row.sector === "residential" && row.type?.fr === "Bail"), agreements);
