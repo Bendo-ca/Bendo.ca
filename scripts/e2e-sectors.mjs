@@ -40,7 +40,8 @@ function client(extraHeaders = {}) {
       const index = pair.indexOf("=");
       jar.set(pair.slice(0, index), pair.slice(index + 1));
     }
-    const text = await response.text();
+    // `ignoreBOM` garde l'éventuel BOM du fichier CSV (response.text() l'enlèverait et le test ne verrait plus rien).
+    const text = new TextDecoder("utf-8", { ignoreBOM: true }).decode(await response.arrayBuffer());
     let json = null;
     try {
       json = JSON.parse(text);
@@ -509,6 +510,179 @@ async function main() {
   check("aucune entrée « résidentiel d'origine » ne se mêle aux secteurs", (aliceOverview.data?.sectors ?? []).every((entry) => entry.sector !== "residential" && entry.legacy === undefined), aliceOverview);
   const carlOverview = await C("GET", "/api/sectors/overview");
   check("Carl ne voit que sa carte industrielle", (carlOverview.data?.sectors ?? []).length === 1 && carlOverview.data.sectors[0].sector === "industrial" && carlOverview.data.residential === null, carlOverview);
+
+  console.log("12. Portefeuille unifié : propriétés, occupants, ententes et finances de tous les secteurs");
+  status("sans session, le portefeuille est fermé", await anonymous("GET", "/api/portfolio/properties"), 401);
+  status("une vue inconnue donne 404", await A("GET", "/api/portfolio/tenants"), 404, "unknown_view");
+  status("le portefeuille est en lecture seule", await A("POST", "/api/portfolio/properties", { name: "x" }), 405);
+
+  const portfolioAlice = await A("GET", "/api/portfolio/properties?limit=200");
+  ok("Alice lit son portefeuille de propriétés", portfolioAlice);
+  const aliceItems = portfolioAlice.data?.items ?? [];
+  check("toutes les lignes d'Alice viennent de son organisation et du moteur des secteurs",
+    aliceItems.length > 0 && aliceItems.every((row) => row.source === "sector" && row.organizationId === orgA && typeof row.key === "string" && typeof row.href === "string"), portfolioAlice);
+  check("le portefeuille d'Alice contient la Tour Dorchester du secteur commercial", aliceItems.some((row) => row.name === "Tour Dorchester" && row.sector === "commercial"), portfolioAlice);
+  const aliceSectors = [...new Set(aliceItems.map((row) => row.sector))];
+  check("l'abonnement limite le portefeuille : deux secteurs seulement, les autres sont signalés refusés (pas montrés)",
+    aliceSectors.length <= 2 && (portfolioAlice.data?.denied ?? []).length === 5 && portfolioAlice.data.denied.every((entry) => entry.reason === "sector_not_in_plan" && !aliceSectors.includes(entry.sector)), portfolioAlice);
+  const aliceCommercial = await A("GET", "/api/portfolio/properties?sector=commercial&status=active&limit=200");
+  const commercialNative = await A("GET", `${C0}/properties?limit=200`);
+  check("le portefeuille d'un secteur concorde avec l'écran du secteur", aliceCommercial.status === 200 && aliceCommercial.data?.total === commercialNative.pagination?.total && aliceCommercial.data.items.every((row) => row.sector === "commercial"), aliceCommercial);
+  check("les pastilles comptent tous les secteurs même quand un secteur est choisi", (aliceCommercial.data?.bySector ?? []).length === aliceSectors.length, aliceCommercial);
+  const searchedPortfolio = await A("GET", "/api/portfolio/properties?q=dorchester");
+  check("la recherche trouve la propriété sans tenir compte de la casse", searchedPortfolio.status === 200 && searchedPortfolio.data.total >= 1 && searchedPortfolio.data.items.every((row) => /dorchester/i.test(`${row.name} ${row.address}`)), searchedPortfolio);
+  const paged = await A("GET", "/api/portfolio/properties?limit=1&offset=0");
+  check("la pagination respecte la limite et annonce le total", paged.status === 200 && paged.data.items.length === 1 && paged.data.total === aliceItems.length && paged.pagination?.limit === 1, paged);
+  const hostile = await A("GET", `/api/portfolio/properties?q=${encodeURIComponent("(.*[")}&limit=abc&offset=-3&sector=__proto__`);
+  check("des paramètres hostiles ne cassent rien", hostile.status === 200 && hostile.data.total === 0, hostile);
+
+  const portfolioBoris = await B("GET", "/api/portfolio/properties?limit=200");
+  const borisOrg = borisWorkspace.data?.organizations?.[0]?.organizationId;
+  check("Boris ne voit rien d'Alice (ni propriété, ni organisation)",
+    portfolioBoris.status === 200 && (portfolioBoris.data?.items ?? []).every((row) => row.organizationId === borisOrg && row.name !== "Tour Dorchester"), portfolioBoris);
+  const portfolioCarl = await C("GET", "/api/portfolio/properties");
+  check("Carl, qui n'a ajouté aucune propriété, a un portefeuille vide mais valide", portfolioCarl.status === 200 && portfolioCarl.data?.total === 0 && (portfolioCarl.data?.denied ?? []).length === 0, portfolioCarl);
+
+  for (const view of ["occupants", "agreements", "charges"]) {
+    const response = await A("GET", `/api/portfolio/${view}?limit=200`);
+    check(`Alice lit la vue « ${view} » : seulement son organisation, avec des étiquettes bilingues`,
+      response.status === 200 && (response.data?.items ?? []).every((row) => row.organizationId === orgA && row.source === "sector"), response);
+    const other = await B("GET", `/api/portfolio/${view}?limit=200`);
+    check(`Boris ne voit aucune ligne « ${view} » d'Alice`, other.status === 200 && (other.data?.items ?? []).every((row) => row.organizationId !== orgA), other);
+  }
+  const occupants = await A("GET", "/api/portfolio/occupants?limit=200");
+  check("chaque occupant a un rôle dans les deux langues et un statut normalisé",
+    (occupants.data?.items ?? []).length > 0 && occupants.data.items.every((row) => row.role?.fr && row.role?.en && ["active", "former"].includes(row.status)), occupants);
+  const commercialOccupants = await A("GET", "/api/portfolio/occupants?sector=commercial&status=active&limit=200");
+  const nativeParties = await A("GET", `${C0}/parties?limit=200`);
+  check("les occupants d'un secteur concordent avec l'écran du secteur", commercialOccupants.status === 200 && commercialOccupants.data.total === nativeParties.pagination?.total, commercialOccupants);
+  const agreementsView = await A("GET", "/api/portfolio/agreements?limit=200");
+  check("chaque entente a son type, son tarif en cents entiers et un statut normalisé",
+    (agreementsView.data?.items ?? []).length > 0 && agreementsView.data.items.every((row) => row.type?.fr && Number.isInteger(row.rateCents) && ["active", "pending", "ended"].includes(row.status)), agreementsView);
+  const chargesView = await A("GET", "/api/portfolio/charges?limit=200");
+  check("chaque frais a des montants entiers et un statut normalisé, les en-retard d'abord",
+    (chargesView.data?.items ?? []).every((row) => Number.isInteger(row.amountCents) && Number.isInteger(row.paidCents) && ["open", "overdue", "paid", "void"].includes(row.status)), chargesView);
+  const rank = { overdue: 0, open: 1, paid: 2, void: 3 };
+  const chargeItems = chargesView.data?.items ?? [];
+  check("l'ordre des frais respecte la priorité (en retard, à payer, payé, annulé)", chargeItems.every((row, index) => index === 0 || rank[chargeItems[index - 1].status] <= rank[row.status]), chargesView);
+
+  const adminResidential = await admin("GET", "/api/portfolio/properties?sector=residential&limit=200");
+  ok("l'administrateur lit le résidentiel d'origine par le portefeuille", adminResidential);
+  check("le nombre de propriétés résidentielles concorde avec la carte du tableau de bord",
+    adminResidential.data?.items?.every((row) => row.source === "residential" && row.sector === "residential" && row.href.startsWith("/dashboard/properties/")) && adminResidential.data?.total === adminOverview.data?.residential?.properties, adminResidential);
+  const aliceResidential = await A("GET", "/api/portfolio/properties?sector=residential");
+  check("Alice, sans propriété résidentielle, ne reçoit aucune ligne du résidentiel d'origine", aliceResidential.status === 200 && aliceResidential.data.total === 0, aliceResidential);
+
+  console.log("12b. Candidatures et rapports financiers de tous les secteurs");
+  status("sans session, le rapport est fermé", await anonymous("GET", "/api/portfolio/reports"), 401);
+  status("une période inconnue est refusée", await A("GET", "/api/portfolio/reports?period=siecle"), 400, "invalid_period");
+  status("le rapport est en lecture seule", await A("POST", "/api/portfolio/reports", {}), 405);
+
+  const doraEmail = `secteurs-dora-${run}@journey.example`;
+  const eliEmail = `secteurs-eli-${run}@journey.example`;
+  const fannyEmail = `secteurs-fanny-${run}@journey.example`;
+  for (const [email, name] of [[doraEmail, "Dora"], [eliEmail, "Éli"], [fannyEmail, "Fanny"]]) {
+    ok(`création du compte ${name}`, await admin("POST", "/api/users", { firstName: name, lastName: "Rapports", email, password: state.password, role: "manager" }));
+  }
+  const { session: DO } = await signIn(doraEmail);
+  const { session: EL } = await signIn(eliEmail);
+  const { session: FA } = await signIn(fannyEmail);
+  const doraSpace = await DO("POST", "/api/workspace", { action: "create", name: `Groupe Dora ${run}`, sectors: ["senior_living"] });
+  ok("Dora ouvre un espace de résidences pour aînés", doraSpace);
+  const doraOrg = doraSpace.data?.organizationId;
+  const DR = "/api/sectors/senior_living";
+  const dProp = idOf((await DO("POST", `${DR}/properties`, { name: "Résidence du Rapport" })).data);
+  const dSuite1 = idOf((await DO("POST", `${DR}/spaces`, { propertyId: dProp, code: "301", spaceType: "studio", capacity: 1, listRateCents: 350000 })).data);
+  ok("un second espace, libre", await DO("POST", `${DR}/spaces`, { propertyId: dProp, code: "302", spaceType: "studio", capacity: 1, listRateCents: 350000 }));
+  const dResident = idOf((await DO("POST", `${DR}/parties`, { kind: "resident", name: "Roger Rapport", attributes: { preferredLanguage: "fr" } })).data);
+  ok("contrat d'hébergement", await DO("POST", `${DR}/agreements`, { spaceId: dSuite1, partyId: dResident, agreementType: "accommodation", status: "active", startDate: day(-100), rateCents: 350000, terms: { serviceLevel: "light", servicePackageCents: 50000, mealPlanCents: 30000 } }));
+  const doraMonthCharges = await DO("POST", `${DR}/actions/generate-monthly-charges`, { month: ymOf() });
+  check("trois frais pour 4 300 $", doraMonthCharges.status === 200 && doraMonthCharges.data?.created === 3 && doraMonthCharges.data?.totalCents === 430000, doraMonthCharges);
+  const doraCharges = await DO("GET", `${DR}/charges?limit=100`);
+  const doraRent = (doraCharges.data ?? []).find((charge) => charge.amountCents === 350000);
+  const doraService = (doraCharges.data ?? []).find((charge) => charge.amountCents === 50000);
+  ok("le loyer est payé en entier", await DO("PUT", `${DR}/charges/${idOf(doraRent)}`, { paidCents: 350000 }));
+  ok("les services sont payés en partie (200 $)", await DO("PUT", `${DR}/charges/${idOf(doraService)}`, { paidCents: 20000 }));
+  ok("Dora inscrit une dépense d'exploitation de 123,45 $", await DO("POST", `${DR}/records`, { kind: "operating_expense", title: "Électricité", status: "posted", propertyId: dProp, data: { category: "Électricité", amountCents: 12345, expenseDate: day(-1) } }));
+  ok("une dépense annulée ne compte pas", await DO("POST", `${DR}/records`, { kind: "operating_expense", title: "Erreur", status: "void", propertyId: dProp, data: { category: "Erreur", amountCents: 99900, expenseDate: day(-1) } }));
+  ok("une dépense d'il y a deux ans ne compte pas dans les 12 derniers mois", await DO("POST", `${DR}/records`, { kind: "operating_expense", title: "Ancienne", status: "posted", propertyId: dProp, data: { category: "Ancienne", amountCents: 88800, expenseDate: day(-760) } }));
+  ok("une demande d'admission qui a sa place dans la vue (liste d'attente)", await DO("POST", `${DR}/records`, { kind: "waitlist_entry", title: "Hélène Attente", data: { applicantName: "Hélène Attente", desiredMoveIn: day(30), preferredType: "studio" } }));
+
+  const doraReport = await DO("GET", "/api/portfolio/reports?period=last12");
+  ok("Dora lit son rapport des 12 derniers mois", doraReport);
+  const doraData = doraReport.data ?? {};
+  const doraRange = doraData.range ?? {};
+  const doraPaidCharges = await DO("GET", `${DR}/charges?limit=100`);
+  const doraInRange = (charge) => String(charge.dueDate ?? "").slice(0, 10) >= doraRange.from && String(charge.dueDate ?? "").slice(0, 10) < doraRange.to && charge.status !== "void";
+  const doraExpected = (doraPaidCharges.data ?? []).filter(doraInRange).reduce((total, charge) => ({
+    billed: total.billed + charge.amountCents,
+    collected: total.collected + Math.min(charge.paidCents ?? 0, charge.amountCents),
+  }), { billed: 0, collected: 0 });
+  check("le rapport ne contient que le secteur de Dora", Array.isArray(doraData.lines) && doraData.lines.length === 1 && doraData.lines[0].sector === "senior_living", doraReport);
+  const doraSenior = (doraData.lines ?? [])[0] ?? {};
+  check("le facturé concorde avec les frais de l'écran du secteur", doraExpected.billed > 0 && doraSenior.billedCents === doraExpected.billed, { status: 0, text: JSON.stringify({ doraSenior, doraExpected }) });
+  check("l'encaissé concorde (loyer payé + 200 $ sur les services)", doraSenior.collectedCents === doraExpected.collected, { status: 0, text: JSON.stringify({ doraSenior, doraExpected }) });
+  check("à recevoir = facturé − encaissé", doraSenior.outstandingCents === doraSenior.billedCents - doraSenior.collectedCents, doraReport);
+  check("le retard ne dépasse jamais ce qui reste à recevoir", doraSenior.overdueCents >= 0 && doraSenior.overdueCents <= doraSenior.outstandingCents, doraReport);
+  check("la dépense inscrite compte (123,45 $) ; l'annulée et l'ancienne non", doraSenior.expensesCents === 12345, { status: 0, text: JSON.stringify(doraSenior) });
+  check("encaissé moins dépenses", doraSenior.netCents === doraSenior.collectedCents - 12345, doraReport);
+  check("occupation : 1 espace occupé sur 2", doraSenior.spaces === 2 && doraSenior.occupiedSpaces === 1 && doraSenior.occupancyRate === 0.5, { status: 0, text: JSON.stringify(doraSenior) });
+  check("le total reprend l'unique secteur et ses dépenses sont complètes", doraData.total?.billedCents === doraSenior.billedCents && doraData.total?.expensesComplete === true && doraData.total?.netCents === doraSenior.netCents, doraReport);
+  const doraMonth = await DO("GET", "/api/portfolio/reports?period=month");
+  check("la période « mois » a un début et une fin cohérents", doraMonth.status === 200 && /^\d{4}-\d{2}-01$/.test(doraMonth.data?.range?.from) && doraMonth.data.range.to > doraMonth.data.range.from, doraMonth);
+  const doraYear = await DO("GET", "/api/portfolio/reports?period=year");
+  check("l'année couvre au moins le mois", doraYear.status === 200 && doraYear.data?.range?.from?.endsWith("-01-01") && (doraYear.data?.lines?.[0]?.billedCents ?? 0) >= (doraMonth.data?.lines?.[0]?.billedCents ?? 0), doraYear);
+
+  const doraCsv = await DO("GET", "/api/portfolio/reports?period=last12&format=csv&lang=fr");
+  check("l'export CSV s'ouvre dans Excel (BOM, « ; », virgule décimale) et contient le secteur et le total",
+    doraCsv.status === 200 && doraCsv.text.startsWith("\ufeffSecteur;Facturé ($);") && doraCsv.text.includes("Résidences pour aînés;") && doraCsv.text.trim().split("\r\n").length === 3 && /;123,45;/.test(doraCsv.text), doraCsv);
+  const doraCsvEn = await DO("GET", "/api/portfolio/reports?period=last12&format=csv&lang=en");
+  check("… et se télécharge aussi en anglais", doraCsvEn.status === 200 && doraCsvEn.text.includes("Sector;Billed ($);"), doraCsvEn);
+
+  // Cloisonnement : ni Boris (commercial), ni Carl (rien), ni Alice ne voient les chiffres de Dora.
+  const carlReport = await C("GET", "/api/portfolio/reports?period=last12");
+  check("Carl, sans donnée, a un rapport vide mais valide", carlReport.status === 200 && carlReport.data?.lines?.length === 0 && carlReport.data?.total?.billedCents === 0 && carlReport.data?.total?.occupancyRate === null, carlReport);
+  const borisReport = await B("GET", "/api/portfolio/reports?period=last12");
+  check("Boris ne voit rien du secteur de Dora", borisReport.status === 200 && (borisReport.data?.lines ?? []).every((line) => line.sector !== "senior_living"), borisReport);
+  const aliceReport = await A("GET", "/api/portfolio/reports?period=last12");
+  check("Alice ne voit pas la résidence de Dora (autre organisation)", aliceReport.status === 200 && !JSON.stringify(aliceReport.data).includes("Résidence du Rapport"), aliceReport);
+
+  // Rôles : un comptable (finances et rapports) voit les chiffres, un simple lecteur (ni finances ni rapports) n'en voit aucun.
+  ok("Dora invite Éli comme comptable", await DO("POST", "/api/workspace", { action: "add-member", organizationId: doraOrg, email: eliEmail, role: "accountant" }));
+  ok("Dora invite Fanny comme lectrice", await DO("POST", "/api/workspace", { action: "add-member", organizationId: doraOrg, email: fannyEmail, role: "viewer" }));
+  const eliReport = await EL("GET", "/api/portfolio/reports?period=last12");
+  check("le comptable voit les mêmes chiffres que Dora", eliReport.status === 200 && eliReport.data?.lines?.[0]?.billedCents === doraSenior.billedCents && eliReport.data?.lines?.[0]?.expensesCents === 12345, eliReport);
+  const fannyReport = await FA("GET", "/api/portfolio/reports?period=last12");
+  check("la lectrice ne reçoit aucun chiffre : le secteur est signalé refusé, rien d'autre",
+    fannyReport.status === 200 && fannyReport.data?.lines?.length === 0 && fannyReport.data?.total?.billedCents === 0 && (fannyReport.data?.denied ?? []).some((entry) => entry.sector === "senior_living" && entry.reason === "role_forbidden"), fannyReport);
+
+  // Candidatures : la liste d'attente du secteur apparaît dans la vue commune, avec les mots du secteur, sans fuite.
+  const doraApplications = await DO("GET", "/api/portfolio/applications?limit=200");
+  const doraWaiting = (doraApplications.data?.items ?? []).find((row) => row.title.includes("Hélène Attente"));
+  check("la liste d'attente apparaît dans « Candidatures »", doraApplications.status === 200 && doraWaiting?.source === "sector" && doraWaiting?.sector === "senior_living" && doraWaiting?.workKind === "application", doraApplications);
+  check("… à décider, avec le genre de demande du secteur", doraWaiting?.status === "open" && doraWaiting?.category?.fr === "Liste d'attente" && doraWaiting?.statusDetail?.fr === "En attente", { status: 0, text: JSON.stringify(doraWaiting) });
+  check("Boris et Carl ne la voient pas", !JSON.stringify((await B("GET", "/api/portfolio/applications?limit=200")).data).includes("Hélène Attente") && (await C("GET", "/api/portfolio/applications")).data?.total === 0);
+  check("Fanny (lectrice : occupation en lecture) voit la liste d'attente ; elle n'a toutefois aucun accès aux finances",
+    (await FA("GET", "/api/portfolio/applications?limit=200")).data?.items?.some((row) => row.title.includes("Hélène Attente")) === true);
+  const doraSearched = await DO("GET", "/api/portfolio/applications?q=helene");
+  check("la recherche ignore les accents", doraSearched.status === 200 && doraSearched.data?.total === 1, doraSearched);
+
+  console.log("13. Moteur résidentiel éteint (par défaut) : rien ne change");
+  const aliceWorkspaceOff = await A("GET", "/api/workspace");
+  check("Alice n'a reçu aucune organisation automatique et son résidentiel n'est pas ouvert",
+    aliceWorkspaceOff.status === 200 && (aliceWorkspaceOff.data?.organizations ?? []).length === 1
+      && aliceWorkspaceOff.data.organizations.every((organization) => !organization.enabledSectors.includes("residential") && !organization.name.startsWith("Portefeuille de")), aliceWorkspaceOff);
+  check("l'indicateur « moteur résidentiel » de l'écran Ajouter une propriété est éteint : le résidentiel garde son formulaire d'origine", aliceWorkspaceOff.data?.residentialEngine === false, aliceWorkspaceOff);
+  const newcomerEmail = `secteurs-nouveau-${run}@journey.example`;
+  ok("création d'un propriétaire sans organisation", await admin("POST", "/api/users", { firstName: "Nina", lastName: "Secteurs", email: newcomerEmail, password: state.password, role: "manager" }));
+  const { session: D0, response: d0In } = await signIn(newcomerEmail);
+  ok("il se connecte", d0In);
+  const newcomer = await D0("GET", "/api/workspace");
+  check("aucune organisation n'est créée pour lui : l'installation reste à faire", newcomer.status === 200 && (newcomer.data?.organizations ?? []).length === 0 && newcomer.data?.setupRequired === true, newcomer);
+  status("le moteur résidentiel répond comme avant : écrans d'origine", await D0("GET", "/api/sectors/residential/properties"), 404, "sector_uses_original_screens");
+  status("et l'ouverture directe du résidentiel ne crée toujours rien", await D0("GET", "/api/sectors/residential/dashboard"), 403, "not_member");
+  const stillNone = await D0("GET", "/api/workspace");
+  check("après ces visites, toujours aucune organisation", (stillNone.data?.organizations ?? []).length === 0, stillNone);
 
   console.log(`\n${passes} réussies, ${failures} échecs`);
   process.exitCode = failures ? 1 : 0;

@@ -17,7 +17,7 @@ Bendo est une seule plateforme. Une **organisation** peut ouvrir un ou plusieurs
 | Résidences pour aînés | `senior_living` | Disponible (volet administratif seulement) | `/dashboard/sectors/senior_living` |
 | Hôtellerie | `hospitality` | **Expérimental** (accès explicite requis) | `/dashboard/sectors/hospitality` |
 
-Le résidentiel d'origine n'a pas été migré : il n'a pas de profil dans le moteur, et ses routes de tableau de bord renvoient 403 `not_member` ou 404. Il ne compte pas dans les places de secteur de l'abonnement. Ses propriétés appartiennent à un propriétaire (`ownerId`/`managerId`), pas à une organisation.
+Le résidentiel d'origine n'a pas été migré : il n'a pas de profil dans le moteur, et ses routes de tableau de bord renvoient 403 `not_member` ou 404. Il ne compte pas dans les places de secteur de l'abonnement. Ses propriétés appartiennent à un propriétaire (`ownerId`/`managerId`), pas à une organisation. **Mise à jour (étape 2, sur la branche `feature/portefeuille-unifie`)** : un profil « Résidentiel » existe désormais dans le moteur, derrière l'interrupteur `RESIDENTIAL_ENGINE_ENABLED` (éteint par défaut) ; le résidentiel est alors inclus d'office dans l'abonnement (il ne prend aucune place de secteur) et chaque propriétaire reçoit une organisation automatique. Éteint, tout ce qui précède reste exact. Voir `docs/portfolio.md` section 3.
 
 ### Un seul point d'entrée : « Ajouter une propriété »
 
@@ -168,6 +168,7 @@ Tout ce qui est listé ci-dessous est couvert par `scripts/e2e-sectors.mjs` (par
 ## 8. Limites connues
 
 - Pas d'intégrations externes (PMS, canaux de réservation, contrôle d'accès, paiements réels). Le paiement reste simulé.
+- Les pages « Mes propriétés » (`/dashboard/portfolio/*`, voir `docs/portfolio.md`) réunissent en lecture le résidentiel d'origine et les secteurs ; elles ne remplacent pas encore les écrans d'origine.
 - Les écrans résidentiels d'origine ne passent pas par ce moteur : ils gardent leurs propres tables, leurs types de propriété et leur tableau de bord. Les cartes les réunissent à l'affichage ; les données ne sont pas fusionnées.
 - Le tableau de bord d'origine utilise l'opérateur d'agrégation `$cond`, que la base de test locale (FerretDB) ne supporte pas ; l'affichage du bandeau a été vérifié avec une réponse simulée localement, et la CI (vrai MongoDB) exécute la vraie requête.
 - Les fonctions d'IA ne sont pas démarrées.

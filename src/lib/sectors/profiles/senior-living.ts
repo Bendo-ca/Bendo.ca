@@ -1,5 +1,5 @@
 import type { SectorProfile } from "../types";
-import { COMMON_CHARGE_KINDS, DOCUMENT, INSPECTION, OPERATING_EXPENSE, WORK_ORDER, f, o, sel, st } from "./helpers";
+import { COMMON_CHARGE_KINDS, DOCUMENT, INSPECTION, OPERATING_EXPENSE, WORK_ORDER, f, o, sel, st, INVITE_PARTY_ACTION } from "./helpers";
 
 /** Volet administratif seulement : aucun dossier clinique ni gestion de médicaments (cadre distinct à concevoir). */
 export const seniorLivingProfile: SectorProfile = {
@@ -47,5 +47,5 @@ export const seniorLivingProfile: SectorProfile = {
     INSPECTION,
     DOCUMENT,
   ],
-  actions: [{ id: "generate-monthly-charges", label: { fr: "Générer les frais du mois", en: "Generate monthly charges" }, description: { fr: "Hébergement, forfait de services et repas de chaque résident actif.", en: "Accommodation, service package and meals for each active resident." } }],
+  actions: [INVITE_PARTY_ACTION, { id: "generate-monthly-charges", label: { fr: "Générer les frais du mois", en: "Generate monthly charges" }, description: { fr: "Hébergement, forfait de services et repas de chaque résident actif.", en: "Accommodation, service package and meals for each active resident." } }],
 };

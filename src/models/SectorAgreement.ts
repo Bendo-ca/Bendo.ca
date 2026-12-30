@@ -19,6 +19,8 @@ export interface ISectorAgreement extends mongoose.Document {
   depositCents: number;
   terms: Record<string, unknown>;
   notes?: string;
+  /** Enregistrement d'origine d'où cette entente a été copiée (ex. « Lease:<id> »). */
+  legacyRef?: string;
   createdBy: string;
   createdAt: Date;
   updatedAt: Date;
@@ -41,6 +43,7 @@ const SectorAgreementSchema = new Schema<ISectorAgreement>(
     depositCents: { type: Number, min: 0, default: 0 },
     terms: { type: Schema.Types.Mixed, default: {} },
     notes: { type: String, trim: true, maxlength: 4000 },
+    legacyRef: { type: String, trim: true, maxlength: 120 },
     createdBy: { type: String, required: true },
   },
   { collection: "sector_agreements", timestamps: true, minimize: false },
@@ -48,5 +51,7 @@ const SectorAgreementSchema = new Schema<ISectorAgreement>(
 
 SectorAgreementSchema.index({ organizationId: 1, sector: 1, status: 1, startDate: 1 });
 SectorAgreementSchema.index({ organizationId: 1, spaceId: 1, startDate: 1 });
+SectorAgreementSchema.index({ partyId: 1, status: 1 });
+SectorAgreementSchema.index({ organizationId: 1, legacyRef: 1 }, { unique: true, partialFilterExpression: { legacyRef: { $type: "string" } } });
 
 export default (mongoose.models.SectorAgreement as Model<ISectorAgreement>) || mongoose.model<ISectorAgreement>("SectorAgreement", SectorAgreementSchema);

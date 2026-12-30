@@ -3,10 +3,12 @@ import test from "node:test";
 import { PROPERTY_SECTORS } from "@/lib/platform/catalog";
 import { ACTION_ACCESS } from "@/lib/sectors/action-access";
 import { ENGINE_SECTORS, getSectorProfile, occupyingStatusIds } from "@/lib/sectors/profiles";
+import { residentialProfile } from "@/lib/sectors/profiles/residential";
 import { RATE_PERIODS, type FieldDef, type SectorProfile } from "@/lib/sectors/types";
 import { parseDateOnly, parseDateTime, validateFields } from "@/lib/sectors/validation";
 
-const profiles = ENGINE_SECTORS.map((sector) => getSectorProfile(sector)!);
+// Le profil résidentiel (derrière son interrupteur) doit respecter les mêmes règles de cohérence que les autres.
+const profiles = [...ENGINE_SECTORS.map((sector) => getSectorProfile(sector)!), residentialProfile];
 
 function allFieldLists(profile: SectorProfile): { where: string; fields: readonly FieldDef[] }[] {
   return [
@@ -120,7 +122,7 @@ test("les dates doivent exister réellement", () => {
 });
 
 test("chaque outil déclaré par un profil a une règle d'accès, et rien n'est déclaré en trop", () => {
-  const declared = new Set(ENGINE_SECTORS.flatMap((sector) => getSectorProfile(sector)!.actions.map((action) => action.id)));
+  const declared = new Set(profiles.flatMap((profile) => profile.actions.map((action) => action.id)));
   for (const id of declared) assert.ok(ACTION_ACCESS[id], `règle d'accès manquante pour ${id}`);
   for (const id of Object.keys(ACTION_ACCESS)) assert.ok(declared.has(id), `règle d'accès sans outil : ${id}`);
 });

@@ -57,8 +57,8 @@ test("chaque porte fermée refuse avec sa propre raison", () => {
   assert.equal(reason({ member: { isActive: true, role: "maintenance_technician", allowedSectors: ["residential"] }, area: "finance" }), "role_forbidden");
 });
 
-test("le plan Essentiel ferme un deuxième secteur, le plan Professionnel l'ouvre", () => {
-  const two = {
+test("le résidentiel, inclus d'office, ne prend pas la place du premier secteur acheté", () => {
+  const withResidential = {
     sector: "commercial" as const,
     organization: {
       ...input().organization!,
@@ -67,6 +67,20 @@ test("le plan Essentiel ferme un deuxième secteur, le plan Professionnel l'ouvr
     },
     member: { isActive: true, role: "org_admin", allowedSectors: ["residential", "commercial"] as const },
     entitledModules: [...core, "commercial_leasing"] as never,
+  };
+  assert.equal(decideSectorAccess(input(withResidential)).allowed, true);
+});
+
+test("le plan Essentiel ferme un deuxième secteur, le plan Professionnel l'ouvre", () => {
+  const two = {
+    sector: "industrial" as const,
+    organization: {
+      ...input().organization!,
+      enabledSectors: ["residential", "commercial", "industrial"] as const,
+      enabledModules: [...core, "residential_operations", "commercial_leasing", "industrial_operations"] as never,
+    },
+    member: { isActive: true, role: "org_admin", allowedSectors: ["residential", "commercial", "industrial"] as const },
+    entitledModules: [...core, "industrial_operations"] as never,
   };
   const essential = decideSectorAccess(input(two));
   assert.deepEqual(essential, { allowed: false, reason: "sector_not_in_plan" });

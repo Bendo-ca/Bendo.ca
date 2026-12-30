@@ -15,6 +15,8 @@ export interface ISectorSpace extends mongoose.Document {
   ratePeriod: RatePeriod;
   status: string;
   attributes: Record<string, unknown>;
+  /** Enregistrement d'origine d'où cet espace a été copié (ex. « Property:<id>:unit:<id> »). */
+  legacyRef?: string;
   createdBy: string;
   createdAt: Date;
   updatedAt: Date;
@@ -37,6 +39,7 @@ const SectorSpaceSchema = new Schema<ISectorSpace>(
     ratePeriod: { type: String, enum: RATE_PERIODS, default: "month" },
     status: { type: String, enum: SPACE_STATUSES, default: "vacant" },
     attributes: { type: Schema.Types.Mixed, default: {} },
+    legacyRef: { type: String, trim: true, maxlength: 120 },
     createdBy: { type: String, required: true },
   },
   { collection: "sector_spaces", timestamps: true, minimize: false },
@@ -44,5 +47,6 @@ const SectorSpaceSchema = new Schema<ISectorSpace>(
 
 SectorSpaceSchema.index({ organizationId: 1, sector: 1, propertyId: 1, code: 1 }, { unique: true });
 SectorSpaceSchema.index({ organizationId: 1, sector: 1, status: 1 });
+SectorSpaceSchema.index({ organizationId: 1, legacyRef: 1 }, { unique: true, partialFilterExpression: { legacyRef: { $type: "string" } } });
 
 export default (mongoose.models.SectorSpace as Model<ISectorSpace>) || mongoose.model<ISectorSpace>("SectorSpace", SectorSpaceSchema);

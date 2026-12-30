@@ -17,14 +17,16 @@ export const dynamic = "force-dynamic";
 export const GET = withAccessAndDB({})(async (user: AuthenticatedAccessUser) => {
   const workspaces = await listWorkspacesForUser(user.id);
   const sectors = [];
-  // Le résidentiel d'origine n'a pas de profil dans le moteur : sa carte vient de ses propres données (voir plus bas).
+  // La carte résidentielle vient des écrans d'origine (voir plus bas), même quand le moteur « Résidentiel » est allumé :
+  // tant que les données ne sont pas copiées, une seule carte résidentielle est montrée.
   let hasResidentialWorkspace = false;
   for (const workspace of workspaces) {
-    const profile = getSectorProfile(workspace.sector);
-    if (!profile) {
-      if (workspace.sector === "residential") hasResidentialWorkspace = true;
+    if (workspace.sector === "residential") {
+      hasResidentialWorkspace = true;
       continue;
     }
+    const profile = getSectorProfile(workspace.sector);
+    if (!profile) continue;
     const access = await resolveSectorAccess(user, workspace.sector, "reporting", "read");
     // resolveSectorAccess choisit l'organisation active ; on ne résume que celle qui correspond à cet espace.
     if (!access.ok) {

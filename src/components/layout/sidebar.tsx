@@ -58,6 +58,7 @@ import {
   PanelsTopLeft,
   SlidersHorizontal,
   BriefcaseBusiness,
+  Layers,
 } from "lucide-react";
 import { UserRole } from "@/types";
 import { useTheme } from "next-themes";
@@ -104,6 +105,11 @@ interface NavItem {
 
 interface NavSection {
   title?: string;
+  /**
+   * Groupe replié par défaut : il s'ouvre tout seul quand la page affichée en fait partie, ou quand la personne clique
+   * sur son titre. Sert aux outils d'origine qui coexistent avec la vue unifiée (« Mes propriétés »).
+   */
+  collapsible?: boolean;
   items: NavItem[];
 }
 
@@ -128,10 +134,82 @@ const navigationSections: NavSection[] = [
         icon: PanelsTopLeft,
         roles: [UserRole.ADMIN, UserRole.MANAGER],
       },
+      // Espace de l'occupant pour les secteurs du moteur (résidence, chambre, local, case…) : ententes et frais, paiement simulé.
+      {
+        title: "nav.portal",
+        href: "/dashboard/portal",
+        icon: Building2,
+        roles: [UserRole.TENANT],
+      },
+      // Vue unifiée : le résidentiel d'origine et tous les secteurs ensemble, avec les mots de chaque secteur.
+      {
+        title: "nav.portfolio",
+        href: "/dashboard/portfolio/properties",
+        icon: Layers,
+        roles: [UserRole.ADMIN, UserRole.MANAGER],
+        matchHrefs: ["/dashboard/portfolio"],
+        children: [
+          {
+            title: "nav.portfolio.properties",
+            href: "/dashboard/portfolio/properties",
+            icon: Building2,
+            roles: [UserRole.ADMIN, UserRole.MANAGER],
+          },
+          {
+            title: "nav.portfolio.occupants",
+            href: "/dashboard/portfolio/occupants",
+            icon: Users,
+            roles: [UserRole.ADMIN, UserRole.MANAGER],
+          },
+          {
+            title: "nav.portfolio.agreements",
+            href: "/dashboard/portfolio/agreements",
+            icon: FileText,
+            roles: [UserRole.ADMIN, UserRole.MANAGER],
+          },
+          {
+            title: "nav.portfolio.charges",
+            href: "/dashboard/portfolio/charges",
+            icon: Wallet,
+            roles: [UserRole.ADMIN, UserRole.MANAGER],
+          },
+          {
+            title: "nav.portfolio.maintenance",
+            href: "/dashboard/portfolio/maintenance",
+            icon: Wrench,
+            roles: [UserRole.ADMIN, UserRole.MANAGER],
+          },
+          {
+            title: "nav.portfolio.inspections",
+            href: "/dashboard/portfolio/inspections",
+            icon: ClipboardCheck,
+            roles: [UserRole.ADMIN, UserRole.MANAGER],
+          },
+          {
+            title: "nav.portfolio.documents",
+            href: "/dashboard/portfolio/documents",
+            icon: FileText,
+            roles: [UserRole.ADMIN, UserRole.MANAGER],
+          },
+          {
+            title: "nav.portfolio.applications",
+            href: "/dashboard/portfolio/applications",
+            icon: UserPlus,
+            roles: [UserRole.ADMIN, UserRole.MANAGER],
+          },
+          {
+            title: "nav.portfolio.reports",
+            href: "/dashboard/portfolio/reports",
+            icon: PieChart,
+            roles: [UserRole.ADMIN, UserRole.MANAGER],
+          },
+        ],
+      },
     ],
   },
   {
     title: "nav.section.management",
+    collapsible: true,
     items: [
       {
         title: "nav.properties",
@@ -790,6 +868,8 @@ export function Sidebar({ className, isCollapsed = false }: SidebarProps) {
   const [manualExpandedHref, setManualExpandedHref] = useState<
     string | null | undefined
   >(undefined);
+  // Groupes repliables (voir NavSection.collapsible) : ouverture choisie à la main, valable jusqu'à la prochaine navigation.
+  const [manualSections, setManualSections] = useState<Record<string, boolean>>({});
   const [hoveredItem, setHoveredItem] = useState<string | null>(null);
   const [rentalIntelligenceEnabled, setRentalIntelligenceEnabled] = useState(false);
   const marketplaceOn = useMarketplaceEnabled();
@@ -933,6 +1013,7 @@ export function Sidebar({ className, isCollapsed = false }: SidebarProps) {
   // section always reveals its active child again.
   useEffect(() => {
     setManualExpandedHref(undefined);
+    setManualSections({});
   }, [pathname]);
 
   // Function to get dynamic badge for navigation items
@@ -1266,7 +1347,35 @@ export function Sidebar({ className, isCollapsed = false }: SidebarProps) {
     );
   };
 
+  const sectionHoldsActiveItem = (section: NavSection): boolean => {
+    const holds = (item: NavItem): boolean =>
+      item.href === activeHref || (item.children ?? []).some(holds);
+    return section.items.some(holds);
+  };
+
   const renderSection = (section: NavSection): React.ReactNode => {
+    if (section.collapsible && section.title && !isCollapsed) {
+      const key = section.title;
+      const isOpen = manualSections[key] ?? sectionHoldsActiveItem(section);
+      return (
+        <div key={key} className="space-y-1" data-nav-section={key} data-open={isOpen ? "true" : "false"}>
+          <button
+            type="button"
+            aria-expanded={isOpen}
+            onClick={() => setManualSections((current) => ({ ...current, [key]: !isOpen }))}
+            className="flex w-full items-center justify-between px-3 pt-2 pb-1 text-left"
+          >
+            <span className="text-[11px] font-semibold uppercase tracking-[0.08em] text-sidebar-foreground/60">
+              {t(key)}
+            </span>
+            <ChevronRight
+              className={cn("h-3.5 w-3.5 text-sidebar-foreground/60 transition-transform", isOpen && "rotate-90")}
+            />
+          </button>
+          {isOpen ? <div className="space-y-0.5">{section.items.map((item) => renderNavItem(item))}</div> : null}
+        </div>
+      );
+    }
     return (
       <div key={section.title || "default"} className="space-y-1">
         {section.title && !isCollapsed && (

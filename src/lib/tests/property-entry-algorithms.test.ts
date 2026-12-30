@@ -3,7 +3,7 @@ import test from "node:test";
 import { decidePropertyEntry } from "@/lib/platform/property-entry";
 import type { PropertySector } from "@/lib/platform/catalog";
 
-type OrgInput = { organizationId: string; name: string; role: "org_admin" | "viewer"; enabledSectors: PropertySector[]; memberSectors: PropertySector[]; sectorLimit: number };
+type OrgInput = { organizationId: string; name: string; role: "org_admin" | "property_manager" | "viewer"; enabledSectors: PropertySector[]; memberSectors: PropertySector[]; sectorLimit: number };
 // Par défaut, la personne a le droit d'ouvrir tous les secteurs ouverts de l'organisation.
 const org = (overrides: Partial<OrgInput> = {}): OrgInput => {
   const enabledSectors = overrides.enabledSectors ?? [];
@@ -51,4 +51,44 @@ test("avec plusieurs organisations, seules celles où l'on administre et où il 
     assert.equal(decision.organizationId, "c".repeat(24));
     assert.deepEqual(decision.candidates, [{ organizationId: "c".repeat(24), name: "Libre" }]);
   }
+});
+
+// Étape 7 : le moteur résidentiel allumé change la porte d'entrée du résidentiel ; éteint, rien ne change.
+test("moteur résidentiel éteint (par défaut) : le résidentiel passe toujours par le formulaire d'origine", () => {
+  const owner = org({ enabledSectors: ["residential"], memberSectors: ["residential"] });
+  assert.deepEqual(decidePropertyEntry("residential", [owner]), { action: "open_original_residential" });
+  assert.deepEqual(decidePropertyEntry("residential", [owner], {}), { action: "open_original_residential" });
+  assert.deepEqual(decidePropertyEntry("residential", [owner], { residentialEngine: false }), { action: "open_original_residential" });
+});
+
+test("moteur résidentiel allumé : le résidentiel ouvre le secteur de l'organisation, sans place de secteur", () => {
+  const owner = org({ enabledSectors: ["residential"], memberSectors: ["residential"], sectorLimit: 1 });
+  assert.deepEqual(decidePropertyEntry("residential", [owner], { residentialEngine: true }), { action: "open_sector", organizationId: "a".repeat(24) });
+  // Même quand le plan est plein de secteurs : le résidentiel ne compte pas.
+  const full = org({ enabledSectors: ["residential", "commercial"], memberSectors: ["residential", "commercial"], sectorLimit: 1 });
+  assert.equal(decidePropertyEntry("residential", [full], { residentialEngine: true }).action, "open_sector");
+});
+
+test("moteur allumé : on retombe sur le formulaire d'origine quand le secteur n'est pas utilisable", () => {
+  const options = { residentialEngine: true };
+  assert.deepEqual(decidePropertyEntry("residential", [], options), { action: "open_original_residential" });
+  assert.deepEqual(decidePropertyEntry("residential", [org({ enabledSectors: ["commercial"], memberSectors: ["commercial"] })], options), { action: "open_original_residential" });
+  // Le secteur existe mais cette personne n'y a pas accès.
+  assert.deepEqual(decidePropertyEntry("residential", [org({ enabledSectors: ["residential"], memberSectors: [] })], options), { action: "open_original_residential" });
+  // Un lecteur ne peut pas ajouter de propriétés : le secteur ne lui sert à rien comme porte d'entrée.
+  assert.deepEqual(decidePropertyEntry("residential", [org({ role: "viewer", enabledSectors: ["residential"], memberSectors: ["residential"] })], options), { action: "open_original_residential" });
+});
+
+test("moteur allumé : avec plusieurs organisations, l'administrateur passe avant les autres", () => {
+  const options = { residentialEngine: true };
+  const member = org({ organizationId: "b".repeat(24), name: "Autre", role: "property_manager", enabledSectors: ["residential"], memberSectors: ["residential"] });
+  const admin = org({ organizationId: "c".repeat(24), name: "À moi", enabledSectors: ["residential"], memberSectors: ["residential"] });
+  assert.deepEqual(decidePropertyEntry("residential", [member, admin], options), { action: "open_sector", organizationId: "c".repeat(24) });
+  assert.deepEqual(decidePropertyEntry("residential", [member], options), { action: "open_sector", organizationId: "b".repeat(24) });
+});
+
+test("moteur allumé : les autres secteurs se décident comme avant", () => {
+  const owner = org({ enabledSectors: ["residential", "commercial"], memberSectors: ["residential", "commercial"], sectorLimit: 1 });
+  assert.deepEqual(decidePropertyEntry("commercial", [owner], { residentialEngine: true }), decidePropertyEntry("commercial", [owner]));
+  assert.deepEqual(decidePropertyEntry("industrial", [owner], { residentialEngine: true }), decidePropertyEntry("industrial", [owner]));
 });

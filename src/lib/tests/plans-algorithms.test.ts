@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { PROPERTY_SECTORS } from "@/lib/platform/catalog";
-import { canAddSector, featureLevel, maxSectorsFor, planAllows, sectorWithinPlan } from "@/lib/platform/plans";
+import { canAddSector, countedSectors, featureLevel, isIncludedSector, maxSectorsFor, planAllows, sectorWithinPlan } from "@/lib/platform/plans";
 
 test("le plan Essentiel inclut un secteur, plus ceux qui sont achetés", () => {
   assert.equal(maxSectorsFor("essential"), 1);
@@ -31,18 +31,36 @@ test("le tableau des fonctions suit la grille des abonnements", () => {
 });
 
 test("ajouter un secteur respecte la limite du plan ; un secteur déjà actif reste ajoutable", () => {
-  assert.equal(canAddSector("essential", 0, ["residential"], "commercial"), false);
-  assert.equal(canAddSector("essential", 1, ["residential"], "commercial"), true);
-  assert.equal(canAddSector("essential", 0, ["residential"], "residential"), true);
+  assert.equal(canAddSector("essential", 0, ["commercial"], "industrial"), false);
+  assert.equal(canAddSector("essential", 1, ["commercial"], "industrial"), true);
+  assert.equal(canAddSector("essential", 0, ["commercial"], "commercial"), true);
   assert.equal(canAddSector("professional", 0, ["residential", "commercial"], "industrial"), true);
 });
 
 test("après une rétrogradation, seuls les premiers secteurs activés restent utilisables", () => {
-  const enabled = ["residential", "commercial", "industrial"] as const;
-  assert.equal(sectorWithinPlan("essential", 0, enabled, "residential"), true);
-  assert.equal(sectorWithinPlan("essential", 0, enabled, "commercial"), false);
-  assert.equal(sectorWithinPlan("essential", 1, enabled, "commercial"), true);
-  assert.equal(sectorWithinPlan("essential", 1, enabled, "industrial"), false);
+  const enabled = ["commercial", "industrial", "self_storage"] as const;
+  assert.equal(sectorWithinPlan("essential", 0, enabled, "commercial"), true);
+  assert.equal(sectorWithinPlan("essential", 0, enabled, "industrial"), false);
+  assert.equal(sectorWithinPlan("essential", 1, enabled, "industrial"), true);
+  assert.equal(sectorWithinPlan("essential", 1, enabled, "self_storage"), false);
   assert.equal(sectorWithinPlan("professional", 0, enabled, "industrial"), true);
   assert.equal(sectorWithinPlan("professional", 0, enabled, "hospitality"), false);
+});
+
+test("le résidentiel est inclus d'office : il ne compte pas dans la limite de secteurs", () => {
+  assert.equal(isIncludedSector("residential"), true);
+  assert.equal(isIncludedSector("commercial"), false);
+  assert.deepEqual(countedSectors(["residential", "commercial", "industrial"]), ["commercial", "industrial"]);
+  // Abonnement de base, aucun secteur acheté en plus : le résidentiel s'ouvre, puis un seul autre secteur.
+  assert.equal(canAddSector("essential", 0, [], "residential"), true);
+  assert.equal(canAddSector("essential", 0, ["residential"], "commercial"), true);
+  assert.equal(canAddSector("essential", 0, ["residential", "commercial"], "industrial"), false);
+  assert.equal(canAddSector("essential", 1, ["residential", "commercial"], "industrial"), true);
+  // Même avec beaucoup de secteurs ouverts, le résidentiel reste utilisable et ne bloque aucun autre secteur.
+  const enabled = ["commercial", "residential", "industrial"] as const;
+  assert.equal(sectorWithinPlan("essential", 0, enabled, "residential"), true);
+  assert.equal(sectorWithinPlan("essential", 0, enabled, "commercial"), true);
+  assert.equal(sectorWithinPlan("essential", 0, enabled, "industrial"), false);
+  assert.equal(sectorWithinPlan("essential", 0, ["commercial"], "residential"), false, "un secteur non ouvert n'est jamais utilisable");
+  assert.equal(sectorWithinPlan("platine", 0, ["residential"], "residential"), false, "un plan inconnu n'ouvre rien");
 });

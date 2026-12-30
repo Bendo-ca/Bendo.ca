@@ -17,6 +17,10 @@ export interface ISectorCharge extends mongoose.Document {
   status: "pending" | "paid" | "void";
   paidAt?: Date;
   reference?: string;
+  /** Paiement fait par l'occupant depuis son portail : fournisseur (« simulated » seulement pour l'instant), reçu et compte payeur. */
+  paymentProvider?: string;
+  paymentReference?: string;
+  paidByUserId?: string;
   createdBy: string;
   createdAt: Date;
   updatedAt: Date;
@@ -39,6 +43,9 @@ const SectorChargeSchema = new Schema<ISectorCharge>(
     status: { type: String, enum: ["pending", "paid", "void"], default: "pending" },
     paidAt: { type: Date },
     reference: { type: String, trim: true, maxlength: 120 },
+    paymentProvider: { type: String, trim: true, maxlength: 40 },
+    paymentReference: { type: String, trim: true, maxlength: 120 },
+    paidByUserId: { type: String, trim: true, maxlength: 100 },
     createdBy: { type: String, required: true },
   },
   { collection: "sector_charges", timestamps: true },
@@ -46,6 +53,7 @@ const SectorChargeSchema = new Schema<ISectorCharge>(
 
 SectorChargeSchema.index({ organizationId: 1, sector: 1, status: 1, dueDate: 1 });
 SectorChargeSchema.index({ organizationId: 1, agreementId: 1 });
+SectorChargeSchema.index({ partyId: 1, status: 1 });
 SectorChargeSchema.index({ organizationId: 1, reference: 1 }, { unique: true, partialFilterExpression: { reference: { $type: "string" } } });
 
 export default (mongoose.models.SectorCharge as Model<ISectorCharge>) || mongoose.model<ISectorCharge>("SectorCharge", SectorChargeSchema);

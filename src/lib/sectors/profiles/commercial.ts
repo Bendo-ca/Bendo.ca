@@ -1,5 +1,5 @@
 import type { SectorProfile } from "../types";
-import { CAPEX_PROJECT, COMMON_CHARGE_KINDS, DOCUMENT, INSPECTION, LEASE_STATUSES, OPERATING_EXPENSE, WORK_ORDER, f, o, sel } from "./helpers";
+import { CAPEX_PROJECT, COMMON_CHARGE_KINDS, DOCUMENT, INSPECTION, LEASE_STATUSES, OPERATING_EXPENSE, WORK_ORDER, f, o, sel, INVITE_PARTY_ACTION } from "./helpers";
 
 const leaseTypes = [o("gross", "Brut", "Gross"), o("net", "Net", "Net"), o("triple_net", "Triple net", "Triple net")];
 
@@ -72,7 +72,7 @@ export const commercialProfile: SectorProfile = {
     INSPECTION,
     DOCUMENT,
   ],
-  actions: [
+  actions: [INVITE_PARTY_ACTION, 
     { id: "generate-monthly-charges", label: { fr: "Générer les loyers du mois", en: "Generate monthly rent" }, description: { fr: "Loyer indexé et acompte de charges communes de chaque bail actif, au prorata des jours.", en: "Escalated rent and CAM estimate for each active lease, prorated by day." } },
     { id: "cam-reconciliation", label: { fr: "Rapprochement des charges communes", en: "CAM reconciliation" }, description: { fr: "Part de chaque locataire dans les dépenses récupérables de l'année, plafonds compris.", en: "Each tenant's share of the year's recoverable expenses, caps included." } },
     { id: "valuation", label: { fr: "Valeur de l'immeuble", en: "Property valuation" }, description: { fr: "Revenu net, taux de capitalisation et valeur par capitalisation directe.", en: "NOI, cap rate and direct capitalization value." } },

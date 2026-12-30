@@ -283,6 +283,9 @@ export async function sendEmailVerificationLink(
   }
 }
 
+/** Fiche d'occupant d'un secteur à rattacher au compte de la personne invitée (posée par le serveur, jamais par le client). */
+export type SectorPartyRef = { organizationId: string; partyId: string; sector: string };
+
 // Create a tenant invitation token (24h) carrying the pre-filled tenant data.
 // The invited person completes signup at /auth/setup-password, which consumes
 // this token and creates their tenant account.
@@ -293,7 +296,8 @@ export async function createTenantInvitation(
     lastName: string;
     phone?: string;
   },
-  invitedByUserId: string
+  invitedByUserId: string,
+  sectorParty?: SectorPartyRef
 ): Promise<{ success: boolean; token?: string; error?: string }> {
   try {
     await connectDB();
@@ -312,6 +316,7 @@ export async function createTenantInvitation(
       token,
       type: "tenant_invitation",
       tenantData,
+      ...(sectorParty ? { sectorParty } : {}),
       invitedBy: invitedByUserId, // cast to ObjectId by the schema
       expiresAt,
       isUsed: false,
@@ -326,11 +331,44 @@ export async function createTenantInvitation(
   }
 }
 
+// Demande de rattachement (7 jours) pour une personne qui a DÉJÀ un compte : elle doit se connecter avec ce compte et accepter.
+// Un seul lien vivant par fiche d'occupant ; le courriel du compte doit être celui de l'invitation.
+export async function createPartyLinkToken(
+  email: string,
+  invitedByUserId: string,
+  sectorParty: SectorPartyRef
+): Promise<{ success: boolean; token?: string; error?: string }> {
+  try {
+    await connectDB();
+    await InvitationToken.deleteMany({
+      email: email.toLowerCase(),
+      type: "party_link",
+      "sectorParty.partyId": sectorParty.partyId,
+    });
+    const token = generateSecureToken();
+    const invitation = new InvitationToken({
+      email: email.toLowerCase(),
+      token,
+      type: "party_link",
+      sectorParty,
+      invitedBy: invitedByUserId,
+      expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
+      isUsed: false,
+    });
+    await invitation.save();
+    return { success: true, token };
+  } catch (error) {
+    console.error("Error creating party link token:", error);
+    return { success: false, error: "Failed to create link token" };
+  }
+}
+
 // Validate and get invitation token
 export async function validateInvitationToken(
   token: string,
   type?:
     | "tenant_invitation"
+    | "party_link"
     | "password_reset"
     | "email_change"
     | "email_verification"

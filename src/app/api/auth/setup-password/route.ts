@@ -33,6 +33,7 @@ import { ObjectId } from "mongodb";
 import connectDB from "@/lib/mongodb";
 import { User } from "@/models";
 import { getAuthUserByEmail, upsertAuthUser } from "@/lib/auth-sql";
+import { linkPartyToUser } from "@/lib/portal/server";
 
 // Password setup validation schema
 const passwordSetupSchema = z
@@ -150,6 +151,22 @@ async function handleSetupPassword(request: NextRequest) {
 
     // Mark invitation token as used
     await markTokenAsUsed(token);
+
+    // Invitation d'un occupant d'un secteur (résident, étudiant, client…) : le nouveau compte est rattaché à sa fiche.
+    // Le rattachement ne remplace jamais un compte déjà relié ; un échec ici n'empêche pas la création du compte.
+    if (invitation.sectorParty?.partyId && invitation.sectorParty.organizationId) {
+      try {
+        const linked = await linkPartyToUser({
+          organizationId: String(invitation.sectorParty.organizationId),
+          partyId: String(invitation.sectorParty.partyId),
+          userId,
+          email: invitation.email,
+        });
+        if (!linked.ok) console.error("Occupant link failed after account creation:", linked.error);
+      } catch (error) {
+        console.error("Occupant link failed after account creation:", error);
+      }
+    }
 
     // Send account activation confirmation email
     const userName = `${tenantData.firstName} ${tenantData.lastName}`;

@@ -10,6 +10,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { PROPERTY_SECTORS, type PropertySector } from "@/lib/platform/catalog";
+import { countedSectors } from "@/lib/platform/plans";
 import { decidePropertyEntry, type EntryDecision } from "@/lib/platform/property-entry";
 import type { OrganizationSummary } from "@/lib/platform/workspace-server";
 import { SECTOR_NAMES, getSectorProfile } from "@/lib/sectors/profiles";
@@ -41,6 +42,7 @@ export default function NewPropertyTypePage() {
   const lang = useLang();
   const router = useRouter();
   const [organizations, setOrganizations] = useState<Entry[] | null>(null);
+  const [residentialEngine, setResidentialEngine] = useState(false);
   const [chosen, setChosen] = useState<PropertySector | null>(null);
   const [decision, setDecision] = useState<EntryDecision | null>(null);
   const [organizationId, setOrganizationId] = useState("");
@@ -49,8 +51,9 @@ export default function NewPropertyTypePage() {
   const [message, setMessage] = useState<string | null>(null);
 
   const load = useCallback(async () => {
-    const result = await sectorApi<{ organizations: Entry[] }>("GET", "/api/workspace");
+    const result = await sectorApi<{ organizations: Entry[]; residentialEngine?: boolean }>("GET", "/api/workspace");
     if (!result.ok) setMessage(errorText(result, lang));
+    setResidentialEngine(result.data?.residentialEngine === true);
     setOrganizations(result.data?.organizations ?? []);
   }, [lang]);
 
@@ -65,9 +68,10 @@ export default function NewPropertyTypePage() {
     if (!organizations) return;
     setMessage(null);
     setChosen(sector);
-    const next = decidePropertyEntry(sector, organizations);
+    const next = decidePropertyEntry(sector, organizations, { residentialEngine });
     setDecision(next);
     if (next.action === "open_original_residential") return router.push("/dashboard/properties/new/residential");
+    // (moteur résidentiel allumé : « open_sector » ci-dessous mène au secteur Résidentiel de l'organisation)
     if (next.action === "add_sector") setOrganizationId(next.organizationId);
     if (next.action === "open_sector") {
       setBusy(true);
@@ -127,6 +131,17 @@ export default function NewPropertyTypePage() {
 
       {message ? <p role="alert" className="rounded-md bg-red-50 p-3 text-sm text-red-700 dark:bg-red-950 dark:text-red-200">{message}</p> : null}
 
+      {residentialEngine ? (
+        <p className="text-sm text-muted-foreground" data-original-residential-link>
+          {lang === "fr"
+            ? "Les nouvelles propriétés résidentielles se créent maintenant dans votre secteur « Résidentiel ». "
+            : "New residential properties are now created in your \"Residential\" sector. "}
+          <Link className="underline" href="/dashboard/properties/new/residential">
+            {lang === "fr" ? "Utiliser l'ancien formulaire résidentiel" : "Use the original residential form"}
+          </Link>
+        </p>
+      ) : null}
+
       <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4" aria-label={lang === "fr" ? "Types de propriété" : "Property types"}>
         {PROPERTY_SECTORS.map((sector) => {
           const profile = getSectorProfile(sector);
@@ -183,8 +198,8 @@ export default function NewPropertyTypePage() {
           ) : null}
           <p className="text-sm text-muted-foreground">
             {lang === "fr"
-              ? `Cela utilise une place de secteur de l'abonnement de « ${target?.name ?? ""} » (${target?.enabledSectors.length ?? 0} sur ${target?.sectorLimit ?? 0} utilisées). Vos autres secteurs et votre résidentiel d'origine ne changent pas.`
-              : `This uses one sector slot of the plan of "${target?.name ?? ""}" (${target?.enabledSectors.length ?? 0} of ${target?.sectorLimit ?? 0} used). Your other sectors and your original residential screens do not change.`}
+              ? `Cela utilise une place de secteur de l'abonnement de « ${target?.name ?? ""} » (${countedSectors(target?.enabledSectors ?? []).length} sur ${target?.sectorLimit ?? 0} utilisées). Vos autres secteurs et votre résidentiel d'origine ne changent pas.`
+              : `This uses one sector slot of the plan of "${target?.name ?? ""}" (${countedSectors(target?.enabledSectors ?? []).length} of ${target?.sectorLimit ?? 0} used). Your other sectors and your original residential screens do not change.`}
           </p>
           <div className="flex flex-wrap gap-2">
             <Button disabled={busy} onClick={() => void addSector()}>{lang === "fr" ? "Ouvrir le secteur et continuer" : "Open the sector and continue"}</Button>

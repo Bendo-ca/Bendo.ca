@@ -627,6 +627,38 @@ async function main() {
   const adminTenants = await admin("GET", "/api/tenants");
   check("l'administrateur voit toujours tous les locataires", (adminTenants.text || "").includes(tenantEmail), adminTenants);
 
+  // Portefeuille unifié (lecture) : mêmes règles d'isolation que les écrans d'origine.
+  const portfolio = async (who, view) => (await who("GET", `/api/portfolio/${view}?limit=200`));
+  const rows = (response) => response.data?.items ?? [];
+  const pOwnerProps = await portfolio(owner, "properties");
+  check("portefeuille : le propriétaire voit sa propriété (résidentiel d'origine) et pas celle de l'autre",
+    pOwnerProps.status === 200 && rows(pOwnerProps).some((r) => r.name === propertyName && r.source === "residential" && r.sector === "residential" && r.href === `/dashboard/properties/${propertyId}`)
+      && !rows(pOwnerProps).some((r) => r.name === paulName), pOwnerProps);
+  const pOtherProps = await portfolio(other, "properties");
+  check("portefeuille : l'autre propriétaire voit la sienne et pas celle du premier",
+    pOtherProps.status === 200 && rows(pOtherProps).some((r) => r.name === paulName) && !rows(pOtherProps).some((r) => r.name === propertyName), pOtherProps);
+  const pAdminProps = await portfolio(admin, "properties");
+  check("portefeuille : l'administrateur voit les propriétés des deux", rows(pAdminProps).some((r) => r.name === propertyName) && rows(pAdminProps).some((r) => r.name === paulName), pAdminProps);
+  const pOwnerOcc = await portfolio(owner, "occupants");
+  check("portefeuille : le propriétaire voit son locataire, avec son rôle et sa propriété",
+    rows(pOwnerOcc).some((r) => r.id === tenantId && r.role?.fr === "Locataire" && r.role?.en === "Tenant" && r.propertyName === propertyName), pOwnerOcc);
+  const pOwnerLeases = await portfolio(owner, "agreements");
+  check("portefeuille : le bail apparaît comme entente, avec un loyer en cents entiers",
+    rows(pOwnerLeases).some((r) => r.id === leaseId && r.propertyName === propertyName && r.type?.fr === "Bail" && Number.isInteger(r.rateCents) && r.rateCents > 0), pOwnerLeases);
+  const pOwnerCharges = await portfolio(owner, "charges");
+  check("portefeuille : la facture payée apparaît comme frais payé, en cents entiers",
+    rows(pOwnerCharges).some((r) => r.id === invoiceId && r.status === "paid" && Number.isInteger(r.amountCents) && r.amountCents > 0 && r.paidCents === r.amountCents), pOwnerCharges);
+  for (const view of ["occupants", "agreements", "charges"]) {
+    const theirs = await portfolio(other, view);
+    check(`portefeuille (${view}) : l'autre propriétaire ne reçoit rien du premier`,
+      theirs.status === 200 && !(theirs.text || "").includes(leaseId) && !(theirs.text || "").includes(tenantEmail) && !rows(theirs).some((r) => r.id === tenantId || r.id === invoiceId), theirs);
+    const tenantView = await portfolio(tenant, view);
+    check(`portefeuille (${view}) : le locataire n'y voit rien (c'est un outil de gestion)`, tenantView.status === 200 && rows(tenantView).length === 0, tenantView);
+  }
+  const tenantProps = await portfolio(tenant, "properties");
+  check("portefeuille (properties) : le locataire n'y voit aucune propriété", tenantProps.status === 200 && rows(tenantProps).length === 0, tenantProps);
+  check("portefeuille : sans session, l'accès est refusé", (await anonymous("GET", "/api/portfolio/properties")).status === 401);
+
   // Un propriétaire ne peut ni s'approuver lui-même ni s'attribuer la propriété d'un autre.
   const oliviaId = String(property?.ownerId?._id ?? property?.ownerId);
   await other("PUT", `/api/properties/${paulPropertyId}`, { approvalStatus: "approved", ownerId: oliviaId });

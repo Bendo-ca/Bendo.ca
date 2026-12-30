@@ -346,6 +346,35 @@ ${footerRights}
     return this.sendEmail(tenantEmail, template);
   }
 
+  // Demande de rattachement : une personne qui a déjà un compte est invitée à le relier à sa fiche d'occupant d'un secteur.
+  async sendPortalLinkRequest(
+    email: string,
+    name: string,
+    linkToken: string,
+    invitedBy: string,
+    organizationName: string,
+    language?: AppLanguage
+  ): Promise<boolean> {
+    await this.refreshBrandName();
+    const lang: AppLanguage = language ?? (await getRequestLanguage());
+    const T = (key: string, values?: Record<string, string | number>) =>
+      translate(lang, key, { appName: this.appName, ...(values || {}) });
+    const linkUrl = `${this.appUrl}/dashboard/portal?link=${encodeURIComponent(linkToken)}`;
+    const content = `
+      <p>${T("emails.hello", { name })}</p>
+
+      <p>${T("emails.portalLink.intro", { invitedBy, organization: organizationName })}</p>
+
+      <p>${T("emails.portalLink.cta")}</p>
+
+      <div class="security-notice">
+        <strong>${T("emails.securityNotice")}</strong> ${T("emails.portalLink.notice")}
+      </div>
+    `;
+    const template = this.generateBaseTemplate(T("emails.portalLink.subject"), content, { text: T("emails.portalLink.button"), url: linkUrl }, lang);
+    return this.sendEmail(email, template);
+  }
+
   // Send password reset email
   async sendPasswordReset(
     userEmail: string,
