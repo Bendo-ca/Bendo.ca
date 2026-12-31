@@ -23,6 +23,17 @@ Either founder or agent can pick up any task. Use one entry per active task and 
 - **Evidence** — 500 domain tests and TypeScript passed. Isolated authenticated tests covered MFA replay, rate limits, manager denial and both plan APIs. Two audit entries verified in MongoDB.
 - **Next action** — Verify recovery accounts, configure owner IDs and TOTP keys together, test revocation in staging and review privileged routes outside shared guards.
 
+### Coherence review, SaaS hardening and portfolio quick actions
+
+Three stacked draft PRs by the same author, none merged, nothing deployed. Each contains the previous one: #4 `feature/revue-coherence` → #6 `feature/saas-solide` → `feature/portefeuille-actions` (PR number in GitHub). Merge in that order or merge the last one alone.
+
+- **State** — 2026-12-31. All pushed to `origin`, not merged, not deployed. #4 head `75957c1`, #6 head `6197b38` (CI 5/5 green on #6), base `origin/master` `b4d03a6`. The quick-actions branch head is the latest commit on `feature/portefeuille-actions`; CI result is in its PR. No local-only changes outside these branches.
+- **Changes** — #4: a space status follows its agreements; demo data command `npm run demo:sectors -- --email=<email> --confirm-demo` (local URLs only, idempotent, additive); charge status labels; sector vocabulary in lists. #6: seed routes (`/api/seed/*`) closed unless `ALLOW_SEED_ROUTES=true`; "Add in sector" shortcuts with deep links (`?tab=…&kind=…&new=1`); property preselected when only one exists; contrast fixes (WCAG AA); missing English strings plus a fr/en key-completeness test. Quick actions branch: "Mark paid" on engine charges and "Mark done" on engine work orders directly in the portfolio lists, shown only when the server sets `canAct` for the caller's role. See [portfolio design](portfolio.md) sections 3 septies, octies and nonies.
+- **Evidence** — Local (FerretDB sandbox, no replica set): TypeScript clean; 514 of 515 domain tests (one known failure caused by the sandbox database lacking `$cond`/`$facet`, passes in CI); sector journey 328 checks, 0 failed; browser checks for quick actions, roles (viewer, accountant) and accessibility. The mandatory acceptance job only runs in CI.
+- **Next action** — Review and merge in order, or ask for changes. Follow-ups, by value: make the portfolio fully editable (add inspection, document, partial payment); one way into a sector instead of three; a payment log (new data model, needed for reports by payment date and TPS/TVQ — tax rules need an accountant). Not started: AI foundation, legacy screen removal (needs a real-data copy with backup and explicit approval).
+- **Risk** — `src/hooks/useRolePermissions.ts` still calls `/api/roles?search=…`, which HQ (#5) now restricts to platform owners, so every dashboard load logs a harmless 403 in the console for other roles (falls back to defaults). Not changed because it touches the permission model; decide whether to read the role from the session instead. Brand blue `#3b82f6` is 3.7:1 against white text (below AA for small text); left as a brand decision. Legal texts are not lawyer-reviewed.
+- **Recovery** — All changes are additive code and documentation. No data migration. Revert by closing the PRs or reverting the merge commit.
+
 ## Handoff template
 
 Copy this block for a new task. Replace stale entries when work is merged and move lasting decisions into the relevant design document.

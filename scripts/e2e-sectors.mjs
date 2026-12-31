@@ -670,6 +670,18 @@ async function main() {
   const doraSearched = await DO("GET", "/api/portfolio/applications?q=helene");
   check("la recherche ignore les accents", doraSearched.status === 200 && doraSearched.data?.total === 1, doraSearched);
 
+  // Actions rapides des listes : le serveur indique à qui offrir « Marquer payé » (même règle de rôle que l'écran du secteur).
+  const doraPortfolioCharges = await DO("GET", "/api/portfolio/charges?limit=200");
+  const eliPortfolioCharges = await EL("GET", "/api/portfolio/charges?limit=200");
+  const fannyPortfolioCharges = await FA("GET", "/api/portfolio/charges?limit=200");
+  check("Dora (administratrice) peut agir sur chacun de ses frais", doraPortfolioCharges.status === 200 && (doraPortfolioCharges.data?.items ?? []).length > 0 && doraPortfolioCharges.data.items.every((row) => row.canAct === true), doraPortfolioCharges);
+  check("Éli (comptable : finances en écriture) peut agir sur les mêmes frais", eliPortfolioCharges.status === 200 && (eliPortfolioCharges.data?.items ?? []).length > 0 && eliPortfolioCharges.data.items.every((row) => row.canAct === true), eliPortfolioCharges);
+  check("Fanny (lectrice) ne peut agir sur aucun frais", fannyPortfolioCharges.status === 200 && (fannyPortfolioCharges.data?.items ?? []).every((row) => row.canAct !== true), fannyPortfolioCharges);
+  const doraOpenCharge = (doraPortfolioCharges.data?.items ?? []).find((row) => row.status === "open" || row.status === "overdue");
+  check("Dora a bien un frais à encaisser pour l'essai", !!doraOpenCharge, doraPortfolioCharges);
+  const fannyPay = doraOpenCharge ? await FA("PUT", `${DR}/charges/${idOf(doraOpenCharge)}`, { status: "paid" }) : { status: 0 };
+  check("et le serveur refuse si elle essaie quand même de marquer un frais payé", fannyPay.status === 403 || fannyPay.status === 404, fannyPay);
+
   console.log("12c. Le statut d'un espace suit les ententes (il ne peut plus mentir)");
   const dSpaces = await DO("GET", `${DR}/spaces?limit=100`);
   const dTaken = (dSpaces.data ?? []).find((space) => space.code === "301");

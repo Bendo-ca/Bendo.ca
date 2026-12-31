@@ -369,6 +369,22 @@ Première séance d'une heure (la suite est à planifier) :
 
 Nouveau rôle d'organisation `org_owner` (Bendo HQ) : la commande `demo:sectors` le reconnaît.
 
+## 3 nonies. Actions rapides dans « Mes propriétés » (sur la branche `feature/portefeuille-actions`)
+
+Les listes **Finances** et **Entretien** offrent deux gestes courants sans quitter la page :
+
+- **Marquer payé** sur un frais en attente ou en retard (secteurs du moteur seulement) ;
+- **Marquer terminé** sur un bon de travail à suivre (secteurs du moteur seulement).
+
+Règles :
+
+- Les boutons passent par les mêmes routes que l'écran du secteur (`PUT /api/sectors/<secteur>/charges/<id>` et `…/records/<id>`) : mêmes règles de rôle, d'organisation et d'immeubles assignés, rien de nouveau côté écriture. Un frais payé l'est pour son montant complet (les paiements partiels restent dans l'écran du secteur).
+- Le serveur ajoute `canAct` à chaque ligne de ces deux vues : vrai seulement si le rôle de la personne peut écrire dans la zone concernée (finances pour les frais, la zone du bon de travail pour l'entretien). Sans `canAct`, le bouton n'est pas affiché. Le serveur revérifie de toute façon à chaque action.
+- Le résidentiel d'origine n'a pas ces boutons (il garde ses écrans).
+- **Volontairement absent : un bouton « réussie » sur les inspections.** Le résultat d'une inspection (réussie, à corriger, échec) est un jugement avec des constats ; il se saisit dans l'écran du secteur.
+
+Tests : `scripts/e2e-sectors.mjs` (section 12 : `canAct` pour l'administratrice, le comptable et la lectrice ; refus du serveur pour la lectrice) ; essai navigateur : clic sur « Marquer payé » et « Marquer terminé », compteurs côté serveur, aucun bouton pour un lecteur.
+
 ## 4. Plan des étapes
 
 Principes : une branche, des étapes que l'on peut fusionner une à une, `master` ne casse jamais, les 400+ tests et le parcours complet restent verts à chaque étape.

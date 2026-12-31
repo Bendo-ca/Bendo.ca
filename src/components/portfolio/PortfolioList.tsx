@@ -329,6 +329,22 @@ export function PortfolioList({ view }: { view: PortfolioView }) {
     void load();
   }, [load]);
 
+  /** Actions rapides sur une ligne du moteur : le serveur applique les mêmes règles et droits que l'écran du secteur. */
+  const [busyKey, setBusyKey] = useState<string | null>(null);
+  const quickAction = useCallback(
+    async (row: { key: string; id: string; sector: string }, path: "charges" | "records", body: Record<string, unknown>) => {
+      setBusyKey(row.key);
+      const result = await sectorApi("PUT", `/api/sectors/${row.sector}/${path}/${row.id}`, body);
+      setBusyKey(null);
+      if (!result.ok) {
+        setError(errorText(result, lang));
+        return;
+      }
+      await load();
+    },
+    [lang, load],
+  );
+
   const columns = COLUMNS[view] as Array<{ header: Label; cell: (row: never, lang: Lang) => ReactNode; className?: string }>;
   const totalPages = data ? Math.max(1, Math.ceil(data.total / PAGE_SIZE)) : 1;
   const everything = data ? data.bySector.reduce((total, entry) => total + entry.count, 0) : 0;
@@ -455,9 +471,21 @@ export function PortfolioList({ view }: { view: PortfolioView }) {
                     <td key={pick(column.header, "en")} className={`px-3 py-2 ${column.className ?? ""}`}>{column.cell(row as never, lang)}</td>
                   ))}
                   <td className="whitespace-nowrap px-3 py-2 text-right">
-                    <Button asChild size="sm" variant="outline">
-                      <Link href={row.href}>{fr ? "Ouvrir" : "Open"}</Link>
-                    </Button>
+                    <div className="flex justify-end gap-1">
+                      {view === "charges" && row.source === "sector" && row.canAct && ((row as PortfolioCharge).status === "open" || (row as PortfolioCharge).status === "overdue") ? (
+                        <Button size="sm" variant="outline" data-quick-action="mark-paid" disabled={busyKey === row.key} onClick={() => void quickAction(row, "charges", { status: "paid" })}>
+                          {t(UI.markPaid, lang)}
+                        </Button>
+                      ) : null}
+                      {view === "maintenance" && row.source === "sector" && row.canAct && (row as PortfolioWork).status === "open" ? (
+                        <Button size="sm" variant="outline" data-quick-action="mark-done" disabled={busyKey === row.key} onClick={() => void quickAction(row, "records", { status: "done", data: {} })}>
+                          {fr ? "Marquer terminé" : "Mark done"}
+                        </Button>
+                      ) : null}
+                      <Button asChild size="sm" variant="outline">
+                        <Link href={row.href}>{fr ? "Ouvrir" : "Open"}</Link>
+                      </Button>
+                    </div>
                   </td>
                 </tr>
               ))
