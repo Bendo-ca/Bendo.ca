@@ -75,6 +75,9 @@ jobs:
       - run: npm run build
       - name: Parcours de bout en bout
         run: |
+          umask 077
+          node scripts/ci-enroll.mjs admin@e2e.example > "$RUNNER_TEMP/hq-env"
+          source "$RUNNER_TEMP/hq-env"
           npx next start -p 3000 > server.log 2>&1 &
           for i in $(seq 1 60); do curl -sf http://localhost:3000/api/health > /dev/null && break; sleep 2; done
           node scripts/e2e-smoke.mjs
@@ -103,6 +106,9 @@ jobs:
           npm run db:setup
           npm install --prefix /tmp/mail-sink smtp-server mailparser
           MAIL_SINK_MODULES=/tmp/mail-sink MAIL_SINK_FILE=/tmp/mails.jsonl node scripts/mail-sink.mjs > sink.log 2>&1 &
+          umask 077
+          node scripts/ci-enroll.mjs admin@journey.example > "$RUNNER_TEMP/hq-env"
+          source "$RUNNER_TEMP/hq-env"
           MARKETPLACE_ENABLED=true npx next start -p 3001 > journey-server.log 2>&1 &
           for i in $(seq 1 60); do curl -sf http://localhost:3001/api/health > /dev/null && break; sleep 2; done
           BASE_URL=http://localhost:3001 MAIL_SINK_FILE=/tmp/mails.jsonl JOURNEY_PUBLIC_LISTING=1 JOURNEY_STATE_FILE=/tmp/journey-state.json node scripts/e2e-journey.mjs
@@ -135,6 +141,7 @@ jobs:
           # Portail de l'occupant (étape 4) : invitation par courriel, création et rattachement de comptes, isolation entre
           # occupants et entreprises, paiement simulé (une seule fois, même en simultané), fiches copiées non payables ici.
           E2E_ATOMIC_DB=1 COPY_STATE_FILE=/tmp/copy-state.json BASE_URL=http://localhost:3003 node scripts/e2e-portal.mjs
+          HQ_TEST_ONLY=1 E2E_ADMIN_EMAIL=admin@journey.example BASE_URL=http://localhost:3002 npm run test:acceptance
       - name: Journal du serveur
         if: failure()
         run: |
@@ -186,3 +193,14 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: docker build --target runner -t bendo:ci .
+
+  acceptance:
+    name: Mandatory acceptance
+    runs-on: ubuntu-latest
+    if: always()
+    needs: [verifications, bout-en-bout, deploiement]
+    steps:
+      - name: Reject failed, cancelled or skipped suites
+        env:
+          RESULTS: ${{ toJSON(needs) }}
+        run: jq -e 'length == 3 and all(.[]; .result == "success")' <<< "$RESULTS"

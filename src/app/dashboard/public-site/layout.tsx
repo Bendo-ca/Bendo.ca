@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 
 import { auth } from "@/lib/auth";
+import { isHqOwner } from "@/lib/platform/hq-access";
 import { resolveAccessProfile } from "@/lib/server-permissions";
 import { hasAnyPermission } from "@/lib/permissions-manager";
 
@@ -27,6 +28,8 @@ export default async function PublicSiteLayout({
     redirect("/auth/signin");
   }
 
+  const owners = process.env.BENDO_HQ_OWNER_IDS;
+  if (!isHqOwner(session.user, owners)) redirect("/dashboard");
   const profile = await resolveAccessProfile(session.user.role);
   if (!hasAnyPermission(profile.permissions, PUBLIC_SITE_AREA_PERMISSIONS)) {
     redirect("/dashboard");

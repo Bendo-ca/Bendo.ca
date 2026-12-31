@@ -34,7 +34,7 @@ export function decidePropertyEntry(sector: PropertySector, organizations: reado
     // ajouter des propriétés, on retombe sur le formulaire d'origine : la porte d'entrée ne bloque jamais le résidentiel.
     if (options.residentialEngine) {
       const usable = organizations.filter((organization) => organization.enabledSectors.includes(ORIGINAL_RESIDENTIAL) && organization.memberSectors.includes(ORIGINAL_RESIDENTIAL) && roleAllows(organization.role, "assets", "write"));
-      const preferred = usable.find((organization) => organization.role === "org_admin") ?? usable[0];
+      const preferred = usable.find((organization) => roleAllows(organization.role, "admin", "write")) ?? usable[0];
       if (preferred) return { action: "open_sector", organizationId: preferred.organizationId };
     }
     return { action: "open_original_residential" };
@@ -50,7 +50,7 @@ export function decidePropertyEntry(sector: PropertySector, organizations: reado
   if (organizations.length === 0) return { action: "create_organization" };
 
   // Ouvrir un secteur est réservé aux administrateurs de l'organisation et limité par l'abonnement.
-  const administered = organizations.filter((organization) => organization.role === "org_admin");
+  const administered = organizations.filter((organization) => roleAllows(organization.role, "admin", "write"));
   if (administered.length === 0) return { action: "blocked", reason: "not_organization_admin" };
   // Un secteur ouvert mais au-delà de la limite (après une rétrogradation) ne se rouvre pas en l'ajoutant de nouveau.
   const candidates = administered.filter((organization) => !organization.enabledSectors.includes(sector) && countedSectors(organization.enabledSectors).length < organization.sectorLimit);

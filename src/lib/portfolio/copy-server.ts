@@ -103,7 +103,7 @@ async function applyPlan(plan: OwnerPlan) {
 /** Organisation actuelle du propriétaire, ou celle qui lui serait créée (essai à blanc : sans rien écrire). */
 async function organizationIdFor(ownerId: string): Promise<{ organizationId: string; willCreate: boolean }> {
   const memberships = await OrganizationMember.find({ userId: ownerId, isActive: true }).lean();
-  const adminMemberships = memberships.filter((membership) => normalizeOrgRole(membership.role) === "org_admin");
+  const adminMemberships = memberships.filter((membership) => ["org_owner", "org_admin"].includes(normalizeOrgRole(membership.role)));
   const organizations = adminMemberships.length
     ? await Organization.find({ _id: { $in: adminMemberships.map((membership) => membership.organizationId) }, status: "active" }).lean()
     : [];

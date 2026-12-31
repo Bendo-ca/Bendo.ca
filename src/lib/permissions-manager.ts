@@ -28,8 +28,8 @@ const BASELINE_AUTHENTICATED_PERMISSIONS = ["profile_management"] as const;
 const ROLE_ALIAS_LOOKUP: Record<string, UserRole> = {
   [UserRole.ADMIN]: UserRole.ADMIN,
   administrator: UserRole.ADMIN,
-  "property administrator": UserRole.ADMIN,
-  property_administrator: UserRole.ADMIN,
+  "property administrator": UserRole.MANAGER,
+  property_administrator: UserRole.MANAGER,
   super_admin: UserRole.ADMIN,
   [UserRole.MANAGER]: UserRole.MANAGER,
   "property manager": UserRole.MANAGER,
@@ -220,11 +220,6 @@ export function getAccessLevel(
   }
 
   // --- Custom (non-system) roles ---
-  // An admin-only permission elevates the role to admin.
-  if (hasAnyPermission(permissions, ADMIN_ONLY_PERMISSIONS)) {
-    return "admin";
-  }
-
   // Any custom role that carries a real (non-baseline) permission is company
   // staff. The tenant tier is ONLY ever the system TENANT role — never inferred
   // from a custom role's permission mix. Without this, a staff role built from
@@ -265,7 +260,9 @@ export function createAccessProfile(
       : Array.from(resolvedPermissions);
   const permissions = getUniquePermissions([
     ...BASELINE_AUTHENTICATED_PERMISSIONS,
-    ...rolePermissions,
+    ...(systemRole === UserRole.ADMIN ? rolePermissions : rolePermissions.filter(permission =>
+      !(ADMIN_ONLY_PERMISSIONS as readonly string[]).includes(permission) && permission !== "public_site_management" && permission !== "user_delete"
+    )),
   ]);
   const accessLevel = getAccessLevel(normalizedRole, permissions);
 

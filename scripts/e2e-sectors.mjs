@@ -1,3 +1,4 @@
+import { verifyTestAdmin } from "./ci-mfa.mjs";
 /**
  * Vérifie les 7 secteurs d'affaires (commercial, copropriété, entreposage, industriel, résidences étudiantes,
  * résidences pour aînés, hôtellerie) contre un serveur qui tourne : création de l'espace de travail selon
@@ -41,6 +42,7 @@ function client(extraHeaders = {}) {
       jar.set(pair.slice(0, index), pair.slice(index + 1));
     }
     // `ignoreBOM` garde l'éventuel BOM du fichier CSV (response.text() l'enlèverait et le test ne verrait plus rien).
+    if (path === '/api/auth/sign-in/email' && response.ok) await verifyTestAdmin(BASE, jar, body.email);
     const text = new TextDecoder("utf-8", { ignoreBOM: true }).decode(await response.arrayBuffer());
     let json = null;
     try {
@@ -427,7 +429,8 @@ async function main() {
   check("Dana ne lance pas un rapprochement sur un immeuble hors portée", scopedCam.status === 200 && (scopedCam.data?.properties ?? []).length === 0, scopedCam);
   const scopedSpaces = await D("GET", `${C0}/spaces`);
   check("Dana ne voit que les locaux de son immeuble", scopedSpaces.status === 200 && scopedSpaces.data?.every((space) => space.propertyId === comPropId), scopedSpaces);
-  status("un immeuble qui n'existe pas ne peut pas être assigné", await A("POST", "/api/workspace", { action: "add-member", organizationId: orgA, email: danaEmail, role: "accountant", assignedPropertyIds: ["000000000000000000000000"] }), 400, "invalid_properties");
+  status("une modification ne peut pas ?largir les secteurs implicitement", await A("POST", "/api/workspace", { action: "add-member", organizationId: orgA, email: danaEmail, role: "accountant", assignedPropertyIds: [comPropId] }), 400, "explicit_sector_scope_required");
+  status("un immeuble qui n'existe pas ne peut pas être assigné", await A("POST", "/api/workspace", { action: "add-member", organizationId: orgA, email: danaEmail, role: "accountant", sectors: ["commercial"], assignedPropertyIds: ["000000000000000000000000"] }), 400, "invalid_properties");
   const aliceId = (team.data?.members ?? []).find((m) => m.email === ownerAEmail)?.userId;
   status("on ne retire pas soi-même", await A("POST", "/api/workspace", { action: "remove-member", organizationId: orgA, userId: aliceId }), 409, "self");
   const danaId = (team.data?.members ?? []).find((m) => m.email === danaEmail)?.userId;
@@ -457,7 +460,7 @@ async function main() {
   const aliceWorkspace = await A("GET", "/api/workspace");
   const aliceOrg = (aliceWorkspace.data?.organizations ?? []).find((entry) => entry.organizationId === orgA);
   check("Alice voit son organisation avec son rôle, son plan et sa limite de secteurs",
-    Boolean(aliceOrg) && aliceOrg.role === "org_admin" && aliceOrg.plan === "essential" && aliceOrg.sectorLimit === 2 && aliceOrg.enabledSectors.length === 7 && aliceOrg.memberSectors.length === 7, aliceWorkspace);
+    Boolean(aliceOrg) && aliceOrg.role === "org_owner" && aliceOrg.plan === "essential" && aliceOrg.sectorLimit === 2 && aliceOrg.enabledSectors.length === 7 && aliceOrg.memberSectors.length === 7, aliceWorkspace);
   const borisWorkspace = await B("GET", "/api/workspace");
   check("Boris voit seulement la sienne, limitée à un secteur",
     (borisWorkspace.data?.organizations ?? []).length === 1 && borisWorkspace.data.organizations[0].organizationId !== orgA && borisWorkspace.data.organizations[0].sectorLimit === 1, borisWorkspace);
@@ -497,7 +500,7 @@ async function main() {
   const carlAfter = await C("GET", "/api/workspace");
   const carlOrg = (carlAfter.data?.organizations ?? [])[0];
   check("Carl est administrateur de sa nouvelle organisation, limitée à un secteur",
-    Boolean(carlOrg) && carlOrg.role === "org_admin" && carlOrg.sectorLimit === 1 && carlOrg.enabledSectors.join() === "industrial" && carlOrg.memberSectors.join() === "industrial", carlAfter);
+    Boolean(carlOrg) && carlOrg.role === "org_owner" && carlOrg.sectorLimit === 1 && carlOrg.enabledSectors.join() === "industrial" && carlOrg.memberSectors.join() === "industrial", carlAfter);
   status("Carl ne peut pas ouvrir un second secteur sans place", await C("POST", "/api/workspace", { action: "add-sector", organizationId: carlOrg?.organizationId, sector: "self_storage" }), 403, "sector_not_in_plan");
   status("le secteur de Carl s'ouvre directement", await C("GET", "/api/sectors/industrial/dashboard"), 200);
 

@@ -17,7 +17,7 @@ export const GET = withPermissionAndDB("audit_logs")(
 
     for (const key of ["category", "action", "severity", "userId", "resourceType"]) {
       const value = searchParams.get(key);
-      if (value) query[key] = value;
+      if (value) query[key === "userId" && !/^[a-f0-9]{24}$/i.test(value) ? "authUserId" : key] = value;
     }
 
     const startDate = searchParams.get("startDate");

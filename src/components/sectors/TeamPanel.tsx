@@ -9,6 +9,8 @@ import { errorText, sectorApi, t, UI, type Row } from "./sector-ui";
 
 const L = (fr: string, en: string): Label => ({ fr, en });
 const ROLE_LABEL: Record<(typeof ORG_ROLES)[number], Label> = {
+  org_owner: L("Propri?taire de l?organisation", "Organization owner"),
+  employee: L("Employ?", "Employee"),
   org_admin: L("Administrateur de l'organisation", "Organization administrator"),
   executive: L("Direction (lecture seule)", "Executive (read-only)"),
   property_manager: L("Gestionnaire immobilier", "Property manager"),
@@ -66,7 +68,7 @@ export function TeamPanel({ organizationId, lang }: { organizationId: string; la
         <div>
           <label className="mb-1 block text-sm font-medium" htmlFor="team-role">{lang === "fr" ? "Rôle" : "Role"}</label>
           <select id="team-role" className="h-10 rounded-md border border-gray-300 px-3 text-sm dark:border-gray-700 dark:bg-gray-800" value={role} onChange={(event) => setRole(event.target.value)}>
-            {ORG_ROLES.map((item) => <option key={item} value={item}>{pick(ROLE_LABEL[item], lang)}</option>)}
+            {ORG_ROLES.filter((item) => !["org_owner", "maintenance_technician", "owner_investor"].includes(item)).map((item) => <option key={item} value={item}>{pick(ROLE_LABEL[item], lang)}</option>)}
           </select>
         </div>
         <Button disabled={!email} onClick={() => void add()}>{t(UI.add, lang)}</Button>
@@ -76,7 +78,7 @@ export function TeamPanel({ organizationId, lang }: { organizationId: string; la
         {members.map((member) => (
           <li key={member.userId} className="flex items-center justify-between gap-2 px-3 py-2 text-sm">
             <span><span className="font-medium">{member.name || member.email}</span> <span className="text-muted-foreground">{member.email} — {pick(ROLE_LABEL[member.role as (typeof ORG_ROLES)[number]] ?? ROLE_LABEL.viewer, lang)}</span></span>
-            <Button size="sm" variant="outline" onClick={() => void remove(member.userId)}>{lang === "fr" ? "Retirer" : "Remove"}</Button>
+            {member.role !== "org_owner" && <Button size="sm" variant="outline" onClick={() => void remove(member.userId)}>{lang === "fr" ? "Retirer" : "Remove"}</Button>}
           </li>
         ))}
       </ul>

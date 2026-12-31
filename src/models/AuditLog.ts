@@ -96,6 +96,7 @@ export interface IAuditLog {
   severity: AuditSeverity;
 
   // User information
+  authUserId?: string;
   userId?: mongoose.Types.ObjectId;
   userEmail?: string;
   userRole?: string;
@@ -135,7 +136,7 @@ export interface IAuditLog {
 }
 
 interface IAuditLogModel extends Model<IAuditLog> {
-  logEvent(eventData: Partial<IAuditLog>): Promise<IAuditLog>;
+  logEvent(eventData: Partial<IAuditLog>, session?: mongoose.ClientSession): Promise<IAuditLog>;
   getActivityForUser(
     userId: string,
     limit?: number,
@@ -172,6 +173,7 @@ const AuditLogSchema = new Schema<IAuditLog, IAuditLogModel>(
       default: AuditSeverity.LOW,
     },
 
+    authUserId: { type: String, index: true },
     // User information
     userId: {
       type: Schema.Types.ObjectId,
@@ -305,14 +307,14 @@ AuditLogSchema.virtual("userDisplayName").get(function () {
 
 // Static methods
 AuditLogSchema.statics.logEvent = async function (
-  eventData: Partial<IAuditLog>
+  eventData: Partial<IAuditLog>, session?: mongoose.ClientSession
 ) {
   const auditLog = new this({
     ...eventData,
     timestamp: eventData.timestamp || new Date(),
   });
 
-  return await auditLog.save();
+  return await auditLog.save({session});
 };
 
 AuditLogSchema.statics.getActivityForUser = async function (
@@ -320,7 +322,7 @@ AuditLogSchema.statics.getActivityForUser = async function (
   limit: number = 50,
   offset: number = 0
 ) {
-  return await this.find({ userId })
+  return await this.find(mongoose.isObjectIdOrHexString(userId) ? { userId } : { authUserId: userId })
     .sort({ timestamp: -1 })
     .limit(limit)
     .skip(offset)

@@ -134,7 +134,7 @@ test("les rôles : lecture, écriture et zones réservées", () => {
   assert.equal(roleAllows("maintenance_technician", "finance", "read"), false);
   assert.equal(roleAllows("viewer", "admin", "read"), false);
   for (const role of ORG_ROLES) {
-    if (role !== "org_admin") assert.equal(roleAllows(role, "admin", "write"), false, `${role} ne gère pas l'organisation`);
+    if (role !== "org_admin" && role !== "org_owner") assert.equal(roleAllows(role, "admin", "write"), false, `${role} ne gère pas l'organisation`);
   }
   for (const area of ACCESS_AREAS) assert.equal(roleAllows("org_admin", area, "write"), true);
 });

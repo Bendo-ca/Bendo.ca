@@ -7,8 +7,9 @@ import { auth as betterAuth } from "./better-auth";
 import { getAuthUserById } from "./auth-sql";
 import { UserRole } from "@/types";
 import { isLockActive } from "./lockout-policy";
+import { isHqOwner } from "./platform/hq-access";
+import { hasOwnerProof } from "./platform/hq-mfa-server";
 import {
-  hasRequiredRole,
   isAdminRole,
   isManagerRole,
   isTenantRole,
@@ -38,7 +39,8 @@ export interface AppSession {
   expires?: string;
 }
 
-export const auth = cache(async (): Promise<AppSession | null> => {
+// Only the MFA challenge and login routing may use the password-only session.
+export const primarySession = cache(async (): Promise<AppSession | null> => {
   const result = await betterAuth.api.getSession({
     headers: await headers(),
   });
@@ -67,7 +69,7 @@ export const auth = cache(async (): Promise<AppSession | null> => {
     }
 
     session.user.role = dbUser.role ?? UserRole.TENANT;
-    session.user.isActive = Boolean(dbUser.isActive ?? false);
+    session.user.isActive = Boolean(dbUser.isActive ?? false) && !dbUser.deletedAt;
     if (
       isLockActive(
         Boolean(dbUser.isLocked),
@@ -90,8 +92,20 @@ export const auth = cache(async (): Promise<AppSession | null> => {
     session.user.createdAt = dbUser.createdAt ? new Date(dbUser.createdAt) : undefined;
   } catch (error) {
     console.error("Session user fetch error:", error);
+    // Never authorize a cached role when the live account check fails.
+    return null;
   }
 
+  return session;
+});
+
+export const auth = cache(async (): Promise<AppSession | null> => {
+  const session = await primarySession();
+  if (!session?.user.isActive) return null;
+  const owners = process.env.BENDO_HQ_OWNER_IDS;
+  if (isAdminRole(session.user.role)) {
+    if (!isHqOwner(session.user, owners) || !await hasOwnerProof(session)) return null;
+  }
   return session;
 });
 

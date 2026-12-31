@@ -46,7 +46,8 @@ export class AuditService {
   // Log an audit event
   async logEvent(
     event: AuditEvent,
-    context: AuditContext = {}
+    context: AuditContext = {},
+    session?: mongoose.ClientSession
   ): Promise<IAuditLog> {
     try {
       const auditData: Partial<IAuditLog> = {
@@ -62,7 +63,8 @@ export class AuditService {
         details: event.details,
         oldValues: event.oldValues,
         newValues: event.newValues,
-        userId: context.userId
+        authUserId: context.userId,
+        userId: context.userId && mongoose.isObjectIdOrHexString(context.userId)
           ? new mongoose.Types.ObjectId(context.userId)
           : undefined,
         userEmail: context.userEmail,
@@ -80,7 +82,7 @@ export class AuditService {
         timestamp: new Date(),
       };
 
-      const auditLog = await AuditLog.logEvent(auditData);
+      const auditLog = await AuditLog.logEvent(auditData, session);
 
       // Handle high-severity events
       if (

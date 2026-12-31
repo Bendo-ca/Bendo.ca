@@ -1,3 +1,4 @@
+import { verifyTestAdmin } from "./ci-mfa.mjs";
 /**
  * Parcours complet « propriétaire → administrateur → locataire », joué contre
  * un serveur qui tourne, avec des bases VIDES et PAYMENT_PROVIDER=simulated.
@@ -18,7 +19,7 @@ if (!SETUP_SECRET) throw new Error("SETUP_SECRET is required");
 const MAIL_FILE = process.env.MAIL_SINK_FILE;
 const WITH_MAIL = Boolean(MAIL_FILE);
 
-const password = `Jr!${randomBytes(9).toString("base64url")}`;
+const password = process.env.E2E_PASSWORD || `Jr!${randomBytes(9).toString("base64url")}`;
 let passes = 0;
 let failures = 0;
 
@@ -42,6 +43,7 @@ function client() {
       const index = pair.indexOf("=");
       jar.set(pair.slice(0, index), pair.slice(index + 1));
     }
+    if (path === '/api/auth/sign-in/email' && response.ok) await verifyTestAdmin(BASE, jar, body.email);
     const text = await response.text();
     let json = null;
     try {
@@ -122,7 +124,7 @@ async function main() {
   const anonymous = client();
 
   console.log("1. L'administrateur de la plateforme");
-  ok("création du premier administrateur",
+  if (!process.env.E2E_ADMIN_KEY) ok("creation du premier administrateur",
     await anonymous("POST", "/api/setup/create-admin",
       { email: "admin@journey.example", password, firstName: "Ada", lastName: "Admin" },
       { "x-setup-secret": SETUP_SECRET }));

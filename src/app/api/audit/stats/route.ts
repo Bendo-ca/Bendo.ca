@@ -74,8 +74,8 @@ export const GET = withPermissionAndDB("audit_logs")(
         ]),
 
         AuditLog.aggregate([
-          { $match: { ...dateFilter, userId: { $exists: true } } },
-          { $group: { _id: "$userId", count: { $sum: 1 } } },
+          { $match: { ...dateFilter, $or: [{ userId: { $exists: true } }, { authUserId: { $exists: true } }] } },
+          { $group: { _id: { $ifNull: ["$userId", "$authUserId"] }, actorEmail: { $first: "$userEmail" }, count: { $sum: 1 } } },
           { $sort: { count: -1 } },
           { $limit: 10 },
           {
@@ -86,12 +86,12 @@ export const GET = withPermissionAndDB("audit_logs")(
               as: "user",
             },
           },
-          { $unwind: "$user" },
+          { $unwind: { path: "$user", preserveNullAndEmptyArrays: true } },
           {
             $project: {
               count: 1,
               name: { $concat: ["$user.firstName", " ", "$user.lastName"] },
-              email: "$user.email",
+              email: { $ifNull: ["$user.email", "$actorEmail"] },
             },
           },
         ]),

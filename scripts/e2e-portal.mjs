@@ -1,3 +1,4 @@
+import { verifyTestAdmin } from "./ci-mfa.mjs";
 /**
  * Vérifie le portail de l'occupant (étape 4) contre un serveur démarré avec RESIDENTIAL_ENGINE_ENABLED=true et les
  * paiements simulés : invitation d'un occupant d'un secteur du moteur, création de son compte, rattachement d'un compte
@@ -52,6 +53,7 @@ function client(extraHeaders = {}) {
       const index = pair.indexOf("=");
       jar.set(pair.slice(0, index), pair.slice(index + 1));
     }
+    if (path === '/api/auth/sign-in/email' && response.ok) await verifyTestAdmin(BASE, jar, body.email);
     const text = await response.text();
     let json = null;
     try {

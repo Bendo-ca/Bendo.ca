@@ -91,7 +91,7 @@ export async function loadDashboardInput(ctx: SectorContext, profile: SectorProf
     SectorSpace.find(filter).limit(LIMIT).lean(),
     SectorAgreement.find(filter).limit(LIMIT).lean(),
     roleAllows(ctx.role, "finance", "read") ? SectorCharge.find({ ...filter, status: { $ne: "void" } }).limit(LIMIT).lean() : Promise.resolve([]),
-    SectorParty.find({ ...org(ctx), status: "active" }).limit(LIMIT).lean(),
+    SectorParty.find({ ...org(ctx), status: "active", ...(ctx.propertyScope ? { createdBy: ctx.user.id } : {}) }).limit(LIMIT).lean(),
     SectorRecord.find({ ...filter, kind: { $in: readable } }).limit(LIMIT).lean(),
   ]);
   const truncated = [properties, spaces, agreements, charges, parties, records].some((list) => list.length >= LIMIT);
@@ -329,7 +329,7 @@ const reserveProjectionAction: ActionDef = {
   async run(ctx, profile, body) {
     const year = new Date().getUTCFullYear();
     const years = Number.isInteger(body.years) && body.years >= 1 && body.years <= 40 ? Number(body.years) : 10;
-    const filter: Doc = { ...org(ctx), ...propertyFilter(ctx), ...(body.propertyId ? { propertyId: oid(body.propertyId) ?? undefined } : {}) };
+    const filter: Doc = { $and: [org(ctx), propertyFilter(ctx), ...(body.propertyId ? [{ propertyId: { $in: [oid(body.propertyId)].filter(Boolean) } }] : [])] };
     const [transactions, study, budget] = await Promise.all([
       SectorRecord.find({ ...filter, kind: "reserve_transaction", status: "posted" }).lean(),
       SectorRecord.find({ ...filter, kind: "reserve_study_item", status: "planned" }).lean(),
@@ -496,7 +496,7 @@ const availability: ActionDef = {
     const end = parseDateOnly(body.end);
     if (!start || !end || end <= start) return { error: "invalid_dates", status: 400 };
     const [rooms, stays] = await Promise.all([
-      SectorSpace.find({ ...org(ctx), ...propertyFilter(ctx), ...(body.propertyId ? { propertyId: oid(body.propertyId) ?? undefined } : {}) }).sort({ code: 1 }).lean(),
+      SectorSpace.find({ $and: [org(ctx), propertyFilter(ctx), ...(body.propertyId ? [{ propertyId: { $in: [oid(body.propertyId)].filter(Boolean) } }] : [])] }).sort({ code: 1 }).lean(),
       SectorAgreement.find({ ...org(ctx), ...propertyFilter(ctx), status: { $in: ["booked", "in_house", "checked_out"] }, startDate: { $lt: end }, endDate: { $gt: start } }).lean(),
     ]);
     const free = new Set(availableRooms(rooms.map((room) => ({ id: String(room._id), status: room.status })), stays.map((stay) => ({ id: String(stay._id), spaceId: String(stay.spaceId), status: stay.status, startDate: stay.startDate, endDate: stay.endDate ?? stay.startDate, rateCents: stay.rateCents })) as Stay[], start, end));

@@ -1,3 +1,4 @@
+import { verifyTestAdmin } from "./ci-mfa.mjs";
 /**
  * End-to-end check of the main journeys against a running server with EMPTY
  * databases and PAYMENT_PROVIDER=simulated.
@@ -37,6 +38,7 @@ function client() {
       const index = pair.indexOf("=");
       jar.set(pair.slice(0, index), pair.slice(index + 1));
     }
+    if (path === '/api/auth/sign-in/email' && response.ok) await verifyTestAdmin(BASE, jar, body.email);
     const text = await response.text();
     let json = null;
     try {
@@ -95,8 +97,7 @@ async function getRoutes() {
 async function main() {
   console.log("Accounts");
   const anonymous = client();
-  ok(
-    "create first administrator",
+  if (!process.env.E2E_ADMIN_KEY) ok("create first administrator",
     await anonymous("POST", "/api/setup/create-admin",
       { email: "admin@e2e.example", password, firstName: "Ada", lastName: "Admin" },
       { "x-setup-secret": SETUP_SECRET }),

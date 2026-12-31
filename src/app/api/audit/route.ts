@@ -46,7 +46,7 @@ export const GET = withPermissionAndDB("audit_logs")(
       if (category) query.category = category;
       if (action) query.action = action;
       if (severity) query.severity = severity;
-      if (userId) query.userId = userId;
+      if (userId) query[/^[a-f0-9]{24}$/i.test(userId) ? "userId" : "authUserId"] = userId;
       if (resourceType) query.resourceType = resourceType;
       if (resourceId) query.resourceId = resourceId;
 

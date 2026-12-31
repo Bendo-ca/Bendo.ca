@@ -55,6 +55,8 @@ export function isOwnerScoped(
 }
 
 export async function loadOwnerScope(userId: string): Promise<OwnerScope> {
+  // SQL-only identities have no implicit legacy MongoDB ownership.
+  if (!Types.ObjectId.isValid(userId)) return { userId, propertyIds: [], propertyIdSet: new Set() };
   const { Property } = await import("@/models");
   const owner = new Types.ObjectId(userId);
   const rows = await Property.find({
@@ -112,6 +114,7 @@ export async function loadOwnerTenantIds(
   user: ScopeSubject
 ): Promise<Types.ObjectId[] | null> {
   if (!user.ownerScope) return null;
+  if (!Types.ObjectId.isValid(user.id)) return [];
   const { Lease, Application, User, InvitationToken } = await import(
     "@/models"
   );

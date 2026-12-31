@@ -1,3 +1,4 @@
+import { verifyTestAdmin } from "./ci-mfa.mjs";
 /**
  * Vérifie le moteur « Résidentiel » contre un serveur démarré avec RESIDENTIAL_ENGINE_ENABLED=true :
  * organisation créée automatiquement pour chaque propriétaire (sans doublon, même en requêtes simultanées),
@@ -42,6 +43,7 @@ function client(extraHeaders = {}) {
       const index = pair.indexOf("=");
       jar.set(pair.slice(0, index), pair.slice(index + 1));
     }
+    if (path === '/api/auth/sign-in/email' && response.ok) await verifyTestAdmin(BASE, jar, body.email);
     const text = await response.text();
     let json = null;
     try {
@@ -109,7 +111,7 @@ async function main() {
   ok("Dora ouvre son espace de travail", first);
   const doraOrgs = first.data?.organizations ?? [];
   check("une organisation est créée pour Dora, au résidentiel seulement", doraOrgs.length === 1 && doraOrgs[0].enabledSectors.length === 1 && doraOrgs[0].enabledSectors[0] === "residential", first);
-  check("elle s'appelle « Portefeuille de Dora … », Dora en est l'administratrice, abonnement de base", doraOrgs[0]?.name === `Portefeuille de Dora ${LAST}` && doraOrgs[0]?.role === "org_admin" && doraOrgs[0]?.plan === "essential" && doraOrgs[0]?.sectorLimit === 1, first);
+  check("elle s'appelle « Portefeuille de Dora … », Dora en est l'administratrice, abonnement de base", doraOrgs[0]?.name === `Portefeuille de Dora ${LAST}` && doraOrgs[0]?.role === "org_owner" && doraOrgs[0]?.plan === "essential" && doraOrgs[0]?.sectorLimit === 1, first);
   check("le résidentiel est son espace actif et l'installation n'est plus à faire", first.data?.activeWorkspace?.sector === "residential" && first.data?.setupRequired === false, first);
   check("l'écran « Ajouter une propriété » est informé que le moteur est allumé (le résidentiel y ouvre son secteur)", first.data?.residentialEngine === true, first);
   const orgDora = doraOrgs[0]?.organizationId;

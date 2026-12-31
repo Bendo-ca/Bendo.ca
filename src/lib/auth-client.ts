@@ -164,7 +164,9 @@ export async function signIn(
       // The HTTP status distinguishes refusals the form must word differently
       // — a 429 from the rate limiter is not "wrong password".
       status: error?.status ?? null,
-      url: error ? null : callbackURL,
+      url: error ? null : (data?.user as {role?:string} | undefined)?.role === "admin"
+        ? "/hq/verify?callbackUrl=" + encodeURIComponent(callbackURL)
+        : callbackURL,
     };
   }
 

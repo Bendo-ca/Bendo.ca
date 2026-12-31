@@ -1,4 +1,6 @@
 import { redirect } from "next/navigation";
+import Link from "next/link";
+import { isHqOwner } from "@/lib/platform/hq-access";
 
 import { auth } from "@/lib/auth";
 import { resolveAccessProfile } from "@/lib/server-permissions";
@@ -28,10 +30,25 @@ export default async function AdminLayout({
     redirect("/auth/signin");
   }
 
+  const owners = process.env.BENDO_HQ_OWNER_IDS;
+  if (!isHqOwner(session.user, owners)) redirect("/dashboard");
   const profile = await resolveAccessProfile(session.user.role);
   if (!hasAnyPermission(profile.permissions, ADMIN_AREA_PERMISSIONS)) {
     redirect("/dashboard");
   }
 
-  return <>{children}</>;
+  return (
+    <>
+      {isHqOwner(session.user, process.env.BENDO_HQ_OWNER_IDS) && (
+        <Link
+          href="/hq"
+          prefetch={false}
+          className="mb-4 inline-flex text-sm font-semibold text-blue-600 hover:underline"
+        >
+          Bendo HQ ↗
+        </Link>
+      )}
+      {children}
+    </>
+  );
 }
