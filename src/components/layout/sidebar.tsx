@@ -128,12 +128,6 @@ const navigationSections: NavSection[] = [
         icon: Globe,
         roles: [UserRole.ADMIN, UserRole.MANAGER, UserRole.TENANT],
       },
-      {
-        title: "nav.sectors",
-        href: "/dashboard/sectors",
-        icon: PanelsTopLeft,
-        roles: [UserRole.ADMIN, UserRole.MANAGER],
-      },
       // Espace de l'occupant pour les secteurs du moteur (résidence, chambre, local, case…) : ententes et frais, paiement simulé.
       {
         title: "nav.portal",
@@ -201,6 +195,13 @@ const navigationSections: NavSection[] = [
             title: "nav.portfolio.reports",
             href: "/dashboard/portfolio/reports",
             icon: PieChart,
+            roles: [UserRole.ADMIN, UserRole.MANAGER],
+          },
+          // Seule entrée du menu vers les secteurs : les outils propres à chaque type de propriété.
+          {
+            title: "nav.sectors",
+            href: "/dashboard/sectors",
+            icon: PanelsTopLeft,
             roles: [UserRole.ADMIN, UserRole.MANAGER],
           },
         ],

@@ -33,6 +33,7 @@ import { residentialEngineEnabled } from "../lib/platform/residential-engine";
 import type { SectorContext } from "../lib/platform/sector-access-server";
 import { SECTOR_ACTIONS } from "../lib/sectors/actions";
 import { MONTHLY_CHARGE_SECTORS, buildDemoPlan } from "../lib/sectors/demo-plan";
+import type { ChargePayment } from "../lib/sectors/charge-payments";
 import { getSectorProfile } from "../lib/sectors/profiles";
 import { residentialProfile } from "../lib/sectors/profiles/residential";
 import { syncSpaceStatus } from "../lib/sectors/server";
@@ -109,6 +110,11 @@ async function main() {
   }
 }
 
+/** Ligne de journal d'un frais d'exemple déjà payé, à la date de son échéance. */
+function demoPayment(amountCents: number, paidOn: Date, recordedBy: string): ChargePayment {
+  return { amountCents, paidOn, recordedAt: new Date(), recordedBy, source: "manual", method: "transfer" };
+}
+
 async function seedSector(input: { userId: string; organizationId: mongoose.Types.ObjectId; organizationName: string; role: string; sector: PropertySector; profile: NonNullable<ReturnType<typeof getSectorProfile>> }): Promise<number> {
   const { userId, organizationId, organizationName, role, sector, profile } = input;
   const plan = buildDemoPlan(profile);
@@ -161,7 +167,7 @@ async function seedSector(input: { userId: string; organizationId: mongoose.Type
     // Le premier frais de chaque mois est payé en entier ; les autres restent à recevoir (en retard si l'échéance est passée).
     for (const offset of [-1, 0]) {
       const settled = await SectorCharge.findOne({ ...scope, propertyId: property._id, dueDate: monthStart(offset) }).sort({ createdAt: 1 });
-      if (settled) await SectorCharge.updateOne({ _id: settled._id }, { $set: { paidCents: settled.amountCents, status: "paid" } });
+      if (settled) await SectorCharge.updateOne({ _id: settled._id }, { $set: { paidCents: settled.amountCents, status: "paid", paidAt: settled.dueDate, payments: [demoPayment(settled.amountCents, settled.dueDate, userId)] } });
     }
   } else {
     for (const [index, charge] of plan.manualCharges.entries()) {
@@ -179,6 +185,7 @@ async function seedSector(input: { userId: string; organizationId: mongoose.Type
         paidCents: index === 0 ? charge.amountCents : 0,
         dueDate: day(charge.dueOffsetDays),
         status: index === 0 ? "paid" : "pending",
+        ...(index === 0 ? { paidAt: day(charge.dueOffsetDays), payments: [demoPayment(charge.amountCents, day(charge.dueOffsetDays), userId)] } : {}),
         createdBy: userId,
       });
       chargeCount += 1;

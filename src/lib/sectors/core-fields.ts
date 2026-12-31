@@ -3,6 +3,7 @@
  * Le serveur s'en sert pour valider, le navigateur pour construire les formulaires : une seule définition.
  */
 import { SPACE_STATUS_IDS } from "./space-statuses";
+import { PAYMENT_METHODS } from "./charge-payments";
 import { f } from "./profiles/helpers";
 import type { FieldDef, SectorProfile } from "./types";
 
@@ -69,4 +70,11 @@ export const CHARGE_EDIT_CORE: readonly FieldDef[] = [
   f("dueDate", "date", "Échéance", "Due date"),
   f("status", "select", "Statut", "Status", { options: ["pending", "paid", "void"] }),
   f("paidCents", "money", "Montant payé ($)", "Amount paid ($)"),
+];
+
+/** Encaisser un paiement : s'ajoute à ce qui est déjà payé et s'inscrit au journal (voir charge-payments.ts). */
+export const CHARGE_PAYMENT_CORE: readonly FieldDef[] = [
+  f("paymentCents", "money", "Montant reçu ($)", "Amount received ($)", { required: true }),
+  f("paymentDate", "date", "Date du paiement", "Payment date", { required: true }),
+  f("paymentMethod", "select", "Mode de paiement", "Payment method", { options: PAYMENT_METHODS }),
 ];

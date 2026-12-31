@@ -38,7 +38,7 @@ type Base = {
    */
   legacyRef?: string | null;
   /**
-   * Vrai quand la personne peut agir sur la ligne depuis la liste (« Marquer payé », « Marquer terminé »). Même règle de rôle
+   * Vrai quand la personne peut agir sur la ligne depuis la liste (« Encaisser », « Marquer terminé »). Même règle de rôle
    * que l'écran du secteur ; le serveur la revérifie à chaque action. Absent : lecture seule.
    */
   canAct?: boolean;

@@ -6,7 +6,7 @@
  *
  * Définitions, affichées telles quelles dans la page :
  * - Facturé : somme des frais dont l'échéance tombe dans la période, hors frais annulés.
- * - Encaissé : la part déjà payée de ces mêmes frais (ce n'est pas une date de paiement : le portefeuille ne la garde pas).
+ * - Encaissé : la part déjà payée de ces mêmes frais (par échéance ; les encaissements par date de paiement sont dans payments.ts).
  * - À recevoir : facturé moins encaissé, pour les frais ouverts ou en retard.
  * - En retard : la part à recevoir des frais dont l'échéance est passée.
  * - Dépenses : dépenses d'exploitation « inscrites » du moteur, datées dans la période. Elles ne sont connues que pour les
@@ -220,11 +220,11 @@ export function buildReport(input: ReportInput): PortfolioReport {
 // ---------------------------------------------------------------------------------------------
 // Export CSV (ouvrable dans Excel : séparateur « ; », virgule décimale, BOM UTF-8)
 
-const centsToText = (cents: number | null) => (cents === null ? "" : (cents / 100).toFixed(2).replace(".", ","));
+export const csvCents = (cents: number | null) => (cents === null ? "" : (cents / 100).toFixed(2).replace(".", ","));
 const percentToText = (value: number | null) => (value === null ? "" : (value * 100).toFixed(1).replace(".", ","));
 
 /** Une cellule de texte ne peut pas commencer par un caractère que le tableur lirait comme une formule. */
-function cell(value: string): string {
+export function csvCell(value: string): string {
   const safe = /^[=+\-@\t\r]/.test(value) ? `'${value}` : value;
   return /[;"\n\r]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
 }
@@ -234,17 +234,17 @@ export function reportToCsv(report: PortfolioReport, sectorName: (sector: Proper
     ? ["Secteur", "Facturé ($)", "Encaissé ($)", "À recevoir ($)", "En retard ($)", "Dépenses ($)", "Encaissé moins dépenses ($)", "Espaces", "Occupés", "Taux d'occupation (%)", "Loyers en place par mois ($)", "Début", "Fin (exclue)"]
     : ["Sector", "Billed ($)", "Collected ($)", "Receivable ($)", "Overdue ($)", "Expenses ($)", "Collected minus expenses ($)", "Spaces", "Occupied", "Occupancy rate (%)", "In-place rent per month ($)", "From", "To (excluded)"];
   const row = (name: string, entry: ReportTotals & { expensesCents: number | null; netCents: number | null }) => [
-    cell(name),
-    centsToText(entry.billedCents),
-    centsToText(entry.collectedCents),
-    centsToText(entry.outstandingCents),
-    centsToText(entry.overdueCents),
-    centsToText(entry.expensesCents),
-    centsToText(entry.netCents),
+    csvCell(name),
+    csvCents(entry.billedCents),
+    csvCents(entry.collectedCents),
+    csvCents(entry.outstandingCents),
+    csvCents(entry.overdueCents),
+    csvCents(entry.expensesCents),
+    csvCents(entry.netCents),
     String(entry.spaces),
     String(entry.occupiedSpaces),
     percentToText(entry.occupancyRate),
-    centsToText(entry.inPlaceMonthlyCents),
+    csvCents(entry.inPlaceMonthlyCents),
     report.range.from,
     report.range.to,
   ].join(";");

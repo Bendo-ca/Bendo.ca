@@ -12,6 +12,7 @@ import { f } from "@/lib/sectors/profiles/helpers";
 import { pick, type FieldDef, type Label, type Lang, type RecordKindDef, type SectorProfile } from "@/lib/sectors/types";
 import type { PropertySector } from "@/lib/platform/catalog";
 import { localizedChargeDescription } from "@/lib/sectors/charge-text";
+import { PaymentDialog } from "./PaymentDialog";
 import {
   CHARGE_STATUS_OPTIONS, FieldInput, UI, errorText, money, optionLabel, periodLabel, sectorApi, shortDate, t, toApiValue, toFormValue,
   type ApiResult, type Pagination, type Row,
@@ -99,6 +100,8 @@ export function EntityManager({ sector, profile, entity, kind, refs, lang, canWr
   const [notice, setNotice] = useState<string | null>(null);
   // Ouvre directement le formulaire d'ajout (arrivée depuis « Ajouter une propriété »), seulement si la personne peut écrire.
   const [editing, setEditing] = useState<Row | "new" | null>(openCreateOnMount && canWrite ? "new" : null);
+
+  const [paying, setPaying] = useState<Row | null>(null);
 
   const base = `/api/sectors/${sector}/${entity}`;
   const load = useCallback(async () => {
@@ -221,8 +224,8 @@ export function EntityManager({ sector, profile, entity, kind, refs, lang, canWr
                             <Button size="sm" variant="outline" onClick={() => void invite(row)}>{lang === "fr" ? "Inviter au portail" : "Invite to portal"}</Button>
                           ) : null
                         ) : null}
-                        {entity === "charges" && row.status === "pending" ? (
-                          <Button size="sm" variant="outline" onClick={() => void sectorApi("PUT", `${base}/${row.id}`, { status: "paid" }).then(run)}>{t(UI.markPaid, lang)}</Button>
+                        {entity === "charges" && row.status === "pending" && Number(row.amountCents) > 0 ? (
+                          <Button size="sm" variant="outline" data-quick-action="record-payment" onClick={() => setPaying(row)}>{t(UI.recordPayment, lang)}</Button>
                         ) : null}
                         <Button size="sm" variant="outline" onClick={() => setEditing(row)}>{t(UI.edit, lang)}</Button>
                         {entity !== "agreements" && !(entity === "charges" && row.status !== "pending") ? (
@@ -243,6 +246,24 @@ export function EntityManager({ sector, profile, entity, kind, refs, lang, canWr
           <span>{t(UI.pageOf, lang)} {pagination.page} / {pagination.totalPages}</span>
           <Button size="sm" variant="outline" disabled={page >= pagination.totalPages} onClick={() => setPage(page + 1)}>{t(UI.next, lang)}</Button>
         </div>
+      ) : null}
+      {paying ? (
+        <PaymentDialog
+          sector={sector}
+          charge={{
+            id: String(paying.id),
+            title: localizedChargeDescription(String(paying.description ?? ""), profile.chargeKinds.find((kind) => kind.id === paying.kind)?.label, lang),
+            amountCents: Number(paying.amountCents) || 0,
+            paidCents: Number(paying.paidCents) || 0,
+          }}
+          lang={lang}
+          onClose={() => setPaying(null)}
+          onSaved={() => {
+            setPaying(null);
+            setMessage(null);
+            refresh();
+          }}
+        />
       ) : null}
       {editing ? (
         <EntityForm
@@ -384,6 +405,8 @@ function EntityForm({ profile, entity, kind, refs, lang, row, base, onClose, onS
     const body: Record<string, unknown> = {};
     for (const field of spec.core) {
       const value = toApiValue(field, core[field.key]);
+      // Solde et statut d'un frais : envoyés seulement s'ils ont été changés ici, pour ne pas écraser un paiement arrivé entre-temps.
+      if (editing && entity === "charges" && (field.key === "status" || field.key === "paidCents") && value === (row?.[field.key] ?? undefined)) continue;
       if (value !== undefined) body[field.key] = value;
     }
     if (spec.nestedKey) {

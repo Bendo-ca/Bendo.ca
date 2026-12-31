@@ -2,6 +2,8 @@ import "server-only";
 
 import { randomBytes } from "node:crypto";
 import mongoose from "mongoose";
+import { todayInQuebec } from "@/lib/portfolio/reports";
+import { journalEntries } from "@/lib/sectors/charge-payments";
 import { isPaymentSimulationEnabled } from "@/lib/payments/simulation-mode";
 import { isPropertySector, type PropertySector } from "@/lib/platform/catalog";
 import { getSectorProfile } from "@/lib/sectors/profiles";
@@ -148,7 +150,10 @@ export async function payPortalCharge(userId: string, chargeId: string, now = ne
   const updated = (await SectorCharge.findOneAndUpdate(
     // Conditions : toujours à recevoir et inchangé depuis la lecture ; sinon quelqu'un l'a payé ou modifié entre-temps.
     { _id: charge._id, organizationId: charge.organizationId, status: "pending", paidCents: Number(charge.paidCents ?? 0), amountCents: amount },
-    { $set: { status: "paid", paidCents: amount, paidAt: now, paymentProvider: "simulated", paymentReference: simulatedReceiptId(randomBytes(8).toString("hex")), paidByUserId: userId } },
+    {
+      $push: { payments: { $each: journalEntries(charge, { ...charge, status: "paid", paidCents: amount }, { day: todayInQuebec(now), now, userId, source: "portal" }) } },
+      $set: { status: "paid", paidCents: amount, paidAt: now, paymentProvider: "simulated", paymentReference: simulatedReceiptId(randomBytes(8).toString("hex")), paidByUserId: userId },
+    },
     { new: true },
   ).lean()) as Doc | null;
   if (!updated) return { ok: false, status: 409, error: "charge_changed" };

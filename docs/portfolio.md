@@ -352,7 +352,7 @@ Une personne qui n'a jamais vu le logiciel a parcouru chaque secteur et chaque p
 
 - **Deux systèmes en parallèle** : les écrans résidentiels d'origine (Propriétés, Locataires, Finances, Factures) et le moteur (« Mes propriétés », secteurs). Tant que la copie réelle n'est pas faite et approuvée, un propriétaire voit deux endroits pour la même chose.
 - **« Mes propriétés » est en lecture seule** : on y voit tout, mais on ne peut pas encore y ajouter une inspection ou un document, ni y encaisser un paiement ; il faut ouvrir la page du secteur. Les pages vides l'expliquent maintenant.
-- **Trois chemins vers un secteur** : « Secteurs d'affaires », « Mes propriétés » (bouton Ouvrir) et le sélecteur d'organisation dans l'en-tête.
+- **Trois chemins vers un secteur** (réglé, voir section 3 decies) : « Secteurs d'affaires », « Mes propriétés » (bouton Ouvrir) et le sélecteur d'organisation dans l'en-tête.
 - **La comptabilité d'origine ne voit pas les autres secteurs** (Performance financière, Transactions, Factures) : les montants des secteurs se lisent dans « Rapports ».
 - Les rapports comptent l'encaissé par date d'échéance, pas par date de paiement ; pas de TPS/TVQ.
 
@@ -373,7 +373,7 @@ Nouveau rôle d'organisation `org_owner` (Bendo HQ) : la commande `demo:sectors`
 
 Les listes **Finances** et **Entretien** offrent deux gestes courants sans quitter la page :
 
-- **Marquer payé** sur un frais en attente ou en retard (secteurs du moteur seulement) ;
+- **Encaisser** (d'abord « Marquer payé », remplacé par le dialogue de la section 3 decies) sur un frais en attente ou en retard (secteurs du moteur seulement) ;
 - **Marquer terminé** sur un bon de travail à suivre (secteurs du moteur seulement).
 
 Règles :
@@ -384,6 +384,26 @@ Règles :
 - **Volontairement absent : un bouton « réussie » sur les inspections.** Le résultat d'une inspection (réussie, à corriger, échec) est un jugement avec des constats ; il se saisit dans l'écran du secteur.
 
 Tests : `scripts/e2e-sectors.mjs` (section 12 : `canAct` pour l'administratrice, le comptable et la lectrice ; refus du serveur pour la lectrice) ; essai navigateur : clic sur « Marquer payé » et « Marquer terminé », compteurs côté serveur, aucun bouton pour un lecteur.
+
+## 3 decies. Journal des paiements, menu et permissions (branche `feature/journal-paiements`)
+
+### Journal des paiements
+
+- Chaque frais du moteur garde la liste de ses paiements (`payments`) : montant, jour, mode, provenance, auteur. La ligne est ajoutée dans la même écriture que le solde : ils ne peuvent pas se contredire. Rien n'est effacé : rouvrir un frais ajoute une ligne négative. Règles et calculs : `src/lib/sectors/charge-payments.ts`.
+- **Encaisser** (Finances et écran du secteur) : montant (le solde par défaut, partiel possible), date, mode. Refusé si le montant dépasse le solde ou si la date est future. C'est une note : aucun argent n'est déplacé.
+- **Aucune migration.** Un frais payé avant le journal reste tel quel : sa date vient de `paidAt` si elle existe ; sinon il est compté à part, « sans date connue », jamais rangé dans une période au hasard. Sa première modification ajoute une ligne d'ouverture.
+- **Rapports** : la section « Encaissements reçus dans la période » (`/api/portfolio/payments`, CSV compris) suit la date de paiement ; le tableau par secteur suit toujours l'échéance. Mêmes accès que le rapport (rapports et finances en lecture).
+- Le solde lu doit être encore le même au moment d'écrire : deux encaissements simultanés ne s'écrasent pas (`charge_changed`).
+- Corrigé au passage : modifier la description d'un frais payé remettait sa date de paiement à aujourd'hui.
+- Hors portée : résidentiel d'origine (ses paiements restent dans la Comptabilité), taxes TPS/TVQ (règles à valider par un comptable), paiement réel.
+
+### Menu
+
+- Une seule entrée vers les secteurs : « Mes propriétés » → « Secteurs d'affaires ». Le sélecteur de l'en-tête ne choisit plus que l'organisation et n'apparaît que si la personne en a plusieurs ; il recharge la page pour ne pas mélanger les données.
+
+### Permissions affichées
+
+- L'interface demandait les permissions à `/api/roles`, réservé à HQ depuis #5 : erreur 403 à chaque page, et permissions vides pour un rôle personnalisé. Elle lit maintenant `/api/user/permissions` : les permissions effectives de la personne connectée, calculées par le même code que les contrôles du serveur. Aucun droit n'a changé ; `/api/roles` reste réservé à HQ.
 
 ## 4. Plan des étapes
 

@@ -50,6 +50,11 @@ const ERROR_TEXT: Record<string, Label> = {
   duplicate_reference: L("Cette référence existe déjà.", "This reference already exists."),
   agreement_closed: L("Cette entente est terminée : elle ne peut plus être modifiée.", "This agreement is closed and can no longer be edited."),
   refund_required: L("Un frais payé ne s'annule pas : créez un remboursement.", "A paid charge cannot be voided: create a refund."),
+  charge_changed: L("Ce frais vient d'être modifié par quelqu'un d'autre. Rechargez la page et réessayez.", "Someone else just changed this charge. Reload the page and try again."),
+  payment_exceeds_balance: L("Ce montant dépasse ce qui reste à payer sur ce frais.", "This amount is more than what is left to pay on this charge."),
+  payment_in_future: L("La date du paiement ne peut pas être dans le futur.", "The payment date cannot be in the future."),
+  payment_invalid: L("Entrez un montant plus grand que zéro.", "Enter an amount greater than zero."),
+  nothing_to_pay: L("Il n'y a rien à encaisser sur ce frais.", "There is nothing to collect on this charge."),
   charge_void: L("Ce frais est annulé.", "This charge is void."),
   email_required: L("Ajoutez d'abord le courriel de cette personne (bouton Modifier).", "Add this person's email first (Edit button)."),
   already_linked: L("Cette personne a déjà accès à son espace.", "This person already has access to their space."),
@@ -170,7 +175,7 @@ export const UI = {
   archive: L("Archiver", "Archive"),
   delete: L("Supprimer", "Delete"),
   voidCharge: L("Annuler le frais", "Void charge"),
-  markPaid: L("Marquer payé", "Mark paid"),
+  recordPayment: L("Encaisser", "Record payment"),
   confirmDelete: L("Confirmer cette action ?", "Confirm this action?"),
   previous: L("Précédent", "Previous"),
   next: L("Suivant", "Next"),
@@ -216,7 +221,7 @@ export type FieldInputProps = {
   value: unknown;
   onChange: (value: unknown) => void;
   lang: Lang;
-  profile: SectorProfile;
+  profile?: SectorProfile;
   labelOf?: (id: string) => string;
   disabled?: boolean;
 };
@@ -243,7 +248,7 @@ export function FieldInput({ def, value, onChange, lang, profile, labelOf, disab
           <option value="">{pick(def.required ? UI.choose : UI.none, lang)}</option>
           {(def.options ?? []).map((option) => (
             <option key={option} value={option}>
-              {labelOf ? labelOf(option) : optionLabel(profile, option, lang)}
+              {labelOf ? labelOf(option) : profile ? optionLabel(profile, option, lang) : option}
             </option>
           ))}
         </select>

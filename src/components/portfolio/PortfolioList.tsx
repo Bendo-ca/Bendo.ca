@@ -23,6 +23,7 @@ import { isPropertySector } from "@/lib/platform/catalog";
 import { addShortcut } from "@/lib/portfolio/add-shortcut";
 import { localizedChargeDescription } from "@/lib/sectors/charge-text";
 import { pick, type Label, type Lang } from "@/lib/sectors/types";
+import { PaymentDialog } from "@/components/sectors/PaymentDialog";
 import { errorText, money, periodLabel, sectorApi, shortDate, t, UI, useLang } from "@/components/sectors/sector-ui";
 
 const PAGE_SIZE = 25;
@@ -89,7 +90,7 @@ const VIEWS: Record<PortfolioView, ViewConfig> = {
       "Locataires, résidents, étudiants, clients : toutes les personnes qui occupent vos espaces, avec leur rôle dans chaque secteur.",
       "Tenants, residents, students, customers: everyone who occupies your spaces, with their role in each sector.",
     ),
-    empty: L("Aucun occupant pour l'instant. On les ajoute dans la page de votre secteur (menu « Secteurs d'affaires »).", "No occupants yet. Add them on your sector's page (“Business sectors” menu)."),
+    empty: L("Aucun occupant pour l'instant. On les ajoute dans la page de votre secteur (menu « Mes propriétés » → « Secteurs d'affaires »).", "No occupants yet. Add them on your sector's page (“Business sectors” menu)."),
     statuses: ["active", "former"],
   },
   agreements: {
@@ -98,7 +99,7 @@ const VIEWS: Record<PortfolioView, ViewConfig> = {
       "Baux, contrats d'hébergement, locations : les ententes de tous vos secteurs au même endroit.",
       "Leases, accommodation contracts, rentals: the agreements of all your sectors in one place.",
     ),
-    empty: L("Aucune entente pour l'instant. On les crée dans la page de votre secteur (menu « Secteurs d'affaires »), une fois l'espace et l'occupant ajoutés.", "No agreements yet. Create them on your sector's page (“Business sectors” menu), once the space and occupant exist."),
+    empty: L("Aucune entente pour l'instant. On les crée dans la page de votre secteur (menu « Mes propriétés » → « Secteurs d'affaires »), une fois l'espace et l'occupant ajoutés.", "No agreements yet. Create them on your sector's page (“Business sectors” menu), once the space and occupant exist."),
     statuses: ["active", "pending", "ended"],
   },
   charges: {
@@ -330,9 +331,10 @@ export function PortfolioList({ view }: { view: PortfolioView }) {
   }, [load]);
 
   /** Actions rapides sur une ligne du moteur : le serveur applique les mêmes règles et droits que l'écran du secteur. */
+  const [paying, setPaying] = useState<PortfolioCharge | null>(null);
   const [busyKey, setBusyKey] = useState<string | null>(null);
   const quickAction = useCallback(
-    async (row: { key: string; id: string; sector: string }, path: "charges" | "records", body: Record<string, unknown>) => {
+    async (row: { key: string; id: string; sector: string }, path: "records", body: Record<string, unknown>) => {
       setBusyKey(row.key);
       const result = await sectorApi("PUT", `/api/sectors/${row.sector}/${path}/${row.id}`, body);
       setBusyKey(null);
@@ -472,9 +474,9 @@ export function PortfolioList({ view }: { view: PortfolioView }) {
                   ))}
                   <td className="whitespace-nowrap px-3 py-2 text-right">
                     <div className="flex justify-end gap-1">
-                      {view === "charges" && row.source === "sector" && row.canAct && ((row as PortfolioCharge).status === "open" || (row as PortfolioCharge).status === "overdue") ? (
-                        <Button size="sm" variant="outline" data-quick-action="mark-paid" disabled={busyKey === row.key} onClick={() => void quickAction(row, "charges", { status: "paid" })}>
-                          {t(UI.markPaid, lang)}
+                      {view === "charges" && row.source === "sector" && row.canAct && (row as PortfolioCharge).amountCents > 0 && ((row as PortfolioCharge).status === "open" || (row as PortfolioCharge).status === "overdue") ? (
+                        <Button size="sm" variant="outline" data-quick-action="record-payment" onClick={() => setPaying(row as PortfolioCharge)}>
+                          {t(UI.recordPayment, lang)}
                         </Button>
                       ) : null}
                       {view === "maintenance" && row.source === "sector" && row.canAct && (row as PortfolioWork).status === "open" ? (
@@ -502,6 +504,18 @@ export function PortfolioList({ view }: { view: PortfolioView }) {
         </div>
       ) : data ? (
         <p className="text-sm text-muted-foreground">{data.total} {fr ? (data.total > 1 ? "résultats" : "résultat") : data.total === 1 ? "result" : "results"}</p>
+      ) : null}
+      {paying ? (
+        <PaymentDialog
+          sector={paying.sector}
+          charge={{ id: paying.id, title: localizedChargeDescription(paying.title, paying.kind, lang), amountCents: paying.amountCents, paidCents: paying.paidCents }}
+          lang={lang}
+          onClose={() => setPaying(null)}
+          onSaved={() => {
+            setPaying(null);
+            void load();
+          }}
+        />
       ) : null}
     </div>
   );

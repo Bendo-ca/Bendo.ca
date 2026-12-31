@@ -10,6 +10,7 @@ import { REPORT_PERIODS, type PortfolioReport as Report, type ReportPeriod } fro
 import { SECTOR_NAMES } from "@/lib/sectors/profiles";
 import { pick, type Label } from "@/lib/sectors/types";
 import { errorText, money, sectorApi, UI, useLang } from "@/components/sectors/sector-ui";
+import { PaymentsJournal } from "./PaymentsJournal";
 
 const L = (fr: string, en: string): Label => ({ fr, en });
 
@@ -186,11 +187,13 @@ export function PortfolioReportPage() {
         </p>
       ) : null}
 
+      <PaymentsJournal period={period} lang={lang} />
+
       <section className="rounded-lg border p-4 text-sm" data-report-help>
         <h2 className="mb-2 font-semibold">{fr ? "Comment lire ce rapport" : "How to read this report"}</h2>
         <ul className="list-disc space-y-1 pl-5 text-muted-foreground">
           <li>{fr ? "Facturé : les frais dont l'échéance tombe dans la période, sans les frais annulés." : "Billed: charges due within the period, excluding void charges."}</li>
-          <li>{fr ? "Encaissé : la part déjà payée de ces mêmes frais (ce n'est pas une date de paiement)." : "Collected: the part already paid on those same charges (not a payment date)."}</li>
+          <li>{fr ? "Encaissé : la part déjà payée de ces mêmes frais, même si elle a été reçue un autre mois. Pour l'argent reçu dans la période, voyez « Encaissements reçus »." : "Collected: the part already paid on those same charges, even if received in another month. For money received in the period, see \"Payments received\"."}</li>
           <li>{fr ? "À recevoir : facturé moins encaissé, pour les frais ouverts ou en retard. En retard : la part dont l'échéance est passée." : "Receivable: billed minus collected, for open or overdue charges. Overdue: the part past its due date."}</li>
           <li>{fr ? "Dépenses : dépenses d'exploitation inscrites dans les secteurs du moteur, datées dans la période." : "Expenses: operating expenses posted in the engine sectors, dated within the period."}</li>
           <li>{fr ? "Occupation : espaces occupés sur espaces des immeubles gérés (archivés exclus), à la date du jour (pas sur la période)." : "Occupancy: occupied spaces over spaces of managed buildings (archived excluded), as of today (not over the period)."}</li>
