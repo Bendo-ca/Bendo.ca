@@ -34,7 +34,9 @@ function lastDay(exclusiveEnd: string): string {
   return date.toISOString().slice(0, 10);
 }
 
-const percent = (value: number | null) => (value === null ? "—" : `${(value * 100).toFixed(1).replace(".0", "")} %`);
+/** « 66,7 % » en français, « 66.7 % » en anglais (une décimale, supprimée si elle est nulle). */
+const percent = (value: number | null, lang: "fr" | "en") =>
+  value === null ? "—" : `${new Intl.NumberFormat(lang === "fr" ? "fr-CA" : "en-CA", { maximumFractionDigits: 1 }).format(value * 100)} %`;
 
 export function PortfolioReportPage() {
   const lang = useLang();
@@ -150,7 +152,7 @@ export function PortfolioReportPage() {
                 <td className="px-3 py-2 text-right" data-cell="expenses">{amount(line.expensesCents)}</td>
                 <td className="px-3 py-2 text-right" data-cell="net">{amount(line.netCents)}</td>
                 <td className="px-3 py-2 text-right" data-cell="occupancy">
-                  {percent(line.occupancyRate)}
+                  {percent(line.occupancyRate, lang)}
                   <div className="text-xs text-muted-foreground">{line.occupiedSpaces} / {line.spaces}</div>
                 </td>
               </tr>
@@ -167,7 +169,7 @@ export function PortfolioReportPage() {
                 <td className="px-3 py-2 text-right" data-cell="expenses">{data.total.expensesComplete ? money(data.total.expensesCents, lang) : dash}</td>
                 <td className="px-3 py-2 text-right" data-cell="net">{amount(data.total.netCents)}</td>
                 <td className="px-3 py-2 text-right" data-cell="occupancy">
-                  {percent(data.total.occupancyRate)}
+                  {percent(data.total.occupancyRate, lang)}
                   <div className="text-xs font-normal text-muted-foreground">{data.total.occupiedSpaces} / {data.total.spaces}</div>
                 </td>
               </tr>

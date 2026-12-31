@@ -37,7 +37,7 @@ export function spaceCore(profile: SectorProfile): FieldDef[] {
     f("capacity", "number", profile.capacityIsBeds ? "Nombre de lits" : "Capacité", profile.capacityIsBeds ? "Number of beds" : "Capacity", { min: 1, max: 1000 }),
     f("listRateCents", "money", "Tarif affiché ($)", "List rate ($)"),
     ...(profile.ratePeriods.length > 1 ? [f("ratePeriod", "select", "Période du tarif", "Rate period", { options: profile.ratePeriods })] : []),
-    f("status", "select", "Statut", "Status", { options: SPACE_STATUS_IDS }),
+    f("status", "select", "Statut (suit les ententes ; seuls Maintenance et Hors service se choisissent)", "Status (follows agreements; only Maintenance and Offline are your choice)", { options: SPACE_STATUS_IDS }),
   ];
 }
 
