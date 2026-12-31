@@ -10,6 +10,7 @@ import { REPORT_PERIODS, type PortfolioReport as Report, type ReportPeriod } fro
 import { SECTOR_NAMES } from "@/lib/sectors/profiles";
 import { pick, type Label } from "@/lib/sectors/types";
 import { errorText, money, sectorApi, UI, useLang } from "@/components/sectors/sector-ui";
+import { PaymentsJournal } from "./PaymentsJournal";
 
 const L = (fr: string, en: string): Label => ({ fr, en });
 
@@ -34,7 +35,9 @@ function lastDay(exclusiveEnd: string): string {
   return date.toISOString().slice(0, 10);
 }
 
-const percent = (value: number | null) => (value === null ? "—" : `${(value * 100).toFixed(1).replace(".0", "")} %`);
+/** « 66,7 % » en français, « 66.7 % » en anglais (une décimale, supprimée si elle est nulle). */
+const percent = (value: number | null, lang: "fr" | "en") =>
+  value === null ? "—" : `${new Intl.NumberFormat(lang === "fr" ? "fr-CA" : "en-CA", { maximumFractionDigits: 1 }).format(value * 100)} %`;
 
 export function PortfolioReportPage() {
   const lang = useLang();
@@ -150,7 +153,7 @@ export function PortfolioReportPage() {
                 <td className="px-3 py-2 text-right" data-cell="expenses">{amount(line.expensesCents)}</td>
                 <td className="px-3 py-2 text-right" data-cell="net">{amount(line.netCents)}</td>
                 <td className="px-3 py-2 text-right" data-cell="occupancy">
-                  {percent(line.occupancyRate)}
+                  {percent(line.occupancyRate, lang)}
                   <div className="text-xs text-muted-foreground">{line.occupiedSpaces} / {line.spaces}</div>
                 </td>
               </tr>
@@ -167,7 +170,7 @@ export function PortfolioReportPage() {
                 <td className="px-3 py-2 text-right" data-cell="expenses">{data.total.expensesComplete ? money(data.total.expensesCents, lang) : dash}</td>
                 <td className="px-3 py-2 text-right" data-cell="net">{amount(data.total.netCents)}</td>
                 <td className="px-3 py-2 text-right" data-cell="occupancy">
-                  {percent(data.total.occupancyRate)}
+                  {percent(data.total.occupancyRate, lang)}
                   <div className="text-xs font-normal text-muted-foreground">{data.total.occupiedSpaces} / {data.total.spaces}</div>
                 </td>
               </tr>
@@ -184,11 +187,13 @@ export function PortfolioReportPage() {
         </p>
       ) : null}
 
+      <PaymentsJournal period={period} lang={lang} />
+
       <section className="rounded-lg border p-4 text-sm" data-report-help>
         <h2 className="mb-2 font-semibold">{fr ? "Comment lire ce rapport" : "How to read this report"}</h2>
         <ul className="list-disc space-y-1 pl-5 text-muted-foreground">
           <li>{fr ? "Facturé : les frais dont l'échéance tombe dans la période, sans les frais annulés." : "Billed: charges due within the period, excluding void charges."}</li>
-          <li>{fr ? "Encaissé : la part déjà payée de ces mêmes frais (ce n'est pas une date de paiement)." : "Collected: the part already paid on those same charges (not a payment date)."}</li>
+          <li>{fr ? "Encaissé : la part déjà payée de ces mêmes frais, même si elle a été reçue un autre mois. Pour l'argent reçu dans la période, voyez « Encaissements reçus »." : "Collected: the part already paid on those same charges, even if received in another month. For money received in the period, see \"Payments received\"."}</li>
           <li>{fr ? "À recevoir : facturé moins encaissé, pour les frais ouverts ou en retard. En retard : la part dont l'échéance est passée." : "Receivable: billed minus collected, for open or overdue charges. Overdue: the part past its due date."}</li>
           <li>{fr ? "Dépenses : dépenses d'exploitation inscrites dans les secteurs du moteur, datées dans la période." : "Expenses: operating expenses posted in the engine sectors, dated within the period."}</li>
           <li>{fr ? "Occupation : espaces occupés sur espaces des immeubles gérés (archivés exclus), à la date du jour (pas sur la période)." : "Occupancy: occupied spaces over spaces of managed buildings (archived excluded), as of today (not over the period)."}</li>

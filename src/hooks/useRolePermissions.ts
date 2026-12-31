@@ -118,6 +118,30 @@ export function useRolePermissions(
     []
   );
 
+  // The signed-in user's own effective permissions, as enforced by the server.
+  // The role catalog (/api/roles) is reserved for the platform owner.
+  const fetchOwnPermissions = useCallback(async (): Promise<string[]> => {
+    const key = `self:${session?.user?.id ?? ""}:${userRole ?? ""}`;
+    const cached = permissionCache.get(key);
+    if (cached && Date.now() - cached.timestamp < CACHE_DURATION) {
+      return cached.permissions;
+    }
+    const response = await fetch("/api/user/permissions", { cache: "no-store" });
+    if (!response.ok) {
+      throw new Error(`Failed to fetch permissions: ${response.statusText}`);
+    }
+    const data = await response.json();
+    const permissions = Array.isArray(data?.data?.permissions)
+      ? (data.data.permissions as string[])
+      : [];
+    permissionCache.set(key, {
+      permissions,
+      roleInfo: null,
+      timestamp: Date.now(),
+    });
+    return permissions;
+  }, [session?.user?.id, userRole]);
+
   // Load permissions
   const loadPermissions = useCallback(async () => {
     if (!userRole) {
@@ -143,9 +167,11 @@ export function useRolePermissions(
         ];
         if (isSystemRoleEditable(resolvedSystemRole)) {
           try {
-            const override = await fetchStoredRole(resolvedSystemRole);
-            if (override && override.permissions.length > 0) {
-              permissions = override.permissions;
+            const override = targetRole
+              ? (await fetchStoredRole(resolvedSystemRole))?.permissions
+              : await fetchOwnPermissions();
+            if (override && override.length > 0) {
+              permissions = override as IRoleConfig["permissions"];
             }
           } catch (error) {
             // The request itself failed (offline, server error). Keep the
@@ -185,6 +211,15 @@ export function useRolePermissions(
       } else {
         // Handle custom roles
         const normalizedUserRole = normalizeRoleName(userRole) ?? userRole;
+        if (!targetRole) {
+          setPermissionsData({
+            permissions: await fetchOwnPermissions(),
+            roleInfo: null,
+            isLoading: false,
+            error: null,
+          });
+          return;
+        }
         const stored = await fetchStoredRole(normalizedUserRole);
         if (!stored) {
           throw new Error(`Role '${normalizedUserRole}' not found`);
@@ -205,18 +240,19 @@ export function useRolePermissions(
           error instanceof Error ? error.message : "Failed to load permissions",
       });
     }
-  }, [userRole, resolvedSystemRole, fetchStoredRole]);
+  }, [userRole, targetRole, resolvedSystemRole, fetchStoredRole, fetchOwnPermissions]);
 
   // Refresh permissions (clears cache)
   const refreshPermissions = useCallback(async () => {
     if (userRole) {
       permissionCache.delete(normalizeRoleName(userRole) ?? userRole);
+      permissionCache.delete(`self:${session?.user?.id ?? ""}:${userRole}`);
       // Overrides are cached under the canonical system name, so an alias must
       // drop that entry too or a just-saved edit keeps reading the old set.
       if (resolvedSystemRole) permissionCache.delete(resolvedSystemRole);
     }
     await loadPermissions();
-  }, [userRole, resolvedSystemRole, loadPermissions]);
+  }, [userRole, session?.user?.id, resolvedSystemRole, loadPermissions]);
 
   // Permission checking functions
   const hasPermission = useCallback(

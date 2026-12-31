@@ -15,7 +15,9 @@ import SectorRecord from "@/models/SectorRecord";
 import { agreementConflicts, isOccupyingAt, startOfUtcDay, type AgreementLite } from "./calc/common";
 import { bookingConflicts } from "./calc/industrial";
 import { getSectorProfile, occupyingStatusIds } from "./profiles";
-import { CHARGE_EDIT_CORE, PROPERTY_CORE, agreementCore, chargeCreateCore, partyCore, spaceCore } from "./core-fields";
+import { todayInQuebec } from "@/lib/portfolio/reports";
+import { planChargePayment, type ChargePaymentInput } from "./charge-payments";
+import { CHARGE_EDIT_CORE, CHARGE_PAYMENT_CORE, PROPERTY_CORE, agreementCore, chargeCreateCore, partyCore, spaceCore } from "./core-fields";
 import type { FieldDef, RecordKindDef, SectorProfile } from "./types";
 import { RATE_PERIODS } from "./types";
 import { parseDateOnly, parseDateTime, validateFields, type ValidationResult } from "./validation";
@@ -273,7 +275,10 @@ async function writeSpace(ctx: SectorContext, profile: SectorProfile, body: Doc,
   if (existing) {
     try {
       const updated = await SectorSpace.findOneAndUpdate({ _id: existing._id, ...orgFilter(ctx) }, { $set: patch }, { new: true }).lean();
-      return { ok: true, response: createSuccessResponse(serialize(updated)) };
+      // Le statut vient des ententes : un « Occupé » écrit à la main sans entente est recalculé (seuls Maintenance et Hors service restent au choix).
+      if (updated) await syncSpaceStatus(ctx, profile, updated._id);
+      const settled = updated ? await SectorSpace.findById(updated._id).lean() : updated;
+      return { ok: true, response: createSuccessResponse(serialize(settled)) };
     } catch (error) {
       if (isDuplicateKey(error)) return { ok: false, response: fail(409, "duplicate_code") };
       throw error;
@@ -284,7 +289,9 @@ async function writeSpace(ctx: SectorContext, profile: SectorProfile, body: Doc,
   if (!patch.ratePeriod) patch.ratePeriod = profile.defaultRatePeriod;
   try {
     const created = await SectorSpace.create({ ...orgFilter(ctx), ...patch, propertyId: property._id, createdBy: ctx.user.id });
-    return { ok: true, response: createSuccessResponse(serialize(created.toObject()), undefined, 201) };
+    await syncSpaceStatus(ctx, profile, created._id);
+    const settled = await SectorSpace.findById(created._id).lean();
+    return { ok: true, response: createSuccessResponse(serialize(settled), undefined, 201) };
   } catch (error) {
     if (isDuplicateKey(error)) return { ok: false, response: fail(409, "duplicate_code") };
     throw error;
@@ -390,26 +397,29 @@ async function writeAgreement(ctx: SectorContext, profile: SectorProfile, body: 
 async function writeCharge(ctx: SectorContext, profile: SectorProfile, body: Doc, existing?: Doc): Promise<Written> {
   if (existing) {
     if (existing.status === "void") return { ok: false, response: fail(409, "charge_void") };
-    const checked = validateFields(CHARGE_EDIT_CORE, body, { partial: true });
+    const checked = validateFields([...CHARGE_EDIT_CORE, ...CHARGE_PAYMENT_CORE], body, { partial: true });
     if (!checked.ok) return { ok: false, response: bad(checked.errors) };
-    const patch: Doc = { ...checked.value };
+    const { status, paidCents, paymentCents, paymentDate, paymentMethod, ...fields } = checked.value;
+    const now = new Date();
+    const plan = planChargePayment(
+      existing,
+      { status, paidCents, paymentCents, paymentDate, paymentMethod } as ChargePaymentInput,
+      { today: todayInQuebec(now), now, userId: ctx.user.id },
+    );
+    if (!plan.ok) return { ok: false, response: fail(plan.status, plan.code) };
+    const patch: Doc = { ...fields, ...plan.set };
     if (patch.dueDate) patch.dueDate = parseDateOnly(patch.dueDate);
-    const amount = Number(existing.amountCents);
-    const wasPaid = existing.status === "paid";
-    if (patch.status === "void") {
-      if (Number(existing.paidCents) > 0 || wasPaid) return { ok: false, response: fail(409, "refund_required") };
-    } else if (patch.status === "paid" || (typeof patch.paidCents === "number" && amount > 0 && patch.paidCents >= amount)) {
-      patch.status = "paid";
-      patch.paidCents = Math.max(0, amount);
-      patch.paidAt = new Date();
-    } else if (typeof patch.paidCents === "number") {
-      if (patch.paidCents > Math.max(0, amount)) return { ok: false, response: bad({ paidCents: "exceeds_amount" }) };
-      patch.status = "pending";
-    } else if (patch.status === "pending" && wasPaid) {
-      patch.paidCents = 0;
-      patch.paidAt = undefined;
-    }
-    const updated = await SectorCharge.findOneAndUpdate({ _id: existing._id, ...orgFilter(ctx) }, { $set: patch }, { new: true }).lean();
+    const updated = await SectorCharge.findOneAndUpdate(
+      // Le solde doit être celui qu'on vient de lire : deux encaissements simultanés ne s'écrasent pas.
+      { _id: existing._id, ...orgFilter(ctx), status: existing.status, paidCents: existing.paidCents ?? null },
+      {
+        $set: patch,
+        ...(plan.clearPaidAt ? { $unset: { paidAt: 1 } } : {}),
+        ...(plan.entries.length ? { $push: { payments: { $each: plan.entries } } } : {}),
+      },
+      { new: true },
+    ).lean();
+    if (!updated) return { ok: false, response: fail(409, "charge_changed") };
     return { ok: true, response: createSuccessResponse(serialize(updated)) };
   }
 
@@ -575,7 +585,8 @@ async function remove(ctx: SectorContext, profile: SectorProfile, entity: Entity
     case "charges": {
       if (existing.status === "void") return createSuccessResponse({ id: String(existing._id), status: "void" });
       if (existing.status === "paid" || Number(existing.paidCents) > 0) return fail(409, "refund_required");
-      await SectorCharge.updateOne({ _id: existing._id, ...org }, { $set: { status: "void" } });
+      const voided = await SectorCharge.updateOne({ _id: existing._id, ...org, status: existing.status, paidCents: existing.paidCents ?? null }, { $set: { status: "void" } });
+      if (voided.matchedCount === 0) return fail(409, "charge_changed");
       return createSuccessResponse({ id: String(existing._id), status: "void" });
     }
     case "records": {

@@ -330,6 +330,81 @@ Aucun changement : le choix « Résidentiel » ouvre l'ancien formulaire, aucun 
 - Le menu d'origine n'est pas masqué quand le moteur est allumé : les deux familles d'écrans coexistent. Pour éviter la confusion, le groupe unifié s'appelle « Mes propriétés » (entrée principale) et l'ancienne section « Résidentiel » est devenue « Outils résidentiels avancés », **repliée par défaut** : elle s'ouvre d'un clic sur son titre, ou toute seule quand la page affichée est un écran d'origine. Les groupes Finances (comptabilité d'origine) et Communication ne changent pas. Aucun écran n'est retiré.
 - Les propriétaires qui ont déjà des propriétés d'origine les gardent d'origine tant que la copie réelle n'a pas été faite.
 
+## 3 septies. Revue de cohérence (sur la branche `feature/revue-coherence`)
+
+Une personne qui n'a jamais vu le logiciel a parcouru chaque secteur et chaque page de « Mes propriétés » avec un compte rempli d'exemples. Ce qui a été corrigé :
+
+- **Le statut d'une chambre ne peut plus mentir.** Il suit les ententes : `writeSpace` (création et modification) recalcule le statut avec `syncSpaceStatus`. Seuls « Maintenance » et « Hors service » restent au choix de la personne. Avant, on pouvait écrire « Occupé » à la main sur une chambre sans entente : le secteur affichait « occupé » et le portefeuille (qui calcule à partir des ententes) affichait 0 sur 1.
+- **Le statut d'un frais** s'affichait « Admission prévue » en résidence pour aînés (le libellé de l'entente portait le même identifiant `pending`). Les statuts d'un frais passent maintenant avant ceux du profil (`CHARGE_STATUS_OPTIONS`).
+- **Les frais s'affichent dans une seule langue** (« Loyer 2026-12 » au lieu de « Loyer / Rent 2026-12 »), dans le secteur et dans le portefeuille (`src/lib/sectors/charge-text.ts`). Un texte écrit à la main n'est jamais modifié.
+- Les listes et formulaires du secteur disent « Résidence », « Immeuble »… selon le secteur (au lieu de toujours « Immeuble »). Le taux d'occupation des rapports suit la langue (66,7 % / 66.7 %).
+- Les pages vides de « Mes propriétés » disent où ajouter l'élément (page du secteur, onglet « Opérations », « Outils et calculs »).
+
+### Données d'exemple pour un compte de test
+
+`npm run demo:sectors -- --email=<courriel> --confirm-demo` (installation Docker locale : `docker compose --env-file .env.production run --rm migrate npm run demo:sectors -- --email=<courriel> --confirm-demo`).
+
+- Ajoute, dans chaque organisation dont le compte est propriétaire ou administrateur, une propriété « Démo — … (exemple) » par secteur ouvert : 3 espaces, 3 occupants, 2 ententes, les frais du mois dernier et du mois courant (un payé par mois), un bon de travail et une dépense. Tout vient du profil du secteur (`src/lib/sectors/demo-plan.ts`, testé pour tous les secteurs).
+- Refuse de s'exécuter si l'adresse de l'application n'est pas locale et sans `--confirm-demo`. N'efface et ne modifie jamais rien : un secteur qui a déjà sa propriété « Démo — » est laissé tel quel. Ne touche à aucun mot de passe ; les courriels d'exemple se terminent par `.invalid`.
+- Le résidentiel n'est rempli que si `RESIDENTIAL_ENGINE_ENABLED=true`.
+
+### Constats qui demandent une décision (rien n'a été changé)
+
+- **Deux systèmes en parallèle** : les écrans résidentiels d'origine (Propriétés, Locataires, Finances, Factures) et le moteur (« Mes propriétés », secteurs). Tant que la copie réelle n'est pas faite et approuvée, un propriétaire voit deux endroits pour la même chose.
+- **« Mes propriétés » est en lecture seule** : on y voit tout, mais on ne peut pas encore y ajouter une inspection ou un document, ni y encaisser un paiement ; il faut ouvrir la page du secteur. Les pages vides l'expliquent maintenant.
+- **Trois chemins vers un secteur** (réglé, voir section 3 decies) : « Secteurs d'affaires », « Mes propriétés » (bouton Ouvrir) et le sélecteur d'organisation dans l'en-tête.
+- **La comptabilité d'origine ne voit pas les autres secteurs** (Performance financière, Transactions, Factures) : les montants des secteurs se lisent dans « Rapports ».
+- Les rapports comptent l'encaissé par date d'échéance, pas par date de paiement ; pas de TPS/TVQ.
+
+## 3 octies. Passe « SaaS solide » (sur la branche `feature/saas-solide`, partie du `master` qui contient Bendo HQ)
+
+Première séance d'une heure (la suite est à planifier) :
+
+- **Revue de sécurité des routes** (317 routes API balayées). Le contrôle central de `withAccessAndDB` (liste de chemins permis, garde par identifiant, garde du corps de la requête, voir `src/lib/owner-scope.ts`) couvre les routes de données ; les routes sans contrôle de session sont des webhooks, des tâches planifiées (secret `CRON_SECRET`), l'authentification et la vitrine publique. **Une vraie faille de prudence corrigée :** `/api/seed/*` (réservé à `system_settings`) écrivait dans la vraie base, et son `DELETE` retirait toute facture numérotée « INV-2024-… », une numérotation que l'application utilise aussi pour de vraies factures. Aucun écran ni script ne les appelle : elles répondent maintenant 404 sauf si `ALLOW_SEED_ROUTES=true` (`src/lib/seed-guard.ts`, jamais sur un vrai serveur).
+- **« Mes propriétés » : bouton « Ajouter »** dans les vues Occupants, Ententes, Frais, Entretien, Inspections et Documents. Il ouvre la page du secteur sur le bon onglet (et le bon genre de dossier), formulaire d'ajout ouvert (`?tab=…&kind=…&new=1`). Le secteur est celui du filtre, sinon l'unique secteur qui a des données, sinon le choix des secteurs. Le résidentiel garde ses écrans d'origine : pas de bouton pour lui (`src/lib/portfolio/add-shortcut.ts`).
+- Quand l'organisation n'a qu'une seule propriété, les formulaires d'ajout la présélectionnent.
+- **Accessibilité** (audit automatique axe-core, WCAG AA, 9 pages) : le texte atténué (`--muted-foreground`) passe de 4,4:1 à 5,0:1 de contraste, les titres de groupes du menu aussi. Il reste deux contrastes sous 4,5:1 : le bleu de la marque (`#3b82f6`, 3,7:1 avec du texte blanc) : c'est un choix de marque, donc une décision.
+- **Traductions** : 4 clés anglaises manquantes ajoutées ; un test garde les deux langues complètes (`locales-algorithms.test.ts`).
+- **Rapports** : vérifié, aucun correctif. L'« encaissé » compte les frais échus dans la période, et la page l'explique ; une date de paiement ne peut pas servir, car un paiement partiel n'a pas de date (il faudrait un journal des paiements : décision de modèle de données).
+
+Nouveau rôle d'organisation `org_owner` (Bendo HQ) : la commande `demo:sectors` le reconnaît.
+
+## 3 nonies. Actions rapides dans « Mes propriétés » (sur la branche `feature/portefeuille-actions`)
+
+Les listes **Finances** et **Entretien** offrent deux gestes courants sans quitter la page :
+
+- **Encaisser** (d'abord « Marquer payé », remplacé par le dialogue de la section 3 decies) sur un frais en attente ou en retard (secteurs du moteur seulement) ;
+- **Marquer terminé** sur un bon de travail à suivre (secteurs du moteur seulement).
+
+Règles :
+
+- Les boutons passent par les mêmes routes que l'écran du secteur (`PUT /api/sectors/<secteur>/charges/<id>` et `…/records/<id>`) : mêmes règles de rôle, d'organisation et d'immeubles assignés, rien de nouveau côté écriture. Un frais payé l'est pour son montant complet (les paiements partiels restent dans l'écran du secteur).
+- Le serveur ajoute `canAct` à chaque ligne de ces deux vues : vrai seulement si le rôle de la personne peut écrire dans la zone concernée (finances pour les frais, la zone du bon de travail pour l'entretien). Sans `canAct`, le bouton n'est pas affiché. Le serveur revérifie de toute façon à chaque action.
+- Le résidentiel d'origine n'a pas ces boutons (il garde ses écrans).
+- **Volontairement absent : un bouton « réussie » sur les inspections.** Le résultat d'une inspection (réussie, à corriger, échec) est un jugement avec des constats ; il se saisit dans l'écran du secteur.
+
+Tests : `scripts/e2e-sectors.mjs` (section 12 : `canAct` pour l'administratrice, le comptable et la lectrice ; refus du serveur pour la lectrice) ; essai navigateur : clic sur « Marquer payé » et « Marquer terminé », compteurs côté serveur, aucun bouton pour un lecteur.
+
+## 3 decies. Journal des paiements, menu et permissions (branche `feature/journal-paiements`)
+
+### Journal des paiements
+
+- Chaque frais du moteur garde la liste de ses paiements (`payments`) : montant, jour, mode, provenance, auteur. La ligne est ajoutée dans la même écriture que le solde : ils ne peuvent pas se contredire. Rien n'est effacé : rouvrir un frais ajoute une ligne négative. Règles et calculs : `src/lib/sectors/charge-payments.ts`.
+- **Encaisser** (Finances et écran du secteur) : montant (le solde par défaut, partiel possible), date, mode. Refusé si le montant dépasse le solde ou si la date est future. C'est une note : aucun argent n'est déplacé.
+- **Aucune migration.** Un frais payé avant le journal reste tel quel : sa date vient de `paidAt` si elle existe ; sinon il est compté à part, « sans date connue », jamais rangé dans une période au hasard. Sa première modification ajoute une ligne d'ouverture.
+- **Rapports** : la section « Encaissements reçus dans la période » (`/api/portfolio/payments`, CSV compris) suit la date de paiement ; le tableau par secteur suit toujours l'échéance. Mêmes accès que le rapport (rapports et finances en lecture).
+- Le solde lu doit être encore le même au moment d'écrire : deux encaissements simultanés ne s'écrasent pas (`charge_changed`).
+- Corrigé au passage : modifier la description d'un frais payé remettait sa date de paiement à aujourd'hui.
+- Hors portée : résidentiel d'origine (ses paiements restent dans la Comptabilité), taxes TPS/TVQ (règles à valider par un comptable), paiement réel.
+
+### Menu
+
+- Une seule entrée vers les secteurs : « Mes propriétés » → « Secteurs d'affaires ». Le sélecteur de l'en-tête ne choisit plus que l'organisation et n'apparaît que si la personne en a plusieurs ; il recharge la page pour ne pas mélanger les données.
+
+### Permissions affichées
+
+- L'interface demandait les permissions à `/api/roles`, réservé à HQ depuis #5 : erreur 403 à chaque page, et permissions vides pour un rôle personnalisé. Elle lit maintenant `/api/user/permissions` : les permissions effectives de la personne connectée, calculées par le même code que les contrôles du serveur. Aucun droit n'a changé ; `/api/roles` reste réservé à HQ.
+
 ## 4. Plan des étapes
 
 Principes : une branche, des étapes que l'on peut fusionner une à une, `master` ne casse jamais, les 400+ tests et le parcours complet restent verts à chaque étape.

@@ -23,6 +23,15 @@ Either founder or agent can pick up any task. Use one entry per active task and 
 - **Evidence** — 500 domain tests and TypeScript passed. Isolated authenticated tests covered MFA replay, rate limits, manager denial and both plan APIs. Two audit entries verified in MongoDB.
 - **Next action** — Verify recovery accounts, configure owner IDs and TOTP keys together, test revocation in staging and review privileged routes outside shared guards.
 
+### Coherence review, SaaS hardening, quick actions and payment journal
+
+- **State** — 2026-12-31, base `b4d03a6`. `feature/journal-paiements` contains #4 (`feature/revue-coherence`), #6 (`feature/saas-solide`) and #7 (`feature/portefeuille-actions`). The founder authorized merging it into `master` once CI is green. Check the pull request for the merge state. Not deployed. No local-only changes.
+- **Changes** — #4: space status follows agreements, demo data command. #6: seed routes closed unless `ALLOW_SEED_ROUTES=true`, add shortcuts, contrast, missing strings. #7: quick actions gated by server-side `canAct`. This branch: append-only `payments` on `SectorCharge` with one new index, `PUT` charge fields `paymentCents`, `paymentDate` and `paymentMethod`, `GET /api/portfolio/payments`, `GET /api/user/permissions` (own effective permissions only), one menu entry to sectors, organization-only header switcher. See [portfolio design](portfolio.md) sections 3 septies to 3 decies.
+- **Evidence** — See the pull request for CI. Locally: TypeScript, domain tests (one known sandbox-only failure), sector, residential engine, copy and portal journeys, and browser checks. Simultaneous payments are only verified strictly in CI, on MongoDB.
+- **Next action** — Reports by payment date cover engine sectors only. GST/QST needs an accountant's rules first. Not started: AI foundation, legacy screen removal (needs a real-data copy with backup and explicit approval).
+- **Risk** — Charges paid before the journal without `paidAt` appear as undated in the payments report. Brand blue `#3b82f6` is 3.7:1 against white text (below AA for small text), left as a brand decision. Legal texts are not lawyer-reviewed.
+- **Recovery** — No data migration. Reverting the merge commit is safe: older code ignores the `payments` field and balances stay in `paidCents`. Payments recorded after a revert would not reach the journal, so reconcile before re-applying.
+
 ## Handoff template
 
 Copy this block for a new task. Replace stale entries when work is merged and move lasting decisions into the relevant design document.

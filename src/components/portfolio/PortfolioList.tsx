@@ -19,7 +19,11 @@ import {
   type PortfolioView,
 } from "@/lib/portfolio/model";
 import { SECTOR_NAMES } from "@/lib/sectors/profiles";
+import { isPropertySector } from "@/lib/platform/catalog";
+import { addShortcut } from "@/lib/portfolio/add-shortcut";
+import { localizedChargeDescription } from "@/lib/sectors/charge-text";
 import { pick, type Label, type Lang } from "@/lib/sectors/types";
+import { PaymentDialog } from "@/components/sectors/PaymentDialog";
 import { errorText, money, periodLabel, sectorApi, shortDate, t, UI, useLang } from "@/components/sectors/sector-ui";
 
 const PAGE_SIZE = 25;
@@ -86,7 +90,7 @@ const VIEWS: Record<PortfolioView, ViewConfig> = {
       "Locataires, résidents, étudiants, clients : toutes les personnes qui occupent vos espaces, avec leur rôle dans chaque secteur.",
       "Tenants, residents, students, customers: everyone who occupies your spaces, with their role in each sector.",
     ),
-    empty: L("Aucun occupant pour l'instant.", "No occupants yet."),
+    empty: L("Aucun occupant pour l'instant. On les ajoute dans la page de votre secteur (menu « Mes propriétés » → « Secteurs d'affaires »).", "No occupants yet. Add them on your sector's page (“Business sectors” menu)."),
     statuses: ["active", "former"],
   },
   agreements: {
@@ -95,7 +99,7 @@ const VIEWS: Record<PortfolioView, ViewConfig> = {
       "Baux, contrats d'hébergement, locations : les ententes de tous vos secteurs au même endroit.",
       "Leases, accommodation contracts, rentals: the agreements of all your sectors in one place.",
     ),
-    empty: L("Aucune entente pour l'instant.", "No agreements yet."),
+    empty: L("Aucune entente pour l'instant. On les crée dans la page de votre secteur (menu « Mes propriétés » → « Secteurs d'affaires »), une fois l'espace et l'occupant ajoutés.", "No agreements yet. Create them on your sector's page (“Business sectors” menu), once the space and occupant exist."),
     statuses: ["active", "pending", "ended"],
   },
   charges: {
@@ -104,7 +108,7 @@ const VIEWS: Record<PortfolioView, ViewConfig> = {
       "Loyers, frais et soldes à recevoir de tous vos secteurs. Les montants en retard passent en premier.",
       "Rents, charges and receivables from all your sectors. Overdue amounts come first.",
     ),
-    empty: L("Aucun frais pour l'instant.", "No charges yet."),
+    empty: L("Aucun frais pour l'instant. Ils se génèrent à partir des ententes, dans « Outils et calculs » de votre secteur.", "No charges yet. They are generated from agreements, under “Tools and calculations” in your sector."),
     statuses: ["overdue", "open", "paid", "void"],
   },
   maintenance: {
@@ -113,7 +117,7 @@ const VIEWS: Record<PortfolioView, ViewConfig> = {
       "Demandes d'entretien et bons de travail de tous vos secteurs. Ce qui reste à suivre passe en premier.",
       "Maintenance requests and work orders from all your sectors. Items to follow up come first.",
     ),
-    empty: L("Aucune demande d'entretien pour l'instant.", "No maintenance items yet."),
+    empty: L("Aucune demande d'entretien pour l'instant. On en ajoute dans l'onglet « Opérations » de votre secteur.", "No maintenance items yet. Add them in the “Operations” tab of your sector."),
     statuses: ["open", "done", "closed"],
   },
   inspections: {
@@ -122,7 +126,7 @@ const VIEWS: Record<PortfolioView, ViewConfig> = {
       "Inspections d'emménagement, de déménagement et de routine de tous vos secteurs.",
       "Move-in, move-out and routine inspections from all your sectors.",
     ),
-    empty: L("Aucune inspection pour l'instant.", "No inspections yet."),
+    empty: L("Aucune inspection pour l'instant. On en ajoute dans l'onglet « Opérations » de votre secteur.", "No inspections yet. Add them in the “Operations” tab of your sector."),
     statuses: ["open", "done", "closed"],
   },
   documents: {
@@ -131,7 +135,7 @@ const VIEWS: Record<PortfolioView, ViewConfig> = {
       "Documents rattachés à vos propriétés, baux et occupants. Les fichiers eux-mêmes restent dans l'écran où ils ont été déposés.",
       "Documents tied to your properties, agreements and occupants. The files themselves stay in the screen where they were uploaded.",
     ),
-    empty: L("Aucun document pour l'instant.", "No documents yet."),
+    empty: L("Aucun document pour l'instant. On en ajoute dans l'onglet « Opérations » de votre secteur.", "No documents yet. Add them in the “Operations” tab of your sector."),
     statuses: ["open", "done", "closed"],
   },
   applications: {
@@ -140,7 +144,7 @@ const VIEWS: Record<PortfolioView, ViewConfig> = {
       "Candidatures, demandes d'admission, listes d'attente et demandes de réservation de tous vos secteurs. Seul un résumé est montré : les dossiers des candidats restent dans leur écran.",
       "Applications, admission requests, waiting lists and booking inquiries from all your sectors. Only a summary is shown: applicants' files stay in their own screen.",
     ),
-    empty: L("Aucune candidature pour l'instant.", "No applications yet."),
+    empty: L("Aucune candidature pour l'instant. Les demandes reçues et les listes d'attente des secteurs (onglet « Opérations ») apparaissent ici.", "No applications yet. Requests received and sector waiting lists (“Operations” tab) appear here."),
     statuses: ["open", "done", "closed"],
   },
 };
@@ -232,7 +236,7 @@ const COLUMNS: { [V in PortfolioView]: Array<{ header: Label; cell: (row: Portfo
     { header: UI.status, cell: (row: PortfolioAgreement, lang) => <StatusPill view="agreements" status={row.status} detail={row.statusDetail} lang={lang} /> },
   ],
   charges: [
-    { header: L("Description", "Description"), cell: (row: PortfolioCharge, lang) => <Stack main={row.title} sub={pick(row.kind, lang)} /> },
+    { header: L("Description", "Description"), cell: (row: PortfolioCharge, lang) => <Stack main={localizedChargeDescription(row.title, row.kind, lang)} sub={pick(row.kind, lang)} /> },
     { header: L("Secteur", "Sector"), cell: (row: PortfolioCharge, lang) => <SectorBadge sector={row.sector} lang={lang} /> },
     { header: L("Occupant", "Occupant"), cell: (row: PortfolioCharge) => <Stack main={row.partyName ?? "—"} sub={row.propertyName} /> },
     { header: UI.charges.due, cell: (row: PortfolioCharge, lang) => dash(shortDate(row.dueDate, lang)) },
@@ -326,10 +330,28 @@ export function PortfolioList({ view }: { view: PortfolioView }) {
     void load();
   }, [load]);
 
+  /** Actions rapides sur une ligne du moteur : le serveur applique les mêmes règles et droits que l'écran du secteur. */
+  const [paying, setPaying] = useState<PortfolioCharge | null>(null);
+  const [busyKey, setBusyKey] = useState<string | null>(null);
+  const quickAction = useCallback(
+    async (row: { key: string; id: string; sector: string }, path: "records", body: Record<string, unknown>) => {
+      setBusyKey(row.key);
+      const result = await sectorApi("PUT", `/api/sectors/${row.sector}/${path}/${row.id}`, body);
+      setBusyKey(null);
+      if (!result.ok) {
+        setError(errorText(result, lang));
+        return;
+      }
+      await load();
+    },
+    [lang, load],
+  );
+
   const columns = COLUMNS[view] as Array<{ header: Label; cell: (row: never, lang: Lang) => ReactNode; className?: string }>;
   const totalPages = data ? Math.max(1, Math.ceil(data.total / PAGE_SIZE)) : 1;
   const everything = data ? data.bySector.reduce((total, entry) => total + entry.count, 0) : 0;
   const chosenTerms = sector ? termsFor(sector) : null;
+  const addTarget = addShortcut(view, sector && isPropertySector(sector) ? sector : null, data?.bySector ?? []);
 
   return (
     <div className="space-y-4 p-4 md:p-6" data-portfolio-view={view}>
@@ -341,6 +363,18 @@ export function PortfolioList({ view }: { view: PortfolioView }) {
         {view === "properties" ? (
           <Button asChild>
             <Link href="/dashboard/properties/new">{fr ? "Ajouter une propriété" : "Add a property"}</Link>
+          </Button>
+        ) : addTarget ? (
+          <Button asChild>
+            <Link href={addTarget.href} data-portfolio-add>
+              {addTarget.sector
+                ? fr
+                  ? `Ajouter dans ${SECTOR_NAMES[addTarget.sector].fr}`
+                  : `Add in ${SECTOR_NAMES[addTarget.sector].en}`
+                : fr
+                  ? "Choisir un secteur pour ajouter"
+                  : "Pick a sector to add"}
+            </Link>
           </Button>
         ) : null}
       </header>
@@ -439,9 +473,21 @@ export function PortfolioList({ view }: { view: PortfolioView }) {
                     <td key={pick(column.header, "en")} className={`px-3 py-2 ${column.className ?? ""}`}>{column.cell(row as never, lang)}</td>
                   ))}
                   <td className="whitespace-nowrap px-3 py-2 text-right">
-                    <Button asChild size="sm" variant="outline">
-                      <Link href={row.href}>{fr ? "Ouvrir" : "Open"}</Link>
-                    </Button>
+                    <div className="flex justify-end gap-1">
+                      {view === "charges" && row.source === "sector" && row.canAct && (row as PortfolioCharge).amountCents > 0 && ((row as PortfolioCharge).status === "open" || (row as PortfolioCharge).status === "overdue") ? (
+                        <Button size="sm" variant="outline" data-quick-action="record-payment" onClick={() => setPaying(row as PortfolioCharge)}>
+                          {t(UI.recordPayment, lang)}
+                        </Button>
+                      ) : null}
+                      {view === "maintenance" && row.source === "sector" && row.canAct && (row as PortfolioWork).status === "open" ? (
+                        <Button size="sm" variant="outline" data-quick-action="mark-done" disabled={busyKey === row.key} onClick={() => void quickAction(row, "records", { status: "done", data: {} })}>
+                          {fr ? "Marquer terminé" : "Mark done"}
+                        </Button>
+                      ) : null}
+                      <Button asChild size="sm" variant="outline">
+                        <Link href={row.href}>{fr ? "Ouvrir" : "Open"}</Link>
+                      </Button>
+                    </div>
                   </td>
                 </tr>
               ))
@@ -458,6 +504,18 @@ export function PortfolioList({ view }: { view: PortfolioView }) {
         </div>
       ) : data ? (
         <p className="text-sm text-muted-foreground">{data.total} {fr ? (data.total > 1 ? "résultats" : "résultat") : data.total === 1 ? "result" : "results"}</p>
+      ) : null}
+      {paying ? (
+        <PaymentDialog
+          sector={paying.sector}
+          charge={{ id: paying.id, title: localizedChargeDescription(paying.title, paying.kind, lang), amountCents: paying.amountCents, paidCents: paying.paidCents }}
+          lang={lang}
+          onClose={() => setPaying(null)}
+          onSaved={() => {
+            setPaying(null);
+            void load();
+          }}
+        />
       ) : null}
     </div>
   );

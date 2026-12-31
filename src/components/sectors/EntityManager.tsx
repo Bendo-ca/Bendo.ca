@@ -11,8 +11,10 @@ import { CHARGE_EDIT_CORE, PROPERTY_CORE, agreementCore, chargeCreateCore, party
 import { f } from "@/lib/sectors/profiles/helpers";
 import { pick, type FieldDef, type Label, type Lang, type RecordKindDef, type SectorProfile } from "@/lib/sectors/types";
 import type { PropertySector } from "@/lib/platform/catalog";
+import { localizedChargeDescription } from "@/lib/sectors/charge-text";
+import { PaymentDialog } from "./PaymentDialog";
 import {
-  FieldInput, UI, errorText, money, optionLabel, periodLabel, sectorApi, shortDate, t, toApiValue, toFormValue,
+  CHARGE_STATUS_OPTIONS, FieldInput, UI, errorText, money, optionLabel, periodLabel, sectorApi, shortDate, t, toApiValue, toFormValue,
   type ApiResult, type Pagination, type Row,
 } from "./sector-ui";
 
@@ -35,7 +37,7 @@ function specFor(entity: EntityName, profile: SectorProfile, editing: boolean, k
         core: spaceCore(profile).filter((field) => editing || field.key !== "status"),
         nestedKey: "attributes",
         nested: profile.spaceFields,
-        refs: [{ key: "propertyId", label: UI.property, required: true, createOnly: true }],
+        refs: [{ key: "propertyId", label: profile.terms.property, required: true, createOnly: true }],
       };
     case "parties":
       return { core: partyCore(profile), nestedKey: "attributes", nested: profile.partyFields, refs: [] };
@@ -56,7 +58,7 @@ function specFor(entity: EntityName, profile: SectorProfile, editing: boolean, k
             core: [...chargeCreateCore(profile), f("amountCents", "money", "Montant ($) — négatif seulement pour un ajustement ou un remboursement", "Amount ($) — negative only for an adjustment or refund", { required: true })],
             nestedKey: null,
             nested: [],
-            refs: [{ key: "agreementId", label: UI.agreement, createOnly: true }, { key: "propertyId", label: UI.property, createOnly: true }],
+            refs: [{ key: "agreementId", label: UI.agreement, createOnly: true }, { key: "propertyId", label: profile.terms.property, createOnly: true }],
           };
     case "records": {
       const def = kind!;
@@ -64,7 +66,7 @@ function specFor(entity: EntityName, profile: SectorProfile, editing: boolean, k
         core: [f("title", "text", "Titre", "Title", { maxLength: 200 }), f("status", "select", "Statut", "Status", { options: def.statuses.map((status) => status.id) })],
         nestedKey: "data",
         nested: def.fields,
-        refs: [{ key: "propertyId", label: UI.property }, { key: "spaceId", label: UI.space }, { key: "agreementId", label: UI.agreement }],
+        refs: [{ key: "propertyId", label: profile.terms.property }, { key: "spaceId", label: UI.space }, { key: "agreementId", label: UI.agreement }],
       };
     }
   }
@@ -98,6 +100,8 @@ export function EntityManager({ sector, profile, entity, kind, refs, lang, canWr
   const [notice, setNotice] = useState<string | null>(null);
   // Ouvre directement le formulaire d'ajout (arrivée depuis « Ajouter une propriété »), seulement si la personne peut écrire.
   const [editing, setEditing] = useState<Row | "new" | null>(openCreateOnMount && canWrite ? "new" : null);
+
+  const [paying, setPaying] = useState<Row | null>(null);
 
   const base = `/api/sectors/${sector}/${entity}`;
   const load = useCallback(async () => {
@@ -220,8 +224,8 @@ export function EntityManager({ sector, profile, entity, kind, refs, lang, canWr
                             <Button size="sm" variant="outline" onClick={() => void invite(row)}>{lang === "fr" ? "Inviter au portail" : "Invite to portal"}</Button>
                           ) : null
                         ) : null}
-                        {entity === "charges" && row.status === "pending" ? (
-                          <Button size="sm" variant="outline" onClick={() => void sectorApi("PUT", `${base}/${row.id}`, { status: "paid" }).then(run)}>{t(UI.markPaid, lang)}</Button>
+                        {entity === "charges" && row.status === "pending" && Number(row.amountCents) > 0 ? (
+                          <Button size="sm" variant="outline" data-quick-action="record-payment" onClick={() => setPaying(row)}>{t(UI.recordPayment, lang)}</Button>
                         ) : null}
                         <Button size="sm" variant="outline" onClick={() => setEditing(row)}>{t(UI.edit, lang)}</Button>
                         {entity !== "agreements" && !(entity === "charges" && row.status !== "pending") ? (
@@ -242,6 +246,24 @@ export function EntityManager({ sector, profile, entity, kind, refs, lang, canWr
           <span>{t(UI.pageOf, lang)} {pagination.page} / {pagination.totalPages}</span>
           <Button size="sm" variant="outline" disabled={page >= pagination.totalPages} onClick={() => setPage(page + 1)}>{t(UI.next, lang)}</Button>
         </div>
+      ) : null}
+      {paying ? (
+        <PaymentDialog
+          sector={sector}
+          charge={{
+            id: String(paying.id),
+            title: localizedChargeDescription(String(paying.description ?? ""), profile.chargeKinds.find((kind) => kind.id === paying.kind)?.label, lang),
+            amountCents: Number(paying.amountCents) || 0,
+            paidCents: Number(paying.paidCents) || 0,
+          }}
+          lang={lang}
+          onClose={() => setPaying(null)}
+          onSaved={() => {
+            setPaying(null);
+            setMessage(null);
+            refresh();
+          }}
+        />
       ) : null}
       {editing ? (
         <EntityForm
@@ -281,6 +303,7 @@ type Column = { header: string; cell: (row: Row) => React.ReactNode };
 
 function columnsFor(entity: EntityName, profile: SectorProfile, lang: Lang, names: Record<"properties" | "spaces" | "parties" | "agreements", Map<string, string>>, kind?: RecordKindDef): Column[] {
   const label = (id: unknown) => optionLabel(profile, id, lang);
+  const chargeStatus = (id: unknown) => optionLabel(profile, id, lang, CHARGE_STATUS_OPTIONS);
   switch (entity) {
     case "properties":
       return [
@@ -292,7 +315,7 @@ function columnsFor(entity: EntityName, profile: SectorProfile, lang: Lang, name
     case "spaces":
       return [
         { header: lang === "fr" ? "Code" : "Code", cell: (row) => row.code },
-        { header: t(UI.property, lang), cell: (row) => names.properties.get(String(row.propertyId)) ?? "" },
+        { header: pick(profile.terms.property, lang), cell: (row) => names.properties.get(String(row.propertyId)) ?? "" },
         { header: t(UI.kind, lang), cell: (row) => label(row.spaceType) },
         { header: lang === "fr" ? (profile.capacityIsBeds ? "Lits" : "Capacité") : profile.capacityIsBeds ? "Beds" : "Capacity", cell: (row) => row.capacity ?? 1 },
         { header: t(UI.rate, lang), cell: (row) => (row.listRateCents ? money(row.listRateCents, lang) : "") },
@@ -316,12 +339,12 @@ function columnsFor(entity: EntityName, profile: SectorProfile, lang: Lang, name
       ];
     case "charges":
       return [
-        { header: lang === "fr" ? "Description" : "Description", cell: (row) => row.description },
+        { header: lang === "fr" ? "Description" : "Description", cell: (row) => localizedChargeDescription(String(row.description ?? ""), profile.chargeKinds.find((kind) => kind.id === row.kind)?.label, lang) },
         { header: t(UI.kind, lang), cell: (row) => label(row.kind) },
         { header: pick(UI.charges.amount, lang), cell: (row) => money(row.amountCents, lang) },
         { header: pick(UI.charges.paid, lang), cell: (row) => money(row.paidCents, lang) },
         { header: pick(UI.charges.due, lang), cell: (row) => shortDate(row.dueDate, lang) },
-        { header: t(UI.status, lang), cell: (row) => label(row.status) },
+        { header: t(UI.status, lang), cell: (row) => chargeStatus(row.status) },
       ];
     case "records":
       return [
@@ -360,7 +383,11 @@ function EntityForm({ profile, entity, kind, refs, lang, row, base, onClose, onS
     for (const field of spec.nested) initial[field.key] = toFormValue(field, source[field.key]);
     return initial;
   });
-  const [links, setLinks] = useState<Record<string, string>>({});
+  // Une seule propriété dans l'organisation : elle est déjà choisie (un novice n'a pas à deviner « — Aucun — »).
+  const [links, setLinks] = useState<Record<string, string>>((): Record<string, string> => {
+    const only = refs.properties.length === 1 ? String(refs.properties[0].id ?? "") : "";
+    return !row && only && spec.refs.some((ref) => ref.key === "propertyId") ? { propertyId: only } : {};
+  });
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
@@ -378,6 +405,8 @@ function EntityForm({ profile, entity, kind, refs, lang, row, base, onClose, onS
     const body: Record<string, unknown> = {};
     for (const field of spec.core) {
       const value = toApiValue(field, core[field.key]);
+      // Solde et statut d'un frais : envoyés seulement s'ils ont été changés ici, pour ne pas écraser un paiement arrivé entre-temps.
+      if (editing && entity === "charges" && (field.key === "status" || field.key === "paidCents") && value === (row?.[field.key] ?? undefined)) continue;
       if (value !== undefined) body[field.key] = value;
     }
     if (spec.nestedKey) {
@@ -405,7 +434,7 @@ function EntityForm({ profile, entity, kind, refs, lang, row, base, onClose, onS
     onSaved();
   };
 
-  const labelOf = (id: string) => optionLabel(profile, id, lang, kind?.statuses ?? []) || id;
+  const labelOf = (id: string) => optionLabel(profile, id, lang, entity === "charges" ? CHARGE_STATUS_OPTIONS : (kind?.statuses ?? [])) || id;
   const title = entity === "records" && kind ? pick(kind.label, lang) : "";
 
   return (

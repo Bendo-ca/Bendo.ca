@@ -670,6 +670,70 @@ async function main() {
   const doraSearched = await DO("GET", "/api/portfolio/applications?q=helene");
   check("la recherche ignore les accents", doraSearched.status === 200 && doraSearched.data?.total === 1, doraSearched);
 
+  // Actions rapides des listes : le serveur indique à qui offrir « Marquer payé » (même règle de rôle que l'écran du secteur).
+  const doraPortfolioCharges = await DO("GET", "/api/portfolio/charges?limit=200");
+  const eliPortfolioCharges = await EL("GET", "/api/portfolio/charges?limit=200");
+  const fannyPortfolioCharges = await FA("GET", "/api/portfolio/charges?limit=200");
+  check("Dora (administratrice) peut agir sur chacun de ses frais", doraPortfolioCharges.status === 200 && (doraPortfolioCharges.data?.items ?? []).length > 0 && doraPortfolioCharges.data.items.every((row) => row.canAct === true), doraPortfolioCharges);
+  check("Éli (comptable : finances en écriture) peut agir sur les mêmes frais", eliPortfolioCharges.status === 200 && (eliPortfolioCharges.data?.items ?? []).length > 0 && eliPortfolioCharges.data.items.every((row) => row.canAct === true), eliPortfolioCharges);
+  check("Fanny (lectrice) ne peut agir sur aucun frais", fannyPortfolioCharges.status === 200 && (fannyPortfolioCharges.data?.items ?? []).every((row) => row.canAct !== true), fannyPortfolioCharges);
+  const doraOpenCharge = (doraPortfolioCharges.data?.items ?? []).find((row) => row.status === "open" || row.status === "overdue");
+  check("Dora a bien un frais à encaisser pour l'essai", !!doraOpenCharge, doraPortfolioCharges);
+  const fannyPay = doraOpenCharge ? await FA("PUT", `${DR}/charges/${idOf(doraOpenCharge)}`, { status: "paid" }) : { status: 0 };
+  check("et le serveur refuse si elle essaie quand même de marquer un frais payé", fannyPay.status === 403 || fannyPay.status === 404, fannyPay);
+
+  console.log("12b bis. Journal des paiements : par date de paiement, cumulé, isolé");
+  const jKind = await DO("POST", `${DR}/charges`, { propertyId: dProp, kind: doraService.kind, description: "Frais du journal", dueDate: "2020-01-15", amountCents: 100000 });
+  check("un frais échu en 2020 est créé pour l'essai", jKind.status === 201, jKind);
+  const J = `${DR}/charges/${idOf(jKind.data)}`;
+  const paymentsBefore = await DO("GET", "/api/portfolio/payments?period=last12");
+  check("Dora lit ses encaissements", paymentsBefore.status === 200 && Array.isArray(paymentsBefore.data?.rows), paymentsBefore);
+  const pay1 = await DO("PUT", J, { paymentCents: 30000, paymentDate: day(-2), paymentMethod: "cheque" });
+  check("un paiement partiel s'ajoute et garde sa date et son mode", pay1.status === 200 && pay1.data?.status === "pending" && pay1.data?.paidCents === 30000 && pay1.data?.payments?.length === 1 && pay1.data.payments[0].method === "cheque" && pay1.data.payments[0].paidOn.slice(0, 10) === day(-2), pay1);
+  status("un paiement plus grand que le solde est refusé", await DO("PUT", J, { paymentCents: 70001, paymentDate: day(-1) }), 409, "payment_exceeds_balance");
+  status("une date de paiement future est refusée", await DO("PUT", J, { paymentCents: 100, paymentDate: day(3) }), 400, "payment_in_future");
+  status("un mode de paiement inconnu est refusé", await DO("PUT", J, { paymentCents: 100, paymentMethod: "bitcoin" }), 400);
+  const race = await Promise.all([DO("PUT", J, { paymentCents: 10000 }), DO("PUT", J, { paymentCents: 10000 })]);
+  const raceWins = race.filter((response) => response.status === 200).length;
+  const afterRace = await DO("GET", J);
+  if (process.env.E2E_ATOMIC_DB === "1") check("deux encaissements simultanés : le solde compte exactement ceux qui sont acceptés", raceWins >= 1 && race.every((response) => [200, 409].includes(response.status)) && afterRace.data?.paidCents === 30000 + raceWins * 10000 && afterRace.data?.payments?.length === 1 + raceWins, { status: 0, text: JSON.stringify({ race: race.map((r) => r.status), after: afterRace.data }) });
+  else check("deux encaissements simultanés : jamais d'erreur (l'exactitude se vérifie sur MongoDB, E2E_ATOMIC_DB=1)", race.every((response) => [200, 409].includes(response.status)), race[0]);
+  const pay2 = await DO("PUT", J, { paymentCents: 100000 - afterRace.data.paidCents, paymentDate: day(-1), paymentMethod: "transfer" });
+  check("le dernier paiement solde le frais, daté du jour indiqué", pay2.data?.status === "paid" && pay2.data?.paidCents === 100000 && pay2.data?.paidAt?.slice(0, 10) === day(-1), pay2);
+  const relabel = await DO("PUT", J, { description: "Frais du journal corrigé", status: "paid", paidCents: 100000 });
+  check("corriger la description ne change ni la date de paiement ni le journal", relabel.data?.description === "Frais du journal corrigé" && relabel.data?.paidAt === pay2.data?.paidAt && relabel.data?.payments?.length === pay2.data?.payments?.length, relabel);
+  const paymentsAfter = await DO("GET", "/api/portfolio/payments?period=last12");
+  check("les encaissements augmentent du montant reçu, même si l'échéance est en 2020", paymentsAfter.data?.totalCents === paymentsBefore.data?.totalCents + 100000 && paymentsAfter.data.rows.some((row) => row.title === "Frais du journal corrigé" && row.method === "cheque" && row.day === day(-2)), paymentsAfter);
+  check("le comptable voit les mêmes encaissements", paymentsAfter.data?.totalCents > 0 && (await EL("GET", "/api/portfolio/payments?period=last12")).data?.totalCents === paymentsAfter.data?.totalCents);
+  const fannyPayments = await FA("GET", "/api/portfolio/payments?period=last12");
+  check("la lectrice n'en voit aucun : secteur signalé refusé", fannyPayments.status === 200 && fannyPayments.data?.rows?.length === 0 && fannyPayments.data?.undated?.count === 0 && fannyPayments.data?.denied?.length > 0, fannyPayments);
+  check("Alice (autre organisation) ne voit pas ce paiement", !JSON.stringify((await A("GET", "/api/portfolio/payments?period=last12")).data).includes("Frais du journal"));
+  status("une période inconnue est refusée", await DO("GET", "/api/portfolio/payments?period=toujours"), 400, "invalid_period");
+  const undo = await DO("PUT", J, { status: "pending" });
+  check("rouvrir le frais ajoute une ligne négative, sans rien effacer", undo.data?.paidCents === 0 && !undo.data?.paidAt && undo.data?.payments?.at(-1)?.amountCents === -100000 && (await DO("GET", "/api/portfolio/payments?period=last12")).data?.totalCents === paymentsBefore.data?.totalCents, undo);
+  status("un frais rouvert sans solde payé s'annule", await DO("DELETE", J), 200);
+  const doraSelf = await DO("GET", "/api/user/permissions");
+  check("chacun lit ses propres permissions, sans passer par le catalogue des rôles", doraSelf.status === 200 && doraSelf.data?.role === "manager" && doraSelf.data?.permissions?.length > 0 && (await DO("GET", "/api/roles")).status === 403, doraSelf);
+
+  console.log("12c. Le statut d'un espace suit les ententes (il ne peut plus mentir)");
+  const dSpaces = await DO("GET", `${DR}/spaces?limit=100`);
+  const dTaken = (dSpaces.data ?? []).find((space) => space.code === "301");
+  const dFree = (dSpaces.data ?? []).find((space) => space.code === "302");
+  check("la chambre louée est « occupée » (calculé à partir de l'entente)", dTaken?.status === "occupied", dTaken);
+  check("la chambre sans entente est « libre »", dFree?.status === "vacant", dFree);
+  const liedUpdate = await DO("PUT", `${DR}/spaces/${idOf(dFree)}`, { status: "occupied" });
+  check("écrire « occupé » à la main sans entente est recalculé : la chambre reste libre", liedUpdate.status === 200 && liedUpdate.data?.status === "vacant", liedUpdate);
+  const liedCreate = await DO("POST", `${DR}/spaces`, { propertyId: dProp, code: "303", spaceType: "studio", capacity: 1, status: "occupied" });
+  check("créer une chambre « occupée » sans entente donne une chambre libre", liedCreate.status === 201 && liedCreate.data?.status === "vacant", liedCreate);
+  const emptied = await DO("PUT", `${DR}/spaces/${idOf(dTaken)}`, { status: "vacant" });
+  check("écrire « libre » sur une chambre louée est recalculé : elle reste occupée", emptied.status === 200 && emptied.data?.status === "occupied", emptied);
+  const blocked = await DO("PUT", `${DR}/spaces/${idOf(dFree)}`, { status: "maintenance" });
+  check("« Maintenance » reste au choix de la personne", blocked.status === 200 && blocked.data?.status === "maintenance", blocked);
+  const reopened = await DO("PUT", `${DR}/spaces/${idOf(dFree)}`, { status: "vacant" });
+  check("après la maintenance, « libre » est recalculé à partir des ententes", reopened.status === 200 && reopened.data?.status === "vacant", reopened);
+  const dReport2 = await DO("GET", "/api/portfolio/properties?limit=200");
+  check("le portefeuille compte l'occupation à partir des ententes (1 chambre occupée sur 3 chambres)", (dReport2.data?.items ?? []).some((row) => row.name === "Résidence du Rapport" && row.occupiedSpaces === 1 && row.spaces === 3), dReport2);
+
   console.log("13. Moteur résidentiel éteint (par défaut) : rien ne change");
   const aliceWorkspaceOff = await A("GET", "/api/workspace");
   check("Alice n'a reçu aucune organisation automatique et son résidentiel n'est pas ouvert",

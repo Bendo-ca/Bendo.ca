@@ -252,14 +252,17 @@ async function loadSector<V extends PortfolioView>(ctx: SectorContext, view: V, 
         });
       if (kinds.length === 0) return { rows: [] as Rows, truncated };
       const records = asDocs(await SectorRecord.find({ ...baseFilter(ctx, "records"), kind: { $in: kinds } }).sort({ sortDate: -1, createdAt: -1 }).limit(CAP).lean());
+      const workOrderArea = profile.records.find((candidate) => candidate.kind === "work_order")?.area ?? "operations";
+      const canAct = view === "maintenance" && roleAllows(ctx.role, workOrderArea, "write");
       const rows = records.map((record) => sectorWorkRow(record, lookups)).filter((row): row is NonNullable<typeof row> => row !== null);
-      return { rows: rows as unknown as Rows, truncated: truncated || records.length >= CAP };
+      return { rows: (canAct ? rows.map((row) => ({ ...row, canAct: true })) : rows) as unknown as Rows, truncated: truncated || records.length >= CAP };
     }
     case "charges": {
       const open = asDocs(await SectorCharge.find({ ...baseFilter(ctx, "charges"), status: "pending" }).sort({ dueDate: 1 }).limit(CAP).lean());
       const settled = asDocs(await SectorCharge.find({ ...baseFilter(ctx, "charges"), status: { $in: ["paid", "void"] } }).sort({ dueDate: -1 }).limit(CAP).lean());
+      const canAct = roleAllows(ctx.role, "finance", "write");
       return {
-        rows: [...open, ...settled].map((charge) => sectorCharge(charge, lookups, now)) as unknown as Rows,
+        rows: [...open, ...settled].map((charge) => ({ ...sectorCharge(charge, lookups, now), canAct })) as unknown as Rows,
         truncated: truncated || open.length >= CAP || settled.length >= CAP,
       };
     }

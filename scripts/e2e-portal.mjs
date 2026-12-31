@@ -263,6 +263,7 @@ async function main() {
   const ownerView = await dora("GET", `${SENIOR}/charges/${jSoon}`);
   check("Dora voit le frais payé, montant intégral", ownerView.status === 200 && ownerView.data?.status === "paid" && ownerView.data?.paidCents === 350000, ownerView);
   check("le paiement est marqué simulé, avec un reçu sim_", ownerView.data?.paymentProvider === "simulated" && /^sim_[0-9a-f]+$/.test(String(ownerView.data?.paymentReference ?? "")), ownerView);
+  check("le paiement du portail est inscrit au journal, pour le bon montant", ownerView.data?.payments?.length === 1 && ownerView.data.payments[0].source === "portal" && ownerView.data.payments[0].amountCents === 350000, ownerView);
   const marcelUntouched = await marcelSession("GET", "/api/tenant/portal");
   check("les paiements de Jeanne n'ont rien changé chez Marcel", marcelUntouched.data?.totals?.dueCents === 360000 && marcelUntouched.data?.charges?.[0]?.status === "open", marcelUntouched);
   const lateCharge = await jeanneSession("POST", `/api/tenant/portal/charges/${jLate}/pay`, {});

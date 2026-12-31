@@ -37,6 +37,11 @@ type Base = {
    * Quand les deux existent, la copie du moteur remplace la ligne d'origine (voir `hideCopiedLegacy`).
    */
   legacyRef?: string | null;
+  /**
+   * Vrai quand la personne peut agir sur la ligne depuis la liste (« Encaisser », « Marquer terminé »). Même règle de rôle
+   * que l'écran du secteur ; le serveur la revérifie à chaque action. Absent : lecture seule.
+   */
+  canAct?: boolean;
 };
 
 export type PortfolioProperty = Base & {
