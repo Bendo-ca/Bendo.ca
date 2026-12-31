@@ -272,7 +272,10 @@ async function writeSpace(ctx: SectorContext, profile: SectorProfile, body: Doc,
   if (existing) {
     try {
       const updated = await SectorSpace.findOneAndUpdate({ _id: existing._id, ...orgFilter(ctx) }, { $set: patch }, { new: true }).lean();
-      return { ok: true, response: createSuccessResponse(serialize(updated)) };
+      // Le statut vient des ententes : un « Occupé » écrit à la main sans entente est recalculé (seuls Maintenance et Hors service restent au choix).
+      if (updated) await syncSpaceStatus(ctx, profile, updated._id);
+      const settled = updated ? await SectorSpace.findById(updated._id).lean() : updated;
+      return { ok: true, response: createSuccessResponse(serialize(settled)) };
     } catch (error) {
       if (isDuplicateKey(error)) return { ok: false, response: fail(409, "duplicate_code") };
       throw error;
@@ -283,7 +286,9 @@ async function writeSpace(ctx: SectorContext, profile: SectorProfile, body: Doc,
   if (!patch.ratePeriod) patch.ratePeriod = profile.defaultRatePeriod;
   try {
     const created = await SectorSpace.create({ ...orgFilter(ctx), ...patch, propertyId: property._id, createdBy: ctx.user.id });
-    return { ok: true, response: createSuccessResponse(serialize(created.toObject()), undefined, 201) };
+    await syncSpaceStatus(ctx, profile, created._id);
+    const settled = await SectorSpace.findById(created._id).lean();
+    return { ok: true, response: createSuccessResponse(serialize(settled), undefined, 201) };
   } catch (error) {
     if (isDuplicateKey(error)) return { ok: false, response: fail(409, "duplicate_code") };
     throw error;

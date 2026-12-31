@@ -330,6 +330,32 @@ Aucun changement : le choix « Résidentiel » ouvre l'ancien formulaire, aucun 
 - Le menu d'origine n'est pas masqué quand le moteur est allumé : les deux familles d'écrans coexistent. Pour éviter la confusion, le groupe unifié s'appelle « Mes propriétés » (entrée principale) et l'ancienne section « Résidentiel » est devenue « Outils résidentiels avancés », **repliée par défaut** : elle s'ouvre d'un clic sur son titre, ou toute seule quand la page affichée est un écran d'origine. Les groupes Finances (comptabilité d'origine) et Communication ne changent pas. Aucun écran n'est retiré.
 - Les propriétaires qui ont déjà des propriétés d'origine les gardent d'origine tant que la copie réelle n'a pas été faite.
 
+## 3 septies. Revue de cohérence (sur la branche `feature/revue-coherence`)
+
+Une personne qui n'a jamais vu le logiciel a parcouru chaque secteur et chaque page de « Mes propriétés » avec un compte rempli d'exemples. Ce qui a été corrigé :
+
+- **Le statut d'une chambre ne peut plus mentir.** Il suit les ententes : `writeSpace` (création et modification) recalcule le statut avec `syncSpaceStatus`. Seuls « Maintenance » et « Hors service » restent au choix de la personne. Avant, on pouvait écrire « Occupé » à la main sur une chambre sans entente : le secteur affichait « occupé » et le portefeuille (qui calcule à partir des ententes) affichait 0 sur 1.
+- **Le statut d'un frais** s'affichait « Admission prévue » en résidence pour aînés (le libellé de l'entente portait le même identifiant `pending`). Les statuts d'un frais passent maintenant avant ceux du profil (`CHARGE_STATUS_OPTIONS`).
+- **Les frais s'affichent dans une seule langue** (« Loyer 2026-12 » au lieu de « Loyer / Rent 2026-12 »), dans le secteur et dans le portefeuille (`src/lib/sectors/charge-text.ts`). Un texte écrit à la main n'est jamais modifié.
+- Les listes et formulaires du secteur disent « Résidence », « Immeuble »… selon le secteur (au lieu de toujours « Immeuble »). Le taux d'occupation des rapports suit la langue (66,7 % / 66.7 %).
+- Les pages vides de « Mes propriétés » disent où ajouter l'élément (page du secteur, onglet « Opérations », « Outils et calculs »).
+
+### Données d'exemple pour un compte de test
+
+`npm run demo:sectors -- --email=<courriel> --confirm-demo` (installation Docker locale : `docker compose --env-file .env.production run --rm migrate npm run demo:sectors -- --email=<courriel> --confirm-demo`).
+
+- Ajoute, dans chaque organisation dont le compte est administrateur, une propriété « Démo — … (exemple) » par secteur ouvert : 3 espaces, 3 occupants, 2 ententes, les frais du mois dernier et du mois courant (un payé par mois), un bon de travail et une dépense. Tout vient du profil du secteur (`src/lib/sectors/demo-plan.ts`, testé pour tous les secteurs).
+- Refuse de s'exécuter si l'adresse de l'application n'est pas locale et sans `--confirm-demo`. N'efface et ne modifie jamais rien : un secteur qui a déjà sa propriété « Démo — » est laissé tel quel. Ne touche à aucun mot de passe ; les courriels d'exemple se terminent par `.invalid`.
+- Le résidentiel n'est rempli que si `RESIDENTIAL_ENGINE_ENABLED=true`.
+
+### Constats qui demandent une décision (rien n'a été changé)
+
+- **Deux systèmes en parallèle** : les écrans résidentiels d'origine (Propriétés, Locataires, Finances, Factures) et le moteur (« Mes propriétés », secteurs). Tant que la copie réelle n'est pas faite et approuvée, un propriétaire voit deux endroits pour la même chose.
+- **« Mes propriétés » est en lecture seule** : on y voit tout, mais on ne peut pas encore y ajouter une inspection ou un document, ni y encaisser un paiement ; il faut ouvrir la page du secteur. Les pages vides l'expliquent maintenant.
+- **Trois chemins vers un secteur** : « Secteurs d'affaires », « Mes propriétés » (bouton Ouvrir) et le sélecteur d'organisation dans l'en-tête.
+- **La comptabilité d'origine ne voit pas les autres secteurs** (Performance financière, Transactions, Factures) : les montants des secteurs se lisent dans « Rapports ».
+- Les rapports comptent l'encaissé par date d'échéance, pas par date de paiement ; pas de TPS/TVQ.
+
 ## 4. Plan des étapes
 
 Principes : une branche, des étapes que l'on peut fusionner une à une, `master` ne casse jamais, les 400+ tests et le parcours complet restent verts à chaque étape.

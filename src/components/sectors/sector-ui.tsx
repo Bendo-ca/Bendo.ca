@@ -123,6 +123,13 @@ const STATUS_TEXT: Record<string, Label> = {
   active: L("Actif", "Active"), archived: L("Archivé", "Archived"),
 };
 
+/** Statuts d'un frais : ils passent avant ceux du profil (en résidence pour aînés, « pending » est aussi « Admission prévue » pour une entente). */
+export const CHARGE_STATUS_OPTIONS: readonly { id: string; label: Label }[] = [
+  { id: "pending", label: L("En attente", "Pending") },
+  { id: "paid", label: L("Payé", "Paid") },
+  { id: "void", label: L("Annulé", "Void") },
+];
+
 function prettify(id: string): string {
   return id.replaceAll("_", " ").replace(/^./, (character) => character.toUpperCase());
 }

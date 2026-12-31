@@ -667,6 +667,25 @@ async function main() {
   const doraSearched = await DO("GET", "/api/portfolio/applications?q=helene");
   check("la recherche ignore les accents", doraSearched.status === 200 && doraSearched.data?.total === 1, doraSearched);
 
+  console.log("12c. Le statut d'un espace suit les ententes (il ne peut plus mentir)");
+  const dSpaces = await DO("GET", `${DR}/spaces?limit=100`);
+  const dTaken = (dSpaces.data ?? []).find((space) => space.code === "301");
+  const dFree = (dSpaces.data ?? []).find((space) => space.code === "302");
+  check("la chambre louée est « occupée » (calculé à partir de l'entente)", dTaken?.status === "occupied", dTaken);
+  check("la chambre sans entente est « libre »", dFree?.status === "vacant", dFree);
+  const liedUpdate = await DO("PUT", `${DR}/spaces/${idOf(dFree)}`, { status: "occupied" });
+  check("écrire « occupé » à la main sans entente est recalculé : la chambre reste libre", liedUpdate.status === 200 && liedUpdate.data?.status === "vacant", liedUpdate);
+  const liedCreate = await DO("POST", `${DR}/spaces`, { propertyId: dProp, code: "303", spaceType: "studio", capacity: 1, status: "occupied" });
+  check("créer une chambre « occupée » sans entente donne une chambre libre", liedCreate.status === 201 && liedCreate.data?.status === "vacant", liedCreate);
+  const emptied = await DO("PUT", `${DR}/spaces/${idOf(dTaken)}`, { status: "vacant" });
+  check("écrire « libre » sur une chambre louée est recalculé : elle reste occupée", emptied.status === 200 && emptied.data?.status === "occupied", emptied);
+  const blocked = await DO("PUT", `${DR}/spaces/${idOf(dFree)}`, { status: "maintenance" });
+  check("« Maintenance » reste au choix de la personne", blocked.status === 200 && blocked.data?.status === "maintenance", blocked);
+  const reopened = await DO("PUT", `${DR}/spaces/${idOf(dFree)}`, { status: "vacant" });
+  check("après la maintenance, « libre » est recalculé à partir des ententes", reopened.status === 200 && reopened.data?.status === "vacant", reopened);
+  const dReport2 = await DO("GET", "/api/portfolio/properties?limit=200");
+  check("le portefeuille compte l'occupation à partir des ententes (1 chambre occupée sur 3 chambres)", (dReport2.data?.items ?? []).some((row) => row.name === "Résidence du Rapport" && row.occupiedSpaces === 1 && row.spaces === 3), dReport2);
+
   console.log("13. Moteur résidentiel éteint (par défaut) : rien ne change");
   const aliceWorkspaceOff = await A("GET", "/api/workspace");
   check("Alice n'a reçu aucune organisation automatique et son résidentiel n'est pas ouvert",
