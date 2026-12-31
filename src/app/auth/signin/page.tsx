@@ -2,7 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 
-import { auth } from "@/lib/auth";
+import { auth, primarySession } from "@/lib/auth";
 import { safeCallbackUrl } from "@/lib/safe-callback-url";
 import { getPublicBranding } from "@/lib/utils/public-branding";
 import { SignInClient } from "./sign-in-client";
@@ -20,6 +20,7 @@ export default async function SignInPage({
   if (session?.user?.isActive) {
     redirect(safeCallbackUrl((await searchParams).callbackUrl));
   }
+  if ((await primarySession())?.user.isActive) redirect("/hq/verify");
 
   const branding = await getPublicBranding();
   const { t } = await getServerT();

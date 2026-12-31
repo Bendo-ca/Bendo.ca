@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import type { Db } from "mongodb";
 import { auth } from "@/lib/auth";
+import { isHqOwner, requiresPlatformOwner } from "./platform/hq-access";
 import { ApiResponse, PaginationParams, UserRole } from "@/types";
 import connectDB, { connectDBSafe } from "./mongodb";
 import {
@@ -417,6 +418,11 @@ export function withAccessAndDB(requirement: AccessRequirement) {
           return createErrorResponse("Account is deactivated", 403);
         }
 
+        const owners = process.env.BENDO_HQ_OWNER_IDS;
+        if (requiresPlatformOwner(request.nextUrl.pathname, requirement.permissions)
+          && !isHqOwner(user, owners)) {
+          return createErrorResponse("Platform owner access required", 403);
+        }
         if (!hasAccess(user, requirement)) {
           return createErrorResponse("Insufficient permissions", 403);
         }

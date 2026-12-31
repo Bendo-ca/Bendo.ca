@@ -76,9 +76,11 @@ export async function resolveSectorAccess(
   });
 
   const selection = parseWorkspaceSelection((await cookies()).get(ACTIVE_WORKSPACE_COOKIE)?.value);
-  const chosen =
-    candidates.find((candidate) => selection && String(candidate.organization._id) === selection.organizationId) ?? candidates[0];
+  const selected = candidates.find((candidate) => String(candidate.organization._id) === selection?.organizationId);
+  // A stale workspace must never silently redirect writes to another organization.
+  const chosen = selected ?? (selection?.sector === sector || candidates.length > 1 ? undefined : candidates[0]);
   if (!chosen) return { ok: false, reason: "not_member" };
+  if (["maintenance_technician", "owner_investor"].includes(chosen.member.role) && !chosen.member.assignedPropertyIds?.length) return { ok: false, reason: "role_forbidden" };
 
   const modules: ModuleId[] = [SECTOR_MODULE[sector], AREA_CORE_MODULE[area]];
   const records = (await ModuleEntitlement.find({ organizationId: chosen.organization._id, moduleId: { $in: modules }, enabled: true })

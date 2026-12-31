@@ -164,7 +164,7 @@ async function list(ctx: SectorContext, entity: Entity, request: NextRequest, pr
   const params = request.nextUrl.searchParams;
   const page = Math.max(1, Number.parseInt(params.get("page") ?? "1", 10) || 1);
   const limit = Math.min(MAX_LIMIT, Math.max(1, Number.parseInt(params.get("limit") ?? "50", 10) || 50));
-  const filter = baseFilter(ctx, entity);
+  const filter: Doc = { $and: [baseFilter(ctx, entity)] };
   const search = (params.get("search") ?? "").trim().slice(0, 80);
   const match = (key: string, value: string | null) => {
     if (value) filter[key] = value;
@@ -245,6 +245,7 @@ type Written = { ok: true; response: NextResponse } | { ok: false; response: Nex
 
 async function writeProperty(ctx: SectorContext, profile: SectorProfile, body: Doc, existing?: Doc): Promise<Written> {
   const partial = !!existing;
+  if (!existing && ctx.propertyScope) return { ok: false, response: fail(403, "role_forbidden") };
   const checked = combine(validateFields(PROPERTY_CORE, body, { partial }), validateFields(profile.propertyFields, body.attributes, { partial }));
   if (!checked.ok) return { ok: false, response: bad(checked.errors) };
   const [core, attributes] = checked.values;

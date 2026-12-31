@@ -1,3 +1,12 @@
+## Shared development and handoffs
+
+Karim, Sif and either founder's coding agent can continue any module within the authorized task. No area requires a particular founder to be available. Coordinate by active task and branch. Keep existing security, review and deployment controls in place.
+
+- Start with `git status -sb`, `git fetch origin --prune` and `git branch -avv`. Read [the shared handoff](docs/DEVELOPMENT_STATUS.md) and inspect overlapping remote work before editing. If offline, flag the last known commit.
+- Preserve uncommitted edits. Reuse work already on another branch. If the same files are being edited, isolate your changes on a separate branch or worktree and reconcile them before merging. Never assume an unavailable teammate's work can be discarded.
+- Either agent may resume an interrupted task. Check the latest commit and pending changes, run the relevant tests and continue from the first unfinished step. If blocked, record the exact dependency and continue independent authorized work.
+- Before handing off substantive work, update the shared handoff with the branch, last tested commit, remaining local changes, test results, risks and next action. Distinguish local, pushed, merged and deployed work. Only publish or deploy when authorized.
+
 ## Bendo product strategy
 
 Before planning or changing product features, data models, permissions, pricing, or public claims, read [Bendo product strategy](docs/strategy/README.md). It links both complete founder briefs and explains which assumptions changed.

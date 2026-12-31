@@ -18,7 +18,7 @@ export function parseMemberInput(
 ): { ok: true; value: MemberInput } | { ok: false; error: string } {
   const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
   if (!email || email.length > 254 || !EMAIL_PATTERN.test(email)) return { ok: false, error: "invalid_email" };
-  if (!isOrgRole(body.role)) return { ok: false, error: "invalid_role" };
+  if (!isOrgRole(body.role) || body.role === "org_owner") return { ok: false, error: "invalid_role" };
 
   let sectors: PropertySector[] = [...organizationSectors];
   if (body.sectors !== undefined) {
@@ -32,6 +32,7 @@ export function parseMemberInput(
     if (!Array.isArray(body.assignedPropertyIds) || body.assignedPropertyIds.length > 500 || !body.assignedPropertyIds.every((id) => typeof id === "string" && OBJECT_ID.test(id))) return { ok: false, error: "invalid_properties" };
     assignedPropertyIds = [...new Set(body.assignedPropertyIds as string[])];
   }
+  if (["maintenance_technician", "owner_investor"].includes(body.role) && !assignedPropertyIds.length) return { ok: false, error: "invalid_properties" };
   return { ok: true, value: { email, role: body.role, sectors, assignedPropertyIds } };
 }
 
@@ -46,7 +47,8 @@ export function canRemoveMember(
   const target = members.find((member) => member.userId === targetUserId && member.isActive);
   if (!target) return { ok: false, reason: "not_found" };
   if (targetUserId === actingUserId) return { ok: false, reason: "self" };
-  const admins = members.filter((member) => member.isActive && (member.role === "org_admin" || member.role === "admin" || member.role === "manager"));
+  if (target.role === "org_owner") return { ok: false, reason: "last_admin" };
+  const admins = members.filter((member) => member.isActive && (member.role === "org_owner" || member.role === "org_admin" || member.role === "admin" || member.role === "manager"));
   const targetIsAdmin = target.role === "org_admin" || target.role === "admin" || target.role === "manager";
   if (targetIsAdmin && admins.length <= 1) return { ok: false, reason: "last_admin" };
   return { ok: true };

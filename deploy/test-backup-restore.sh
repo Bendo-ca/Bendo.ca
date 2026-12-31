@@ -39,7 +39,7 @@ sql <<'SQL'
 CREATE TABLE backup_probe (id INT PRIMARY KEY, label VARCHAR(80) CHARACTER SET utf8mb4);
 INSERT INTO backup_probe VALUES (1,'Québec'),(2,'Locataire à Montréal'),(3,'été');
 SQL
-mongo_eval 'db.backup_probe.insertMany([{_id:1,label:"Québec"},{_id:2,label:"Propriétaire é"}])' > /dev/null
+mongo_eval 'db.backup_probe.createIndex({label:1},{unique:true}); db.backup_probe.insertMany([{_id:1,label:"Québec"},{_id:2,label:"Propriétaire é"}])' > /dev/null
 for volume in bendo_uploads bendo_private-uploads; do
   docker run --rm -v "$volume:/data" alpine:3 sh -c "echo contenu-$volume > /data/fichier.txt"
 done
@@ -79,6 +79,7 @@ echo "== Comparaison"
 got_sql="$(echo "SELECT GROUP_CONCAT(label ORDER BY id SEPARATOR '|') FROM backup_probe;" | sql)"
 [ "$got_sql" = "$expected_sql" ] || fail "MySQL : attendu « $expected_sql », obtenu « $got_sql »"
 
+mongo_eval 'if (!db.backup_probe.getIndexes().some(i => i.name === "label_1" && i.unique)) throw Error("missing unique index")' > /dev/null
 got_mongo="$(mongo_eval 'db.backup_probe.find().sort({_id:1}).toArray().map(d => d.label).join("|")')"
 [ "$got_mongo" = "$expected_mongo" ] || fail "MongoDB : attendu « $expected_mongo », obtenu « $got_mongo »"
 

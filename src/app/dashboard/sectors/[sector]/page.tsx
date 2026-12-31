@@ -92,7 +92,7 @@ export default function SectorPage() {
   }
   if (!dashboard || !role) return <p className="p-6 text-muted-foreground">{t(UI.loading, lang)}</p>;
 
-  const visibleTabs = TABS.filter((entry) => (entry.id === "team" ? role === "org_admin" : roleAllows(role, entry.area, "read")) && (entry.id !== "records" || readableKinds.length > 0));
+  const visibleTabs = TABS.filter((entry) => (entry.id === "team" ? roleAllows(role, "admin", "write") : roleAllows(role, entry.area, "read")) && (entry.id !== "records" || readableKinds.length > 0));
   const active = visibleTabs.find((entry) => entry.id === tab) ?? visibleTabs[0];
 
   return (

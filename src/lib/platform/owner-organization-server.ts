@@ -51,7 +51,7 @@ export type OwnerPerson = { id: string; role: string; firstName?: string | null;
  */
 export async function provisionOwnerOrganization(user: OwnerPerson): Promise<OwnerOrganizationResult> {
   const memberships = await OrganizationMember.find({ userId: user.id, isActive: true }).lean();
-  const adminMemberships = memberships.filter((membership) => normalizeOrgRole(membership.role) === "org_admin");
+  const adminMemberships = memberships.filter((membership) => ["org_owner", "org_admin"].includes(normalizeOrgRole(membership.role)));
   const organizations = adminMemberships.length
     ? await Organization.find({ _id: { $in: adminMemberships.map((membership) => membership.organizationId) }, status: "active" }).lean()
     : [];
@@ -102,7 +102,7 @@ export async function provisionOwnerOrganization(user: OwnerPerson): Promise<Own
       try {
         await OrganizationMember.updateOne(
           { organizationId, userId: user.id },
-          { $setOnInsert: { role: normalizeOrgRole(user.role), allowedSectors: ["residential"], assignedPropertyIds: [], isActive: true } },
+          { $setOnInsert: { role: "org_owner", allowedSectors: ["residential"], assignedPropertyIds: [], isActive: true } },
           { upsert: true },
         );
         break;

@@ -1,3 +1,4 @@
+import { verifyTestAdmin } from "./ci-mfa.mjs";
 /**
  * Vérifie l'outil de copie du résidentiel d'origine vers le moteur (`npm run residential:copy`), en trois temps
  * lancés par scripts/run-copy-stage.sh (ou par la CI) :
@@ -47,6 +48,7 @@ function client(extraHeaders = {}) {
       const index = pair.indexOf("=");
       jar.set(pair.slice(0, index), pair.slice(index + 1));
     }
+    if (path === '/api/auth/sign-in/email' && response.ok) await verifyTestAdmin(BASE, jar, body.email);
     const text = await response.text();
     let json = null;
     try {
@@ -262,6 +264,8 @@ async function prepare() {
   check("avant la copie, le bail est visible, avec au moins les deux factures", before.agreements.length === 1 && before.charges.length >= 2);
 
   // Empreinte de chaque portefeuille avant la copie : la copie doit lui ressembler à l'identique (montants, statuts, dates, liens).
+  const balances = before.charges.map(row => row.amountCents - row.paidCents).sort((a,b)=>a-b);
+  check("non-empty financial baseline in cents",balances.length>0 && balances.every(Number.isSafeInteger) && balances.some(v=>v>0));
   const snapshots = { gaetan: await snapshot(gaetan), helene: await snapshot(helene) };
   for (const [key, email] of [["journey", state.ownerEmail], ["other", state.otherEmail]]) {
     const { session, response } = await signIn(email);
@@ -272,7 +276,7 @@ async function prepare() {
 
   writeFileSync(COPY_STATE, JSON.stringify({
     run, gaetan: people.gaetan.email, helene: people.helene.email, gName, hName, propertyId, hPropertyId, unitIds, tenantEmail, tenantId, leaseId, invoiceIds,
-    chargeCount: before.charges.length, snapshots, maintenanceIds, inspectionIds, cancelledInspectionId, applicationId,
+    chargeCount: before.charges.length, balances, snapshots, maintenanceIds, inspectionIds, cancelledInspectionId, applicationId,
   }));
 }
 
@@ -323,6 +327,7 @@ async function applied() {
   check("le bail est copié (actif, 140050 par mois)", agreements.items.length === 1 && agreements.items[0].source === "sector" && agreements.items[0].status === "active" && agreements.items[0].rateCents === 140050 && agreements.items[0].ratePeriod === "month", agreements.response);
 
   const charges = await portfolio(gaetan, "charges");
+  check("every outstanding balance matches the legacy ledger", sameList(charges.items.map(row => row.amountCents - row.paidCents).sort((a,b)=>a-b),s.balances));
   check("toutes les factures sont copiées en frais, une seule ligne chacune", charges.items.length === s.chargeCount && charges.items.every((row) => row.source === "sector"), charges.response);
   check("… dont une en retard et au moins une ouverte", charges.items.some((row) => row.amountCents === 140050 && row.status === "overdue") && charges.items.some((row) => row.amountCents === 140050 && row.status === "open"));
 
@@ -443,7 +448,7 @@ async function again() {
   const requests = (await portfolio(gaetan, "maintenance")).items.filter((row) => [`Fuite ${s.run}`, `Peinture ${s.run}`].includes(row.title));
   check("après une 2e copie : toujours une seule ligne par demande d'entretien", requests.length === 2);
   check("après une 2e copie : toujours une seule candidature d'origine", (await portfolio(gaetan, "applications")).items.filter((row) => row.title === `Candice Postulant${s.run}`).length === 1);
-  if (existsSync("/tmp/copy-again.json")) {
+  {
     const report = JSON.parse(readFileSync("/tmp/copy-again.json", "utf8"));
     const created = Object.values(report.counts).reduce((total, entry) => total + entry.toCreate, 0);
     check("le rapport de la 2e copie ne crée rien", created === 0, { status: 0, text: JSON.stringify(report.counts) });

@@ -19,6 +19,8 @@ export const SUPPORTED_COUNTRY_CODES: readonly string[] = ["CA"];
 
 /** Rôles à l'intérieur d'une organisation (indépendants du rôle système de la personne). */
 export const ORG_ROLES = [
+  "org_owner",
+  "employee",
   "org_admin",
   "executive",
   "property_manager",
@@ -37,6 +39,8 @@ export type AccessArea = (typeof ACCESS_AREAS)[number];
 export type AccessLevel = "none" | "read" | "write";
 
 const ROLE_AREAS: Record<OrgRole, Record<AccessArea, AccessLevel>> = {
+  employee: { assets: "read", occupancy: "none", finance: "none", operations: "read", reporting: "none", admin: "none" },
+  org_owner: { assets: "write", occupancy: "write", finance: "write", operations: "write", reporting: "write", admin: "write" },
   org_admin: { assets: "write", occupancy: "write", finance: "write", operations: "write", reporting: "write", admin: "write" },
   executive: { assets: "read", occupancy: "read", finance: "read", operations: "read", reporting: "read", admin: "none" },
   property_manager: { assets: "write", occupancy: "write", finance: "write", operations: "write", reporting: "read", admin: "none" },

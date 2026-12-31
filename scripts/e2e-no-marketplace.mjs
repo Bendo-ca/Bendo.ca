@@ -1,3 +1,4 @@
+import { verifyTestAdmin } from "./ci-mfa.mjs";
 /**
  * Vérifie le comportement quand la vitrine publique est ÉTEINTE (MARKETPLACE_ENABLED absent ou false),
  * qui est le réglage par défaut : pages d'annonces et candidature fermées, rien à approuver pour
@@ -45,6 +46,7 @@ function client(extraHeaders = {}) {
       const index = pair.indexOf("=");
       jar.set(pair.slice(0, index), pair.slice(index + 1));
     }
+    if (path === '/api/auth/sign-in/email' && response.ok) await verifyTestAdmin(BASE, jar, body.email);
     const text = await response.text();
     let json = null;
     try {

@@ -1,4 +1,5 @@
 import { NextRequest } from "next/server";
+import { canManagePlatformPlans } from "@/lib/platform/hq-access";
 import { createErrorResponse, createSuccessResponse, handleApiError, withAccessAndDB, type AuthenticatedAccessUser } from "@/lib/api-utils";
 import Organization from "@/models/Organization";
 import OrganizationMember from "@/models/OrganizationMember";
@@ -10,7 +11,7 @@ const LIST_LIMIT = 200;
 
 /** Liste des organisations avec leur abonnement. Réservé aux administrateurs de la plateforme. */
 export const GET = withAccessAndDB({})(async (user: AuthenticatedAccessUser, request: NextRequest) => {
-  if (!user.isAdmin) return createErrorResponse("Only a Bendo administrator can list organizations", 403);
+  if (!canManagePlatformPlans(user, process.env.BENDO_HQ_OWNER_IDS)) return createErrorResponse("Only a Bendo administrator can list organizations", 403);
   try {
     const search = (request.nextUrl.searchParams.get("search") ?? "").trim().slice(0, 80);
     const filter = search ? { name: { $regex: search.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), $options: "i" } } : {};

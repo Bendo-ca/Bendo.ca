@@ -3,6 +3,7 @@ import test from "node:test";
 import { Types } from "mongoose";
 import { UserRole } from "@/types";
 import {
+  loadOwnerScope,
   isOwnerScoped,
   isPathAllowedForOwner,
   ownerPropertyFilter,
@@ -164,4 +165,10 @@ test("read-only areas stay read-only for owners", () => {
   assert.equal(isPathAllowedForOwner("/api/announcements", "GET"), true);
   assert.equal(isPathAllowedForOwner("/api/announcements", "POST"), false);
   assert.equal(isPathAllowedForOwner("/api/roles", "PUT"), false);
+});
+
+test("SQL-only managers receive an empty legacy property scope", async () => {
+  const scope = await loadOwnerScope("fixture_manager");
+  assert.deepEqual(scope.propertyIds, []);
+  assert.equal(scope.propertyIdSet.size, 0);
 });
