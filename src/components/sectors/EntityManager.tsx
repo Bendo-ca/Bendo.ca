@@ -362,7 +362,11 @@ function EntityForm({ profile, entity, kind, refs, lang, row, base, onClose, onS
     for (const field of spec.nested) initial[field.key] = toFormValue(field, source[field.key]);
     return initial;
   });
-  const [links, setLinks] = useState<Record<string, string>>({});
+  // Une seule propriété dans l'organisation : elle est déjà choisie (un novice n'a pas à deviner « — Aucun — »).
+  const [links, setLinks] = useState<Record<string, string>>((): Record<string, string> => {
+    const only = refs.properties.length === 1 ? String(refs.properties[0].id ?? "") : "";
+    return !row && only && spec.refs.some((ref) => ref.key === "propertyId") ? { propertyId: only } : {};
+  });
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 

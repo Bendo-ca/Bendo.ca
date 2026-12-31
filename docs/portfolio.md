@@ -344,7 +344,7 @@ Une personne qui n'a jamais vu le logiciel a parcouru chaque secteur et chaque p
 
 `npm run demo:sectors -- --email=<courriel> --confirm-demo` (installation Docker locale : `docker compose --env-file .env.production run --rm migrate npm run demo:sectors -- --email=<courriel> --confirm-demo`).
 
-- Ajoute, dans chaque organisation dont le compte est administrateur, une propriété « Démo — … (exemple) » par secteur ouvert : 3 espaces, 3 occupants, 2 ententes, les frais du mois dernier et du mois courant (un payé par mois), un bon de travail et une dépense. Tout vient du profil du secteur (`src/lib/sectors/demo-plan.ts`, testé pour tous les secteurs).
+- Ajoute, dans chaque organisation dont le compte est propriétaire ou administrateur, une propriété « Démo — … (exemple) » par secteur ouvert : 3 espaces, 3 occupants, 2 ententes, les frais du mois dernier et du mois courant (un payé par mois), un bon de travail et une dépense. Tout vient du profil du secteur (`src/lib/sectors/demo-plan.ts`, testé pour tous les secteurs).
 - Refuse de s'exécuter si l'adresse de l'application n'est pas locale et sans `--confirm-demo`. N'efface et ne modifie jamais rien : un secteur qui a déjà sa propriété « Démo — » est laissé tel quel. Ne touche à aucun mot de passe ; les courriels d'exemple se terminent par `.invalid`.
 - Le résidentiel n'est rempli que si `RESIDENTIAL_ENGINE_ENABLED=true`.
 
@@ -355,6 +355,19 @@ Une personne qui n'a jamais vu le logiciel a parcouru chaque secteur et chaque p
 - **Trois chemins vers un secteur** : « Secteurs d'affaires », « Mes propriétés » (bouton Ouvrir) et le sélecteur d'organisation dans l'en-tête.
 - **La comptabilité d'origine ne voit pas les autres secteurs** (Performance financière, Transactions, Factures) : les montants des secteurs se lisent dans « Rapports ».
 - Les rapports comptent l'encaissé par date d'échéance, pas par date de paiement ; pas de TPS/TVQ.
+
+## 3 octies. Passe « SaaS solide » (sur la branche `feature/saas-solide`, partie du `master` qui contient Bendo HQ)
+
+Première séance d'une heure (la suite est à planifier) :
+
+- **Revue de sécurité des routes** (317 routes API balayées). Le contrôle central de `withAccessAndDB` (liste de chemins permis, garde par identifiant, garde du corps de la requête, voir `src/lib/owner-scope.ts`) couvre les routes de données ; les routes sans contrôle de session sont des webhooks, des tâches planifiées (secret `CRON_SECRET`), l'authentification et la vitrine publique. **Une vraie faille de prudence corrigée :** `/api/seed/*` (réservé à `system_settings`) écrivait dans la vraie base, et son `DELETE` retirait toute facture numérotée « INV-2024-… », une numérotation que l'application utilise aussi pour de vraies factures. Aucun écran ni script ne les appelle : elles répondent maintenant 404 sauf si `ALLOW_SEED_ROUTES=true` (`src/lib/seed-guard.ts`, jamais sur un vrai serveur).
+- **« Mes propriétés » : bouton « Ajouter »** dans les vues Occupants, Ententes, Frais, Entretien, Inspections et Documents. Il ouvre la page du secteur sur le bon onglet (et le bon genre de dossier), formulaire d'ajout ouvert (`?tab=…&kind=…&new=1`). Le secteur est celui du filtre, sinon l'unique secteur qui a des données, sinon le choix des secteurs. Le résidentiel garde ses écrans d'origine : pas de bouton pour lui (`src/lib/portfolio/add-shortcut.ts`).
+- Quand l'organisation n'a qu'une seule propriété, les formulaires d'ajout la présélectionnent.
+- **Accessibilité** (audit automatique axe-core, WCAG AA, 9 pages) : le texte atténué (`--muted-foreground`) passe de 4,4:1 à 5,0:1 de contraste, les titres de groupes du menu aussi. Il reste deux contrastes sous 4,5:1 : le bleu de la marque (`#3b82f6`, 3,7:1 avec du texte blanc) : c'est un choix de marque, donc une décision.
+- **Traductions** : 4 clés anglaises manquantes ajoutées ; un test garde les deux langues complètes (`locales-algorithms.test.ts`).
+- **Rapports** : vérifié, aucun correctif. L'« encaissé » compte les frais échus dans la période, et la page l'explique ; une date de paiement ne peut pas servir, car un paiement partiel n'a pas de date (il faudrait un journal des paiements : décision de modèle de données).
+
+Nouveau rôle d'organisation `org_owner` (Bendo HQ) : la commande `demo:sectors` le reconnaît.
 
 ## 4. Plan des étapes
 

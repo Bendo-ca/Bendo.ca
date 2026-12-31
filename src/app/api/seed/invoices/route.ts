@@ -13,9 +13,11 @@ import {
   handleApiError,
   withPermissionAndDB,
 } from "@/lib/api-utils";
+import { seedRoutesEnabled } from "@/lib/seed-guard";
 
 export const POST = withPermissionAndDB("system_settings")(
   async (_user: AuthenticatedAccessUser, _request: NextRequest) => {
+    if (!seedRoutesEnabled()) return createErrorResponse("Not found", 404);
     try {
       // First, let's check if we have any properties, tenants, and leases
       const properties = await Property.find().limit(5);
@@ -168,6 +170,7 @@ export const POST = withPermissionAndDB("system_settings")(
 // GET endpoint to check existing data
 export const GET = withPermissionAndDB("system_settings")(
   async (_user: AuthenticatedAccessUser, _request: NextRequest) => {
+    if (!seedRoutesEnabled()) return createErrorResponse("Not found", 404);
     try {
       const properties = await Property.find().select("name address").limit(5);
       const tenants = await User.find({ role: UserRole.TENANT })
@@ -240,6 +243,7 @@ export const GET = withPermissionAndDB("system_settings")(
 // DELETE endpoint to clean up test data
 export const DELETE = withPermissionAndDB("system_settings")(
   async (_user: AuthenticatedAccessUser, _request: NextRequest) => {
+    if (!seedRoutesEnabled()) return createErrorResponse("Not found", 404);
     try {
       const result = await Invoice.deleteMany({
         invoiceNumber: { $regex: /^INV-2024-/ },

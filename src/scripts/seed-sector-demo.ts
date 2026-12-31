@@ -76,9 +76,9 @@ async function main() {
       process.exit(1);
     }
     const userId = String(user._id);
-    const memberships = await OrganizationMember.find({ userId, role: "org_admin" }).lean();
+    const memberships = await OrganizationMember.find({ userId, role: { $in: ["org_owner", "org_admin"] } }).lean();
     if (memberships.length === 0) {
-      console.error("Ce compte n'est administrateur d'aucune organisation : rien à remplir.");
+      console.error("Ce compte n'est propriétaire ni administrateur d'aucune organisation : rien à remplir.");
       process.exit(1);
     }
 
@@ -100,7 +100,7 @@ async function main() {
         }
         const profile = sector === "residential" ? residentialProfile : getSectorProfile(sector);
         if (!profile) continue;
-        created += await seedSector({ userId, organizationId, organizationName: organization.name, sector, profile });
+        created += await seedSector({ userId, organizationId, organizationName: organization.name, role: membership.role, sector, profile });
       }
     }
     console.log(created > 0 ? `\nTerminé : ${created} propriété(s) d'exemple ajoutée(s). Rechargez l'application.` : "\nRien à ajouter : les données d'exemple existent déjà.");
@@ -109,8 +109,8 @@ async function main() {
   }
 }
 
-async function seedSector(input: { userId: string; organizationId: mongoose.Types.ObjectId; organizationName: string; sector: PropertySector; profile: NonNullable<ReturnType<typeof getSectorProfile>> }): Promise<number> {
-  const { userId, organizationId, organizationName, sector, profile } = input;
+async function seedSector(input: { userId: string; organizationId: mongoose.Types.ObjectId; organizationName: string; role: string; sector: PropertySector; profile: NonNullable<ReturnType<typeof getSectorProfile>> }): Promise<number> {
+  const { userId, organizationId, organizationName, role, sector, profile } = input;
   const plan = buildDemoPlan(profile);
   const scope = { organizationId, sector };
   if (await SectorProperty.exists({ ...scope, name: plan.propertyName })) {
@@ -146,7 +146,7 @@ async function seedSector(input: { userId: string; organizationId: mongoose.Type
     );
   }
   // Le statut des espaces vient des ententes, comme dans l'application.
-  const ctx = { user: { id: userId }, organizationId: String(organizationId), organizationName, baseCurrency: "CAD", plan: "enterprise", sector, role: "org_admin", propertyScope: null } as unknown as SectorContext;
+  const ctx = { user: { id: userId }, organizationId: String(organizationId), organizationName, baseCurrency: "CAD", plan: "enterprise", sector, role, propertyScope: null } as unknown as SectorContext;
   for (const space of spaces) await syncSpaceStatus(ctx, profile, space._id);
 
   let chargeCount = 0;

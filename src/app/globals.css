@@ -123,7 +123,7 @@
   --secondary: #eef2f7;
   --secondary-foreground: #1e293b;
   --muted: #f1f5f9;
-  --muted-foreground: #64748b;
+  --muted-foreground: #5b6b82; /* contraste ≥ 4,5:1 sur le fond clair (WCAG AA) ; l'ancien #64748b donnait 4,4:1 */
   --accent: #f1f5f9;
   --accent-foreground: #1e293b;
 

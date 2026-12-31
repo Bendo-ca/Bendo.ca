@@ -1365,7 +1365,7 @@ export function Sidebar({ className, isCollapsed = false }: SidebarProps) {
             onClick={() => setManualSections((current) => ({ ...current, [key]: !isOpen }))}
             className="flex w-full items-center justify-between px-3 pt-2 pb-1 text-left"
           >
-            <span className="text-[11px] font-semibold uppercase tracking-[0.08em] text-sidebar-foreground/60">
+            <span className="text-[11px] font-semibold uppercase tracking-[0.08em] text-sidebar-foreground/70">
               {t(key)}
             </span>
             <ChevronRight
@@ -1380,7 +1380,7 @@ export function Sidebar({ className, isCollapsed = false }: SidebarProps) {
       <div key={section.title || "default"} className="space-y-1">
         {section.title && !isCollapsed && (
           <div className="px-3 pt-2 pb-1">
-            <h3 className="text-[11px] font-semibold uppercase tracking-[0.08em] text-sidebar-foreground/60">
+            <h3 className="text-[11px] font-semibold uppercase tracking-[0.08em] text-sidebar-foreground/70">
               {t(section.title)}
             </h3>
           </div>

@@ -19,6 +19,8 @@ import {
   type PortfolioView,
 } from "@/lib/portfolio/model";
 import { SECTOR_NAMES } from "@/lib/sectors/profiles";
+import { isPropertySector } from "@/lib/platform/catalog";
+import { addShortcut } from "@/lib/portfolio/add-shortcut";
 import { localizedChargeDescription } from "@/lib/sectors/charge-text";
 import { pick, type Label, type Lang } from "@/lib/sectors/types";
 import { errorText, money, periodLabel, sectorApi, shortDate, t, UI, useLang } from "@/components/sectors/sector-ui";
@@ -331,6 +333,7 @@ export function PortfolioList({ view }: { view: PortfolioView }) {
   const totalPages = data ? Math.max(1, Math.ceil(data.total / PAGE_SIZE)) : 1;
   const everything = data ? data.bySector.reduce((total, entry) => total + entry.count, 0) : 0;
   const chosenTerms = sector ? termsFor(sector) : null;
+  const addTarget = addShortcut(view, sector && isPropertySector(sector) ? sector : null, data?.bySector ?? []);
 
   return (
     <div className="space-y-4 p-4 md:p-6" data-portfolio-view={view}>
@@ -342,6 +345,18 @@ export function PortfolioList({ view }: { view: PortfolioView }) {
         {view === "properties" ? (
           <Button asChild>
             <Link href="/dashboard/properties/new">{fr ? "Ajouter une propriété" : "Add a property"}</Link>
+          </Button>
+        ) : addTarget ? (
+          <Button asChild>
+            <Link href={addTarget.href} data-portfolio-add>
+              {addTarget.sector
+                ? fr
+                  ? `Ajouter dans ${SECTOR_NAMES[addTarget.sector].fr}`
+                  : `Add in ${SECTOR_NAMES[addTarget.sector].en}`
+                : fr
+                  ? "Choisir un secteur pour ajouter"
+                  : "Pick a sector to add"}
+            </Link>
           </Button>
         ) : null}
       </header>
