@@ -429,7 +429,8 @@ async function main() {
   check("Dana ne lance pas un rapprochement sur un immeuble hors portée", scopedCam.status === 200 && (scopedCam.data?.properties ?? []).length === 0, scopedCam);
   const scopedSpaces = await D("GET", `${C0}/spaces`);
   check("Dana ne voit que les locaux de son immeuble", scopedSpaces.status === 200 && scopedSpaces.data?.every((space) => space.propertyId === comPropId), scopedSpaces);
-  status("un immeuble qui n'existe pas ne peut pas être assigné", await A("POST", "/api/workspace", { action: "add-member", organizationId: orgA, email: danaEmail, role: "accountant", assignedPropertyIds: ["000000000000000000000000"] }), 400, "invalid_properties");
+  status("une modification ne peut pas ?largir les secteurs implicitement", await A("POST", "/api/workspace", { action: "add-member", organizationId: orgA, email: danaEmail, role: "accountant", assignedPropertyIds: [comPropId] }), 400, "explicit_sector_scope_required");
+  status("un immeuble qui n'existe pas ne peut pas être assigné", await A("POST", "/api/workspace", { action: "add-member", organizationId: orgA, email: danaEmail, role: "accountant", sectors: ["commercial"], assignedPropertyIds: ["000000000000000000000000"] }), 400, "invalid_properties");
   const aliceId = (team.data?.members ?? []).find((m) => m.email === ownerAEmail)?.userId;
   status("on ne retire pas soi-même", await A("POST", "/api/workspace", { action: "remove-member", organizationId: orgA, userId: aliceId }), 409, "self");
   const danaId = (team.data?.members ?? []).find((m) => m.email === danaEmail)?.userId;
