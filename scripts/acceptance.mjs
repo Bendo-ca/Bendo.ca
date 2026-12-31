@@ -1,4 +1,5 @@
 import { execFileSync } from "node:child_process";
+import { setTimeout as sleep } from "node:timers/promises";
 import assert from "node:assert/strict";
 import { MongoClient, ObjectId } from "mongodb";
 import { client, origin } from "./hq-test-client.mjs";
@@ -26,6 +27,17 @@ const success = (r) => {
   );
   return r.data?.data ?? r.data;
 };
+// Earlier CI journeys share the ten-login, five-minute window. Keep the
+// application limiter active and retry only a throttled sign-in, once.
+async function signIn(request, address) {
+  const credentials = { email: address, password };
+  const response = await request(login, credentials);
+  if (response.status !== 429) return success(response);
+  console.log("Waiting for the shared sign-in window to reset");
+  await sleep(301_000);
+  return success(await request(login, credentials));
+}
+
 async function account(role, i) {
   const email = "accept-" + run + "-" + i + "@e2e.example";
   const p = success(
@@ -49,11 +61,11 @@ async function account(role, i) {
         }),
       );
   const request = client();
-  success(await request(login, { email, password }));
+  await signIn(request, email);
   return { request, email, id };
 }
 try {
-  const owner = success(await admin(login, { email, password }));
+  const owner = await signIn(admin, email);
   success(await admin("/api/admin/organizations"));
   const a = await account("manager", 1),
     b = await account("manager", 2);
